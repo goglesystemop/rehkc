@@ -37,3 +37,7 @@ Hesaplar, modeller ve mevcut oturumlar korunur. Sonraki resmî `0.3.0` paketi,
 yerel `0.3.0-dev...` diziniyle çakışmadan normal kurucuyla yüklenebilir.
 Çalışmakta olan eski pencere yüklenmiş eski kodu kullanır; güncel sürüm yeni
 başlatılan pencerede çalışır.
+
+## Deneysel orkestrasyon
+
+Yerel, opt-in çok ajanlı ilk aşamanın doğrulanmış envanteri, sınırları ve çalıştırma komutları: [ORCHESTRATION-PHASE1.md](ORCHESTRATION-PHASE1.md). Normal GUI akışı değiştirilmedi.
