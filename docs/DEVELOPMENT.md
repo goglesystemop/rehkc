@@ -41,3 +41,5 @@ başlatılan pencerede çalışır.
 ## Deneysel orkestrasyon
 
 Yerel, opt-in çok ajanlı ilk aşamanın doğrulanmış envanteri, sınırları ve çalıştırma komutları: [ORCHESTRATION-PHASE1.md](ORCHESTRATION-PHASE1.md). Normal GUI akışı değiştirilmedi.
+
+Faz 2 gerçek yerel model, motor entegrasyonu ve doğrulanmış yeniden planlama: [ORCHESTRATION-PHASE2.md](ORCHESTRATION-PHASE2.md).

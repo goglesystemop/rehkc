@@ -271,7 +271,7 @@ SCHEMAS = {
 
 
 class SelectedTargetTools:
-    def __init__(self, client, path, inventory, emit, max_calls=8, digest=None, expected_signature=None, read_cache=True):
+    def __init__(self, client, path, inventory, emit, max_calls=8, digest=None, expected_signature=None, read_cache=True, enable_cache=True):
         self.client, self.path, self.inventory, self.emit = client, str(Path(path).absolute()), inventory, emit
         self.signature = target_signature(self.path)
         if expected_signature is not None and self.signature != expected_signature:
@@ -284,7 +284,8 @@ class SelectedTargetTools:
         self.primary_failed = None
         self.analysis = StaticAnalysis(self.path, self.check,progress=getattr(client,'progress',None))
         self.cache = None
-        if getattr(client, 'binary', None):
+        # The opt-in orchestrator disables cache-coupled fallback to expose real failures.
+        if enable_cache and getattr(client, 'binary', None):
             self.cache = ResultCache(digest or digest_file(self.path, self.check), engine_identity(client.binary,self.check),
                 target=self.path,read_enabled=read_cache)
         self.available = {name for name in SCHEMAS if name in inventory}
