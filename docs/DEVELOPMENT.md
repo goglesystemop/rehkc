@@ -45,3 +45,5 @@ Yerel, opt-in çok ajanlı ilk aşamanın doğrulanmış envanteri, sınırları
 Faz 2 gerçek yerel model, motor entegrasyonu ve doğrulanmış yeniden planlama: [ORCHESTRATION-PHASE2.md](ORCHESTRATION-PHASE2.md).
 
 Faz 2 tamamlama: [OAuth, Ollama kuyruk/timeout ve gerçek bağlam sınırları](ORCHESTRATION-PHASE2-COMPLETION.md).
+
+Faz 3A: [Sandbox Manager, gerçek envanter, güvenlik kapıları ve kalan guest/API engelleri](SANDBOX-PHASE3A.md).

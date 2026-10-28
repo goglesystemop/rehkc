@@ -80,6 +80,7 @@ def main():
         run(stage/'runtime/python/bin/python3', ROOT/'tests/test_orchestration.py')
         run(stage/'runtime/python/bin/python3', ROOT/'tests/test_llm_orchestration.py')
         run(stage/'runtime/python/bin/python3', ROOT/'tests/test_model_completion.py')
+        run(stage/'runtime/python/bin/python3', ROOT/'tests/test_sandbox.py')
         run(sys.executable, 'tests/test_distribution.py', '--package', stage)
         run(sys.executable, 'tests/test_managed_engines_live.py', '--package', stage, '--report', work/'managed-engines.json')
         run(stage/'run', '--smoke-test', '--report', work/'smoke.json',

@@ -8,9 +8,14 @@ from rea_mcp import SelectedTargetTools
 
 OPERATIONS = ('headers', 'strings', 'functions', 'ghidra_decompile', 'radare_disassemble',
               'radare_decompile', 'retdec_decompile')
+SANDBOX_OPERATIONS = ('sandbox_inspect', 'sandbox_capture')
 
 
 def validate_action(action):
+    if isinstance(action,dict) and action.get('operation') in SANDBOX_OPERATIONS:
+        if set(action)!={'operation','profile'} or not isinstance(action['profile'],str) or not re.fullmatch(r'[A-Za-z0-9_.-]{1,64}',action['profile']):
+            raise ValueError('Expected an operator-registered sandbox profile name')
+        return
     if set(action) != {'operation', 'procedure'} or action['operation'] not in OPERATIONS:
         raise ValueError('Action is not allowlisted')
     procedure = action['procedure']
@@ -24,8 +29,9 @@ def validate_action(action):
 
 
 class AgentTools:
-    def __init__(self, engine):
+    def __init__(self, engine, sandbox_manager=None):
         self.engine = engine
+        self.sandbox = sandbox_manager
         self.pool = AnalysisSessionPool()
         self.clients = []
         self.lock = threading.Lock()
@@ -33,7 +39,12 @@ class AgentTools:
     def execute(self, ctx, action):
         validate_action(action)
         ctx.check()
-        operation, procedure = action['operation'], action['procedure']
+        operation = action['operation']
+        if operation in SANDBOX_OPERATIONS:
+            if self.sandbox is None:raise ValueError('No isolated sandbox profile configured; dynamic execution unavailable')
+            if operation == 'sandbox_inspect':return self.sandbox.inspect_profile(action['profile'],ctx.check)
+            return self.sandbox.run(ctx,action['profile'])
+        procedure = action['procedure']
         service = StaticAnalysis(ctx.path, ctx.check)
         if operation == 'headers': return service.preflight()
         if operation == 'strings': return service.strings(max_rows=128, max_text_bytes=32768)
