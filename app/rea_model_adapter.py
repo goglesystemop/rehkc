@@ -61,6 +61,9 @@ class LocalModelAdapter:
     Ollama uses its native structured-output endpoint; LM Studio uses the same
     OpenAI-compatible endpoint as the existing Copilot. GUI transports stay intact.
     """
+    _gates = {}
+    _gates_lock = threading.Lock()
+
     def __init__(self, provider, base, model, max_calls=12, output_tokens=768, context=8192):
         if provider not in ('ollama', 'lmstudio'):
             raise ValueError('Cloud disabled here; existing OAuth is not an API key')
@@ -79,6 +82,10 @@ class LocalModelAdapter:
         self.host, self.port = u.hostname, u.port
         self.max_calls, self.output_tokens, self.context = max_calls, output_tokens, context
         self.calls = 0
+        self.request_timeout = 360 if provider == 'ollama' else 120
+        # One client-side Ollama lane per origin, across adapters/models.
+        with self._gates_lock:
+            self.gate = self._gates.setdefault((provider, str(ipaddress.ip_address(u.hostname)), u.port or 80), threading.BoundedSemaphore(1 if provider == 'ollama' else 2))
         self.lock = threading.Lock()
 
     @property
@@ -135,7 +142,22 @@ class LocalModelAdapter:
             connection.close()
             watcher.join(timeout=1)
 
-    def complete(self, messages, schema=None, *, tools=None, check=lambda:None, timeout=120):
+    def complete(self, messages, schema=None, *, tools=None, check=lambda:None, timeout=None):
+        timeout = self.request_timeout if timeout is None else timeout
+        queued = time.monotonic()
+        while not self.gate.acquire(timeout=.05):
+            check()
+            if time.monotonic()-queued >= timeout:
+                raise TimeoutError(f'{self.provider} model queue deadline expired')
+        try:
+            check()
+            result = self._complete(messages, schema, tools=tools, check=check, timeout=timeout)
+            result['queue_seconds'] = max(0,round(time.monotonic()-queued-result['elapsed'], 3))
+            return result
+        finally:
+            self.gate.release()
+
+    def _complete(self, messages, schema=None, *, tools=None, check=lambda:None, timeout=120):
         started = time.monotonic()
         # Byte bound conservatively limits input; exact tokenizer limits remain model-specific.
         if len(json.dumps(messages).encode()) + len(json.dumps(schema or tools).encode()) > self.context - self.output_tokens - 256:
@@ -151,7 +173,20 @@ class LocalModelAdapter:
                 'keep_alive':'5m'}
             if schema: payload['format'] = schema
             if tools: payload['tools'] = tools
-            data = self.request('/api/chat', payload, check, timeout)
+            transport_retries = 0
+            try:
+                data = self.request('/api/chat', payload, check, timeout)
+            except (http.client.RemoteDisconnected, ConnectionResetError, BrokenPipeError):
+                # A lost generation response has not executed any tool. Retry once,
+                # charged to the call budget and the original inference deadline.
+                check()
+                remaining = timeout-(time.monotonic()-started)
+                if remaining <= 0:raise TimeoutError('Ollama inference deadline expired after disconnect')
+                with self.lock:
+                    if self.calls >= self.max_calls:raise ValueError('Model retry call budget exhausted')
+                    self.calls += 1
+                transport_retries = 1
+                data = self.request('/api/chat', payload, check, remaining)
             message = data.get('message', {})
             usage = {'prompt_tokens':data.get('prompt_eval_count'), 'completion_tokens':data.get('eval_count')}
             finish = data.get('done_reason')
@@ -175,7 +210,7 @@ class LocalModelAdapter:
                 'content':str(message.get('content',''))[:8000], 'usage':usage,
                 'finish_reason':finish, 'transport':self.identity}) from exc
         return {'value':value, 'model':data.get('model', self.model), 'transport':self.identity,
-                'usage':usage, 'call':call, 'elapsed':round(time.monotonic()-started, 3)}
+                'usage':usage, 'transport_retries':transport_retries if self.provider == 'ollama' else 0, 'server_timing':{k:data.get(k) for k in ('load_duration','prompt_eval_duration','eval_duration','total_duration')} if self.provider == 'ollama' else {}, 'call':call, 'elapsed':round(time.monotonic()-started, 3)}
 
     def capabilities(self, check=lambda:None):
         """Observed behavior, not capability flags alone. Probe tools never executed."""

@@ -18,6 +18,7 @@ def main():
     p.add_argument('--provider',choices=['ollama','lmstudio'],required=True)
     p.add_argument('--base',required=True);p.add_argument('--model',required=True)
     p.add_argument('--stripped',action='store_true')
+    p.add_argument('--timeout',type=float,default=1800)
     a=p.parse_args()
     a.work.mkdir(parents=True,exist_ok=False,mode=0o700)
     os.environ['REHKC_DATA_DIR']=str(a.work/'isolated-data')
@@ -37,7 +38,7 @@ def main():
     store=EvidenceStore(a.work/'evidence.sqlite');tools=AgentTools(str(a.package/'app/rea-engine'))
     try:
         model=LocalModelAdapter(a.provider,a.base,a.model,output_tokens=1024)
-        master=MasterOrchestrator(target,store,timeout=1200)
+        master=MasterOrchestrator(target,store,timeout=a.timeout)
         goal=('Recover the function transform. First request ghidra_decompile and radare_disassemble '
               'with the exact procedure string transform. Evaluate actual results. If that fails, '
               'use evidence to propose a different useful static analysis. Do not invent addresses or claim equivalence.')

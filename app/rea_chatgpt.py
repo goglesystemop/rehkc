@@ -359,6 +359,7 @@ class ResponsesTransport:
                     completed_items[index]=item
                 elif kind=='response.completed':
                     if r.get('status')!='completed':raise ValueError('ChatGPT yanıtı tamamlanmadı.')
+                    if hasattr(self,'capture_response_metadata'):self.capture_response_metadata(r)
                     output=r.get('output',[])
                     if not isinstance(output,list):raise ValueError('ChatGPT çıktı yapısı geçersiz.')
                     if not output and completed_items:

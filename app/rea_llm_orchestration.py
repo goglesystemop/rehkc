@@ -74,7 +74,7 @@ class LlmAnalysis:
         ctx = Context(self.master, role)
         ctx.check()
         snapshot = self.snapshot()
-        inputs = {'goal':self.goal, 'role':role, 'instruction':instruction,
+        inputs = {'target_sha256':self.master.digest, 'goal':self.goal, 'role':role, 'instruction':instruction,
                   'evidence':snapshot, 'already_attempted':sorted(self.attempted)}
         # Conservatively reserve one token per input byte plus output and framing.
         def messages():
@@ -89,7 +89,7 @@ class LlmAnalysis:
         response = None
         try:
             response = self.model.complete(messages(), DECISION_SCHEMA,
-                check=ctx.check, timeout=min(120,max(.1,self.master.deadline-time.monotonic())))
+                check=ctx.check, timeout=min(getattr(self.model, 'request_timeout', 120),max(.1,self.master.deadline-time.monotonic())))
             value = response['value']
             validate(value, DECISION_SCHEMA)
             allowed_refs = {e['id'] for e in snapshot}
@@ -98,6 +98,9 @@ class LlmAnalysis:
             for action in value['actions']: validate_action(action)
             ident = ctx.publish('agent_decision', {'role':role, 'decision':value,
                 'model':response['model'], 'transport':response['transport'], 'usage':response['usage'],
+                'queue_seconds':response.get('queue_seconds'), 'elapsed':response.get('elapsed'),
+                'transport_retries':response.get('transport_retries',0),
+                'routing':response.get('routing'), 'transfer_sha256':response.get('transfer_sha256'), 'server_timing':response.get('server_timing'),
                 'hypothesis_status':'unverified', 'request_id':request_id}, [request_id,*value['evidence_refs']])
             with self.lock: self.decisions += 1
             return value, ident
@@ -105,7 +108,7 @@ class LlmAnalysis:
             ctx.check()
             with self.lock: self.failures += 1
             ctx.publish('model_failure', {'role':role,'reason':str(exc)[:2000],
-                'policy':'retain deterministic evidence; no cloud escalation',
+                'policy':'retain deterministic evidence after configured routing failed',
                 'rejected_response':response or getattr(exc, 'response', None)}, [request_id])
             return None, request_id
 
@@ -198,7 +201,10 @@ def main(argv=None):
     p.add_argument('--engine',required=True);p.add_argument('--goal',required=True)
     p.add_argument('--provider',choices=['ollama','lmstudio'],default='ollama')
     p.add_argument('--base',default='http://127.0.0.1:11434');p.add_argument('--model',required=True)
-    p.add_argument('--timeout',type=float,default=600)
+    p.add_argument('--timeout',type=float,default=1800)
+    p.add_argument('--allow-cloud',action='store_true',help='Allow sending goal and evidence IDs after local failure')
+    p.add_argument('--cloud-excerpts',action='store_true',help='Also allow bounded tool/code/path excerpts for this target')
+    p.add_argument('--cloud-model',help='Existing ChatGPT-plan model; no API key used')
     a=p.parse_args(argv)
     target=a.target.resolve(strict=True)
     for suffix in ('','-journal','-wal','-shm'):
@@ -208,6 +214,13 @@ def main(argv=None):
     try:
         model=LocalModelAdapter(a.provider,a.base,a.model)
         master=MasterOrchestrator(target,store,timeout=a.timeout)
+        if a.allow_cloud:
+            if not a.cloud_model:raise ValueError('--cloud-model required with --allow-cloud')
+            from rea_cloud_adapter import ChatGPTModelAdapter,CloudConsent,HybridModelAdapter
+            model=HybridModelAdapter(model,ChatGPTModelAdapter(a.cloud_model,
+                CloudConsent(master.digest,allow_goal=True,allow_excerpts=a.cloud_excerpts)))
+        elif a.cloud_excerpts or a.cloud_model:
+            raise ValueError('Cloud options require --allow-cloud')
         report=LlmAnalysis(master,model,tools,a.goal).run()
         report['native_cleanup_confirmed']=tools.close()
         print(json.dumps(report,ensure_ascii=False,indent=2))
