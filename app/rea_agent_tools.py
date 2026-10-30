@@ -5,6 +5,7 @@ import time
 from rea_analysis import StaticAnalysis, observation
 from rea_analysis_session import AnalysisSessionPool
 from rea_mcp import SelectedTargetTools
+from rea_ida import IDA_OPERATIONS, validate_ida_action
 
 OPERATIONS = ('headers', 'strings', 'functions', 'ghidra_decompile', 'radare_disassemble',
               'radare_decompile', 'retdec_decompile')
@@ -12,6 +13,8 @@ SANDBOX_OPERATIONS = ('sandbox_inspect', 'sandbox_capture')
 
 
 def validate_action(action):
+    if isinstance(action,dict) and action.get('operation') in IDA_OPERATIONS:
+        return validate_ida_action(action)
     if isinstance(action,dict) and action.get('operation') in SANDBOX_OPERATIONS:
         if set(action)!={'operation','profile'} or not isinstance(action['profile'],str) or not re.fullmatch(r'[A-Za-z0-9_.-]{1,64}',action['profile']):
             raise ValueError('Expected an operator-registered sandbox profile name')
@@ -29,9 +32,10 @@ def validate_action(action):
 
 
 class AgentTools:
-    def __init__(self, engine, sandbox_manager=None):
+    def __init__(self, engine, sandbox_manager=None, ida_provider=None):
         self.engine = engine
         self.sandbox = sandbox_manager
+        self.ida = ida_provider
         self.pool = AnalysisSessionPool()
         self.clients = []
         self.lock = threading.Lock()
@@ -40,6 +44,9 @@ class AgentTools:
         validate_action(action)
         ctx.check()
         operation = action['operation']
+        if operation in IDA_OPERATIONS:
+            if self.ida is None: raise ValueError('No operator-configured IDA provider')
+            return self.ida.execute(ctx,action)
         if operation in SANDBOX_OPERATIONS:
             if self.sandbox is None:raise ValueError('No isolated sandbox profile configured; dynamic execution unavailable')
             if operation == 'sandbox_inspect':return self.sandbox.inspect_profile(action['profile'],ctx.check)
@@ -75,4 +82,5 @@ class AgentTools:
 
     def close(self):
         self.pool.close()
-        return all(c.process.poll() is not None for c in self.clients)
+        ida_closed = self.ida is None or self.ida.close()
+        return ida_closed and all(c.process.poll() is not None for c in self.clients)

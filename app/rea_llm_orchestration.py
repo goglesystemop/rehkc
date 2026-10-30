@@ -11,6 +11,7 @@ from rea_agent_tools import AgentTools, OPERATIONS, validate_action
 from rea_model_adapter import LocalModelAdapter, object_schema, validate
 from rea_orchestrator import Context, EvidenceStore, MasterOrchestrator, Task, AnalysisStopped
 from rea_orchestration import header_agent, minimal_header_agent, strings_agent, validation_agent
+from rea_ida import IDA_OPERATIONS, PROCEDURE, compare_static_findings
 
 ACTION_SCHEMA = {'anyOf':[
     object_schema({'operation':{'type':'string','enum':['headers','strings','functions']},
@@ -26,12 +27,18 @@ DECISION_SCHEMA = object_schema({
     'hypotheses':{'type':'array','items':{'type':'string','maxLength':240},'maxItems':3},
     'actions':{'type':'array','items':ACTION_SCHEMA,'maxItems':2},
     'assessment':{'type':'string','enum':['insufficient','sufficient']}})
-def decision_schema(profiles=()):
+def decision_schema(profiles=(), ida=False):
     schema=copy.deepcopy(DECISION_SCHEMA)
     if profiles:
         schema['properties']['actions']['items']['anyOf'].append(object_schema({
             'operation':{'type':'string','enum':['sandbox_inspect','sandbox_capture']},
             'profile':{'type':'string','enum':list(profiles)}}))
+    if ida:
+        schema['properties']['actions']['items']['anyOf'].extend([
+            object_schema({'operation':{'type':'string','enum':['ida_functions']},
+                           'procedure':{'type':'string','enum':['']}}),
+            object_schema({'operation':{'type':'string','enum':list(IDA_OPERATIONS[1:])},
+                           'procedure':{'type':'string','minLength':1,'maxLength':256,'pattern':'^'+PROCEDURE+'$'}})])
     return schema
 
 
@@ -57,8 +64,16 @@ class LlmAnalysis:
         self.goal, self.rounds = goal, rounds
         sandbox=getattr(tools,'sandbox',None)
         self.sandbox_profiles=tuple(sandbox.profiles) if sandbox is not None else ()
-        self.schema=decision_schema(self.sandbox_profiles)
+        self.ida_enabled = getattr(tools,'ida',None) is not None
+        self.schema=decision_schema(self.sandbox_profiles,self.ida_enabled)
         self.policy=POLICY
+        if self.ida_enabled:
+            self.policy += ('\nAn operator configured official IDA MCP for approved target hashes. '
+                'ida_functions with procedure="" discovers function addresses; ida_disassemble, ida_pseudocode '
+                'and ida_xrefs require an observed exact symbol or address. IDA and Ghidra are independent static engines. '
+                'Database selection, endpoint and trusted Python templates are operator-controlled, never model input. '
+                'Cite provenance/evidence refs, note truncation and compare same-target same-address findings. '
+                'Xrefs cover function entry only. Static agreement is not proof of functional equivalence.')
         if self.sandbox_profiles:
             self.policy=self.policy.replace('for STATIC analysis only.','for static analysis and explicitly approved isolated guest captures.').replace('Never execute targets, shell commands, scripts, or downloads.','Never execute targets on the host or run model-supplied shell commands, scripts, or downloads.')
             self.policy += ('\nAn operator configured isolated sandbox profiles: '+json.dumps(self.sandbox_profiles)+
@@ -74,12 +89,16 @@ class LlmAnalysis:
 
     def snapshot(self):
         entries = self.master.store.read(self.master.run_id, self.master.digest)
-        kinds = {'header_observation', 'validation', 'tool_result', 'tool_failure', 'agent_decision', 'strategy_change', 'dynamic_observation', 'sandbox_failure', 'sandbox_cleanup', 'sandbox_refused'}
+        kinds = {'header_observation', 'validation', 'tool_result', 'tool_failure', 'agent_decision', 'strategy_change', 'dynamic_observation', 'sandbox_failure', 'sandbox_cleanup', 'sandbox_refused', 'static_provider_observation', 'static_engine_comparison'}
         selected = [e for e in entries if e['kind'] in kinds][-10:]
         # Preserve IDs and explicit truncation, never silently present excerpts as complete.
         summaries = []
         for e in selected:
             payload = e['payload']
+            if e['kind'] == 'static_provider_observation':
+                payload = {'engine':payload['engine'],'operation':payload['operation'],
+                    'address':payload['address'],'database':payload['database'],
+                    'validation':payload['validation'],'provenance':payload['provenance']}
             if e['kind'] == 'tool_result':
                 result = payload['result']
                 data = result.get('result', result) if isinstance(result, dict) else result
@@ -158,6 +177,7 @@ class LlmAnalysis:
                 ctx.publish('tool_failure', {'action':action,'reason':str(exc)[:4000]}, [parent])
         return Task('analysis-tool-'+str(index), work,
                     resource='ghidra' if action['operation']=='ghidra_decompile' else
+                        'ida' if action['operation'] in IDA_OPERATIONS else
                         'sandbox/'+action['profile'] if action['operation'].startswith('sandbox_') else '')
 
     def run(self):
@@ -201,6 +221,8 @@ class LlmAnalysis:
                     [plan_id, selection_id])
             result = m.run(tasks)
             if result['status']=='aborted': return result
+            if self.ida_enabled:
+                compare_static_findings(Context(m,'comparison-validator'))
             decisions = {}
             def review(role, instruction):
                 def work(ctx): decisions[role] = self.decide(role,instruction)
@@ -233,6 +255,7 @@ def main(argv=None):
     p.add_argument('--provider',choices=['ollama','lmstudio'],default='ollama')
     p.add_argument('--base',default='http://127.0.0.1:11434');p.add_argument('--model',required=True)
     p.add_argument('--timeout',type=float,default=1800)
+    p.add_argument('--ida-config',type=Path,help='Operator JSON endpoint/hash-to-database mapping; opt-in only')
     p.add_argument('--allow-cloud',action='store_true',help='Allow sending goal and evidence IDs after local failure')
     p.add_argument('--cloud-excerpts',action='store_true',help='Also allow bounded tool/code/path excerpts for this target')
     p.add_argument('--cloud-model',help='Existing ChatGPT-plan model; no API key used')
@@ -241,7 +264,9 @@ def main(argv=None):
     for suffix in ('','-journal','-wal','-shm'):
         candidate=Path(str(a.state)+suffix)
         if candidate.exists() and os.path.samefile(target,candidate):raise ValueError('Target/state collision')
-    store=EvidenceStore(a.state);tools=AgentTools(a.engine)
+    from rea_ida import IdaProvider
+    ida = IdaProvider.from_config(a.ida_config) if a.ida_config else None
+    store=EvidenceStore(a.state);tools=AgentTools(a.engine,ida_provider=ida)
     try:
         model=LocalModelAdapter(a.provider,a.base,a.model)
         master=MasterOrchestrator(target,store,timeout=a.timeout)

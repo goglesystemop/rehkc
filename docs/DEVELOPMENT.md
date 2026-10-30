@@ -47,3 +47,5 @@ Faz 2 gerçek yerel model, motor entegrasyonu ve doğrulanmış yeniden planlama
 Faz 2 tamamlama: [OAuth, Ollama kuyruk/timeout ve gerçek bağlam sınırları](ORCHESTRATION-PHASE2-COMPLETION.md).
 
 Faz 3A: [Sandbox Manager, gerçek envanter, güvenlik kapıları ve kalan guest/API engelleri](SANDBOX-PHASE3A.md).
+
+Resmî IDA MCP: [Statik sağlayıcı, ajan kanıtları, kullanım ve gerçek test sınırları](IDA-MCP.md).
