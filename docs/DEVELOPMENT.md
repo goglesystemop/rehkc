@@ -49,3 +49,5 @@ Faz 2 tamamlama: [OAuth, Ollama kuyruk/timeout ve gerçek bağlam sınırları](
 Faz 3A: [Sandbox Manager, gerçek envanter, güvenlik kapıları ve kalan guest/API engelleri](SANDBOX-PHASE3A.md).
 
 Resmî IDA MCP: [Statik sağlayıcı, ajan kanıtları, kullanım ve gerçek test sınırları](IDA-MCP.md).
+
+IDA Critic takibi: [Kanıta bağlı xref yeniden planlama, bütçe ve atıf kontrolleri](IDA-CRITIC-FOLLOWUP.md).

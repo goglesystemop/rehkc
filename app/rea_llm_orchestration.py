@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import threading
 import time
 from rea_agent_tools import AgentTools, OPERATIONS, validate_action
@@ -56,6 +57,19 @@ observed address to acquire missing evidence. Do not pretend an unavailable name
 '''
 
 
+def action_key(action):
+    """Equivalent hex spellings consume the same attempt; no automatic native retry."""
+    value=action.get('procedure',action.get('profile'))
+    if isinstance(value,str) and re.fullmatch('0x[0-9a-fA-F]{1,16}',value):
+        value=hex(int(value,16))
+    return action['operation'],value
+
+
+OPERATION_ENGINES={'ghidra_decompile':'ghidra','ida_functions':'ida','ida_disassemble':'ida',
+    'ida_pseudocode':'ida','ida_xrefs':'ida','radare_disassemble':'radare2',
+    'radare_decompile':'radare2','retdec_decompile':'retdec'}
+
+
 class LlmAnalysis:
     def __init__(self, master, model, tools, goal, rounds=2):
         if not 1 <= rounds <= 2 or not goal or len(goal)>1500:
@@ -73,7 +87,10 @@ class LlmAnalysis:
                 'and ida_xrefs require an observed exact symbol or address. IDA and Ghidra are independent static engines. '
                 'Database selection, endpoint and trusted Python templates are operator-controlled, never model input. '
                 'Cite provenance/evidence refs, note truncation and compare same-target same-address findings. '
-                'Xrefs cover function entry only. Static agreement is not proof of functional equivalence.')
+                'Xrefs cover function entry only. Static agreement is not proof of functional equivalence. '
+                'For a Ghidra observation select ghidra_decompile. radare_decompile is radare2 pdc, never Ghidra. '
+                'Use operation_engines and observed_static_engines as authoritative engine identities. '
+                'A missing requested engine is still missing even if another decompiler succeeded.')
         if self.sandbox_profiles:
             self.policy=self.policy.replace('for STATIC analysis only.','for static analysis and explicitly approved isolated guest captures.').replace('Never execute targets, shell commands, scripts, or downloads.','Never execute targets on the host or run model-supplied shell commands, scripts, or downloads.')
             self.policy += ('\nAn operator configured isolated sandbox profiles: '+json.dumps(self.sandbox_profiles)+
@@ -85,12 +102,19 @@ class LlmAnalysis:
         self.attempted = set()
         self.failures = 0
         self.decisions = 0
+        self.tool_calls = 0
+        self.followup_used = False
+        self.followup_state = 'not_needed'
+        self.rounds_completed = 0
+        self.stop_reason = 'normal_round_budget'
         self.lock = threading.Lock()
 
-    def snapshot(self):
+    def snapshot(self, required_refs=()):
         entries = self.master.store.read(self.master.run_id, self.master.digest)
         kinds = {'header_observation', 'validation', 'tool_result', 'tool_failure', 'agent_decision', 'strategy_change', 'dynamic_observation', 'sandbox_failure', 'sandbox_cleanup', 'sandbox_refused', 'static_provider_observation', 'static_engine_comparison'}
         selected = [e for e in entries if e['kind'] in kinds][-10:]
+        selected = sorted({e['id']:e for e in [*selected,*[e for e in entries
+            if e['id'] in required_refs and e['kind'] in kinds]]}.values(),key=lambda e:e['id'])
         # Preserve IDs and explicit truncation, never silently present excerpts as complete.
         summaries = []
         for e in selected:
@@ -104,6 +128,11 @@ class LlmAnalysis:
                 data = result.get('result', result) if isinstance(result, dict) else result
                 if isinstance(data, dict):
                     data = data.get('normalized_result', data.get('observed_result', data))
+                if payload['action']['operation']=='ida_xrefs' and isinstance(data,dict):
+                    data={k:data.get(k) for k in ('address','name','scope','truncated')} | {
+                        'incoming_count':len(data.get('incoming',[])), 'outgoing_count':len(data.get('outgoing',[])),
+                        'incoming':data.get('incoming',[])[:4], 'outgoing':data.get('outgoing',[])[:4],
+                        'edge_excerpt_limited':len(data.get('incoming',[]))>4 or len(data.get('outgoing',[]))>4}
                 payload = {'action':payload['action'], 'engine':result.get('engine') if isinstance(result,dict) else None,
                            'observation':data, 'limitations':payload['limitations']}
             if e['kind'] == 'dynamic_observation':
@@ -118,31 +147,52 @@ class LlmAnalysis:
                               'data_excerpt':text[:850], 'truncated':len(text)>850})
         return summaries
 
-    def decide(self, role, instruction):
+    def decide(self, role, instruction, *, allowed_actions=None, required_refs=()):
         ctx = Context(self.master, role)
         ctx.check()
-        snapshot = self.snapshot()
+        snapshot = self.snapshot(required_refs)
+        schema = copy.deepcopy(self.schema)
+        if allowed_actions is not None:
+            schema['properties']['actions'].update(maxItems=1,items={'anyOf':[
+                object_schema({k:{'type':'string','enum':[v]} for k,v in a.items()}) for a in allowed_actions]})
         inputs = {'target_sha256':self.master.digest, 'goal':self.goal, 'role':role, 'instruction':instruction,
                   'evidence':snapshot, 'already_attempted':sorted(self.attempted)}
+        if self.ida_enabled:
+            inputs['operation_engines']=OPERATION_ENGINES
+            observed={}
+            for e in ctx.evidence('tool_result'):
+                result=e['payload']['result'];engine=result.get('engine') if isinstance(result,dict) else None
+                if engine in OPERATION_ENGINES.values():observed.setdefault(engine,[]).append(e['id'])
+            # Counts, not citation IDs for results that may be outside the bounded snapshot.
+            inputs['observed_static_engines']={engine:len(refs) for engine,refs in observed.items()}
+        if allowed_actions is not None or required_refs:
+            inputs['decision_constraints']={'allowed_actions':allowed_actions,'required_evidence_refs':list(required_refs)}
         # Conservatively reserve one token per input byte plus output and framing.
         def messages():
             return [{'role':'system','content':self.policy},
                     {'role':'user','content':json.dumps(inputs,ensure_ascii=False)}]
         budget = self.model.context - self.model.output_tokens - 256
-        while (len(json.dumps(messages()).encode()) + len(json.dumps(self.schema).encode()) > budget
-               and len(snapshot) > 1):
-            snapshot.pop(0)
+        def constrain_citations():
+            schema['properties']['evidence_refs']['items']['enum']=[e['id'] for e in snapshot]
+        constrain_citations()
+        while len(json.dumps(messages()).encode()) + len(json.dumps(schema).encode()) > budget and len(snapshot)>1:
+            removable=next((i for i,e in enumerate(snapshot) if e['id'] not in required_refs),None)
+            if removable is None:break
+            snapshot.pop(removable)
+            constrain_citations()
         request_id = ctx.publish('model_request', {'role':role, 'identity':self.model.identity,
-            'input':inputs, 'schema_sha256':hashlib.sha256(json.dumps(self.schema,sort_keys=True).encode()).hexdigest()})
+            'input':inputs, 'schema_sha256':hashlib.sha256(json.dumps(schema,sort_keys=True).encode()).hexdigest()})
         response = None
         try:
-            response = self.model.complete(messages(), self.schema,
+            response = self.model.complete(messages(), schema,
                 check=ctx.check, timeout=min(getattr(self.model, 'request_timeout', 120),max(.1,self.master.deadline-time.monotonic())))
             value = response['value']
-            validate(value, self.schema)
+            validate(value, schema)
             allowed_refs = {e['id'] for e in snapshot}
             if not set(value['evidence_refs']) <= allowed_refs or not value['evidence_refs']:
                 raise ValueError('Agent must cite supplied evidence IDs')
+            if not set(required_refs)<=set(value['evidence_refs']):
+                raise ValueError('Decision omitted required causal evidence citations')
             for action in value['actions']: validate_action(action)
             ident = ctx.publish('agent_decision', {'role':role, 'decision':value,
                 'model':response['model'], 'transport':response['transport'], 'usage':response['usage'],
@@ -160,25 +210,103 @@ class LlmAnalysis:
                 'rejected_response':response or getattr(exc, 'response', None)}, [request_id])
             return None, request_id
 
-    def tool_task(self, action, parent, index):
+    def tool_task(self, action, parent, index, *, followup=False, source_refs=()):
         validate_action(action)
-        key = (action['operation'],action.get('procedure',action.get('profile')))
-        if key in self.attempted:
+        key = action_key(action)
+        reason = 'already_attempted' if key in self.attempted else 'tool_budget' if self.tool_calls >= 2*self.rounds+int(followup) else None
+        if reason:
+            if self.master:self.master.record('master','action_skipped',{'action':action,'reason':reason},[parent])
             return None
         self.attempted.add(key)
+        self.tool_calls += 1
         def work(ctx):
             ctx.decision_evidence = parent
             try:
                 result = self.tools.execute(ctx, action)
+                if action['operation'] in IDA_OPERATIONS and isinstance(result,dict):
+                    # Learned IDA symbol/start-address aliases do not buy another attempt.
+                    for value in (result.get('address'),result.get('result',{}).get('name')):
+                        if isinstance(value,str) and re.fullmatch(PROCEDURE,value):
+                            with self.lock:self.attempted.add(action_key({'operation':action['operation'],'procedure':value}))
+                provider_refs=[result['evidence_ref']] if action['operation'] in IDA_OPERATIONS and isinstance(result,dict) and type(result.get('evidence_ref')) is int else []
                 ctx.publish('tool_result', {'action':action,'result':result,'status':'observed',
-                    'limitations':['Isolated guest observations; declared coverage only, no equivalence proof.' if action['operation'].startswith('sandbox_') else 'Static engine output; no functional equivalence proven.']}, [parent])
+                    'limitations':['Isolated guest observations; declared coverage only, no equivalence proof.' if action['operation'].startswith('sandbox_') else 'Static engine output; no functional equivalence proven.']}, [parent,*source_refs,*provider_refs])
             except Exception as exc:
                 ctx.check()
-                ctx.publish('tool_failure', {'action':action,'reason':str(exc)[:4000]}, [parent])
+                ctx.publish('tool_failure', {'action':action,'reason':str(exc)[:4000]}, [parent,*source_refs])
         return Task('analysis-tool-'+str(index), work,
                     resource='ghidra' if action['operation']=='ghidra_decompile' else
                         'ida' if action['operation'] in IDA_OPERATIONS else
                         'sandbox/'+action['profile'] if action['operation'].startswith('sandbox_') else '')
+
+    def followup_candidates(self, critique, critic_id, previous_critic_id=0):
+        """Grant one static probe only after cited new observations, not repeated failure."""
+        if self.followup_used:return [],'already_consumed'
+        if not critique or critique['assessment']!='insufficient':return [],'no_insufficient_review'
+        rows=self.master.store.read(self.master.run_id,self.master.digest)
+        source=next((e for e in rows if e['id']==critic_id),None)
+        if (not source or source['kind']!='agent_decision' or source['agent']!='critic'
+                or source['payload'].get('decision')!=critique):return [],'invalid_critic_source'
+        new_results={e['id'] for e in rows if e['kind']=='tool_result' and previous_critic_id<e['id']<critic_id}
+        if not new_results.intersection(critique['evidence_refs']):return [],'no_cited_new_observation'
+        candidates=[]
+        for action in critique['actions']:
+            validate_action(action)
+            if (action['operation'] in (*OPERATIONS,*IDA_OPERATIONS)
+                    and (not action['operation'].startswith('ida_') or self.ida_enabled)
+                    and action_key(action) not in self.attempted
+                    and action_key(action) not in {action_key(a) for a in candidates}):
+                candidates.append(action)
+        if not candidates:return [],'no_novel_static_action'
+        if self.tool_calls>=2*self.rounds+1:return [],'tool_budget'
+        if getattr(self.model,'calls',0)+3>getattr(self.model,'max_calls',12):return [],'model_call_budget'
+        if self.master.deadline-time.monotonic()<1:return [],'time_budget'
+        return candidates,'cited_progress_and_novel_action'
+
+    def complete_critic_followup(self, critique, critic_id, previous_critic_id=0):
+        m=self.master
+        candidates,reason=self.followup_candidates(critique,critic_id,previous_critic_id)
+        self.followup_state=reason
+        admission=m.record('master','critic_followup_admission',{'accepted':bool(candidates),'reason':reason,
+            'candidates':candidates,'max_extra_actions':1,'max_extra_model_calls':3,
+            'deadline_extended':False},[critic_id])
+        if not candidates:return critique
+        self.followup_used=True
+        plan,plan_id=self.decide('planner',
+            f'Replan from critic evidence {critic_id}. Choose at most ONE novel suggested static action, or decline. '
+            'Explain what missing evidence it acquires; cite every required_evidence_ref.',
+            allowed_actions=candidates,required_refs=(critic_id,))
+        if not plan or not plan['actions']:
+            self.followup_state='planner_declined_or_failed';return critique
+        selection,selection_id=self.decide('analyst',
+            f'Evaluate planner evidence {plan_id} and critic {critic_id}. Select its ONE action or decline. '
+            'Cite every required_evidence_ref; do not rerun previous tools.',
+            allowed_actions=plan['actions'],required_refs=(critic_id,plan_id))
+        if not selection or not selection['actions']:
+            self.followup_state='analyst_declined_or_failed';return critique
+        task=self.tool_task(selection['actions'][0],selection_id,2*self.rounds,followup=True,
+            source_refs=(critic_id,plan_id,admission))
+        if task is None:
+            self.followup_state='no_novel_action';return critique
+        m.record('planner','critic_followup_plan',{'source':'llm_replanning','scheduled':selection['actions'],
+            'reason':plan['rationale']},[critic_id,admission,plan_id,selection_id])
+        result=m.run([task])
+        if result['status']=='aborted':m.check()
+        new_results=[e['id'] for e in m.store.read(m.run_id,m.digest,'tool_result') if selection_id in e['parents']]
+        comparisons=[compare_static_findings(Context(m,'comparison-validator'))] if self.ida_enabled else []
+        # Review failures too, then stop. A followup failure never grants another retry.
+        failures=[e['id'] for e in m.store.read(m.run_id,m.digest,'tool_failure') if selection_id in e['parents']]
+        required=(critic_id,*new_results,*failures,*comparisons)
+        final,final_id=self.decide('critic',
+            'Re-evaluate the original insufficiency using the new tool observations/failures and comparison. '
+            'Cite every required_evidence_ref. State unresolved contradictions and coverage limits. '
+            'This is the final budgeted review; keep insufficient if evidence is still inadequate.',required_refs=required)
+        self.followup_state='reviewed' if final else 'review_failed'
+        m.record('master','critic_followup_finished',{'state':self.followup_state,
+            'result_refs':new_results,'failure_refs':failures,'final_critic_ref':final_id if final else None,
+            'pending_actions':final['actions'] if final else critique['actions'],
+            'remaining_followups':0},[critic_id,selection_id,*new_results,*failures,*([final_id] if final else [])])
+        return final if final else critique
 
     def run(self):
         try:
@@ -198,27 +326,35 @@ class LlmAnalysis:
         # Bootstrap observations are already performed work, not novel LLM strategies.
         self.attempted.update({('headers',''), ('strings','')})
         last_critique = None
+        last_critic_id = None
+        previous_critic_id = 0
         for turn in range(self.rounds):
             plan, plan_id = self.decide('planner', 'Create a plan to satisfy the goal.' if turn == 0 else
-                'Replan using critic and observed failures/limitations. Choose a different useful strategy; no unchanged retries.')
-            if plan is None: break
+                'Replan using critic and observed failures/limitations. Choose a different useful strategy; no unchanged retries. Cite every required_evidence_ref.',
+                required_refs=(last_critic_id,) if last_critique else ())
+            if plan is None:
+                self.stop_reason='planner_failed';break
             selection, selection_id = self.decide('analyst',
-                'Evaluate the latest planner decision and choose actions to execute now. Ground your choices in shared evidence.')
-            if selection is None: break
+                'Evaluate the latest planner decision and choose actions to execute now. Ground your choices in shared evidence. Cite every required_evidence_ref.',
+                required_refs=(*((last_critic_id,) if last_critique else ()),plan_id))
+            if selection is None:
+                self.stop_reason='analyst_failed';break
             tasks = []
             novel_actions = []
             for i, action in enumerate(selection['actions']):
-                task = self.tool_task(action, selection_id, turn*2+i)
+                task = self.tool_task(action, selection_id, turn*2+i,
+                    source_refs=(plan_id,*((last_critic_id,) if last_critique else ())))
                 if task:
                     tasks.append(task)
                     novel_actions.append(action)
             if not tasks:
                 m.record('master','no_new_actions',{'round':turn+1,'reason':'Empty or repeated selections'},[selection_id])
+                self.stop_reason='no_new_actions'
                 break
             if turn:
                 m.record('planner','strategy_change', {'source':'llm_replanning','round':turn+1,
                     'proposed':plan['actions'], 'scheduled':novel_actions, 'reason':plan['rationale']},
-                    [plan_id, selection_id])
+                    [plan_id, selection_id,*((last_critic_id,) if last_critique else ())])
             result = m.run(tasks)
             if result['status']=='aborted': return result
             if self.ida_enabled:
@@ -233,15 +369,26 @@ class LlmAnalysis:
                 'Independently critique the results against direct observations and goal. Reject unsupported claims. '
                 'If incomplete, mark insufficient and suggest alternative analyses. Never claim full equivalence.'))])
             if result['status']=='aborted': return result
-            last_critique = decisions['critic'][0]
-            if last_critique and last_critique['assessment']=='sufficient': break
+            previous_critic_id = last_critic_id or 0
+            last_critique,last_critic_id = decisions['critic']
+            self.rounds_completed=turn+1
+            if last_critique and last_critique['assessment']=='sufficient':
+                self.stop_reason='critic_sufficient';break
+        if self.rounds_completed==self.rounds and last_critique and last_critique['assessment']=='insufficient':
+            last_critique=self.complete_critic_followup(last_critique,last_critic_id,previous_critic_id)
+            self.stop_reason='bounded_critic_followup_closed'
         m.check()
         # Independent validator re-reads target after the entire LLM/native loop.
         final = m.run([Task('final-byte-validator',validation_agent)])
         final.update(model_decisions=self.decisions, model_failures=self.failures,
             critic_assessment=last_critique, goal_verified=False,
+            budget={'normal_rounds_limit':self.rounds,'normal_rounds_completed':self.rounds_completed,
+                    'tool_calls':self.tool_calls,'max_tool_calls':2*self.rounds+1,
+                    'followup_used':self.followup_used,'followup_state':self.followup_state,
+                    'stop_reason':self.stop_reason,'deadline_extended':False},
             limitations=['LLM assessments remain unverified interpretations; byte validation is scope-limited.',
-                         'At most two planning rounds and four new tool operations; target execution only in operator-approved disposable profiles.' if self.sandbox_profiles else 'At most two planning rounds and four new tool operations; no target execution.'])
+                         'At most two normal rounds/four tools plus one evidence-gated static critic followup/three model calls. Original deadline and adapter token budgets apply.',
+                         'Target execution only in operator-approved disposable profiles.' if self.sandbox_profiles else 'No target execution.'])
         final['status'] = 'aborted' if final['status']=='aborted' else 'partial'
         m.record('master','llm_run_finished',{k:v for k,v in final.items() if k!='evidence'})
         final['evidence'] = m.store.read(m.run_id,m.digest)

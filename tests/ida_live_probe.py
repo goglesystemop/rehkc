@@ -33,6 +33,49 @@ def proof_passed(proof):
         {'planner','analyst','critic'}<=set(proof['real_model_roles']) and proof['target_unchanged'])
 
 
+def xref_replanning_proof(report):
+    """Verify actual decision/result citations, not just controller success telemetry."""
+    from rea_llm_orchestration import action_key
+    rows=report['evidence'];byid={e['id']:e for e in rows};chains=[]
+    decisions=[e for e in rows if e['kind']=='agent_decision']
+    def chooses(e,key):return any(action_key(a)==key for a in e['payload']['decision']['actions'])
+    def cites(e,ident):return ident in e['payload']['decision']['evidence_refs'] and ident in e['parents']
+    for x in rows:
+        if x['kind']!='tool_result' or x['payload']['action']['operation']!='ida_xrefs':continue
+        result=x['payload']['result'];data=result.get('result',{});key=action_key(x['payload']['action'])
+        provider=byid.get(result.get('evidence_ref'));provenance=result.get('provenance',{})
+        if (result.get('engine')!='ida' or provenance.get('target_sha256')!=report['target_sha256']
+                or not provider or provider['kind']!='static_provider_observation' or provider['id'] not in x['parents']
+                or provider['payload'].get('provenance')!=provenance
+                or not isinstance(data.get('incoming'),list) or not isinstance(data.get('outgoing'),list)):
+            continue
+        for critic in decisions:
+            if critic['agent']!='critic' or critic['id']>=x['id'] or critic['payload']['decision']['assessment']!='insufficient' or not chooses(critic,key):continue
+            for planner in decisions:
+                if planner['agent']!='planner' or not critic['id']<planner['id']<x['id'] or not cites(planner,critic['id']) or not chooses(planner,key):continue
+                for analyst in decisions:
+                    if (analyst['agent']!='analyst' or not planner['id']<analyst['id']<x['id']
+                            or not chooses(analyst,key) or not cites(analyst,planner['id']) or not cites(analyst,critic['id'])
+                            or analyst['id'] not in x['parents'] or analyst['id'] not in provider['parents']):continue
+                    for final in decisions:
+                        if final['agent']=='critic' and final['id']>x['id'] and cites(final,x['id']):
+                            comparisons=[e['id'] for e in rows if e['kind']=='static_engine_comparison' and
+                                any(pair['left']['address']==data.get('address') and
+                                    pair['right']['address']==data.get('address') and
+                                    {pair['left']['engine'],pair['right']['engine']}=={'ida','ghidra'}
+                                    for pair in e['payload']['pairs'])]
+                            chains.append({'critic_proposal':critic['id'],'planner':planner['id'],'analyst':analyst['id'],
+                                'provider_observation':provider['id'],'xref_result':x['id'],'final_critic':final['id'],
+                                'assessment':final['payload']['decision']['assessment'],
+                                'incoming_count':len(data['incoming']),'outgoing_count':len(data['outgoing']),
+                                'scope':data.get('scope'),'truncated':data.get('truncated'),
+                                'same_function_comparison_refs':comparisons})
+    ghidra=[e['id'] for e in rows if e['kind']=='tool_result' and e['payload']['result'].get('engine')=='ghidra']
+    comparisons=[e['id'] for e in rows if e['kind']=='static_engine_comparison' and e['payload']['pairs']]
+    return {'causal_xref_chains':chains,'ghidra_result_refs':ghidra,'comparison_refs':comparisons,
+            'passed':bool(any(c['same_function_comparison_refs'] for c in chains) and ghidra)}
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--target',type=Path,required=True)
@@ -44,6 +87,8 @@ def main():
     p.add_argument('--provider',choices=['ollama','lmstudio'],default='lmstudio')
     p.add_argument('--base',default='http://127.0.0.1:1234');p.add_argument('--model',required=True)
     p.add_argument('--timeout',type=float,default=1800)
+    p.add_argument('--state',type=Path,help='Append a NEW run to an existing private SQLite store; preserve historical rows')
+    p.add_argument('--require-xref-replanning',action='store_true',help='Require a real Critic -> Planner -> Analyst -> IDA xref -> Critic chain')
     a=p.parse_args()
     a.work.mkdir(parents=True,exist_ok=False,mode=0o700)
     sys.dont_write_bytecode=True  # Installed package is an input, never a bytecode output directory.
@@ -60,8 +105,11 @@ def main():
     digest=hashlib.sha256(a.target.read_bytes()).hexdigest()
     ida=IdaProvider(a.endpoint,{digest:a.database},a.work/'ida-state')
     tools=AgentTools(str(a.package/'app/rea-engine'),ida_provider=ida)
-    store=EvidenceStore(a.work/'evidence.sqlite')
-    report={'target_sha256':digest,'target_executed':False,'live_status':'incomplete'}
+    state=a.state or a.work/'evidence.sqlite'
+    if state.exists() and os.path.samefile(a.target,state):raise ValueError('Target/state collision')
+    store=EvidenceStore(state)
+    historical=list(store.db.execute('SELECT * FROM evidence ORDER BY id'))
+    report={'target_sha256':digest,'target_executed':False,'live_status':'incomplete','state':str(state.resolve())}
     try:
         direct={}
         for op in ('ida_functions','ida_disassemble','ida_pseudocode','ida_xrefs'):
@@ -74,9 +122,17 @@ def main():
               'Obtain official IDA pseudocode and independent Ghidra pseudocode for that same address. '
               'Compare their observations, then request IDA xrefs if necessary. '
               'Use the shared evidence to explain limitations. Do not execute the target or claim functional equivalence.')
+        if a.require_xref_replanning:
+            goal += (' First obtain both decompiler observations, then have Critic assess the missing cross-reference evidence. '
+                'The previous scoped review requested entry xrefs to clarify the WinMain/FUN naming discrepancy. '
+                'Replan from actual Critic recommendations, acquire entry xrefs, and have Critic re-evaluate them. '
+                'Entry xrefs alone cannot establish all calls inside the function.')
         report.update(LlmAnalysis(master,model,tools,goal).run())
         report['proof']=evidence_proof(report,direct,digest==hashlib.sha256(a.target.read_bytes()).hexdigest())
         report['live_status']='passed' if proof_passed(report['proof']) else 'partial'
+        if a.require_xref_replanning:
+            report['xref_replanning_proof']=xref_replanning_proof(report)
+            if not report['xref_replanning_proof']['passed']:report['live_status']='partial'
         print(json.dumps(report['proof'],indent=2),flush=True)
     except Exception as exc:
         report['live_error']=type(exc).__name__+': '+str(exc)[:3000]
@@ -84,6 +140,10 @@ def main():
     finally:
         try:report['native_cleanup_confirmed']=tools.close()
         except Exception as exc:report['cleanup_error']=str(exc)[:1000]
+        after=list(store.db.execute('SELECT * FROM evidence ORDER BY id'))
+        report['historical_evidence_unchanged']=after[:len(historical)]==historical
+        if not report['historical_evidence_unchanged'] or report.get('native_cleanup_confirmed') is not True:
+            report['live_status']='partial'
         store.close()
         (a.work/'report.json').write_text(json.dumps(report,indent=2))
     return 0 if report['live_status']=='passed' else 2

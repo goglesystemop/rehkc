@@ -1,5 +1,7 @@
 # Resmî IDA MCP — statik sağlayıcı entegrasyonu
 
+Takip geliştirmesi: [Critic xref önerisi, kontrollü yeniden planlama ve güncel testler](IDA-CRITIC-FOLLOWUP.md).
+
 2026-10-30. Başlangıç: `feat/local-orchestration-core`, temiz HEAD `fb29d3e`.
 Faz 3A raporu ve mevcut kaynaklar incelendi; önceki commit'ler korundu.
 Bu geliştirme Faz 3B dinamik yürütmesini başlatmaz.
