@@ -15,19 +15,32 @@ from rea_orchestrator import Context
 
 class LabTools:
     def __init__(self, profile):
-        if set(profile)-{'endpoint','client_id','token_file','expected_worker_id','ca_file','expected_server_sid'}:raise ValueError('Unknown Lab client configuration')
-        self.transport=LabTransport(**profile)
+        if profile.get('schema')=='rea.lab-ssh-client/1':
+            from rea_lab_ssh_transport import SshLabTransport
+            self.transport=SshLabTransport(profile)
+        else:
+            if set(profile)-{'endpoint','client_id','token_file','expected_worker_id','ca_file','expected_server_sid'}:raise ValueError('Unknown Lab client configuration')
+            self.transport=LabTransport(**profile)
         self.capabilities=self.transport.call('capabilities',{})
         if self.capabilities['worker_id']!=profile['expected_worker_id']:raise RecoveryRequired('Wrong Lab Worker')
         self.worker_identity={k:self.capabilities[k] for k in ('protocol','worker_id','machine_id','manifest_sha256')}
-        self.worker_identity['endpoint']=profile['endpoint'];self.worker_identity['client_id']=profile['client_id']
+        self.worker_identity['endpoint']=self.transport.endpoint;self.worker_identity['client_id']=self.transport.client_id
+        if hasattr(self.transport,'registry'):
+            p=self.transport.registry
+            self.worker_identity['registry']=dict(lab_id=p['lab_id'],machine_id=p['machine_id'],isolation_class=p['isolation_class'])
+            self.worker_identity['route']='pinned-ssh -> Windows enrolled HMAC client -> SCM Control -> SCM Executor'
         self.engine='lab-worker:'+self.capabilities['worker_id'];self.sandbox=None
         self.ida=object() if 'analysis.ida_pseudocode' in self.capabilities['operations'] else None
         self.lock=threading.RLock();self.closed=threading.Event();self.lost=threading.Event()
         self.bound=None;self.heartbeat_thread=None
 
     @classmethod
-    def from_config(cls, path):return cls(json.loads(Path(path).read_text()))
+    def from_config(cls, path):
+        profile=json.loads(Path(path).read_text())
+        if profile.get('schema')=='rea.lab-ssh-client/1':
+            from rea_lab_registry import load_json
+            profile=load_json(path,True)
+        return cls(profile)
 
     def bind(self, master):
         c=getattr(master,'coordinator',None)
@@ -112,6 +125,24 @@ class LabTools:
             if event['payload'].get('provenance',{}).get('target_sha256')!=document['target_sha256']:
                 raise RecoveryRequired('Native provider target mismatch')
         if r['state']=='completed' and body.get('error') is not None:raise RecoveryRequired('Contradictory completion receipt')
+        providers=self.capabilities.get('providers',{})
+        if providers.get('provider')=='windows-native-ida-mcp' and document['operation'].startswith('analysis.ida_') and r['state']=='completed':
+            from rea_ida import analysis_code
+            op=document['operation'].removeprefix('analysis.');procedure=document['parameters']['procedure']
+            expected=hashlib.sha256(analysis_code(op,procedure,document['target_sha256']).encode()).hexdigest()
+            execution=r.get('execution',{});service=execution.get('service',{});pinned=self.capabilities['execution']
+            if (execution.get('code_identity')!=pinned['code_identity'] or execution.get('configuration_sha256')!=pinned['configuration_sha256']
+                    or service.get('sid')!=pinned['service']['sid'] or service.get('role')!='executor' or service.get('session_id')!=0
+                    or len(events)!=1 or body.get('result',{}).get('evidence_ref')!=events[0]['id']):
+                raise RecoveryRequired('Windows native receipt/service chain mismatch')
+            result=events[0]['payload'];prov=result.get('provenance',{});database=result.get('database',{})
+            identity=dict(run=document['run_id'],task=document['task_id'],operation_id=document['operation_id'],worker_session=r['worker_session'])
+            if (database.get('instance_id')!=providers['instances'].get(document['target_sha256'])
+                    or database.get('path')!=providers['targets'].get(document['target_sha256']) or database.get('opened_by_rea') is not False
+                    or result.get('operation')!=op or prov.get('template_sha256')!=expected or prov.get('template_version')!='rea.ida-read/1'
+                    or prov.get('execution_host')!='windows-native-worker' or prov.get('service')!=service
+                    or prov.get('operation_identity')!=identity or body.get('result')!=dict(result,evidence_ref=events[0]['id'])):
+                raise RecoveryRequired('Windows provider/template/database provenance mismatch')
 
     def _import(self, ctx, action, packet, parents):
         c=ctx.master.coordinator;j=c.journal;identity=getattr(ctx,'operation_identity',None)

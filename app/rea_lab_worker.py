@@ -80,6 +80,7 @@ class LabService:
                     inventory=dict(os=platform.system(),architecture=platform.machine(),cpu_count=os.cpu_count(),
                         owner_scope='trusted registered handlers only',analysis_toolchain_identity=self.backend_identity.get('analysis_toolchain_identity')))
         if hasattr(self,'execution'):identity['execution']=self.execution
+        if self.backend_identity.get('native_backend'):identity['providers']=self.backend_identity['native_backend']
         return identity
 
     def _authorized(self, client, target, operation=None, parameters=None):

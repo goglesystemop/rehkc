@@ -3,13 +3,59 @@
 First native operation validates approved input using a fixed source-known child.
 Crash/wait test handlers are NOT exposed here or selected from config/RPC/model.
 """
-import hashlib,json
+from dataclasses import replace
+import hashlib,json,threading
 from pathlib import Path
 import sys
 from rea_lab_platform import get_platform
 from rea_operations import Operation,OperationRegistry
 from rea_model_adapter import object_schema
 from rea_lab_worker import NativeOperationFailed
+from rea_ida import IdaProvider,IDA_OPERATIONS,PROCEDURE
+from rea_mcp_http import McpToolError
+from rea_operations import fingerprint
+
+def validate_ida_profile(value,targets):
+    """Trusted installer policy; never a model/RPC provider selector."""
+    from urllib.parse import urlsplit
+    if not isinstance(value,dict) or set(value)!={'endpoint','targets','instances','timeout'}:raise ValueError('Sealed IDA read profile required')
+    u=urlsplit(value['endpoint'])
+    if (u.scheme!='http' or u.hostname not in ('127.0.0.1','::1') or not u.port or u.username or u.password or u.query or u.fragment or u.path!='/mcp'):
+        raise ValueError('Windows IDA must use existing local loopback MCP')
+    if not set(value['targets'])==set(value['instances'])==set(targets) or type(value['timeout']) not in (int,float) or not 1<=value['timeout']<=60:
+        raise ValueError('Every approved input requires a pinned borrowed IDA instance and bounded timeout')
+    for digest,path in value['targets'].items():
+        from rea_lab_registry import windows_path
+        windows_path(path)
+        import re
+        if not re.fullmatch('[a-f0-9]{64}',digest) or not re.fullmatch('[A-Za-z0-9_-]{1,128}',value['instances'][digest]):raise ValueError('Invalid target/instance pin')
+    return value
+
+class WindowsIdaTools:
+    """Existing provider, observations and operation handlers in SCM context."""
+    sandbox=None
+    def __init__(self,provider):
+        self.ida=provider
+        self.context=threading.local();provider.audit=self.audit
+        self.native_identity=dict(provider='windows-native-ida-mcp',endpoint=provider.client.endpoint,
+            targets=provider.targets,instances=provider.instances,template_version='rea.ida-read/1')
+    def audit(self,phase,name,args):
+        ctx=getattr(self.context,'ctx',None);store=getattr(get_platform().lifecycle,'store',None)
+        if ctx is not None and store is not None:
+            store.event(ctx.operation_identity['operation_id'],'ida_mcp_call',dict(phase=phase,tool=name,
+                instance_id=args.get('instance_id'),parameters_sha256=fingerprint(args),
+                template_sha256=hashlib.sha256(args['code'].encode()).hexdigest() if 'code' in args else None))
+    def execute(self,ctx,action):
+        self.context.ctx=ctx
+        try:result=self.ida.query(ctx.master.digest,action['operation'],action['procedure'],ctx.check)
+        finally:self.context.ctx=None
+        lifecycle=get_platform().lifecycle
+        result['provenance'].update(execution_host='windows-native-worker',operation_identity=ctx.operation_identity,
+            provider_source_sha256=hashlib.sha256(Path(__file__).with_name('rea_ida.py').read_bytes()).hexdigest(),
+            service=lifecycle.execution_metadata() if hasattr(lifecycle,'execution_metadata') else None)
+        ident=ctx.publish('static_provider_observation',result)
+        return dict(result,evidence_ref=ident)
+    def close(self):return self.ida.close()
 def discover(master,invocation):
     return dict(ready=get_platform().name.startswith('windows-native') and master.path.stat().st_size<=64*1024**2,
         scope='approved input DATA only, 64 MiB maximum; no target execution')
@@ -25,4 +71,25 @@ def windows_backend(config):
     registry=OperationRegistry()
     registry.register(Operation('lab.file.sha256','1',object_schema({}),hash_approved_input,discover=discover,resource='native-file-read',effect='temporary',
         verification='SHA256 checked against approved target and operation receipt',rollback='owned Job cleanup; read-only target'))
-    return None,registry
+    if not config.get('ida'):return None,registry
+    value=validate_ida_profile(config['ida'],config['targets'])
+    provider=IdaProvider(**value,state_dir=Path(config['root'])/'ida-state',allow_open=False)
+    tools=WindowsIdaTools(provider)
+    from rea_durable_analysis import registry_for
+    original=registry_for(tools)
+    def provider_ready(master,invocation):
+        master.check()
+        return dict(ready=master.digest in provider.targets and not provider.dirty.exists(),
+            scope='pinned borrowed IDA; native query verifies actual instance/hash',runtime_probe=False)
+    for name in IDA_OPERATIONS:
+        op=original.operations['analysis.'+name]
+        def execute(ctx,parameters,original=op.handler):
+            try:return original(ctx,parameters)
+            except McpToolError as exc:
+                if not provider.dirty.exists():raise NativeOperationFailed(str(exc)) from exc
+                raise
+        # Same reviewed handler and four names; narrower wire schema. No Python/path.
+        procedure={'type':'string','enum':['']} if name=='ida_functions' else {'type':'string','pattern':PROCEDURE,'maxLength':256}
+        registry.register(replace(op,schema=object_schema({'procedure':procedure}),handler=execute,discover=provider_ready,
+            resource='ida-borrowed-'+fingerprint(value['instances']),implementation=''))
+    return tools,registry

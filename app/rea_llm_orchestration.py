@@ -82,6 +82,15 @@ class LlmAnalysis:
         self.sandbox_profiles=tuple(sandbox.profiles) if sandbox is not None else ()
         self.ida_enabled = getattr(tools,'ida',None) is not None
         self.schema=decision_schema(self.sandbox_profiles,self.ida_enabled)
+        if hasattr(tools,'capabilities'):
+            allowed={n.removeprefix('analysis.') for n in tools.capabilities['operations'] if n.startswith('analysis.')}
+            branches=self.schema['properties']['actions']['items']['anyOf'];filtered=[]
+            for branch in branches:
+                names=[n for n in branch['properties']['operation']['enum'] if n in allowed]
+                if names:
+                    branch['properties']['operation']['enum']=names;filtered.append(branch)
+            if filtered:self.schema['properties']['actions']['items']['anyOf']=filtered
+            else:self.schema['properties']['actions']['maxItems']=0
         self.policy=POLICY
         if self.ida_enabled:
             self.policy += ('\nAn operator configured official IDA MCP for approved target hashes. '

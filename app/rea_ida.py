@@ -82,7 +82,7 @@ class IdaProvider:
     clients outside REA cannot be locked by this adapter; explicit instance IDs
     and per-query target SHA256 checks prevent accidental current-target use.
     """
-    def __init__(self, endpoint, targets, state_dir, *, allow_open=False, allow_remote=False, timeout=45):
+    def __init__(self, endpoint, targets, state_dir, *, allow_open=False, allow_remote=False, timeout=45, instances=None):
         if type(allow_open) is not bool or type(allow_remote) is not bool or not isinstance(targets,dict) or not 1<=len(targets)<=128:
             raise ValueError('Explicit boolean permissions and bounded target registry required')
         self.client = StreamableMcp(endpoint,allow_remote=allow_remote,timeout=timeout)
@@ -92,6 +92,10 @@ class IdaProvider:
                     or not ntpath.isabs(path) or len(path)>1024 or any(ord(c)<32 for c in path)):
                 raise ValueError('Invalid operator IDA target mapping')
         self.allow_open = bool(allow_open)
+        self.instances = dict(instances or {})
+        if (set(self.instances)-set(self.targets) or any(not isinstance(v,str) or not re.fullmatch(r'[A-Za-z0-9_-]{1,128}',v) for v in self.instances.values())
+                or self.instances and self.allow_open):
+            raise ValueError('Pinned borrowed instances cannot authorize opening databases')
         self.storage=get_platform().storage
         self.state=self.storage.private_directory(state_dir)
         # Canonical host/port prevents path variants or localhost/127.0.0.1 bypass.
@@ -107,7 +111,7 @@ class IdaProvider:
     @classmethod
     def from_config(cls, path):
         config = json.loads(Path(path).read_text())
-        if not isinstance(config,dict) or set(config)-{'endpoint','targets','state_dir','allow_open','allow_remote','timeout'}:
+        if not isinstance(config,dict) or set(config)-{'endpoint','targets','state_dir','allow_open','allow_remote','timeout','instances'}:
             raise ValueError('Unexpected IDA configuration')
         return cls(**config)
 
@@ -135,6 +139,8 @@ class IdaProvider:
     def _tool(self,name,args,check):
         # Persist before any remote operation which may keep running after disconnect/crash.
         pending = name in ('open_database','execute_python','close_database')
+        audit=getattr(self,'audit',None)
+        if audit:audit('started',name,args)
         if pending: self._mark_uncertain()
         try:
             result = self.client.tool(name,args,check)
@@ -143,8 +149,10 @@ class IdaProvider:
             # errors remain ambiguous even when the server returned an error body.
             if pending and not any(s in str(exc).lower() for s in ('timeout','timed out','deadline','cancel')):
                 self.dirty.unlink()
+            if audit:audit('tool_error',name,args)
             raise
         if pending: self.dirty.unlink()
+        if audit:audit('completed',name,args)
         return result
 
     def _prepare(self,check):
@@ -164,7 +172,7 @@ class IdaProvider:
             self.domain_version = version.group(1) if version else None
             self.prepared_generation = self.client.generation
 
-    def _select(self,path,check):
+    def _select(self,path,check,expected_instance=None):
         listing = self._tool('list_databases',{},check)
         if not isinstance(listing,dict) or not isinstance(listing.get('instances'),list):
             raise McpError('Invalid IDA database inventory')
@@ -173,6 +181,7 @@ class IdaProvider:
         if len(matches)>1: raise McpError('Ambiguous IDA database selection')
         prior = matches[0] if matches else None
         if prior and prior.get('status') in ('current','attached') and isinstance(prior.get('instance_id'),str):
+            if expected_instance is not None and prior['instance_id']!=expected_instance:raise McpError('Approved IDA database instance changed')
             return prior['instance_id'],False
         if not self.allow_open: raise McpError('Approved IDA database is not attached; opening new workers is disabled')
         opened = self._tool('open_database',{'path':path,'set_current':False,'gui':False},check)
@@ -188,7 +197,7 @@ class IdaProvider:
         code = analysis_code(operation,procedure,digest)
         with self.lease(check):
             self._prepare(check)
-            instance, opened = self._select(self.targets[digest],check)
+            instance, opened = self._select(self.targets[digest],check,self.instances.get(digest))
             result = self._tool('execute_python',{'code':code,'instance_id':instance,
                 'timeout':min(30,self.client.timeout)},check)
             check()
@@ -203,10 +212,10 @@ class IdaProvider:
                 'provenance':{'source':'official Hex-Rays IDA MCP','endpoint':self.client.endpoint,
                     'server':self.client.server,'domain_reference_version':self.domain_version,
                     'protocol':self.client.protocol,'transport':'streamable-http',
-                    'template_sha256':hashlib.sha256(code.encode()).hexdigest(),'reference_sha256':self.reference_digest,
+                    'template_version':'rea.ida-read/1','template_sha256':hashlib.sha256(code.encode()).hexdigest(),'reference_sha256':self.reference_digest,
                     'target_sha256':digest},
                 'validation':{'database_input_hash_matches':True,'database_path_matches':True,
-                    'untrusted_tool_output':True,'functional_equivalence_verified':False},
+                    'instance_pin_matches':digest in self.instances,'untrusted_tool_output':True,'functional_equivalence_verified':False},
                 'result':data,'limitations':['Static database observations only; stored input hash is not current disk attestation.',
                     'IDA analysis/decompiler may populate internal caches; REA never patches, renames or explicitly saves.',
                     'Xrefs cover the function entry only, not every instruction.']}

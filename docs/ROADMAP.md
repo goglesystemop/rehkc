@@ -1,5 +1,10 @@
 # REA — ana hedef ve aşamalı geliştirme yol haritası
 
+**2026-11-03 W3-A:** [Windows SCM → IDA MCP read ve recovery](WINDOWS-LAB-W3A.md)
+ayrı sürümlü test profillerinde doğrulandı. Kalıcı W2b-B çifti korundu. W3-B'de
+ilk CLI kanıtı için TShark offline ve typed pcap kabulü, ardından Windows
+stdio/Job ve diğer tool adaptörleri; üretim migration ayrı bakım işidir.
+
 **2026-11-03 güncel dilim:** [W2b-B gerçek Windows SCM servisleri](WINDOWS-LAB-W2BB.md)
 uygulandı: ayrı virtual-account Control/Executor, Session 0, private runtime,
 readiness/drain/recovery ve SSH'den bağımsız receipts doğrulandı. Reboot/gerçek

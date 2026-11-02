@@ -79,6 +79,9 @@ def configuration_for(tools=None, model=None, goal=None, rounds=2):
         if hasattr(tools,'worker_identity'):
             config['lab_worker']=tools.worker_identity
             return config
+        if hasattr(tools,'native_identity'):
+            config['native_backend']=tools.native_identity
+            return config
         engine=Path(tools.engine)
         config['engine']={'path':str(engine.resolve()),'sha256':hashlib.sha256(engine.read_bytes()).hexdigest()}
         from rea_analysis import engine_identity
@@ -86,6 +89,7 @@ def configuration_for(tools=None, model=None, goal=None, rounds=2):
         if tools.ida is not None:
             ida=tools.ida
             config['ida']=dict(key=ida.key,targets=ida.targets,allow_open=ida.allow_open,state=str(ida.state.resolve()))
+            if ida.instances:config['ida']['instances']=ida.instances
         if tools.sandbox is not None:
             # Operator must keep the same profiles; this is a fingerprint, not a secret export.
             from dataclasses import asdict

@@ -29,13 +29,17 @@ def service_binary(root,name,role,manifest_sha):
     return subprocess.list2cmdline([str(Path(root)/'runtime/python.exe'),'-I','-S','-B',str(Path(root)/'runtime/app/rea_lab_windows_service.py'),
         '--name',name,'--role',role,'--manifest',str(Path(root)/'manifest.json'),'--manifest-sha256',manifest_sha])
 
-def install(source,python_root,target,*,pair,automatic=False,drain_seconds=5,fail_after=None):
+def install(source,python_root,target,*,pair,automatic=False,drain_seconds=5,fail_after=None,ida_profile=None):
     names=service_names(pair);test=pair!='REA-Lab'
     if fail_after and not test:raise ValueError('Failure injection is isolated-test only')
     storage=get_platform().storage;operator=process_sid();source=Path(source).resolve(strict=True);python_root=Path(python_root).resolve(strict=True)
     data=Path(target).read_bytes()
     if len(data)>64*1024**2:raise ValueError('Approved input maximum 64 MiB')
     sha=hashlib.sha256(data).hexdigest();root=Path(os.environ['ProgramData'])/('REA-Lab-'+uuid.uuid4().hex)
+    if ida_profile is not None:
+        if not test:raise ValueError('IDA rollout requires separate versioned test services; no implicit production migration')
+        from rea_lab_windows_backend import validate_ida_profile
+        validate_ida_profile(ida_profile,{sha:str(target)})
     state=dict(schema='rea.service-install-state/1',root=str(root),pair=pair,installer_sid=operator,created=[],binaries={},phase='staging')
     with SCM(install=True) as scm:
         for name in names.values():
@@ -78,11 +82,15 @@ def install(source,python_root,target,*,pair,automatic=False,drain_seconds=5,fai
             store=LabStore(root/'executor/state');worker=store.worker_id;store.close()
             executor_endpoint=get_platform().channel.executor_endpoint(root/'executor/state')
             control_endpoint=get_platform().channel.control_endpoint(root/'control/state',worker)
-            operations=['lab.file.sha256']+(['lab.fixture.wait1','lab.fixture.wait2','lab.fixture.wait3','lab.fixture.delay','lab.fixture.release','lab.fixture.peer_denied','lab.fixture.acl_probe'] if test else [])
+            operations=['lab.file.sha256']+(['lab.fixture.wait1','lab.fixture.wait2','lab.fixture.wait3','lab.fixture.delay','lab.fixture.release','lab.fixture.peer_denied','lab.fixture.acl_probe'] if test and ida_profile is None else [])
+            if ida_profile is not None:
+                from rea_ida import IDA_OPERATIONS
+                operations+=['analysis.'+name for name in IDA_OPERATIONS]
             executor=dict(root=str(root/'executor/state'),targets={sha:str(root/'executor/input.dat')},clients={
                 'control':dict(token_file=str(root/'executor/probe.key'),realm='control',targets=[],operations=[],control_audit=True),
                 'operator':dict(token_file=str(root/'executor/operator.key'),realm='operator',targets=[sha],operations=operations,diagnostics=True)},
                 fixture_root=str(root/'executor'))
+            if ida_profile is not None:executor['ida']=ida_profile
             from rea_lab_execution import configuration_identity
             executor_identity=configuration_identity(executor)
             roles['executor']['configuration_sha256']=executor_identity
@@ -98,6 +106,7 @@ def install(source,python_root,target,*,pair,automatic=False,drain_seconds=5,fai
                 files=files,drain_seconds=drain_seconds,startup_delay_seconds=1 if test else 0,source_input_sha256=sha,
                 runtime_source='existing approved Python snapshot, excluding site-packages; source/dependency SHA256 verified',automatic=automatic,
                 dependency_policy='soft readiness dependency; no SCM hard dependency blocking independent executor stop')
+            if ida_profile is not None:manifest['analysis_profile']='ida-read-v1'
             validate_manifest(manifest);raw=canonical(manifest).encode();write_private(root/'manifest.json',raw);digest=hashlib.sha256(raw).hexdigest()
             state.update(manifest_sha256=digest,roles=roles,phase='sealing');save_state(root,state)
             # Only THIS freshly-created tree. Never modify W2b-A or other services.
@@ -196,8 +205,9 @@ class OwnedServices:
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('action',choices=['install','status','start','stop','restart','uninstall','verify'])
     p.add_argument('--root',type=Path);p.add_argument('--source',type=Path);p.add_argument('--python-root',type=Path);p.add_argument('--target',type=Path)
-    p.add_argument('--pair',default='REA-Lab');p.add_argument('--role',choices=['executor','control']);p.add_argument('--automatic',action='store_true');a=p.parse_args()
-    if a.action=='install':value=install(a.source,a.python_root,a.target,pair=a.pair,automatic=a.automatic)
+    p.add_argument('--pair',default='REA-Lab');p.add_argument('--role',choices=['executor','control']);p.add_argument('--automatic',action='store_true')
+    p.add_argument('--ida-profile',type=Path,help='Trusted loopback/target/instance pins; isolated service profile only');a=p.parse_args()
+    if a.action=='install':value=install(a.source,a.python_root,a.target,pair=a.pair,automatic=a.automatic,ida_profile=json.loads(a.ida_profile.read_text()) if a.ida_profile else None)
     else:
         owned=OwnedServices(a.root)
         value=owned.status() if a.action=='status' else owned.verify_runtime() if a.action=='verify' else owned.uninstall() if a.action=='uninstall' else getattr(owned,a.action)(a.role)

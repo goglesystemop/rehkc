@@ -1,0 +1,54 @@
+"""Enrolled Lab RPC over existing pinned SSH. W1 metadata observer is unchanged."""
+import base64,json,re,tempfile
+from pathlib import Path
+from rea_lab_registry import validate_profile,load_json,windows_path
+from rea_lab_ssh import SSHObserver,bounded_process,decode_output
+from rea_lab_relay_policy import BOOTSTRAP,validate_call
+from rea_operations import canonical
+from rea_task_store import RecoveryRequired
+
+class SshLabTransport:
+    def __init__(self,profile):
+        required={'schema','registry_profile','root','manifest_sha256','relay_sha256','client_profile_sha256',
+            'expected_worker_id','expected_machine_id','expected_worker_manifest'}
+        if set(profile)!=required or profile['schema']!='rea.lab-ssh-client/1':raise ValueError('Sealed SSH Lab enrollment required')
+        self.profile=dict(profile);self.registry=validate_profile(load_json(profile['registry_profile'],True))
+        root=windows_path(profile['root'])
+        if not re.fullmatch(r'[a-z]:\\[a-z0-9 ._\\-]+\\rea-lab-[a-f0-9]{32}',root):raise ValueError('New REA service root required')
+        for key in ('manifest_sha256','relay_sha256','client_profile_sha256','expected_worker_manifest'):
+            if not re.fullmatch('[a-f0-9]{64}',profile[key]):raise ValueError('Relay hash pin required')
+        for key in ('expected_worker_id','expected_machine_id'):
+            if not re.fullmatch('[a-f0-9]{32}',profile[key]):raise ValueError('Worker identity pin required')
+        self.endpoint='ssh-lab:'+self.registry['lab_id'];self.client_id='operator';self.expected_worker_id=profile['expected_worker_id']
+        self.observer=SSHObserver(self.registry)
+
+    def call(self,method,arguments,timeout=5):
+        validate_call(method,arguments);t=self.registry['transport'];kind,key=self.observer._pin(lambda:None)
+        if kind not in ('ssh-rsa','ssh-ed25519','ecdsa-sha2-nistp256','ecdsa-sha2-nistp384','ecdsa-sha2-nistp521'):raise ValueError('Unsupported enrolled SSH key')
+        python=self.profile['root']+'\\runtime\\python.exe'
+        if not re.fullmatch(r'[A-Za-z]:\\[A-Za-z0-9 ._\\-]+',python):raise ValueError('Unsafe runtime path')
+        code=base64.b64encode(BOOTSTRAP.encode()).decode()
+        remote='"'+python+'" -I -S -B -c "import base64;exec(base64.b64decode(\''+code+'\'))"'
+        with tempfile.TemporaryDirectory(prefix='rea-lab-relay-') as directory:
+            known=Path(directory)/'known';known.write_text('rea-relay-pin '+kind+' '+key+'\n');known.chmod(0o600)
+            algorithm='rsa-sha2-512,rsa-sha2-256' if kind=='ssh-rsa' else kind
+            command=['ssh']+(['-F','/dev/null'] if t['mode']=='endpoint' else [])+['-T','-o','BatchMode=yes','-o','StrictHostKeyChecking=yes',
+                '-o','UserKnownHostsFile='+str(known),'-o','GlobalKnownHostsFile=/dev/null','-o','HostKeyAlias=rea-relay-pin','-o','CheckHostIP=no',
+                '-o','UpdateHostKeys=no','-o','ClearAllForwardings=yes','-o','ForwardAgent=no','-o','ForwardX11=no','-o','PermitLocalCommand=no',
+                '-o','RemoteCommand=none','-o','SessionType=default','-o','ConnectTimeout=5','-o','HostKeyAlgorithms='+algorithm]
+            if t.get('identity_file'):command+=['-i',t['identity_file'],'-o','IdentitiesOnly=yes']
+            command+=['-p',str(t['port']),'-l',t['user'],t['host']] if t['mode']=='endpoint' else [t['ssh_alias']]
+            payload={k:self.profile[k] for k in ('root','manifest_sha256','relay_sha256','client_profile_sha256')}
+            payload['request']=dict(method=method,arguments=arguments)
+            rc,out,err=bounded_process(command+[remote],canonical(payload).encode()+b'\n',8*1024**2,65536,max(10,min(30,timeout+5)))
+        if rc:raise RecoveryRequired('Enrolled Lab SSH relay failed; no replay and remote completion not inferred (exit '+str(rc)+')')
+        reply=decode_output(out)
+        if reply.get('schema')!='rea.lab-relay-result/1' or reply.get('ok') is not True:raise RecoveryRequired(str(reply.get('error','Invalid SSH relay reply')))
+        route=reply.get('route',{})
+        if route.get('worker_id')!=self.expected_worker_id or route.get('installation_manifest_sha256')!=self.profile['manifest_sha256'] or route.get('relay_source_sha256')!=self.profile['relay_sha256']:
+            raise RecoveryRequired('SSH relay identity/source mismatch')
+        result=reply['result']
+        if method=='capabilities' and any(result.get(field)!=self.profile[key] for field,key in (
+            ('worker_id','expected_worker_id'),('machine_id','expected_machine_id'),('manifest_sha256','expected_worker_manifest'))):
+            raise RecoveryRequired('Enrolled Worker/machine/manifest changed')
+        return result

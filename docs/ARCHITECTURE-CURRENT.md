@@ -1,5 +1,14 @@
 # REA / REHKC — güncel mimari ve hedef farkı
 
+## 31a7ac3 sonrası — W3-A Windows service IDA read yolu
+
+[W3-A](WINDOWS-LAB-W3A.md), ayrı `ida-read-v1` SCM test profillerinde mevcut
+IDA read sözleşmelerini Windows Executor'a bağlar. Seçili W1 kaydı üzerinden
+pinned SSH relay, mevcut HMAC/fence, native receipt ve SQLite evidence import
+korunur. Gerçek Gemma4 kararları ve kesinti sonrası receipt recovery ayrı
+kanıtlarla raporlanır. Kalıcı W2b-B servisleri hash-only kalır; üretim migration,
+Windows stdio/CLI ve genel çok makine seçimi bu dilimde açılmaz.
+
 ## ab99e45 sonrası — W2b-B gerçek Windows SCM servisleri
 
 [W2b-B](WINDOWS-LAB-W2BB.md), mevcut Control/executor çekirdeğine iki bağımsız

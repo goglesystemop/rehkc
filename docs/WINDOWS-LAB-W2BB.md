@@ -1,5 +1,8 @@
 # W2b-B — Kalıcı Windows Control / Executor servisleri
 
+**Sonraki dilim:** [W3-A](WINDOWS-LAB-W3A.md) ayrı test servislerine borrowed
+IDA read yolunu ekler. Aşağıdaki kalıcı W2b-B çifti ve journal'ı korunur.
+
 2026-11-02–03; başlangıç `ab99e45`, dal `feat/local-orchestration-core`, temiz ağaç.
 Önce **469 baseline testi** geçti. Sonuçlar ve hash bağlantıları:
 [W2b-B kanıt manifesti](WINDOWS-LAB-W2BB-EVIDENCE.json).

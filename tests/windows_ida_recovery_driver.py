@@ -1,0 +1,72 @@
+"""Own W3 SCM cuts + real durable client resume. No shared service is controlled."""
+import argparse,json,os,subprocess,sys,time,uuid
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+ROOT=Path(__file__).resolve().parents[1];sys.path[:0]=[str(ROOT/'app'),str(ROOT/'tests')]
+from windows_worker_live import ssh
+from rea_lab_registry import load_json,validate_profile
+from rea_run_coordinator import code_identity
+from lab_native_live_probe import rows
+
+def main():
+ p=argparse.ArgumentParser();p.add_argument('--proof',type=Path,required=True);p.add_argument('--python',required=True)
+ p.add_argument('--target',type=Path);p.add_argument('--work',type=Path,required=True);p.add_argument('--run');p.add_argument('action',choices=('control','executor','negative','cleanup','diagnostics'));a=p.parse_args()
+ base=json.loads(a.proof.read_text());assert base['status']=='passed' and base['runtime_code_identity']==code_identity()
+ profile=validate_profile(load_json(load_json(base['client_profile'],True)['registry_profile'],True));remote=base['remote'];installed=remote['report']['installed']
+ a.work.mkdir(mode=0o700,parents=True,exist_ok=False);script=(ROOT/'tests/windows_ida_recovery_remote.py').read_text()
+ def call(action,**kw):
+  payload=dict(root=remote['root'],source_sha256=base['source_sha256'],manifest_sha256=installed['manifest_sha256'],action=action,**kw)
+  rc,out,err=ssh(profile,a.python,script,payload,timeout=200)
+  (a.work/(action+'-stdout.json')).write_bytes(out);(a.work/(action+'-stderr.log')).write_bytes(err)
+  if rc:raise RuntimeError('Fixed W3 operator SSH exit '+str(rc))
+  return json.loads(out.decode('utf-8-sig'))
+ def marker(name,child):
+  end=time.monotonic()+35;path=a.work/name
+  while time.monotonic()<end:
+   if path.exists():
+    try:return json.loads(path.read_text())
+    except ValueError:pass
+   if child.poll() is not None:return None
+   time.sleep(.03)
+  raise TimeoutError('Own client marker deadline: '+name)
+ report=dict(status='blocked',scenario=a.action,runtime_code_identity=code_identity(),target_executed=False);child=None
+ try:
+  if a.action in ('negative','cleanup','diagnostics'):
+   report.update(call(a.action,**({'run':a.run,'holder':uuid.uuid4().hex*2} if a.action=='diagnostics' else {})))
+  else:
+   assert a.target is not None;report['cold']=call('cold');assert report['cold']['status']=='passed'
+   command=[sys.executable,'-B',str(ROOT/'tests/windows_ida_client_live.py'),'--target',str(a.target.resolve()),'--client',base['client_profile'],
+    '--work',str(a.work.resolve()),'--procedure',base['configuration']['procedure']]
+   with (a.work/'initial.stdout').open('wb') as out,(a.work/'initial.stderr').open('wb') as err:
+    child=subprocess.Popen(command+['--cut'],stdout=out,stderr=err,env=dict(os.environ,PYTHONDONTWRITEBYTECODE='1'))
+   intent=marker('intent.json',child);assert intent is not None;doc=intent['document'];report['run_id']=doc['run_id'];report['operation_id']=doc['operation_id']
+   with ThreadPoolExecutor(max_workers=1) as pool:
+    monitor=pool.submit(call,a.action,**intent)
+    time.sleep(1.5);(a.work/'armed').touch(exist_ok=False)
+    submitted=marker('submitted.json',child)
+    if submitted is not None:
+     assert submitted==doc;child.kill();child.wait(timeout=10)
+    elif child.poll() is None:raise RuntimeError('Own client did not finish submission')
+    report['client_exit']=child.returncode;report['remote_cut']=monitor.result(timeout=200)
+   assert report['remote_cut']['status']=='passed',report['remote_cut'].get('error') or report['remote_cut'].get('reason')
+   before=rows(a.work/'evidence.sqlite','evidence');report['before_evidence_ids']=[v['id'] for v in before]
+   with (a.work/'resume.stdout').open('wb') as out,(a.work/'resume.stderr').open('wb') as err:
+    resumed=subprocess.run(command+['--resume',doc['run_id']],stdout=out,stderr=err,timeout=180)
+   result=json.loads((a.work/'resume-report.json').read_text());report['resume']=result
+   after=rows(a.work/'evidence.sqlite','evidence');by_id={v['id']:v for v in after}
+   assert all(by_id[v['id']]==v for v in before);report['prior_evidence_preserved']=True
+   if a.action=='control':
+    assert resumed.returncode==0 and result['status']=='passed' and result['document']==doc
+    assert report['remote_cut']['completed_after_control_exit']
+    receipt=next(e for e in result['evidence'] if e['kind']=='lab_completion_receipt')
+    assert receipt['payload']['receipt_sha256']==report['remote_cut']['packet']['receipt_sha256']
+    report['status']='passed'
+   else:
+    assert resumed.returncode==2 and result['status']=='blocked' and 'unknown' in result['error']
+    assert report['remote_cut']['unknown_no_receipt'];report['status']='passed'
+ except BaseException as exc:report.update(status='blocked',error=type(exc).__name__+': '+str(exc))
+ finally:
+  if child and child.poll() is None:child.kill();child.wait(timeout=10)
+  (a.work/'report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n')
+ print(json.dumps({k:report[k] for k in ('status','scenario','run_id','operation_id','error') if k in report}));return 0 if report['status']=='passed' else 2
+if __name__=='__main__':raise SystemExit(main())

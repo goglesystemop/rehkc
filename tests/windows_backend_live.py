@@ -62,7 +62,12 @@ class Harness:
             operation=op,parameters=params,target_sha256=self.sha,machine_id=self.identity['machine_id'],manifest_sha256=self.identity['manifest_sha256'])
     def submit(self,task='one'):
         doc=self.doc(task);self.call('submit',document=doc)
-        wait(lambda:(self.root/(task+'.pid.json')).exists());return doc,json.loads((self.root/(task+'.pid.json')).read_text())
+        marker=self.root/(task+'.pid.json')
+        def written_identity():
+            # The fixture creates the file before its write/flush finishes.
+            try:return json.loads(marker.read_text(encoding='utf-8'))
+            except (FileNotFoundError,json.JSONDecodeError):return None
+        return doc,wait(written_identity)
     def finish(self,doc):
         write(self.root/(doc['task_id']+'.release'),b'release\n')
         wait(lambda:self.call('status',operation_id=doc['operation_id'])['state'] in ('completed','failed','unknown'))
