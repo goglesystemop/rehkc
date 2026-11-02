@@ -1,0 +1,113 @@
+"""Trusted registry for current static agents. No new shell/VM/admin capability."""
+from pathlib import Path
+import hashlib
+
+from rea_agent_tools import OPERATIONS
+from rea_ida import IDA_OPERATIONS
+from rea_model_adapter import object_schema
+from rea_operations import Operation, OperationRegistry, Invocation, Authority
+from rea_run_coordinator import RunCoordinator, local_discovery, local_read_recovery
+from rea_orchestration import header_agent, minimal_header_agent, strings_agent, validation_agent
+from rea_orchestrator import Task
+from rea_task_store import RecoveryRequired
+
+EMPTY = object_schema({})
+
+
+def registry_for(tools=None, model=None):
+    registry = OperationRegistry()
+    for name, worker in [('headers',header_agent),('strings',strings_agent),('validator',validation_agent)]:
+        def handler(ctx, params, work=worker):return work(ctx)
+        registry.register(Operation('core.'+name,'1',EMPTY,handler,discover=local_discovery,recover=local_read_recovery))
+    if model is not None:
+        registry.register(Operation('agent.decision','1',object_schema({
+            'role':{'type':'string','maxLength':64},'instruction':{'type':'string','maxLength':2500},
+            'required_refs':{'type':'array','items':{'type':'integer','minimum':1},'maxItems':16},
+            'constraints':{'type':'string','maxLength':4096}}),None,effect='compute',
+            discover=local_discovery,recover=local_read_recovery,
+            verification='JSON Schema, causal citations, model identity and persisted budget reservation'))
+        registry.register(Operation('agent.review','1',EMPTY,None,effect='compute',discover=local_discovery,recover=local_read_recovery))
+    if tools is not None:
+        for name in OPERATIONS+tuple(IDA_OPERATIONS if tools.ida is not None else ()):
+            schema = object_schema({'procedure':{'type':'string','maxLength':256}})
+            native = name not in ('headers','strings')
+            def execute(ctx,parameters,operation_name=name):
+                return tools.execute(ctx,dict(operation=operation_name,**parameters))
+            def discover(master, invocation, operation_name=name):
+                result=local_discovery(master,invocation)
+                result['admission']='configured dispatcher; native adapter still validates live state and acquires its own lease'
+                if operation_name in IDA_OPERATIONS:
+                    result['ready']=result['ready'] and not tools.ida.dirty.exists() and master.digest in tools.ida.targets
+                    result['native_quarantine_preserved']=True
+                return result
+            # Native completion, children and session idleness must be reconciled independently.
+            # No automatic replay until an adapter provides this attestation.
+            registry.register(Operation('analysis.'+name,'1',schema,execute,
+                effect='temporary' if native else 'read',
+                resource='ida' if name in IDA_OPERATIONS else 'ghidra' if name=='ghidra_decompile' else name,
+                discover=discover,recover=None if native else local_read_recovery,
+                verification='existing adapter target/hash/provenance checks plus operation receipt',
+                rollback='existing native cleanup/quarantine; never clear automatically'))
+        # Explicitly retain sandbox opt-in. Capture recovery never starts/restores a VM implicitly.
+        if tools.sandbox is not None:
+            for name in ('sandbox_inspect','sandbox_capture'):
+                def execute(ctx,parameters,operation_name=name):return tools.execute(ctx,dict(operation=operation_name,**parameters))
+                registry.register(Operation('analysis.'+name,'1',object_schema({'profile':{'type':'string','maxLength':64}}),execute,
+                    effect='sandbox',resource='sandbox',discover=local_discovery,
+                    verification='existing profile/known-source/no-NIC/baseline gates',
+                    rollback='existing SandboxManager cleanup and quarantine'))
+    return registry
+
+
+def local_authority(registry):
+    return Authority('local-operator',{'local':{'operations':list(registry.operations),'privileges':['user']}})
+
+
+def static_tasks():
+    return [Task('headers',header_agent,alternative=minimal_header_agent,invocation=Invocation('core.headers')),
+            Task('strings',strings_agent,invocation=Invocation('core.strings')),
+            Task('validator',validation_agent,('headers','strings'),invocation=Invocation('core.validator'))]
+
+
+def configuration_for(tools=None, model=None, goal=None, rounds=2):
+    config = dict(goal=goal,rounds=rounds)
+    if model is not None:config['model']=model.identity
+    if tools is not None:
+        engine=Path(tools.engine)
+        config['engine']={'path':str(engine.resolve()),'sha256':hashlib.sha256(engine.read_bytes()).hexdigest()}
+        from rea_analysis import engine_identity
+        config['analysis_toolchain_identity']=engine_identity(tools.engine)
+        if tools.ida is not None:
+            ida=tools.ida
+            config['ida']=dict(key=ida.key,targets=ida.targets,allow_open=ida.allow_open,state=str(ida.state.resolve()))
+        if tools.sandbox is not None:
+            # Operator must keep the same profiles; this is a fingerprint, not a secret export.
+            from dataclasses import asdict
+            config['sandbox_profiles']={k:asdict(v) for k,v in tools.sandbox.profiles.items()}
+    return config
+
+
+def analyze_durable(target, state, *, resume=None, timeout=120, wall_seconds=86400):
+    from rea_orchestrator import EvidenceStore
+    target, state = Path(target).resolve(strict=True),Path(state).absolute()
+    for suffix in ('','-journal','-wal','-shm'):
+        candidate=Path(str(state)+suffix)
+        if candidate.exists() and candidate.samefile(target):raise ValueError('Target/state collision')
+    store=EvidenceStore(state)
+    coordinator=None
+    try:
+        registry=registry_for()
+        coordinator=RunCoordinator(target,store,registry,local_authority(registry),run_id=resume,
+                                   window_seconds=timeout,wall_seconds=wall_seconds)
+        try:
+            report=coordinator.master.run(static_tasks())
+        except RecoveryRequired as exc:
+            report=dict(run_id=coordinator.run_id,target_sha256=coordinator.master.digest,
+                        status='paused',reason=str(exc),tasks={k:v['state'] for k,v in coordinator.journal.tasks(coordinator.run_id).items()},
+                        evidence=store.read(coordinator.run_id,coordinator.master.digest))
+        coordinator.close(completed=report['status']=='completed',reason=report.get('reason') or 'Static workflow completed')
+        report['durable_state']=coordinator.journal.run(coordinator.run_id)['state']
+        return report
+    finally:
+        if coordinator is not None:coordinator.close()
+        store.close()

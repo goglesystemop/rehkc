@@ -51,10 +51,12 @@ class EvidenceStore:
         if size > 4 * 1024**2:
             raise ValueError('Evidence item exceeds 4 MiB')
         with self.condition:
+            outer_transaction = self.db.in_transaction
             count, total = self.db.execute(
                 'SELECT count(*),coalesce(sum(length(CAST(payload AS BLOB))),0) FROM evidence WHERE run=?',
                 (run,)).fetchone()
-            if count >= 128 or total + size > 16 * 1024**2:
+            limits = getattr(self,'run_limits',{}).get(run,(128,16*1024**2))
+            if count >= limits[0] or total + size > limits[1]:
                 raise ValueError('Run evidence budget exhausted')
             for parent in parents:
                 if not self.db.execute('SELECT 1 FROM evidence WHERE id=? AND run=? AND target=?',
@@ -63,7 +65,8 @@ class EvidenceStore:
             cur = self.db.execute('INSERT INTO evidence VALUES (NULL,?,?,?,?,?,?,?,?,?)',
                 (run, target, agent, kind, encoded, json.dumps(list(parents)),
                  hashlib.sha256(encoded.encode()).hexdigest(), time.monotonic_ns(), threading.get_native_id()))
-            self.db.commit()
+            if not outer_transaction:
+                self.db.commit()
             self.condition.notify_all()
             return cur.lastrowid
 
@@ -93,12 +96,17 @@ class Task:
     dependencies: tuple = ()
     resource: str = ''
     alternative: object = None
+    invocation: object = None
+    replay: object = None
 
 
 class Context:
     def __init__(self, master, agent):
         self.master, self.agent = master, agent
         self.path = master.path
+        coordinator=getattr(master,'coordinator',None)
+        if coordinator is not None:
+            self.operation_identity=getattr(coordinator.local,'operation_identity',None)
 
     def check(self):
         self.master.check()

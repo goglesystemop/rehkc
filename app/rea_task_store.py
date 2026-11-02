@@ -1,0 +1,356 @@
+"""Additive durable journal on the existing private EvidenceStore connection.
+
+Local coordinators sharing ONE SQLite file only. No remote lease/exactly-once claim.
+All ownership transitions use BEGIN IMMEDIATE and fencing. History is append-only;
+current run/task rows are materialized views updated in the same transaction.
+"""
+from contextlib import contextmanager
+import json
+import os
+from pathlib import Path
+import socket
+import time
+import uuid
+
+from rea_operations import canonical, fingerprint
+
+
+class RecoveryRequired(RuntimeError):
+    pass
+
+
+class OwnershipLost(RecoveryRequired):
+    pass
+
+
+class BudgetExhausted(RecoveryRequired):
+    pass
+
+
+def process_identity():
+    # Linux /proc start ticks avoid PID reuse; boot ID avoids restart reuse.
+    return dict(host=socket.gethostname(), boot=Path('/proc/sys/kernel/random/boot_id').read_text().strip(),
+                pid=os.getpid(), start=Path('/proc/self/stat').read_text().rsplit(')', 1)[1].split()[19],
+                nonce=uuid.uuid4().hex)
+
+
+def owner_alive(owner):
+    here = process_identity()
+    if owner['host'] != here['host']:
+        return None  # A local process check cannot fence another host.
+    if owner['boot'] != here['boot']:
+        return False
+    try:
+        start = Path('/proc', str(owner['pid']), 'stat').read_text().rsplit(')', 1)[1].split()[19]
+        return start == owner['start']
+    except FileNotFoundError:
+        return False
+    except (OSError, IndexError):
+        return None
+
+
+class TaskStore:
+    def __init__(self, evidence):
+        self.evidence = evidence
+        self.db, self.lock = evidence.db, evidence.condition
+        with self.lock:
+            self.db.execute('PRAGMA busy_timeout=5000')
+            self.db.execute('PRAGMA synchronous=FULL')
+            self.db.executescript('''
+              CREATE TABLE IF NOT EXISTS durable_runs (
+                id TEXT PRIMARY KEY, target TEXT NOT NULL, config TEXT NOT NULL,
+                document TEXT NOT NULL, state TEXT NOT NULL, owner TEXT, fence INTEGER NOT NULL DEFAULT 0,
+                heartbeat REAL, created REAL NOT NULL, deadline REAL NOT NULL, budgets TEXT NOT NULL,
+                consumed TEXT NOT NULL);
+              CREATE TABLE IF NOT EXISTS durable_tasks (
+                run TEXT NOT NULL, id TEXT NOT NULL, spec TEXT NOT NULL, digest TEXT NOT NULL,
+                idem TEXT NOT NULL, state TEXT NOT NULL, attempts INTEGER NOT NULL DEFAULT 0,
+                receipt INTEGER, error TEXT, PRIMARY KEY(run,id), UNIQUE(run,idem));
+              CREATE TABLE IF NOT EXISTS durable_attempts (
+                run TEXT NOT NULL, task TEXT NOT NULL, attempt INTEGER NOT NULL, fence INTEGER NOT NULL,
+                state TEXT NOT NULL, started REAL NOT NULL, ended REAL, error TEXT,
+                PRIMARY KEY(run,task,attempt));
+              CREATE TABLE IF NOT EXISTS durable_events (
+                seq INTEGER PRIMARY KEY, run TEXT NOT NULL, task TEXT, event TEXT NOT NULL,
+                payload TEXT NOT NULL, utc REAL NOT NULL);
+              CREATE TABLE IF NOT EXISTS durable_checkpoints (
+                run TEXT NOT NULL, key TEXT NOT NULL, revision INTEGER NOT NULL, payload TEXT NOT NULL,
+                digest TEXT NOT NULL, PRIMARY KEY(run,key,revision));
+              CREATE TABLE IF NOT EXISTS durable_resources (
+                key TEXT PRIMARY KEY, run TEXT NOT NULL, task TEXT NOT NULL, fence INTEGER NOT NULL);
+              CREATE TABLE IF NOT EXISTS durable_approvals (
+                run TEXT NOT NULL, task TEXT NOT NULL, digest TEXT NOT NULL, reason TEXT NOT NULL,
+                PRIMARY KEY(run,task));
+              CREATE INDEX IF NOT EXISTS durable_tasks_state ON durable_tasks(run,state);
+              CREATE INDEX IF NOT EXISTS evidence_run_target ON evidence(run,target,id);
+            ''')
+            self.db.commit()
+
+    @contextmanager
+    def transaction(self):
+        with self.lock:
+            if self.db.in_transaction:
+                raise RuntimeError('Nested journal transaction')
+            self.db.execute('BEGIN IMMEDIATE')
+            try:
+                yield
+                self.db.commit()
+            except BaseException:
+                self.db.rollback()
+                raise
+
+    def _event(self, run, task, event, payload):
+        self.db.execute('INSERT INTO durable_events VALUES(NULL,?,?,?,?,?)',
+                        (run, task, event, canonical(payload), time.time()))
+
+    def event(self, run, task, event, payload):
+        with self.transaction():
+            self._event(run, task, event, payload)
+
+    def create(self, run, target, document, config, budgets):
+        limits = dict(attempts=64, model_calls=16, tokens=262144, cost_micros=0, active_ms=3600000)
+        limits.update(budgets)
+        if set(limits) != {'attempts','model_calls','tokens','cost_micros','active_ms'} or any(type(v) is not int or v < 0 for v in limits.values()):
+            raise ValueError('Invalid durable budget')
+        with self.transaction():
+            self.db.execute('INSERT INTO durable_runs VALUES(?,?,?,?,?,NULL,0,NULL,?,?,?,?)',
+                (run, target, config, canonical(document), 'waiting', time.time(),
+                 time.time() + document['wall_seconds'], canonical(limits), canonical({k:0 for k in limits})))
+            self._event(run, None, 'created', dict(target_sha256=target, config=config, budgets=limits))
+
+    def run(self, run):
+        with self.lock:
+            row = self.db.execute('SELECT * FROM durable_runs WHERE id=?', (run,)).fetchone()
+        if row is None: raise ValueError('Unknown durable run')
+        keys = ('id','target','config','document','state','owner','fence','heartbeat','created','deadline','budgets','consumed')
+        result = dict(zip(keys, row))
+        for key in ('document','owner','budgets','consumed'):
+            result[key] = json.loads(result[key]) if result[key] else None
+        return result
+
+    def _owned(self, run, owner, fence):
+        row = self.db.execute('SELECT owner,fence,state FROM durable_runs WHERE id=?', (run,)).fetchone()
+        if row is None or row[0] != canonical(owner) or row[1] != fence:
+            raise OwnershipLost('Coordinator ownership lost; refusing late results')
+        return row[2]
+
+    def acquire(self, run, owner):
+        with self.transaction():
+            row = self.run(run)
+            if row['owner']:
+                if owner_alive(row['owner']) is not False:
+                    raise OwnershipLost('Coordinator still alive or remotely unverifiable; lease expiry is not proof of death')
+                self._event(run, None, 'owner_lost', dict(previous_owner=row['owner'], previous_fence=row['fence']))
+                # Preserve resource reservations for unknown side effects.
+                self.db.execute("UPDATE durable_tasks SET state='unknown',error=? WHERE run=? AND state='running'",
+                                ('Coordinator interrupted; external outcome unconfirmed', run))
+                self.db.execute("UPDATE durable_attempts SET state='unknown',ended=?,error=? WHERE run=? AND state='running'",
+                                (time.time(), 'Coordinator interrupted', run))
+            fence = row['fence'] + 1
+            self.db.execute('UPDATE durable_runs SET owner=?,fence=?,heartbeat=? WHERE id=?',
+                            (canonical(owner), fence, time.time(), run))
+            self._event(run, None, 'acquired', dict(owner=owner, fence=fence))
+            return fence
+
+    def check_owner(self, run, owner, fence):
+        with self.lock:
+            state = self._owned(run, owner, fence)
+            if state == 'paused': raise RecoveryRequired('Run paused by operator')
+
+    def heartbeat(self, run, owner, fence):
+        with self.transaction():
+            self._owned(run, owner, fence)
+            self.db.execute('UPDATE durable_runs SET heartbeat=? WHERE id=?', (time.time(),run))
+
+    def release(self, run, owner, fence):
+        with self.transaction():
+            self._owned(run, owner, fence)
+            self._interrupt(run,'Coordinator released before completion receipt')
+            self.db.execute('UPDATE durable_runs SET owner=NULL,heartbeat=NULL WHERE id=?', (run,))
+            self._event(run, None, 'released', dict(fence=fence))
+
+    def _interrupt(self, run, reason):
+        self.db.execute("UPDATE durable_tasks SET state='unknown',error=? WHERE run=? AND state='running'",(reason,run))
+        self.db.execute("UPDATE durable_attempts SET state='unknown',ended=?,error=? WHERE run=? AND state='running'",(time.time(),reason,run))
+
+    def interrupt(self, run, owner, fence):
+        with self.transaction():
+            self._owned(run,owner,fence)
+            self._interrupt(run,'Coordinator stopped before completion receipt')
+
+    def set_state(self, run, state, reason, owner=None, fence=None):
+        if state not in ('waiting','running','paused','resuming','completed','failed','approval_required','unknown'):
+            raise ValueError('Invalid run state')
+        with self.transaction():
+            if owner is not None:self._owned(run, owner, fence)
+            self.db.execute('UPDATE durable_runs SET state=? WHERE id=?', (state,run))
+            self._event(run,None,state,dict(reason=reason))
+
+    def reserve(self, run, owner, fence, **amounts):
+        with self.transaction():
+            self._owned(run, owner, fence)
+            row = self.run(run)
+            used = row['consumed']
+            for key, amount in amounts.items():
+                if key not in used or type(amount) is not int or amount < 0:
+                    raise ValueError('Invalid budget charge')
+                if used[key]+amount > row['budgets'][key]:
+                    raise BudgetExhausted('Persistent '+key+' budget exhausted')
+                used[key] += amount
+            self.db.execute('UPDATE durable_runs SET consumed=? WHERE id=?', (canonical(used),run))
+            self._event(run,None,'budget_reserved',amounts)
+
+    def extend_budget(self, run, additions, reason):
+        """Explicit operator budget adjustment, audited; never clears usage/authority/quarantine."""
+        if not reason.strip() or not additions:raise ValueError('Budget extension needs a reason')
+        with self.transaction():
+            row=self.run(run);limits=row['budgets']
+            for key,amount in additions.items():
+                if key not in limits or type(amount) is not int or amount <= 0:raise ValueError('Invalid budget extension')
+                limits[key]+=amount
+            self.db.execute('UPDATE durable_runs SET budgets=? WHERE id=?',(canonical(limits),run))
+            self._event(run,None,'operator_budget_extension',dict(additions=additions,reason=reason))
+
+    def add(self, run, task, spec):
+        encoded, digest = canonical(spec), fingerprint(spec)
+        idem = spec['invocation']['idempotency_key'] or task
+        with self.transaction():
+            old = self.db.execute('SELECT spec,digest FROM durable_tasks WHERE run=? AND id=?', (run,task)).fetchone()
+            if old:
+                if old != (encoded,digest):raise RecoveryRequired('Task/checkpoint operation identity changed')
+                return
+            if self.run(run)['state']=='completed':raise RecoveryRequired('Completed run is sealed')
+            duplicate = self.db.execute('SELECT id FROM durable_tasks WHERE run=? AND idem=?',(run,idem)).fetchone()
+            if duplicate:raise ValueError('Duplicate task idempotency key: '+duplicate[0])
+            self.db.execute('INSERT INTO durable_tasks VALUES(?,?,?,?,?,?,0,NULL,NULL)',
+                            (run,task,encoded,digest,idem,'waiting'))
+            self._event(run,task,'scheduled',dict(spec_digest=digest))
+
+    def tasks(self, run):
+        with self.lock:
+            rows = self.db.execute('SELECT id,spec,digest,state,attempts,receipt,error FROM durable_tasks WHERE run=? ORDER BY rowid',(run,)).fetchall()
+        out = {}
+        for ident, spec, digest, state, attempts, receipt, error in rows:
+            if fingerprint(json.loads(spec)) != digest:raise RecoveryRequired('Task specification integrity mismatch')
+            out[ident] = dict(id=ident,spec=json.loads(spec),digest=digest,state=state,attempts=attempts,receipt=receipt,error=error)
+        return out
+
+    def claim(self, run, task, owner, fence):
+        with self.transaction():
+            if self._owned(run,owner,fence)=='paused':raise RecoveryRequired('Run paused before claim')
+            row = self.tasks(run)[task]
+            if row['state'] != 'waiting':return False
+            spec = row['spec']
+            tasks = self.tasks(run)
+            if any(d not in tasks or tasks[d]['state'] != 'completed' for d in spec['dependencies']):
+                raise RecoveryRequired('Task dependencies are not completed')
+            if row['attempts'] >= spec['operation']['max_attempts']:
+                raise BudgetExhausted('Operation retry budget exhausted')
+            for resource in spec['resources']:
+                held = self.db.execute('SELECT run,task FROM durable_resources WHERE key=?',(resource,)).fetchone()
+                if held: return False
+            attempt = row['attempts']+1
+            self.db.execute("UPDATE durable_runs SET state='running' WHERE id=? AND state IN ('waiting','resuming')",(run,))
+            self.db.execute("UPDATE durable_tasks SET state='running',attempts=?,error=NULL WHERE run=? AND id=?",(attempt,run,task))
+            self.db.execute('INSERT INTO durable_attempts VALUES(?,?,?,?,?,?,NULL,NULL)',(run,task,attempt,fence,'running',time.time()))
+            for resource in spec['resources']:
+                self.db.execute('INSERT INTO durable_resources VALUES(?,?,?,?)',(resource,run,task,fence))
+            self._event(run,task,'running',dict(attempt=attempt,fence=fence))
+            return True
+
+    def finish(self, run, task, owner, fence, result, refs):
+        with self.transaction():
+            self._owned(run,owner,fence)
+            row = self.tasks(run)[task]
+            attempt = self.db.execute('SELECT fence,state FROM durable_attempts WHERE run=? AND task=? AND attempt=?',
+                                      (run,task,row['attempts'])).fetchone()
+            if row['state'] != 'running' or attempt != (fence,'running'):
+                raise OwnershipLost('Late task completion refused')
+            payload = dict(task=task, spec_digest=row['digest'], result=result, evidence_refs=list(refs),
+                           attempt=row['attempts'], fence=fence)
+            # Receipt and completion are atomic, including parent/target validation.
+            receipt = self.evidence.append(run,self.run(run)['target'],'coordinator','operation_receipt',payload,refs)
+            self.db.execute("UPDATE durable_tasks SET state='completed',receipt=? WHERE run=? AND id=?",(receipt,run,task))
+            self.db.execute("UPDATE durable_attempts SET state='completed',ended=? WHERE run=? AND task=? AND attempt=?",(time.time(),run,task,row['attempts']))
+            self.db.execute('DELETE FROM durable_resources WHERE run=? AND task=?',(run,task))
+            self._event(run,task,'completed',dict(receipt=receipt))
+            return receipt
+
+    def fail(self, run, task, owner, fence, exc):
+        with self.transaction():
+            self._owned(run,owner,fence)
+            row = self.tasks(run)[task]
+            if row['state'] != 'running':return
+            # Exceptions do not prove that an external operation did not happen.
+            state = 'unknown' if isinstance(exc,(ConnectionError,TimeoutError,MemoryError,RecoveryRequired)) or row['spec']['operation']['effect'] not in ('read','compute') else 'failed'
+            error = canonical(dict(type=type(exc).__name__,reason=str(exc)[:2000]))
+            self.db.execute('UPDATE durable_tasks SET state=?,error=? WHERE run=? AND id=?',(state,error,run,task))
+            self.db.execute('UPDATE durable_attempts SET state=?,ended=?,error=? WHERE run=? AND task=? AND attempt=?',(state,time.time(),error,run,task,row['attempts']))
+            if state == 'failed':self.db.execute('DELETE FROM durable_resources WHERE run=? AND task=?',(run,task))
+            self._event(run,task,state,json.loads(error))
+
+    def transition_task(self, run, task, state, reason, owner, fence):
+        if state not in ('waiting','approval_required','failed','unknown'):
+            raise ValueError('Invalid recovery state')
+        with self.transaction():
+            self._owned(run,owner,fence)
+            self.db.execute('UPDATE durable_tasks SET state=?,error=? WHERE run=? AND id=?',(state,reason,run,task))
+            if state == 'waiting':self.db.execute('DELETE FROM durable_resources WHERE run=? AND task=?',(run,task))
+            self._event(run,task,'reconciliation',dict(state=state,reason=reason))
+
+    def receipt(self, run, task):
+        row = self.tasks(run)[task]
+        if row['state'] != 'completed':raise RecoveryRequired('Task is not completed')
+        entries = self.evidence.read(run,self.run(run)['target'])
+        record = next((e for e in entries if e['id']==row['receipt']),None)
+        if (record is None or record['kind'] != 'operation_receipt'
+                or record['payload']['task'] != task or record['payload']['spec_digest'] != row['digest']
+                or record['parents'] != record['payload']['evidence_refs']):
+            raise RecoveryRequired('Missing or invalid completion receipt')
+        ids = {e['id'] for e in entries}
+        if not set(record['parents']) <= ids:raise RecoveryRequired('Missing receipt evidence')
+        return record['payload']['result']
+
+    def reconcile_complete(self, run, task, owner, fence, result, refs, reason):
+        if not refs or not reason:raise RecoveryRequired('Independent reconciliation evidence required')
+        with self.transaction():
+            self._owned(run,owner,fence)
+            row=self.tasks(run)[task]
+            if row['state'] not in ('unknown','approval_required','failed') or not row['attempts']:
+                raise RecoveryRequired('Task has no uncertain attempt to reconcile')
+            payload=dict(task=task,spec_digest=row['digest'],result=result,evidence_refs=list(refs),
+                         attempt=row['attempts'],fence=fence,reconciliation=reason)
+            receipt=self.evidence.append(run,self.run(run)['target'],'coordinator','operation_receipt',payload,refs)
+            self.db.execute("UPDATE durable_tasks SET state='completed',receipt=?,error=NULL WHERE run=? AND id=?",(receipt,run,task))
+            self.db.execute('DELETE FROM durable_resources WHERE run=? AND task=?',(run,task))
+            self._event(run,task,'reconciled_complete',dict(receipt=receipt,reason=reason))
+
+    def checkpoint(self, run, key, payload, owner, fence):
+        with self.transaction():
+            self._owned(run,owner,fence)
+            revision = self.db.execute('SELECT coalesce(max(revision),0)+1 FROM durable_checkpoints WHERE run=? AND key=?',(run,key)).fetchone()[0]
+            envelope = dict(run=run,target=self.run(run)['target'],config=self.run(run)['config'],key=key,revision=revision,state=payload)
+            self.db.execute('INSERT INTO durable_checkpoints VALUES(?,?,?,?,?)',(run,key,revision,canonical(envelope),fingerprint(envelope)))
+            self._event(run,None,'checkpoint',dict(key=key,revision=revision))
+
+    def load_checkpoint(self, run, key):
+        with self.lock:
+            row = self.db.execute('SELECT payload,digest FROM durable_checkpoints WHERE run=? AND key=? ORDER BY revision DESC LIMIT 1',(run,key)).fetchone()
+        if not row:return None
+        value = json.loads(row[0]); info = self.run(run)
+        if fingerprint(value) != row[1] or value['run'] != run or value['target'] != info['target'] or value['config'] != info['config'] or value['key'] != key:
+            raise RecoveryRequired('Checkpoint integrity/configuration mismatch')
+        return value['state']
+
+    def approve(self, run, task, reason):
+        """Explicit operator action on a concrete recorded task; cannot expand authority."""
+        if not reason.strip():raise ValueError('Approval needs a reason')
+        with self.transaction():
+            row = self.tasks(run)[task]
+            self.db.execute('INSERT OR REPLACE INTO durable_approvals VALUES(?,?,?,?)',(run,task,row['digest'],reason))
+            self._event(run,task,'operator_approval',dict(spec_digest=row['digest'],reason=reason))
+
+    def approved(self, run, task):
+        with self.lock:
+            row = self.db.execute('SELECT digest FROM durable_approvals WHERE run=? AND task=?',(run,task)).fetchone()
+            return row is not None and row[0] == self.tasks(run)[task]['digest']

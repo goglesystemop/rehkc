@@ -13,6 +13,8 @@ from rea_model_adapter import LocalModelAdapter, object_schema, validate
 from rea_orchestrator import Context, EvidenceStore, MasterOrchestrator, Task, AnalysisStopped
 from rea_orchestration import header_agent, minimal_header_agent, strings_agent, validation_agent
 from rea_ida import IDA_OPERATIONS, PROCEDURE, compare_static_findings
+from rea_operations import Invocation
+from rea_task_store import RecoveryRequired
 
 ACTION_SCHEMA = {'anyOf':[
     object_schema({'operation':{'type':'string','enum':['headers','strings','functions']},
@@ -108,6 +110,22 @@ class LlmAnalysis:
         self.rounds_completed = 0
         self.stop_reason = 'normal_round_budget'
         self.lock = threading.Lock()
+        self.coordinator = getattr(master,'coordinator',None)
+        self.decision_positions = {}
+        self.record_position = 0
+        self.comparison_position = 0
+
+    def record(self, agent, kind, payload, parents=()):
+        if self.coordinator is None:return self.master.record(agent,kind,payload,parents)
+        position=self.record_position;self.record_position+=1
+        return self.coordinator.once('workflow-record/'+str(position),
+            lambda:self.master.record(agent,kind,payload,parents))
+
+    def compare(self):
+        if self.coordinator is None:return compare_static_findings(Context(self.master,'comparison-validator'))
+        position=self.comparison_position;self.comparison_position+=1
+        return self.coordinator.once('comparison/'+str(position),
+            lambda:compare_static_findings(Context(self.master,'comparison-validator')))
 
     def snapshot(self, required_refs=()):
         entries = self.master.store.read(self.master.run_id, self.master.digest)
@@ -148,6 +166,35 @@ class LlmAnalysis:
         return summaries
 
     def decide(self, role, instruction, *, allowed_actions=None, required_refs=()):
+        if self.coordinator is None:
+            return self._decide(role,instruction,allowed_actions=allowed_actions,required_refs=required_refs)
+        with self.lock:
+            position=self.decision_positions.get(role,0)
+            self.decision_positions[role]=position+1
+        key=f'decision/{role}/{position}'
+        completed=self.coordinator.journal.tasks(self.master.run_id).get(key,{}).get('state')=='completed'
+        invocation=Invocation('agent.decision',dict(role=role,instruction=instruction,
+            required_refs=list(required_refs),constraints=json.dumps(allowed_actions,sort_keys=True)),evidence_refs=tuple(required_refs))
+        def work(ctx,parameters):
+            ctx.agent=role
+            result=self._decide(role,instruction,allowed_actions=allowed_actions,required_refs=required_refs)
+            if result[0] is None:
+                failures=[e for e in ctx.evidence('model_failure') if result[1] in e['parents']]
+                if failures and failures[-1]['payload'].get('retryable_transport_failure'):
+                    raise RecoveryRequired('Model service interrupted; bounded inference retry is available on explicit resume')
+            return result
+        # Reserve the worst-case local transport retry and optional cloud fallback, including
+        # an interrupted response. Never refund ambiguous usage or reset it on resume.
+        factor=4 if getattr(self.model,'cloud',None) is not None else 2
+        result=self.coordinator.execute(key,invocation,handler=work,
+            charges=dict(model_calls=1,tokens=factor*(self.model.context+self.model.output_tokens)))
+        if completed:
+            with self.lock:
+                if result[0] is None:self.failures+=1
+                else:self.decisions+=1
+        return result
+
+    def _decide(self, role, instruction, *, allowed_actions=None, required_refs=()):
         ctx = Context(self.master, role)
         ctx.check()
         snapshot = self.snapshot(required_refs)
@@ -206,6 +253,7 @@ class LlmAnalysis:
             ctx.check()
             with self.lock: self.failures += 1
             ctx.publish('model_failure', {'role':role,'reason':str(exc)[:2000],
+                'error_type':type(exc).__name__,'retryable_transport_failure':isinstance(exc,(OSError,TimeoutError,MemoryError)),
                 'policy':'retain deterministic evidence after configured routing failed',
                 'rejected_response':response or getattr(exc, 'response', None)}, [request_id])
             return None, request_id
@@ -215,7 +263,7 @@ class LlmAnalysis:
         key = action_key(action)
         reason = 'already_attempted' if key in self.attempted else 'tool_budget' if self.tool_calls >= 2*self.rounds+int(followup) else None
         if reason:
-            if self.master:self.master.record('master','action_skipped',{'action':action,'reason':reason},[parent])
+            if self.master:self.record('master','action_skipped',{'action':action,'reason':reason},[parent])
             return None
         self.attempted.add(key)
         self.tool_calls += 1
@@ -234,10 +282,19 @@ class LlmAnalysis:
             except Exception as exc:
                 ctx.check()
                 ctx.publish('tool_failure', {'action':action,'reason':str(exc)[:4000]}, [parent,*source_refs])
+        def replay(ctx):
+            # Restore observed symbol/address aliases without invoking the provider again.
+            for row in ctx.evidence('tool_result'):
+                if parent not in row['parents'] or row['payload']['action']!=action:continue
+                result=row['payload']['result']
+                if action['operation'] in IDA_OPERATIONS and isinstance(result,dict):
+                    for value in (result.get('address'),result.get('result',{}).get('name')):
+                        if isinstance(value,str) and re.fullmatch(PROCEDURE,value):self.attempted.add(action_key(dict(operation=action['operation'],procedure=value)))
         return Task('analysis-tool-'+str(index), work,
                     resource='ghidra' if action['operation']=='ghidra_decompile' else
                         'ida' if action['operation'] in IDA_OPERATIONS else
-                        'sandbox/'+action['profile'] if action['operation'].startswith('sandbox_') else '')
+                        'sandbox/'+action['profile'] if action['operation'].startswith('sandbox_') else '',
+                    invocation=Invocation('analysis.'+action['operation'],{k:v for k,v in action.items() if k!='operation'},evidence_refs=(parent,*source_refs)),replay=replay)
 
     def followup_candidates(self, critique, critic_id, previous_critic_id=0):
         """Grant one static probe only after cited new observations, not repeated failure."""
@@ -259,7 +316,8 @@ class LlmAnalysis:
                 candidates.append(action)
         if not candidates:return [],'no_novel_static_action'
         if self.tool_calls>=2*self.rounds+1:return [],'tool_budget'
-        if getattr(self.model,'calls',0)+3>getattr(self.model,'max_calls',12):return [],'model_call_budget'
+        calls=self.coordinator.journal.run(self.master.run_id)['consumed']['model_calls'] if self.coordinator is not None else getattr(self.model,'calls',0)
+        if calls+3>getattr(self.model,'max_calls',12):return [],'model_call_budget'
         if self.master.deadline-time.monotonic()<1:return [],'time_budget'
         return candidates,'cited_progress_and_novel_action'
 
@@ -267,7 +325,7 @@ class LlmAnalysis:
         m=self.master
         candidates,reason=self.followup_candidates(critique,critic_id,previous_critic_id)
         self.followup_state=reason
-        admission=m.record('master','critic_followup_admission',{'accepted':bool(candidates),'reason':reason,
+        admission=self.record('master','critic_followup_admission',{'accepted':bool(candidates),'reason':reason,
             'candidates':candidates,'max_extra_actions':1,'max_extra_model_calls':3,
             'deadline_extended':False},[critic_id])
         if not candidates:return critique
@@ -288,12 +346,12 @@ class LlmAnalysis:
             source_refs=(critic_id,plan_id,admission))
         if task is None:
             self.followup_state='no_novel_action';return critique
-        m.record('planner','critic_followup_plan',{'source':'llm_replanning','scheduled':selection['actions'],
+        self.record('planner','critic_followup_plan',{'source':'llm_replanning','scheduled':selection['actions'],
             'reason':plan['rationale']},[critic_id,admission,plan_id,selection_id])
         result=m.run([task])
         if result['status']=='aborted':m.check()
         new_results=[e['id'] for e in m.store.read(m.run_id,m.digest,'tool_result') if selection_id in e['parents']]
-        comparisons=[compare_static_findings(Context(m,'comparison-validator'))] if self.ida_enabled else []
+        comparisons=[self.compare()] if self.ida_enabled else []
         # Review failures too, then stop. A followup failure never grants another retry.
         failures=[e['id'] for e in m.store.read(m.run_id,m.digest,'tool_failure') if selection_id in e['parents']]
         required=(critic_id,*new_results,*failures,*comparisons)
@@ -302,26 +360,40 @@ class LlmAnalysis:
             'Cite every required_evidence_ref. State unresolved contradictions and coverage limits. '
             'This is the final budgeted review; keep insufficient if evidence is still inadequate.',required_refs=required)
         self.followup_state='reviewed' if final else 'review_failed'
-        m.record('master','critic_followup_finished',{'state':self.followup_state,
+        self.record('master','critic_followup_finished',{'state':self.followup_state,
             'result_refs':new_results,'failure_refs':failures,'final_critic_ref':final_id if final else None,
             'pending_actions':final['actions'] if final else critique['actions'],
             'remaining_followups':0},[critic_id,selection_id,*new_results,*failures,*([final_id] if final else [])])
         return final if final else critique
 
     def run(self):
+        if self.coordinator is not None and self.coordinator.was_completed:
+            self.master.check()
+            saved=self.coordinator.journal.load_checkpoint(self.master.run_id,'llm-final')
+            if saved is not None:
+                return dict(saved,evidence=self.master.store.read(self.master.run_id,self.master.digest))
         try:
             return self._run()
+        except RecoveryRequired as exc:
+            if self.coordinator is None:raise
+            self.coordinator.journal.event(self.master.run_id,None,'workflow_paused',dict(reason=str(exc)))
+            return {'run_id':self.master.run_id,'target_sha256':self.master.digest,'status':'paused',
+                    'reason':str(exc),'goal_verified':False,
+                    'model_failures':len(self.master.store.read(self.master.run_id,self.master.digest,'model_failure')),
+                    'evidence':self.master.store.read(self.master.run_id,self.master.digest)}
         except AnalysisStopped as exc:
             m = self.master
-            m.record('master', 'llm_run_aborted', {'reason':str(exc), 'model_decisions':self.decisions})
+            if self.coordinator is not None:
+                self.coordinator.journal.event(m.run_id,None,'workflow_interrupted',dict(reason=str(exc)))
+            else:m.record('master', 'llm_run_aborted', {'reason':str(exc), 'model_decisions':self.decisions})
             return {'run_id':m.run_id, 'target_sha256':m.digest, 'status':'aborted',
                     'reason':str(exc), 'goal_verified':False,
                     'evidence':m.store.read(m.run_id,m.digest)}
 
     def _run(self):
         m = self.master
-        first = m.run([Task('headers',header_agent,alternative=minimal_header_agent),
-                       Task('strings',strings_agent), Task('validator',validation_agent,('headers','strings'))])
+        from rea_durable_analysis import static_tasks
+        first = m.run(static_tasks())
         if first['status'] != 'completed': return first
         # Bootstrap observations are already performed work, not novel LLM strategies.
         self.attempted.update({('headers',''), ('strings','')})
@@ -348,26 +420,28 @@ class LlmAnalysis:
                     tasks.append(task)
                     novel_actions.append(action)
             if not tasks:
-                m.record('master','no_new_actions',{'round':turn+1,'reason':'Empty or repeated selections'},[selection_id])
+                self.record('master','no_new_actions',{'round':turn+1,'reason':'Empty or repeated selections'},[selection_id])
                 self.stop_reason='no_new_actions'
                 break
             if turn:
-                m.record('planner','strategy_change', {'source':'llm_replanning','round':turn+1,
+                self.record('planner','strategy_change', {'source':'llm_replanning','round':turn+1,
                     'proposed':plan['actions'], 'scheduled':novel_actions, 'reason':plan['rationale']},
                     [plan_id, selection_id,*((last_critic_id,) if last_critique else ())])
             result = m.run(tasks)
             if result['status']=='aborted': return result
             if self.ida_enabled:
-                compare_static_findings(Context(m,'comparison-validator'))
+                self.compare()
             decisions = {}
             def review(role, instruction):
                 def work(ctx): decisions[role] = self.decide(role,instruction)
                 return work
-            result = m.run([Task('analyst-review',review('analyst-review',
-                'Interpret observed tool results; propose hypotheses with citations and identify uncertainties.')),
-                Task('critic',review('critic',
+            analyst_review=review('analyst-review',
+                'Interpret observed tool results; propose hypotheses with citations and identify uncertainties.')
+            critic_review=review('critic',
                 'Independently critique the results against direct observations and goal. Reject unsupported claims. '
-                'If incomplete, mark insufficient and suggest alternative analyses. Never claim full equivalence.'))])
+                'If incomplete, mark insufficient and suggest alternative analyses. Never claim full equivalence.')
+            result = m.run([Task('analyst-review',analyst_review,invocation=Invocation('agent.review'),replay=analyst_review),
+                Task('critic',critic_review,invocation=Invocation('agent.review'),replay=critic_review)])
             if result['status']=='aborted': return result
             previous_critic_id = last_critic_id or 0
             last_critique,last_critic_id = decisions['critic']
@@ -379,8 +453,8 @@ class LlmAnalysis:
             self.stop_reason='bounded_critic_followup_closed'
         m.check()
         # Independent validator re-reads target after the entire LLM/native loop.
-        final = m.run([Task('final-byte-validator',validation_agent)])
-        final.update(model_decisions=self.decisions, model_failures=self.failures,
+        final = m.run([Task('final-byte-validator',validation_agent,invocation=Invocation('core.validator'))])
+        final.update(model_decisions=self.decisions, model_failures=len(m.store.read(m.run_id,m.digest,'model_failure')) if self.coordinator is not None else self.failures,
             critic_assessment=last_critique, goal_verified=False,
             budget={'normal_rounds_limit':self.rounds,'normal_rounds_completed':self.rounds_completed,
                     'tool_calls':self.tool_calls,'max_tool_calls':2*self.rounds+1,
@@ -390,8 +464,11 @@ class LlmAnalysis:
                          'At most two normal rounds/four tools plus one evidence-gated static critic followup/three model calls. Original deadline and adapter token budgets apply.',
                          'Target execution only in operator-approved disposable profiles.' if self.sandbox_profiles else 'No target execution.'])
         final['status'] = 'aborted' if final['status']=='aborted' else 'partial'
-        m.record('master','llm_run_finished',{k:v for k,v in final.items() if k!='evidence'})
+        self.record('master','llm_run_finished',{k:v for k,v in final.items() if k!='evidence'})
         final['evidence'] = m.store.read(m.run_id,m.digest)
+        if self.coordinator is not None:
+            self.coordinator.journal.checkpoint(m.run_id,'llm-final',{k:v for k,v in final.items() if k!='evidence'},
+                self.coordinator.owner,self.coordinator.fence)
         return final
 
 
@@ -402,6 +479,8 @@ def main(argv=None):
     p.add_argument('--provider',choices=['ollama','lmstudio'],default='ollama')
     p.add_argument('--base',default='http://127.0.0.1:11434');p.add_argument('--model',required=True)
     p.add_argument('--timeout',type=float,default=1800)
+    p.add_argument('--durable',action='store_true',help='Persist operation receipts and bounded agent checkpoints')
+    p.add_argument('--resume',help='Resume this durable run ID with identical target, goal and configuration')
     p.add_argument('--ida-config',type=Path,help='Operator JSON endpoint/hash-to-database mapping; opt-in only')
     p.add_argument('--allow-cloud',action='store_true',help='Allow sending goal and evidence IDs after local failure')
     p.add_argument('--cloud-excerpts',action='store_true',help='Also allow bounded tool/code/path excerpts for this target')
@@ -414,6 +493,7 @@ def main(argv=None):
     from rea_ida import IdaProvider
     ida = IdaProvider.from_config(a.ida_config) if a.ida_config else None
     store=EvidenceStore(a.state);tools=AgentTools(a.engine,ida_provider=ida)
+    coordinator=None
     try:
         model=LocalModelAdapter(a.provider,a.base,a.model)
         master=MasterOrchestrator(target,store,timeout=a.timeout)
@@ -424,10 +504,22 @@ def main(argv=None):
                 CloudConsent(master.digest,allow_goal=True,allow_excerpts=a.cloud_excerpts)))
         elif a.cloud_excerpts or a.cloud_model:
             raise ValueError('Cloud options require --allow-cloud')
+        if a.durable or a.resume:
+            from rea_durable_analysis import registry_for,local_authority,configuration_for
+            from rea_run_coordinator import RunCoordinator
+            registry=registry_for(tools,model)
+            coordinator=RunCoordinator(target,store,registry,local_authority(registry),run_id=a.resume,
+                configuration=configuration_for(tools,model,a.goal),window_seconds=a.timeout,
+                budgets={'tokens':1048576,'active_ms':14400000})
+            master=coordinator.master
         report=LlmAnalysis(master,model,tools,a.goal).run()
         report['native_cleanup_confirmed']=tools.close()
+        if coordinator is not None:
+            coordinator.close(completed=report['status'] not in ('paused','aborted'),reason=report.get('reason') or 'Bounded agent workflow completed')
+            report['durable_state']=coordinator.journal.run(master.run_id)['state']
         print(json.dumps(report,ensure_ascii=False,indent=2))
     finally:
+        if coordinator is not None:coordinator.close()
         tools.close();store.close()
 
 

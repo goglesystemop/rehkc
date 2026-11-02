@@ -143,9 +143,16 @@ def main(argv=None):
     parser.add_argument('--state', type=Path, required=True, help='Private local SQLite evidence file')
     parser.add_argument('--mode', choices=('classic', 'semantic', 'hybrid', 'auto'), default='auto')
     parser.add_argument('--timeout', type=float, default=120)
+    parser.add_argument('--durable', action='store_true', help='Opt-in persistent tasks and completion receipts')
+    parser.add_argument('--resume', help='Resume a durable run ID with the same target/configuration')
     args = parser.parse_args(argv)
     try:
-        report = analyze(args.target, args.state, args.mode, args.timeout)
+        if args.durable or args.resume:
+            if args.mode not in ('auto','classic'):raise ValueError('Durable entry supports classic/auto static analysis')
+            from rea_durable_analysis import analyze_durable
+            report=analyze_durable(args.target,args.state,resume=args.resume,timeout=args.timeout)
+        else:
+            report = analyze(args.target, args.state, args.mode, args.timeout)
     except (OSError, ValueError, RuntimeError) as exc:
         print(json.dumps({'status':'error', 'reason':str(exc)}, ensure_ascii=False), file=sys.stderr)
         return 2

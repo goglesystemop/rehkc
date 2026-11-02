@@ -171,6 +171,13 @@ dağıtımının denenmiş olduğu iddia edilmez.
 
 ## Geliştirme
 
+REA'nın otonom, çok ajanlı ve çok makineli hedefi için
+[güncel mimari/eksik analizi](docs/ARCHITECTURE-CURRENT.md) ve
+[aşamalı yol haritası](docs/ROADMAP.md) bulunur. Deneysel dalın yetenekleriyle
+yayımlanmış 0.4.0 masaüstünün kapsamı bu belgelerde ayrı gösterilir.
+Deneysel CLI'de [kalıcı görev, operasyon yetkisi ve resume](docs/DURABLE-TASKS.md)
+opt-in olarak kullanılabilir; normal masaüstü kurulumu otomatik değiştirilmez.
+
 `app/` masaüstü kaynaklarıdır; `packaging/` sabitlenmiş girdileri ve yapım betiğini
 içerir. [Derleme](docs/BUILD.md). Kullanıcı ayarları, OAuth token'ları, sohbetler,
 kişisel hedef dosyaları ve büyük motor/runtime ikilileri Git'e eklenmez.

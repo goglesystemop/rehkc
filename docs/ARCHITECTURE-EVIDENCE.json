@@ -1,0 +1,780 @@
+{
+  "schema": "rea.architecture-audit/1",
+  "audit_date": "2026-10-30",
+  "audited_branch": "feat/local-orchestration-core",
+  "audited_head": "c19792ea2bb04988c74bbc8315f363d0037d2651",
+  "companion_source_commit": "8cfb213bf41fca5aacd0452ae4696cd2648b709a",
+  "method": "Read-only source and recorded evidence audit. No model/native/VM/network/provider calls. No test suites rerun.",
+  "previous_tests": {
+    "suites": 20,
+    "count": 283,
+    "all_passed": true
+  },
+  "rechecked_evidence": {
+    "database": "../orchestration-ida/model-live/evidence.sqlite",
+    "run_id": "9959398a0f5d41d1b8141a16bdab88a0",
+    "row_count": 66,
+    "all_payload_hashes_valid": true,
+    "analysis_verdict": "insufficient",
+    "workflow_proof": {
+      "causal_xref_chains": [
+        {
+          "critic_proposal": 231,
+          "planner": 237,
+          "analyst": 239,
+          "provider_observation": 243,
+          "xref_result": 244,
+          "final_critic": 253,
+          "assessment": "insufficient",
+          "incoming_count": 2,
+          "outgoing_count": 1,
+          "scope": "references to/from function entry only",
+          "truncated": false,
+          "same_function_comparison_refs": [
+            225,
+            247
+          ]
+        }
+      ],
+      "ghidra_result_refs": [
+        222
+      ],
+      "comparison_refs": [
+        225,
+        247
+      ],
+      "passed": true
+    },
+    "target_sha256": "baefafd4c558e8ec66a5772b8ac8dc18d51789ccaf97be5fc66cd63a71caf75c"
+  },
+  "source_files": [
+    {
+      "path": "app/analysis-tools.json",
+      "sha256": "d102cc5f90ecad63c4300a58330261390394a2ae8f30b9258c8ab122b813080f",
+      "bytes": 2434,
+      "level": "source_snapshot",
+      "scope": "Audited repository input; existence does not imply live support"
+    },
+    {
+      "path": "app/rea_agent_tools.py",
+      "sha256": "96dc3fde956a29f52bb535338cae65161ec2e76b0eedc8cd6e9065ecf45538e2",
+      "bytes": 4516,
+      "level": "source_snapshot",
+      "scope": "Audited repository input; existence does not imply live support"
+    },
+    {
+      "path": "app/rea_analysis.py",
+      "sha256": "40ccd14bdec6492883b0f2a1c64bcf1b7e1a12fb709c79fa004f584186283206",
+      "bytes": 25867,
+      "level": "source_snapshot",
+      "scope": "Audited repository input; existence does not imply live support"
+    },
+    {
+      "path": "app/rea_analysis_session.py",
+      "sha256": "e7fb4a55fd74c3db1007d3d5cf2204b682e99f48f78f2c75f9bb46e31512c32c",
+      "bytes": 6546,
+      "level": "source_snapshot",
+      "scope": "Audited repository input; existence does not imply live support"
+    },
+    {
+      "path": "app/rea_chatgpt.py",
+      "sha256": "819149820370b1294b1c3c98f0b3e94678a1040c17a27016b3196d8ab3684c91",
+      "bytes": 28269,
+      "level": "source_snapshot",
+      "scope": "Audited repository input; existence does not imply live support"
+    },
+    {
+      "path": "app/rea_cloud_adapter.py",
+      "sha256": "689b2938062c1c08ae80aeac624e82c4114f6cd2b79ff20b34e03a07581bbf0d",
+      "bytes": 8269,
+      "level": "source_snapshot",
+      "scope": "Audited repository input; existence does not imply live support"
+    },
+    {
+      "path": "app/rea_code_export.py",
+      "sha256": "9a404e0b4a563ac3050d023bd261fe679077a4fe8ff9287fb20f4a5b8f5cabe9",
+      "bytes": 4570,
+      "level": "source_snapshot",
+      "scope": "Audited repository input; existence does not imply live support"
+    },
+    {
+      "path": "app/rea_compare.py",
+      "sha256": "4635571c5ebebfe08629888ddd307835a1775c4116ae340933029ba278328a06",
+      "bytes": 15587,
+      "level": "source_snapshot",
+      "scope": "Audited repository input; existence does not imply live support"
+    },
+    {
+      "path": "app/rea_copilot.py",
+      "sha256": "1e30d6f2059cea9fd2aa6d9e222810a01608948653e30261e5d6083e34564d9f",
+      "bytes": 27354,
+      "level": "source_snapshot",
+      "scope": "Audited repository input; existence does not imply live support"
+    },
+    {
+      "path": "app/rea_extra_engines.py",
+      "sha256": "c93f4cc3648651533f69e9af213f45d4d920ccec45318477a087c3ba4115e559",
+      "bytes": 5842,
+      "level": "source_snapshot",
+      "scope": "Audited repository input; existence does not imply live support"
+    },
+    {
+      "path": "app/rea_function_picker.py",
+      "sha256": "4c45960b0987b7f94b23e4f0fef21d23e979a1418b4c821a08f1f9b1c9cd5186",
+      "bytes": 4421,
+      "level": "source_snapshot",
+      "scope": "Audited repository input; existence does not imply live support"
+    },
+    {
+      "path": "app/rea_gui.py",
+      "sha256": "c40121a61b5bdf39beb61981fa688c4c605869d7b5d190f9461e977696643e6a",
+      "bytes": 206202,
+      "level": "source_snapshot",
+      "scope": "Audited repository input; existence does not imply live support"
+    },
+    {
+      "path": "app/rea_ida.py",
+      "sha256": "099a3e2533909cdc9e54507432314c842c69ebef2c7b663979ec5b9d83118cab",
+      "bytes": 17687,
+      "level": "source_snapshot",
+      "scope": "Audited repository input; existence does not imply live support"
+    },
+    {
+      "path": "app/rea_llm_orchestration.py",
+      "sha256": "edfb19e976937c9cc89a44db3492e2af2d5955d53a9f41cd52be87b8c4467e18",
+      "bytes": 29468,
+      "level": "source_snapshot",
+      "scope": "Audited repository input; existence does not imply live support"
+    },
+    {
+      "path": "app/rea_mcp.py",
+      "sha256": "5b7a1a376f3fe664297dab9352589163992f29df50ca4e8d4fb1afa68a343cd7",
+      "bytes": 27841,
+      "level": "source_snapshot",
+      "scope": "Audited repository input; existence does not imply live support"
+    },
+    {
+      "path": "app/rea_mcp_http.py",
+      "sha256": "0ad1b901db94ef91f72157111d7836725a6149a1ef8aed5bf212a51c5e05b119",
+      "bytes": 10953,
+      "level": "source_snapshot",
+      "scope": "Audited repository input; existence does not imply live support"
+    },
+    {
+      "path": "app/rea_model_adapter.py",
+      "sha256": "2e989efab4864de174976ab65ca412898385020d432c2de26f64402508be0212",
+      "bytes": 13459,
+      "level": "source_snapshot",
+      "scope": "Audited repository input; existence does not imply live support"
+    },
+    {
+      "path": "app/rea_model_control.py",
+      "sha256": "0191e11764c63bf4ebb3881e5d680f89cba91e33cb4af3225ceb59ec894ddf2e",
+      "bytes": 10659,
+      "level": "source_snapshot",
+      "scope": "Audited repository input; existence does not imply live support"
+    },
+    {
+      "path": "app/rea_native_guard.py",
+      "sha256": "0ad2a5a0393c9e474cc8ef0b89b7d4a035c061669dff3623e5deab232756fa1d",
+      "bytes": 428,
+      "level": "source_snapshot",
+      "scope": "Audited repository input; existence does not imply live support"
+    },
+    {
+      "path": "app/rea_orchestration.py",
+      "sha256": "fb7a5970de0b30dc92666ecbf6b8848453fed59527f1a0046f8f34470b74000b",
+      "bytes": 7832,
+      "level": "source_snapshot",
+      "scope": "Audited repository input; existence does not imply live support"
+    },
+    {
+      "path": "app/rea_orchestrator.py",
+      "sha256": "892b8bf7cdb8cd08ea4d66856917b72ec5915473b54e0fe8f8b04e24c1b0970b",
+      "bytes": 11610,
+      "level": "source_snapshot",
+      "scope": "Audited repository input; existence does not imply live support"
+    },
+    {
+      "path": "app/rea_runtime.py",
+      "sha256": "5b9b30b56ac5fe655e3b7442afbdd10842b6c61c5507c69b8752ac517325b9af",
+      "bytes": 2767,
+      "level": "source_snapshot",
+      "scope": "Audited repository input; existence does not imply live support"
+    },
+    {
+      "path": "app/rea_sandbox.py",
+      "sha256": "d96a0be4d8c8a46d9a952b86d020b289db6a435beb5af0cca6c9db3534f089ed",
+      "bytes": 13576,
+      "level": "source_snapshot",
+      "scope": "Audited repository input; existence does not imply live support"
+    },
+    {
+      "path": "app/rea_sandbox_audit.py",
+      "sha256": "29a4130491d0d93b3d59c4d867e4834f633bd984113980fe4861c3f635bbd99f",
+      "bytes": 1622,
+      "level": "source_snapshot",
+      "scope": "Audited repository input; existence does not imply live support"
+    },
+    {
+      "path": "app/rea_sandbox_providers.py",
+      "sha256": "e34564b8362d173619b9d055fd78da69b3f4c96786ff4d572531915285a6ad82",
+      "bytes": 13045,
+      "level": "source_snapshot",
+      "scope": "Audited repository input; existence does not imply live support"
+    },
+    {
+      "path": "app/rea_saved_code.py",
+      "sha256": "40fd66a4fe3cbed2df0e163ce9852f50ffe70cff21a99b68d662db335124f77c",
+      "bytes": 3908,
+      "level": "source_snapshot",
+      "scope": "Audited repository input; existence does not imply live support"
+    },
+    {
+      "path": "app/rea_static_tools.py",
+      "sha256": "b40dbe6885c88595df5c46b83ab866ee18905345c656a8bff2c590be3943999d",
+      "bytes": 8404,
+      "level": "source_snapshot",
+      "scope": "Audited repository input; existence does not imply live support"
+    },
+    {
+      "path": "app/rea_tools.py",
+      "sha256": "707ffafe735ac80ae5bd1352ec3a77d1d0c78b7b6ad209596bad8feddf1a2721",
+      "bytes": 14429,
+      "level": "source_snapshot",
+      "scope": "Audited repository input; existence does not imply live support"
+    },
+    {
+      "path": "app/rea_trace.py",
+      "sha256": "56176cf06b9c6291a7de3c537a5b25e572da4a6982d7cbc7242ae53d80e35f4a",
+      "bytes": 6217,
+      "level": "source_snapshot",
+      "scope": "Audited repository input; existence does not imply live support"
+    },
+    {
+      "path": "app/rehkc_boot.py",
+      "sha256": "6d2b252aa537ce5c6757e6488d6fab960c382591347d9154612229b6bebb2427",
+      "bytes": 8348,
+      "level": "source_snapshot",
+      "scope": "Audited repository input; existence does not imply live support"
+    },
+    {
+      "path": "app/rehkc_paths.py",
+      "sha256": "d72e7bc4387522a4c232994778766ccd5032840cb623ae6f3a1f7301dbb14e90",
+      "bytes": 414,
+      "level": "source_snapshot",
+      "scope": "Audited repository input; existence does not imply live support"
+    },
+    {
+      "path": "app/rehkc_tool_ui.py",
+      "sha256": "bfed6bfdd7ac4987537001caa53f09f757c6ef3758a6322845fe17560acf25f2",
+      "bytes": 4835,
+      "level": "source_snapshot",
+      "scope": "Audited repository input; existence does not imply live support"
+    },
+    {
+      "path": "app/rehkc_tools.py",
+      "sha256": "8b30ef8e53260f4ac16ff5a14b715306b02eaaa5bc57f6ff812b2f81e4e59f8b",
+      "bytes": 29487,
+      "level": "source_snapshot",
+      "scope": "Audited repository input; existence does not imply live support"
+    },
+    {
+      "path": "install.sh",
+      "sha256": "e7c617dba677cc47add86bb0213420aef6b892d7a77f477fa951839ec7fcb4ea",
+      "bytes": 279,
+      "level": "source_snapshot",
+      "scope": "Audited repository input; existence does not imply live support"
+    },
+    {
+      "path": "packaging/bootstrap.py",
+      "sha256": "6273630a91c4b2f6a7def46f88cc5fc9febef86ccee58efa8e1fd61cd82109c8",
+      "bytes": 2786,
+      "level": "source_snapshot",
+      "scope": "Audited repository input; existence does not imply live support"
+    },
+    {
+      "path": "packaging/build_release.py",
+      "sha256": "944d094e12d11255aae93c89279e55d4693aa0eebac92b46899484285a21c957",
+      "bytes": 6471,
+      "level": "source_snapshot",
+      "scope": "Audited repository input; existence does not imply live support"
+    },
+    {
+      "path": "packaging/ci_release.py",
+      "sha256": "fb1c8a3d59110d48be067f13487baf1236f2e87d28087905d332d1f126b68fe9",
+      "bytes": 6028,
+      "level": "source_snapshot",
+      "scope": "Audited repository input; existence does not imply live support"
+    },
+    {
+      "path": "packaging/doctor-runtime-spec.json",
+      "sha256": "9f508fd2ed7fef49f7bb4a17eccfc5ac529909174da161ec25eaa60464b8d15b",
+      "bytes": 2983,
+      "level": "source_snapshot",
+      "scope": "Audited repository input; existence does not imply live support"
+    },
+    {
+      "path": "packaging/prepare_doctor_runtime.py",
+      "sha256": "444ea7a8db0cfca740028b13bd8e6c54c3c4e67f70250827dff2936cf0c0e51d",
+      "bytes": 2053,
+      "level": "source_snapshot",
+      "scope": "Audited repository input; existence does not imply live support"
+    },
+    {
+      "path": "packaging/python-runtime.json",
+      "sha256": "f2c90df6378c3bef9fe409603c5ef7ade46bb122e30ee800a81e682ffe8ff445",
+      "bytes": 381,
+      "level": "source_snapshot",
+      "scope": "Audited repository input; existence does not imply live support"
+    },
+    {
+      "path": "packaging/release.json",
+      "sha256": "d98db945cac44ebc1943181729364d1ee1d8a032cb5f7ecae1b9b6569479b68d",
+      "bytes": 259,
+      "level": "source_snapshot",
+      "scope": "Audited repository input; existence does not imply live support"
+    },
+    {
+      "path": "packaging/version.json",
+      "sha256": "bbab789bc35ad17ee76d3bdcfb1c25028f89c623cd7687c30961fbb7b0e96315",
+      "bytes": 121,
+      "level": "source_snapshot",
+      "scope": "Audited repository input; existence does not imply live support"
+    },
+    {
+      "path": "tests/ida_live_probe.py",
+      "sha256": "fcde9114e81d0abcdf4d5dfa48f225e4c146e81d8d3674f0a2686196c2f37d03",
+      "bytes": 10320,
+      "level": "source_snapshot",
+      "scope": "Audited repository input; existence does not imply live support"
+    },
+    {
+      "path": "tests/llm_orchestration_live_probe.py",
+      "sha256": "1f74d830ebb0474736b56a9ac9c3f9de74879f75b9ee4bb2efcc8218f7394bc4",
+      "bytes": 4444,
+      "level": "source_snapshot",
+      "scope": "Audited repository input; existence does not imply live support"
+    },
+    {
+      "path": "tests/model_context_live_probe.py",
+      "sha256": "7b476d54d8146c00044050f044f7ca4f228ceb9134f50787d53d759580632430",
+      "bytes": 3973,
+      "level": "source_snapshot",
+      "scope": "Audited repository input; existence does not imply live support"
+    },
+    {
+      "path": "tests/ollama_queue_live_probe.py",
+      "sha256": "832b48f82ebd5bbda71998239b1083c1c0041df294de8117420f76d4bb4066d5",
+      "bytes": 2906,
+      "level": "source_snapshot",
+      "scope": "Audited repository input; existence does not imply live support"
+    },
+    {
+      "path": "tests/orchestration_engines_live_probe.py",
+      "sha256": "a8b6e6c3202a445a788d187fc36fc1d96c112f700becaaf96a300e58c98ce789",
+      "bytes": 3940,
+      "level": "source_snapshot",
+      "scope": "Audited repository input; existence does not imply live support"
+    },
+    {
+      "path": "tests/sandbox_refusal_live_probe.py",
+      "sha256": "aa3ad2ceeaa469cf52f4ddb5ef5972a602296f59c8bca9676e62855c782580cc",
+      "bytes": 2386,
+      "level": "source_snapshot",
+      "scope": "Audited repository input; existence does not imply live support"
+    },
+    {
+      "path": "tests/staged_live_probe.py",
+      "sha256": "8090d713bc96211ce3bbd926912a771728b3bef5e333de3bcad80dd3c2d58b25",
+      "bytes": 4986,
+      "level": "source_snapshot",
+      "scope": "Audited repository input; existence does not imply live support"
+    },
+    {
+      "path": "tests/test_analysis_progress.py",
+      "sha256": "fb6e484fb0671b9d21bf926f51357120bd6e10835e63d864ca8a3f4c4c587b8e",
+      "bytes": 2973,
+      "level": "source_snapshot",
+      "scope": "Audited repository input; existence does not imply live support"
+    },
+    {
+      "path": "tests/test_analysis_sessions.py",
+      "sha256": "eda2aa33707d687cbb2977cc7bae2140c24c8e015a919bfde1bf0b33677772fe",
+      "bytes": 8746,
+      "level": "source_snapshot",
+      "scope": "Audited repository input; existence does not imply live support"
+    },
+    {
+      "path": "tests/test_code_export.py",
+      "sha256": "1a723ef065f98d7b50b3b7abd5a4e650e84b577fe096f27d9be8ee56406095e4",
+      "bytes": 7743,
+      "level": "source_snapshot",
+      "scope": "Audited repository input; existence does not imply live support"
+    },
+    {
+      "path": "tests/test_copilot_repetition.py",
+      "sha256": "da3cad41aa84ba82255aea5825573cf893336263e054c0f35469be27888fc11e",
+      "bytes": 6836,
+      "level": "source_snapshot",
+      "scope": "Audited repository input; existence does not imply live support"
+    },
+    {
+      "path": "tests/test_critic_followup.py",
+      "sha256": "944a8352202a5b617640162734542a801b0764588b65fae2faa83053bceed9a6",
+      "bytes": 15255,
+      "level": "source_snapshot",
+      "scope": "Audited repository input; existence does not imply live support"
+    },
+    {
+      "path": "tests/test_distribution.py",
+      "sha256": "45a99966e8e1d49a98102b96429f307ada7c00a3abf85bbae1a0ad77ba49b60c",
+      "bytes": 4714,
+      "level": "source_snapshot",
+      "scope": "Audited repository input; existence does not imply live support"
+    },
+    {
+      "path": "tests/test_function_picker.py",
+      "sha256": "44f2810979694e2cf69c1f0683e8fe9ab257e4293f588fc389ee5c94a9e09bcb",
+      "bytes": 3425,
+      "level": "source_snapshot",
+      "scope": "Audited repository input; existence does not imply live support"
+    },
+    {
+      "path": "tests/test_ida.py",
+      "sha256": "de5533cd66340627dfc5a4a0bae845e18eb570275f8ce6971c5caa81969fe17d",
+      "bytes": 19608,
+      "level": "source_snapshot",
+      "scope": "Audited repository input; existence does not imply live support"
+    },
+    {
+      "path": "tests/test_llm_orchestration.py",
+      "sha256": "3ade551cd9cce9e9815bb1bba85ba9e771996125e67ed98c4c1271d62c0cabd6",
+      "bytes": 9041,
+      "level": "source_snapshot",
+      "scope": "Audited repository input; existence does not imply live support"
+    },
+    {
+      "path": "tests/test_local_build.py",
+      "sha256": "173d6936d43cb3ba3beedd04171b315b9280a47f1bcb79fa6351bdbc87c17459",
+      "bytes": 1283,
+      "level": "source_snapshot",
+      "scope": "Audited repository input; existence does not imply live support"
+    },
+    {
+      "path": "tests/test_managed_engines_live.py",
+      "sha256": "a0c7b0d692fe82e6deb3c34aa42c674f9689df7e5d29b126c1ef2e9b8a0895b9",
+      "bytes": 4812,
+      "level": "source_snapshot",
+      "scope": "Audited repository input; existence does not imply live support"
+    },
+    {
+      "path": "tests/test_managed_tools.py",
+      "sha256": "e87db97eea78f8e4bff0902025d2fe588508641890a3dd8cb7db090a3b6f2944",
+      "bytes": 8014,
+      "level": "source_snapshot",
+      "scope": "Audited repository input; existence does not imply live support"
+    },
+    {
+      "path": "tests/test_mcp_timeouts.py",
+      "sha256": "57fd4fc634e4a3db568de3b366c80820cc8a23bde1025f797c14db8a2c67455c",
+      "bytes": 10837,
+      "level": "source_snapshot",
+      "scope": "Audited repository input; existence does not imply live support"
+    },
+    {
+      "path": "tests/test_model_completion.py",
+      "sha256": "70a2dd85a98d765076b6f35bb88a425e785fe508822a8260a3d3ad955d4f6ce3",
+      "bytes": 8327,
+      "level": "source_snapshot",
+      "scope": "Audited repository input; existence does not imply live support"
+    },
+    {
+      "path": "tests/test_orchestration.py",
+      "sha256": "f116be7c15b9b2ad1fe13ae25219b20cfe49fedca33687ae52cacb25bf81ebe4",
+      "bytes": 12027,
+      "level": "source_snapshot",
+      "scope": "Audited repository input; existence does not imply live support"
+    },
+    {
+      "path": "tests/test_published_install.py",
+      "sha256": "d410820585cc0ba4ae7753971005919d90d9e288a9cc43711d6c381cada99971",
+      "bytes": 6648,
+      "level": "source_snapshot",
+      "scope": "Audited repository input; existence does not imply live support"
+    },
+    {
+      "path": "tests/test_sandbox.py",
+      "sha256": "81a791a9f87f20cca8c54f5aa3afc24b9edd0306087d50911fac4c70552fbe91",
+      "bytes": 17720,
+      "level": "source_snapshot",
+      "scope": "Audited repository input; existence does not imply live support"
+    },
+    {
+      "path": "tests/test_saved_code.py",
+      "sha256": "9b9d30021551e5e1a60cb66ae0605af05893319009c7dd9916dc0b2304795b61",
+      "bytes": 7698,
+      "level": "source_snapshot",
+      "scope": "Audited repository input; existence does not imply live support"
+    },
+    {
+      "path": "tests/test_staged_analysis.py",
+      "sha256": "dc81d5f5f5741d30e3cb527c902d76368ded8dcb3385c3308042ce4f2e9b6a6f",
+      "bytes": 15348,
+      "level": "source_snapshot",
+      "scope": "Audited repository input; existence does not imply live support"
+    },
+    {
+      "path": "tests/test_static_inspection.py",
+      "sha256": "f82269468df29333b0a5390d4a549beb6a6a2f30bf43bf0e7ad5ea9951f31ce4",
+      "bytes": 6557,
+      "level": "source_snapshot",
+      "scope": "Audited repository input; existence does not imply live support"
+    },
+    {
+      "path": "tests/test_system_dependencies.py",
+      "sha256": "a10a4b26f0db041a010df497cc7f1e13785ef722695294ec3e64693de9336d2d",
+      "bytes": 6504,
+      "level": "source_snapshot",
+      "scope": "Audited repository input; existence does not imply live support"
+    },
+    {
+      "path": "tests/test_tool_environment.py",
+      "sha256": "c069e4fedb8505ac32246af3949d2a10cbd4312735ef8a29cab40c2f1a9014d2",
+      "bytes": 2121,
+      "level": "source_snapshot",
+      "scope": "Audited repository input; existence does not imply live support"
+    },
+    {
+      "path": "tests/test_tool_ui.py",
+      "sha256": "7f8fa088339cc5382b11b12516186bd2a84b7bdeb57ef52b395659a14951d5fc",
+      "bytes": 2324,
+      "level": "source_snapshot",
+      "scope": "Audited repository input; existence does not imply live support"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "../orchestration-phase1/parallel-report.json",
+      "sha256": "4677db0b2001ecf2f55df215206e89082dfed1f87977717e396681bab7db53bd",
+      "bytes": 26479,
+      "level": "historical_live",
+      "scope": "Parallel deterministic specialists; no LLM or guest execution"
+    },
+    {
+      "path": "../orchestration-phase2/engines-final/report.json",
+      "sha256": "e9a5cd5510df9b3001a8f51f54a941a9d6e00fab8c32f24b34f4cd65d3425ed8",
+      "bytes": 222757,
+      "level": "historical_live",
+      "scope": "Known C ELF Ghidra/radare2/RetDec, affine subset and cleanup"
+    },
+    {
+      "path": "../orchestration-phase2/stripped-verified/proof.json",
+      "sha256": "488f65377f486c64afc3cf6808a65fb8c02c07af432934db321dfb02eda78357",
+      "bytes": 305,
+      "level": "historical_live",
+      "scope": "Real LLM failure-driven replanning"
+    },
+    {
+      "path": "../orchestration-phase2-completion/cloud-live.json",
+      "sha256": "16f8749a89c69877ee625193a7d8629708a68daa0e61a6121bc1ac2ac1eab14a",
+      "bytes": 13601,
+      "level": "historical_live",
+      "scope": "Earlier phase-2 OAuth planner/critic; not all current followup paths"
+    },
+    {
+      "path": "../orchestration-phase2-completion/ollama-review-replay.json",
+      "sha256": "728e36af4a7a5e2001d93ffda0a3690ac40787f8d8e3f7f7685d5e924d35ad93",
+      "bytes": 7133,
+      "level": "historical_live",
+      "scope": "Actual replay of two prior review calls, not a new full run"
+    },
+    {
+      "path": "../orchestration-phase2-completion/lm-context.json",
+      "sha256": "2a44ff204632d7e802a105f54284872fdbc1896682eb567bd98b0123f56cdf13",
+      "bytes": 2813,
+      "level": "historical_live",
+      "scope": "LM Studio measured context for the recorded model/configuration"
+    },
+    {
+      "path": "../orchestration-phase2-completion/ollama-context.json",
+      "sha256": "b82487f58f276933026c2f95a6342b8291c9cac89ce1827a3a260c00b9217595",
+      "bytes": 1669,
+      "level": "historical_live",
+      "scope": "Ollama measured recall/truncation for the recorded configuration"
+    },
+    {
+      "path": "../orchestration-phase3a/summary.json",
+      "sha256": "3216a550a7cd69435fbbcbacca69fd2dd582be4739bf8244c43196fba01bc826",
+      "bytes": 1147,
+      "level": "historical_live_and_contract",
+      "scope": "VMware read-only audit/refusal plus simulated lifecycle; no real guest trace or PVE API test"
+    },
+    {
+      "path": "../orchestration-ida-followup/regression.json",
+      "sha256": "01b0a13588a457a23684fe0b9747a9befb739841a213dbca218180b154fcd3b2",
+      "bytes": 1505,
+      "level": "recorded_automated_tests",
+      "scope": "20 suites, 283 pass; not rerun during documentation audit"
+    },
+    {
+      "path": "../orchestration-ida-followup/live-citation-schema/report.json",
+      "sha256": "20b48ee6199ce9d955e274d1a0601d983d103e3883eb5050110084e025f2f666",
+      "bytes": 237329,
+      "level": "historical_live",
+      "scope": "Real LM Studio + IDA + Ghidra + xref causal chain; insufficient verdict"
+    },
+    {
+      "path": "../orchestration-ida-followup/historical-integrity.json",
+      "sha256": "1329b75c4e9ae25f733a3ccbce56c39fb1ed2f22b8c5382bb20e1dfb4f5b9039",
+      "bytes": 662,
+      "level": "recorded_integrity_check",
+      "scope": "Old and intermediate run payloads preserved in previous task"
+    },
+    {
+      "path": "../orchestration-ida-followup/final-tool_environment.log",
+      "sha256": "53b77ed73b881186e0f76e3a51bce55b2d9b1423f4fc18759eb12e7a5b519b65",
+      "bytes": 100,
+      "level": "recorded_automated_test_log",
+      "scope": "tool_environment: 2 previously executed passing tests; not rerun in this audit"
+    },
+    {
+      "path": "../orchestration-ida-followup/final-local_build.log",
+      "sha256": "d70df7d8f760863ca42dd401107dd10598056cc43dd06c9d7a7b6be55b7ec295",
+      "bytes": 614,
+      "level": "recorded_automated_test_log",
+      "scope": "local_build: 4 previously executed passing tests; not rerun in this audit"
+    },
+    {
+      "path": "../orchestration-ida-followup/final-system_dependencies.log",
+      "sha256": "d7d8a51afce3102e816f9ccd6da4cb5f41585e16e968da0ab52f242196500a26",
+      "bytes": 1672,
+      "level": "recorded_automated_test_log",
+      "scope": "system_dependencies: 11 previously executed passing tests; not rerun in this audit"
+    },
+    {
+      "path": "../orchestration-ida-followup/final-managed_tools.log",
+      "sha256": "aa8aa59710d12aba674b6520eda2e2510bc457551946a108d43630c451624449",
+      "bytes": 1572,
+      "level": "recorded_automated_test_log",
+      "scope": "managed_tools: 11 previously executed passing tests; not rerun in this audit"
+    },
+    {
+      "path": "../orchestration-ida-followup/final-tool_ui.log",
+      "sha256": "559e0ca560b0dac78bde0f8823d83c4b5815b48fe1199813f99fd70900688c40",
+      "bytes": 376,
+      "level": "recorded_automated_test_log",
+      "scope": "tool_ui: 2 previously executed passing tests; not rerun in this audit"
+    },
+    {
+      "path": "../orchestration-ida-followup/final-mcp_timeouts.log",
+      "sha256": "bedd7849f6c4eab909b3a9edc33b2e71c11684a1de99933ad123adc47659785d",
+      "bytes": 1967,
+      "level": "recorded_automated_test_log",
+      "scope": "mcp_timeouts: 14 previously executed passing tests; not rerun in this audit"
+    },
+    {
+      "path": "../orchestration-ida-followup/final-staged_analysis.log",
+      "sha256": "2348660432bfe380499542adbc22c603a85c6cd5912c2ca10c66639c2ea2de6a",
+      "bytes": 3730,
+      "level": "recorded_automated_test_log",
+      "scope": "staged_analysis: 27 previously executed passing tests; not rerun in this audit"
+    },
+    {
+      "path": "../orchestration-ida-followup/final-static_inspection.log",
+      "sha256": "ddeecf576d2992c089cb004b7fcee110c60ab7b69e34212847cbd9be955254ea",
+      "bytes": 1918,
+      "level": "recorded_automated_test_log",
+      "scope": "static_inspection: 13 previously executed passing tests; not rerun in this audit"
+    },
+    {
+      "path": "../orchestration-ida-followup/final-analysis_sessions.log",
+      "sha256": "6811403bfc1c56200724d30ed3c7f3034ad648b81c80c8d5612a8e95de5dcf05",
+      "bytes": 2502,
+      "level": "recorded_automated_test_log",
+      "scope": "analysis_sessions: 17 previously executed passing tests; not rerun in this audit"
+    },
+    {
+      "path": "../orchestration-ida-followup/final-analysis_progress.log",
+      "sha256": "68104e3e908a2691f26fdd1b2fd4e05766813c87c6250c9f2f32d991142749fd",
+      "bytes": 714,
+      "level": "recorded_automated_test_log",
+      "scope": "analysis_progress: 4 previously executed passing tests; not rerun in this audit"
+    },
+    {
+      "path": "../orchestration-ida-followup/final-code_export.log",
+      "sha256": "a27cd9508227e35397e976bf2ae151961d528043576e529b079346653f749729",
+      "bytes": 1861,
+      "level": "recorded_automated_test_log",
+      "scope": "code_export: 14 previously executed passing tests; not rerun in this audit"
+    },
+    {
+      "path": "../orchestration-ida-followup/final-copilot_repetition.log",
+      "sha256": "d18c0bb9d0697fae759cdf3655cf14c688e27f6551177a8341474ff242571d40",
+      "bytes": 1337,
+      "level": "recorded_automated_test_log",
+      "scope": "copilot_repetition: 9 previously executed passing tests; not rerun in this audit"
+    },
+    {
+      "path": "../orchestration-ida-followup/final-saved_code.log",
+      "sha256": "dd37c80311cc0bc4251ee9a2455801fde957f73eadec000c08387db017a7e63d",
+      "bytes": 1939,
+      "level": "recorded_automated_test_log",
+      "scope": "saved_code: 13 previously executed passing tests; not rerun in this audit"
+    },
+    {
+      "path": "../orchestration-ida-followup/final-function_picker.log",
+      "sha256": "e32610f2bc3e1990431ba0ad39cc45a139e81150a9b3ff5d770132898fac0c58",
+      "bytes": 990,
+      "level": "recorded_automated_test_log",
+      "scope": "function_picker: 7 previously executed passing tests; not rerun in this audit"
+    },
+    {
+      "path": "../orchestration-ida-followup/final-orchestration.log",
+      "sha256": "5ed9152482f7fbe8fe0c84f2db7ce74e447c60efd41217993816181c2721c3dc",
+      "bytes": 120,
+      "level": "recorded_automated_test_log",
+      "scope": "orchestration: 21 previously executed passing tests; not rerun in this audit"
+    },
+    {
+      "path": "../orchestration-ida-followup/final-llm_orchestration.log",
+      "sha256": "3ef9045127be9d7fc2d61c5060aa1b61abf864c65f1c8f71fcdba48474d640ae",
+      "bytes": 112,
+      "level": "recorded_automated_test_log",
+      "scope": "llm_orchestration: 13 previously executed passing tests; not rerun in this audit"
+    },
+    {
+      "path": "../orchestration-ida-followup/final-model_completion.log",
+      "sha256": "a51aad3975b4f857153d82e0bd88b309eff82d0d89c5852b87550d14641935e2",
+      "bytes": 112,
+      "level": "recorded_automated_test_log",
+      "scope": "model_completion: 13 previously executed passing tests; not rerun in this audit"
+    },
+    {
+      "path": "../orchestration-ida-followup/final-sandbox.log",
+      "sha256": "f4aad4e7caf0cb1078b7b6e93b27aa74bc9f530686937a10523260d43e9941c9",
+      "bytes": 130,
+      "level": "recorded_automated_test_log",
+      "scope": "sandbox: 31 previously executed passing tests; not rerun in this audit"
+    },
+    {
+      "path": "../orchestration-ida-followup/final-ida.log",
+      "sha256": "6c4f15ba63a033295561b92621a59e8d68601d95c8ebfc2e33717bbeb7eaa225",
+      "bytes": 130,
+      "level": "recorded_automated_test_log",
+      "scope": "ida: 31 previously executed passing tests; not rerun in this audit"
+    },
+    {
+      "path": "../orchestration-ida-followup/final-critic_followup.log",
+      "sha256": "dfcc8732b1ea3553bbb1a576a180cf93dba3d12a749f071c6538339add3f37ea",
+      "bytes": 125,
+      "level": "recorded_automated_test_log",
+      "scope": "critic_followup: 26 previously executed passing tests; not rerun in this audit"
+    }
+  ],
+  "limitations": [
+    "Local evidence artifacts are outside this Git repository and may be unavailable to other installations.",
+    "This manifest is a hash inventory, not a signed attestation or a current availability probe.",
+    "Proposal-only roadmap; no new capabilities were implemented."
+  ]
+}
