@@ -259,6 +259,7 @@ class StaticAnalysis:
         self.unchanged();return result
 
     def command(self, args, timeout=45, env=None, operation=None, capture_stderr=False):
+        get_platform().require('posix_native_guard')
         self.check()
         with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
             command=[sys.executable,'-I','-B',str(Path(__file__).with_name('rea_native_guard.py')),

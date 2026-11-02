@@ -8,6 +8,7 @@ import socket
 import socketserver
 import stat
 import subprocess
+import tempfile
 import uuid
 
 class PosixStorage:
@@ -44,6 +45,9 @@ class PosixStorage:
         # Caller holds quota/publication lease. Never overwrite an existing object.
         os.link(source,destination,follow_symlinks=False);Path(source).unlink();self.flush_directory(Path(destination).parent)
     def atomic_replace(self,source,destination):os.replace(source,destination)
+    def temporary_file(self,directory,prefix='incoming-'):
+        stream=tempfile.NamedTemporaryFile(dir=directory,prefix=prefix,delete=False)
+        return Path(stream.name),stream
 
 class PosixSecrets:
     def __init__(self,storage):self.storage=storage
@@ -155,5 +159,5 @@ class PosixLifecycle:
 def create_backend():
     from rea_lab_platform import PlatformBackend
     storage=PosixStorage()
-    return PlatformBackend('linux-posix',{k:True for k in ('private_storage','process_owner','native_process','mcp_stdio','local_ipc','service_lifecycle','secrets')},
+    return PlatformBackend('linux-posix',{k:True for k in ('private_storage','process_owner','native_process','mcp_stdio','local_ipc','service_lifecycle','secrets','posix_native_guard','static_native_tools')},
         storage,PosixProcesses(),PosixSecrets(storage),PosixChannel(storage),PosixLifecycle())

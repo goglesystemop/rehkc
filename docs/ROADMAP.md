@@ -12,7 +12,7 @@ Tamamlanan receipt kurtarılır; receipt'siz execution-owner ölümü hâlâ `un
 Sonraki dilimde [control/executor ayrımı](WORKER-CRASH-RECOVERY.md) eklendi:
 control kaybında aynı executor işi tamamlayabilir; executor'ın kendisi kaybolursa
 receipt'siz `unknown` kuralı korunur.
-Windows-native Worker, genel yönetim handler'ları, dağıtık kaynak broker'ı,
+Kalıcı Windows servisleri, genel yönetim handler'ları, dağıtık kaynak broker'ı,
 upgrade migration ve uzun soak eksiktir. P2/P3'ün kalan bileşenleri öneridir.
 
 **717fd3d sonrası plan (uygulanmadı):** P2a/Windows sırası
@@ -33,6 +33,12 @@ Linux process/storage/secret/IPC/lifecycle mekanizmaları backend'e taşındı;
 Windows'ta gerçek import smoke geçti. Windows runtime backend'i unavailable
 kalır. Sonraki adım W2b: Windows ACL/lock/durability, HANDLE/Job ownership,
 private IPC ve ayrı control/executor servisleri; ardından W3 runtime tool smoke.
+
+**7ff8fe6 sonrası W2b-A uygulandı:** [Windows-native foreground backend ve Worker](WINDOWS-LAB-W2BA.md).
+NTFS/ACL/LockFileEx, HANDLE/boot/Job, named pipes, normal CLI'de approved-input
+hash işlemi ve gerçek control/executor/SSH recovery doğrulandı. SCM kurulum ve
+reboot/session 0/service SID çalışmaları **W2b-B**; Windows tool portları ve
+stdio MCP hâlâ ayrı, kapalı yeteneklerdir. Yeni yayın/deployment yapılmadı.
 
 ## Ana hedef
 

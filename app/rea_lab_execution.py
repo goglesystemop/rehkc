@@ -63,6 +63,8 @@ def configuration_identity(config):
 
 
 class PosixExecutionHost:
+    def spawn_executor(self,*args,**kwargs):return get_platform().processes.spawn(*args,**kwargs)
+
     def __init__(self, config_path, *, command=None):
         self.path=Path(config_path).resolve(strict=True);self.config=json.loads(self.path.read_text())
         self.root=private_directory(self.config['root']);self.endpoint=execution_endpoint(self.config)
@@ -101,7 +103,7 @@ class PosixExecutionHost:
             log=self.root/'executor.log'
             fd=get_platform().storage.open_file(log,os.O_WRONLY|os.O_CREAT|os.O_APPEND)
             try:
-                self.child=get_platform().processes.spawn(self.command,stdin=subprocess.DEVNULL,stdout=fd,stderr=fd,
+                self.child=self.spawn_executor(self.command,stdin=subprocess.DEVNULL,stdout=fd,stderr=fd,
                     close_fds=True,env=dict(os.environ,PYTHONDONTWRITEBYTECODE='1'))
             finally:os.close(fd)
             deadline=time.monotonic()+20
@@ -137,11 +139,25 @@ class ControlGateway:
     def rpc(self, request):return self.host.forward(request)
 
 
+class WindowsExecutionHost(PosixExecutionHost):
+    """Same authenticated journal/reattach logic, Windows-owned launch mechanism.
+
+    Foreground/test-owned background only. SSH logoff survival is measured by the
+    live harness; permanent SCM identity/restart/reboot contracts are W2b-B.
+    """
+    def spawn_executor(self,*args,**kwargs):return get_platform().processes.spawn_executor(*args,**kwargs)
+
+
+def execution_host(config_path,**kwargs):
+    cls=WindowsExecutionHost if get_platform().name=='windows-native-foreground' else PosixExecutionHost
+    return cls(config_path,**kwargs)
+
+
 def run_gateway(config_path, *, command=None):
     """Control lifetime is deliberately detached from executor/native lifetime."""
     import threading
     from rea_lab_worker import serve
-    host=PosixExecutionHost(config_path,command=command)
+    host=execution_host(config_path,command=command)
     with private_lock(host.root/'control.lock',blocking=False):
         identity=host.ensure();server,cleanup=serve(ControlGateway(host),host.config['endpoint'],
             cert=host.config.get('tls_cert'),key=host.config.get('tls_key'))
@@ -171,6 +187,7 @@ def run_executor(config_path, backend):
             execution=dict(protocol='rea.executor/1',configuration_sha256=identity,code_identity=code_identity(),process=process_identity(),
                 recovery='durable executor receipt; process liveness is not completion',
                 capabilities=native_recovery_profiles())
+            if hasattr(store.storage,'durability'):execution['storage_durability']=store.storage.durability
             service=LabService(store,registry,config['targets'],config['clients'],backend_identity=dict(
                 configuration_for(tools) if tools is not None else {},worker_code_identity=code_identity()),execution_identity=execution,
                 start_dispatcher=False)

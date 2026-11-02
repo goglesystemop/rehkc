@@ -40,7 +40,10 @@ class LabTransport:
         self.endpoint,self.client_id,self.token_file=endpoint,client_id,Path(token_file)
         self.key=private_secret(self.token_file);self.expected_worker_id=expected_worker_id
         self.ca_file=ca_file
-        if endpoint.startswith('unix:'):
+        if endpoint.startswith('pipe:'):
+            self.path=endpoint;self.url=None
+            get_platform().require('local_ipc')
+        elif endpoint.startswith('unix:'):
             self.path=endpoint[5:];self.url=None
             if not Path(self.path).is_absolute():raise ValueError('Absolute Unix socket path required')
         else:

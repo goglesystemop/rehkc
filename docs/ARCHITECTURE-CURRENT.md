@@ -1,5 +1,15 @@
 # REA / REHKC — güncel mimari ve hedef farkı
 
+## 7ff8fe6 sonrası — W2b-A gerçek Windows foreground Worker
+
+[W2b-A](WINDOWS-LAB-W2BA.md): gerçek NTFS/DACL/LockFileEx, HANDLE/boot/Job,
+private named pipe ve mevcut durable Worker/executor Windows'ta çalıştı.
+Normal ürün CLI'si yalnız approved-input `lab.file.sha256` işlemini sunar;
+Windows IDA/Ghidra/static tool veya stdio MCP portu tamamlandı sayılmaz.
+469 Linux testine ek 17 gerçek Windows testi ve ikinci SSH session recovery
+doğrulandı. Kalıcı SCM servisleri, Session 0 dağıtımı/reboot ve güç kesintisi
+dayanıklılığı W2b-B'dedir. Aşağıdaki bölümler tarihsel kapsamlarını korur.
+
 ## dadcb3f sonrası — W2a platform sınırları
 
 [W2a uygulaması](PLATFORM-W2A.md), mevcut journal/scheduler/evidence mantığını

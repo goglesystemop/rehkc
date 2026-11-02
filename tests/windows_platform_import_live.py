@@ -57,7 +57,7 @@ def main():
         (a.work/'stdout.json').write_bytes(out);(a.work/'stderr.log').write_bytes(err)
         if code:raise RuntimeError('Windows import process failed (exit '+str(code)+'); inspect local private stderr')
         result=decode_output(out)
-        if result['platform']!='win32' or result['posix_backend_loaded'] or any(result['capabilities'].values()) or result['modules']!=TARGETS:
+        if result['platform']!='win32' or result['posix_backend_loaded'] or result['capabilities'].get('mcp_stdio') is not False or result['modules']!=TARGETS:
             raise ValueError('Import result identity/capability mismatch')
         assert result['source_sha256']=={k:v['sha256'] for k,v in sources.items()}
         report.update(status='passed',result=result,script_sha256=hashlib.sha256(script.encode()).hexdigest())

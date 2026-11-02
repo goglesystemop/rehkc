@@ -23,13 +23,11 @@ class MemoryImports(importlib.abc.MetaPathFinder,importlib.abc.Loader):
         exec(compile(sources[module.__name__],module.__file__,'exec'),module.__dict__)
 sys.meta_path.insert(0,MemoryImports())
 for name in request['targets']:importlib.import_module(name)
-from rea_lab_platform import get_platform,PlatformUnavailable
+from rea_lab_platform import get_platform
 backend=get_platform()
-assert backend.name=='win32' and not any(backend.capabilities.values())
+assert backend.name=='windows-native-foreground'
+assert backend.capabilities['mcp_stdio'] is False and backend.capabilities['scm_service'] is False
 assert 'rea_analysis_session' not in sys.modules
-try:backend.require('private_storage')
-except PlatformUnavailable:pass
-else:raise AssertionError('Unimplemented Windows storage advertised as available')
 print(json.dumps({'schema':'rea.windows-import-result/1','platform':sys.platform,'python_version':sys.version,
  'modules':request['targets'],'capabilities':backend.capabilities,'posix_backend_loaded':'rea_lab_platform_posix' in sys.modules,
  'files_written':False,'windows_native_operations_tested':False,'source_sha256':{k:hashlib.sha256(v).hexdigest() for k,v in sources.items()}}))

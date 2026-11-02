@@ -1,5 +1,9 @@
 # Worker crash recovery ve native işlem sahipliği
 
+**Sonraki Windows doğrulaması:** [W2b-A](WINDOWS-LAB-W2BA.md) aynı control/
+executor journal sözleşmesini gerçek Win32/NTFS/named-pipe backend'leriyle test
+etti. SCM/service/reboot kapsamı ayrıdır; aşağıdaki POSIX raporu tarihsel kanıttır.
+
 2026-11-02. Başlangıç `b58b489`, `feat/local-orchestration-core`, temiz ağaç.
 Önce mevcut **381 test** yeniden geçti. Kurulu 0.4.0, VM/ağ/snapshot ve ortak
 IDA MCP/SSH/LM Studio servisleri korunur. Bilinen Notepad yalnız statik okunur;

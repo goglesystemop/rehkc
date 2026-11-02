@@ -195,7 +195,7 @@ def serve(service, endpoint, *, cert=None, key=None):
         def process_request_thread(self,request,address):
             try:super().process_request_thread(request,address)
             finally:self.admission.release()
-    if endpoint.startswith('unix:'):
+    if endpoint.startswith(('unix:','pipe:')):
         class Handler(socketserver.StreamRequestHandler):
             def handle(self):
                 try:result=service.rpc(decode(self.rfile.readline(MAX_MESSAGE+1)))
@@ -228,6 +228,10 @@ def serve(service, endpoint, *, cert=None, key=None):
 
 def native_backend(config):
     get_platform().require('native_process')
+    if get_platform().name=='windows-native-foreground':
+        from rea_lab_windows_backend import windows_backend
+        return windows_backend(config)
+    get_platform().require('static_native_tools')
     # Read-only managed environment discovery; never invokes installer/update commands.
     from rehkc_boot import tool_environment
     tool_environment()
@@ -265,20 +269,21 @@ def native_backend(config):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__);sub=p.add_subparsers(dest='command',required=True)
-    init=sub.add_parser('init');init.add_argument('--root',type=Path,required=True);init.add_argument('--engine',required=True)
+    init=sub.add_parser('init');init.add_argument('--root',type=Path,required=True);init.add_argument('--engine')
     init.add_argument('--target',type=Path,required=True);init.add_argument('--ida-config',type=Path)
     run=sub.add_parser('serve');run.add_argument('--config',type=Path,required=True)
     executor=sub.add_parser('executor');executor.add_argument('--config',type=Path,required=True)
     stop=sub.add_parser('stop-executor');stop.add_argument('--config',type=Path,required=True)
     a=p.parse_args()
     if a.command=='init':
+        if a.engine is None and get_platform().name!='windows-native-foreground':raise ValueError('--engine is required for the POSIX analysis backend')
         root=get_platform().storage.private_directory(a.root.resolve())
         if (root/'server.json').exists():raise ValueError('Existing Worker configuration refused')
         secret=root/'client.key';fd=get_platform().storage.open_file(secret,os.O_CREAT|os.O_EXCL|os.O_WRONLY)
         with os.fdopen(fd,'w') as f:f.write(secrets.token_hex(32)+'\n')
         store=LabStore(root/'state');worker_id=store.worker_id;store.close()
         sha=digest_file(a.target);endpoint=get_platform().channel.control_endpoint(root,worker_id)
-        config=dict(root=str(root/'state'),endpoint=endpoint,engine=str(Path(a.engine).resolve()),
+        config=dict(root=str(root/'state'),endpoint=endpoint,engine=str(Path(a.engine).resolve()) if a.engine else None,
             targets={sha:str(a.target.resolve())},ida_config=str(a.ida_config.resolve()) if a.ida_config else None,
             clients={'operator':dict(token_file=str(secret),realm='operator',targets=[sha],operations=[])})
         # Discover trusted adapter contracts without launching any native analysis.
@@ -292,9 +297,9 @@ def main():
         return
     # Script entry has __main__ classes; executor imports canonical module to retain
     # identical trusted exception/registry types across the ownership boundary.
-    from rea_lab_execution import run_gateway,run_executor,PosixExecutionHost
+    from rea_lab_execution import run_gateway,run_executor,execution_host
     if a.command=='serve':return run_gateway(a.config)
-    if a.command=='stop-executor':return PosixExecutionHost(a.config).stop_owned()
+    if a.command=='stop-executor':return execution_host(a.config).stop_owned()
     from rea_lab_worker import native_backend as backend
     return run_executor(a.config,backend)
 

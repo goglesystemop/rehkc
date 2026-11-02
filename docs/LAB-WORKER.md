@@ -1,5 +1,10 @@
 # Kalıcı Lab Worker ve native receipt recovery
 
+**Güncel Windows dilimi:** [W2b-A](WINDOWS-LAB-W2BA.md) aynı Worker/journal
+çekirdeğini gerçek Windows foreground backend'e bağlar. Ürün registry'si yalnız
+approved-input SHA256 işlemidir; kalıcı SCM ve Windows analiz motoru portları
+ayrıdır. Aşağıdaki ilk Linux teslimatının sınırları tarihsel kapsamını korur.
+
 2026-11-02. Başlangıç dalı `feat/local-orchestration-core`, HEAD `13ae4ea`.
 Önceki [gerçek A/B/C testinde](DURABLE-ENGINES-LIVE.md) B yalnız güvenli duruş
 sağlıyordu. Bu katman araç sahipliğini test supervisor'ından bağımsız bir **ürün

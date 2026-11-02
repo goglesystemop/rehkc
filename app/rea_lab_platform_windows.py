@@ -1,7 +1,4 @@
-"""Import-safe W2b boundary. NO Windows APIs, ACL emulation, services or execution.
-
-Test doubles belong in tests; this production backend deliberately fails closed.
-"""
+"""Lazy Windows backend. On other hosts the boundary remains fail-closed."""
 from rea_lab_platform import PlatformBackend,PlatformUnavailable
 
 class Unimplemented:
@@ -13,5 +10,14 @@ class Unimplemented:
         return unavailable
 
 def unavailable_backend(name='win32'):
+    import sys
+    if name=='win32' and sys.platform=='win32':
+        from rea_lab_windows_storage import WindowsStorage,WindowsSecrets
+        from rea_lab_windows_process import WindowsProcesses,WindowsForegroundLifecycle
+        from rea_lab_windows_ipc import WindowsChannel
+        storage=WindowsStorage();processes=WindowsProcesses()
+        caps={k:True for k in ('private_storage','process_owner','native_process','local_ipc','service_lifecycle','secrets')}
+        caps.update(mcp_stdio=False,posix_native_guard=False,static_native_tools=False,scm_service=False,directory_fsync=False)
+        return PlatformBackend('windows-native-foreground',caps,storage,processes,WindowsSecrets(storage),WindowsChannel(processes),WindowsForegroundLifecycle(processes))
     return PlatformBackend(name,{k:False for k in ('private_storage','process_owner','native_process','mcp_stdio','local_ipc','service_lifecycle','secrets')},
         *[Unimplemented(name,k) for k in ('storage','processes','secrets','channel','lifecycle')])

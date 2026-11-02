@@ -1,5 +1,9 @@
 # W2a — Platform sözleşmeleri ve Windows hazırlığı
 
+**Sonraki uygulama:** [W2b-A gerçek Windows backend/Worker](WINDOWS-LAB-W2BA.md)
+tamamlandı. Aşağıdaki unimplemented/capability ifadeleri `7ff8fe6` W2a kapsamını
+anlatır; güncel Windows foreground desteği ve kapalı kalan özellikler yeni rapordadır.
+
 2026-11-02; başlangıç `dadcb3f`, dal `feat/local-orchestration-core`, temiz ağaç.
 Önce **439 baseline testi** yeniden geçti. Son durumda **462 test / 31 suite**
 başarılıdır: 439 eski + 23 yeni. [Kaynak/canlı kanıt manifesti](PLATFORM-W2A-EVIDENCE.json).

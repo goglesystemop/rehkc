@@ -159,6 +159,8 @@ class LabStore:
 
     def complete(self, operation, result, *, failure=None):
         with self.lock:
+            row=self.operation(operation)
+            if row['state']!='running' or row['session']!=self.session:raise OwnershipLost('Stale native completion')
             events=[json.loads(r[0]) for r in self.db.execute('SELECT event FROM lab_observations WHERE operation=? ORDER BY id',(operation,))]
         body=dict(result=result,observations=events,error=failure)
         data=canonical(body).encode()

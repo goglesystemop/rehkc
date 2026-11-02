@@ -74,8 +74,9 @@ class ArtifactStore:
         path=None
         try:
             used=sum(info.st_size for p in self.root.iterdir() for info in (p.lstat(),) if stat.S_ISREG(info.st_mode))
-            with tempfile.NamedTemporaryFile(dir=self.root,prefix='incoming-',delete=False) as output:
-                path=Path(output.name);digest=hashlib.sha256();size=0
+            path,output=self.storage.temporary_file(self.root,prefix='incoming-')
+            with output:
+                digest=hashlib.sha256();size=0
                 while True:
                     check();block=stream.read(65536)
                     if not block:break

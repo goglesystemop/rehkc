@@ -3,7 +3,9 @@
 **Güncelleme:** aşağıdaki `ab5ca70` planının W1 metadata dilimi uygulandı:
 [kod/kullanım/gerçek Windows kanıtı](WINDOWS-LAB-W1.md). W2a platform sınırları da
 [uygulandı ve doğrulandı](PLATFORM-W2A.md): gerçek Windows import smoke ve Linux
-IDA/Ghidra recovery. Windows runtime backend'i, servisler ve W2b–W5 hâlâ plandır.
+IDA/Ghidra recovery. [W2b-A](WINDOWS-LAB-W2BA.md) Windows foreground runtime
+backend'i ve gerçek Worker recovery'sini ekledi. Kalıcı servisler W2b-B;
+Windows tool smoke/admin/GUI ve W3–W5 hâlâ plandır.
 Aşağıdaki mevcut-mimari tablosu planın başlangıcındaki durumu anlatır;
 taşınan POSIX mekanizmalarının güncel karşılığı W2a raporundadır.
 Bu plan turuna ilişkin “bağlantı yapılmadı” ifadeleri tarihsel denetim kapsamıdır.
