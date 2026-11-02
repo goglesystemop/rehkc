@@ -12,6 +12,7 @@ import time
 import uuid
 
 from rea_analysis import signature, digest_file
+from rea_lab_platform import get_platform
 
 
 class AnalysisStopped(RuntimeError):
@@ -24,17 +25,13 @@ class CapabilityUnavailable(RuntimeError):
 
 class EvidenceStore:
     """Run-scoped append-only records; one connection serialized across worker threads."""
-    def __init__(self, path):
+    def __init__(self, path, *, platform=None):
+        self.platform=platform or get_platform()
+        self.platform.require('private_storage')
         path = Path(path)
         path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-        # Do not follow symlinks or accept shared/hardlinked database files.
-        fd = os.open(path, os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
-        try:
-            st = os.fstat(fd)
-            if st.st_nlink != 1 or st.st_uid != os.getuid() or st.st_mode & 0o077:
-                raise ValueError('Evidence database must be private and owned by this user')
-        finally:
-            os.close(fd)
+        fd=self.platform.storage.open_file(path,os.O_CREAT|os.O_RDWR)
+        os.close(fd)
         self.condition = threading.Condition(threading.RLock())
         self.db = sqlite3.connect(path, check_same_thread=False)
         self.db.execute('PRAGMA journal_mode=DELETE')

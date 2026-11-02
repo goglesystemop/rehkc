@@ -3,8 +3,6 @@ import re
 import threading
 import time
 from rea_analysis import StaticAnalysis, observation
-from rea_analysis_session import AnalysisSessionPool
-from rea_mcp import SelectedTargetTools
 from rea_ida import IDA_OPERATIONS, validate_ida_action
 
 OPERATIONS = ('headers', 'strings', 'functions', 'ghidra_decompile', 'radare_disassemble',
@@ -36,9 +34,19 @@ class AgentTools:
         self.engine = engine
         self.sandbox = sandbox_manager
         self.ida = ida_provider
-        self.pool = AnalysisSessionPool()
+        self._pool = None
         self.clients = []
         self.lock = threading.Lock()
+
+    @property
+    def pool(self):
+        if self._pool is None:
+            from rea_analysis_session import AnalysisSessionPool
+            self._pool=AnalysisSessionPool()
+        return self._pool
+
+    @pool.setter
+    def pool(self,value):self._pool=value
 
     def execute(self, ctx, action):
         validate_action(action)
@@ -59,6 +67,7 @@ class AgentTools:
         if operation == 'radare_disassemble': return observation(service.assembly(procedure))
         if operation == 'radare_decompile': return observation(service.assembly(procedure, pseudo=True))
         if operation == 'retdec_decompile': return observation(service.retdec(procedure))
+        from rea_mcp import SelectedTargetTools
         # Lease enforces exclusivity even if a caller bypasses scheduler resource admission.
         m = ctx.master
         lease = self.pool.acquire(self.engine, ctx.path, m.digest, m.stop, m.deadline,
@@ -81,6 +90,6 @@ class AgentTools:
             lease.release(healthy=healthy)
 
     def close(self):
-        self.pool.close()
+        if self._pool is not None:self._pool.close()
         ida_closed = self.ida is None or self.ida.close()
         return ida_closed and all(c.process.poll() is not None for c in self.clients)

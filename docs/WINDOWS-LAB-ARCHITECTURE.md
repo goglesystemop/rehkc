@@ -1,7 +1,11 @@
 # Windows-native Worker ve genel Windows Lab Manager planı
 
 **Güncelleme:** aşağıdaki `ab5ca70` planının W1 metadata dilimi uygulandı:
-[kod/kullanım/gerçek Windows kanıtı](WINDOWS-LAB-W1.md). W2–W5 hâlâ plandır.
+[kod/kullanım/gerçek Windows kanıtı](WINDOWS-LAB-W1.md). W2a platform sınırları da
+[uygulandı ve doğrulandı](PLATFORM-W2A.md): gerçek Windows import smoke ve Linux
+IDA/Ghidra recovery. Windows runtime backend'i, servisler ve W2b–W5 hâlâ plandır.
+Aşağıdaki mevcut-mimari tablosu planın başlangıcındaki durumu anlatır;
+taşınan POSIX mekanizmalarının güncel karşılığı W2a raporundadır.
 Bu plan turuna ilişkin “bağlantı yapılmadı” ifadeleri tarihsel denetim kapsamıdır.
 
 2026-11-02; incelenen HEAD `717fd3d`, dal `feat/local-orchestration-core`, başlangıç

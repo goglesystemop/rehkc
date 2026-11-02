@@ -11,6 +11,7 @@ import time
 from rea_model_adapter import validate
 from rea_operations import canonical,fingerprint
 from rea_mcp_http import decode_json
+from rea_lab_platform import get_platform
 
 SECTIONS=('host','tools','services','processes')
 OPERATIONS=('lab.host.inspect','lab.tools.discover','lab.services.inspect','lab.processes.inspect','lab.requirements.evaluate')
@@ -39,11 +40,10 @@ REQUEST=obj(dict(schema={'type':'string','enum':['rea.lab-request/1']},request_i
         tools=arr(ID),minimum_cpu=integer(0,1024),minimum_ram_bytes=integer(0,2**60),minimum_free_disk_bytes=integer(0,2**60)),[])))
 
 def load_json(path,private=False):
-    p=Path(path);fd=os.open(p,os.O_RDONLY|os.O_NOFOLLOW)
+    p=Path(path);fd=get_platform().storage.open_file(p,os.O_RDONLY,private=private,single_link=private)
     with os.fdopen(fd,'rb') as stream:
         info=os.fstat(stream.fileno())
         if not stat.S_ISREG(info.st_mode) or info.st_size>65536:raise ValueError('Bounded regular JSON file required')
-        if private and (info.st_uid!=os.getuid() or info.st_mode&0o077 or info.st_nlink!=1):raise ValueError('Operator profile must be private and owned')
         return decode_json(stream.read(65537))
 
 def windows_path(value):
@@ -86,17 +86,14 @@ def validate_request(request,profile):
 
 def immutable_request(request,state):
     raw=canonical(request).encode();sha=hashlib.sha256(raw).hexdigest();root=Path(state).resolve().parent/'lab-requests'
-    root.mkdir(mode=0o700,exist_ok=True);info=root.lstat()
-    if not stat.S_ISDIR(info.st_mode) or info.st_uid!=os.getuid() or info.st_mode&0o077:raise ValueError('Unsafe request store')
+    storage=get_platform().storage;storage.private_directory(root)
     path=root/(sha+'.json')
-    try:fd=os.open(path,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o400)
+    try:fd=storage.open_file(path,os.O_WRONLY|os.O_CREAT|os.O_EXCL,mode=0o400)
     except FileExistsError:
         if canonical(load_json(path,private=True)).encode()!=raw:raise ValueError('Immutable request corrupted')
     else:
-        with os.fdopen(fd,'wb') as f:f.write(raw);f.flush();os.fsync(f.fileno())
-        fd=os.open(root,os.O_RDONLY|os.O_DIRECTORY)
-        try:os.fsync(fd)
-        finally:os.close(fd)
+        with os.fdopen(fd,'wb') as f:f.write(raw);storage.flush_file(f)
+        storage.flush_directory(root)
     return path
 
 def freshness(snapshot,ttl,now=None):

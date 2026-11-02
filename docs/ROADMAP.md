@@ -28,6 +28,12 @@ rapor/resume](WINDOWS-LAB-W1.md). PowerShell 5.1, direct endpoint/pinned SSH,
 metadata durumları ve TTL/resume gerçek Windows'ta doğrulandı. Windows-native
 service/executor, runtime smoke, admin ve GUI hâlâ W2–W5 işleridir.
 
+**dadcb3f sonrası W2a uygulandı:** [platform sözleşmeleri ve doğrulama](PLATFORM-W2A.md).
+Linux process/storage/secret/IPC/lifecycle mekanizmaları backend'e taşındı;
+Windows'ta gerçek import smoke geçti. Windows runtime backend'i unavailable
+kalır. Sonraki adım W2b: Windows ACL/lock/durability, HANDLE/Job ownership,
+private IPC ve ayrı control/executor servisleri; ardından W3 runtime tool smoke.
+
 ## Ana hedef
 
 REA; kullanıcı hedefini anlayan, gereken araç/ortamı belirleyen, yetkilendirildiği

@@ -17,19 +17,13 @@ import time
 from urllib.parse import urlsplit
 from rea_operations import canonical
 from rea_task_store import RecoveryRequired
+from rea_lab_platform import get_platform
 
 MAX_MESSAGE=12*1024**2
 
 
 def private_secret(path):
-    fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW)
-    with os.fdopen(fd,'r') as stream:
-        info=os.fstat(stream.fileno())
-        if not stat.S_ISREG(info.st_mode) or info.st_uid!=os.getuid() or info.st_nlink!=1 or info.st_mode&0o077:
-            raise ValueError('Lab secret must be an owner-only regular file')
-        key=stream.read(257).strip()
-    if len(key)!=64 or any(c not in '0123456789abcdef' for c in key):raise ValueError('Expected 32-byte hexadecimal Lab secret')
-    return bytes.fromhex(key)
+    return get_platform().secrets.hmac_key(path)
 
 
 def sign(key, value):return hmac.new(key,canonical(value).encode(),hashlib.sha256).hexdigest()
@@ -61,9 +55,7 @@ class LabTransport:
         wire=canonical(dict(content=content,mac=sign(self.key,content))).encode()
         if len(wire)>MAX_MESSAGE:raise ValueError('Lab request too large')
         if self.path:
-            with socket.socket(socket.AF_UNIX,socket.SOCK_STREAM) as connection:
-                connection.settimeout(timeout);connection.connect(self.path);connection.sendall(wire+b'\n')
-                with connection.makefile('rb') as stream:raw=stream.readline(MAX_MESSAGE+1)
+            raw=get_platform().channel.request(self.endpoint,wire,timeout,MAX_MESSAGE)
         else:
             connection=http.client.HTTPSConnection(self.url.hostname,self.url.port or 443,context=self.tls,timeout=timeout)
             try:

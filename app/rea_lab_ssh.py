@@ -12,6 +12,7 @@ import subprocess
 import tempfile
 import time
 from rea_operations import canonical
+from rea_lab_platform import get_platform
 from rea_mcp_http import decode_json
 from rea_lab_registry import STATES,SECTIONS,windows_path
 
@@ -25,7 +26,7 @@ def bounded_process(command,input_bytes,stdout_limit,stderr_limit,timeout,check=
     """Only owned local SSH/keygen subprocesses; killing SSH does not attest remote exit."""
     with tempfile.TemporaryFile() as inp,tempfile.TemporaryFile() as out,tempfile.TemporaryFile() as err:
         inp.write(input_bytes);inp.seek(0)
-        process=subprocess.Popen(command,stdin=inp,stdout=out,stderr=err,start_new_session=True)
+        process=get_platform().processes.spawn(command,stdin=inp,stdout=out,stderr=err)
         start=time.monotonic()
         try:
             while True:
@@ -38,8 +39,7 @@ def bounded_process(command,input_bytes,stdout_limit,stderr_limit,timeout,check=
             return process.returncode,out.read(stdout_limit+1),err.read(stderr_limit+1)
         finally:
             if process.poll() is None:
-                try:os.killpg(process.pid,signal.SIGKILL)
-                except ProcessLookupError:pass
+                get_platform().processes.signal_group(process.pid,force=True)
             process.wait()
 
 def decode_output(raw):
@@ -163,7 +163,8 @@ class SSHObserver:
         algorithm='rsa-sha2-512,rsa-sha2-256' if keytype=='ssh-rsa' else keytype
         if keytype not in ('ssh-ed25519','ssh-rsa','ecdsa-sha2-nistp256','ecdsa-sha2-nistp384','ecdsa-sha2-nistp521'):raise AccessBlocked('Unsupported enrolled host key algorithm')
         with tempfile.TemporaryDirectory(prefix='rea-w1-ssh-') as directory:
-            known=Path(directory)/'known_hosts';known.write_text('rea-w1-pin '+keytype+' '+key+'\n');known.chmod(0o600)
+            known=Path(directory)/'known_hosts';fd=get_platform().storage.open_file(known,os.O_WRONLY|os.O_CREAT|os.O_EXCL)
+            with os.fdopen(fd,'w') as f:f.write('rea-w1-pin '+keytype+' '+key+'\n')
             command=['ssh']+(['-F','/dev/null'] if t['mode']=='endpoint' else [])+['-T','-o','BatchMode=yes','-o','StrictHostKeyChecking=yes',
                 '-o','UserKnownHostsFile='+str(known),'-o','GlobalKnownHostsFile=/dev/null','-o','HostKeyAlias=rea-w1-pin','-o','CheckHostIP=no',
                 '-o','UpdateHostKeys=no','-o','ClearAllForwardings=yes','-o','ForwardAgent=no','-o','ForwardX11=no',

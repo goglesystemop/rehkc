@@ -4,11 +4,11 @@ Existing VMs are never enrolled automatically. Guest transports must be explicit
 provisioned out-of-band; this module cannot execute a selected file on the host.
 """
 from dataclasses import dataclass
-import fcntl
 import hashlib
 import io
 import json
 import os
+from rea_lab_platform import get_platform
 from pathlib import Path
 import threading
 import time
@@ -124,13 +124,14 @@ class SandboxManager:
         parent=ctx.publish('sandbox_request',{'profile':profile_name,'sample_sha256':ctx.master.digest,
             'source_sha256':source_sha,'scope':'approved known-source fixture only'},
             [ctx.decision_evidence] if hasattr(ctx,'decision_evidence') else [])
-        fd=os.open(self.artifacts.root/('lease-'+lock_key),os.O_CREAT|os.O_RDWR|os.O_NOFOLLOW,0o600)
+        fd=None
+        storage=self.artifacts.storage
         evidence_errors=[]
         def record(kind,payload):
             try:return ctx.master.record(ctx.agent,kind,payload,[parent])
             except Exception as exc:evidence_errors.append(str(exc)[:1000])
         try:
-            try:fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
+            try:fd=storage.acquire_lock(self.artifacts.root/('lease-'+lock_key),blocking=False)
             except BlockingIOError:raise SandboxRefused('VM already leased by another analysis')
             with self.lock:
                 if self.active:raise SandboxRefused('Sandbox manager already has an active VM')
@@ -141,13 +142,11 @@ class SandboxManager:
                 'baseline_claim':'operator-approved identity; not automatic malware-clean proof'})
             # Persist a dirty lease BEFORE any VM mutation. A process crash must
             # not silently make an uncertain VM reusable after the flock is released.
-            marker=os.open(quarantine,os.O_CREAT|os.O_EXCL|os.O_WRONLY|os.O_NOFOLLOW,0o600)
+            marker=storage.open_file(quarantine,os.O_CREAT|os.O_EXCL|os.O_WRONLY)
             with os.fdopen(marker,'w') as f:
                 json.dump({'profile':profile.name,'run_id':ctx.master.run_id,'status':'active-or-unclean'},f)
-                f.flush();os.fsync(f.fileno())
-            directory=os.open(self.artifacts.root,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW)
-            try:os.fsync(directory)
-            finally:os.close(directory)
+                storage.flush_file(f)
+            storage.flush_directory(self.artifacts.root)
             mutating=True
             provider.restore(profile.vm,profile.snapshot,ctx.check)
             restored=provider.inspect(profile.vm,ctx.check)
@@ -217,9 +216,9 @@ class SandboxManager:
                     try:provider.stop(profile.vm,cleanup_check)
                     except Exception as stop_exc:cleanup_errors.append(str(stop_exc)[:1000])
                     try:
-                        qfd=os.open(quarantine,os.O_WRONLY|os.O_TRUNC|os.O_NOFOLLOW,0o600)
+                        qfd=storage.open_file(quarantine,os.O_WRONLY|os.O_TRUNC)
                         with os.fdopen(qfd,'w') as f:
-                            json.dump({'profile':profile.name,'errors':cleanup_errors},f);f.flush();os.fsync(f.fileno())
+                            json.dump({'profile':profile.name,'errors':cleanup_errors},f);storage.flush_file(f)
                     except OSError:
                         cleanup_errors.append('Could not update dirty lease; existing marker retained')
                 finally:
@@ -227,7 +226,7 @@ class SandboxManager:
                         'quarantined':bool(cleanup_errors),'errors':cleanup_errors})
             if owned:
                 with self.lock:self.active=False
-            os.close(fd)
+            if fd is not None:storage.release_lock(fd)
         if cleanup_errors:raise SandboxRefused('Cleanup unverified; VM quarantined')
         if failure:raise failure
         if evidence_errors:raise SandboxRefused('Evidence persistence failed; no trusted sandbox result')

@@ -1,6 +1,5 @@
 """Official Hex-Rays MCP adapter. Only reviewed read operations reach execute_python."""
 from contextlib import contextmanager
-import fcntl
 import hashlib
 import json
 import ntpath
@@ -11,6 +10,7 @@ import stat
 import time
 
 from rea_mcp_http import StreamableMcp, McpError, McpToolError
+from rea_lab_platform import get_platform
 
 IDA_OPERATIONS = ('ida_functions', 'ida_disassemble', 'ida_pseudocode', 'ida_xrefs')
 PROCEDURE = r'(?:0x[0-9a-fA-F]{1,16}|[A-Za-z_?$@.][A-Za-z0-9_?$@.:]{0,255})'
@@ -92,11 +92,8 @@ class IdaProvider:
                     or not ntpath.isabs(path) or len(path)>1024 or any(ord(c)<32 for c in path)):
                 raise ValueError('Invalid operator IDA target mapping')
         self.allow_open = bool(allow_open)
-        self.state = Path(state_dir)
-        self.state.mkdir(mode=0o700,parents=True,exist_ok=True)
-        st = self.state.lstat()
-        if not stat.S_ISDIR(st.st_mode) or st.st_uid != os.getuid() or st.st_mode & 0o077:
-            raise ValueError('IDA state directory must be private and owned by current user')
+        self.storage=get_platform().storage
+        self.state=self.storage.private_directory(state_dir)
         # Canonical host/port prevents path variants or localhost/127.0.0.1 bypass.
         host = 'loopback' if self.client.host in ('127.0.0.1','localhost','::1') else self.client.host.lower()
         self.key = hashlib.sha256(f'{host}:{self.client.port}'.encode()).hexdigest()
@@ -116,30 +113,24 @@ class IdaProvider:
 
     @contextmanager
     def lease(self, check):
-        fd = os.open(self.state/(self.key+'.lock'),os.O_CREAT|os.O_RDWR|os.O_NOFOLLOW,0o600)
+        fd=None
         try:
-            st = os.fstat(fd)
-            if not stat.S_ISREG(st.st_mode) or st.st_uid!=os.getuid() or st.st_mode&0o077 or st.st_nlink!=1:
-                raise ValueError('Unsafe IDA lease file')
-            deadline = time.monotonic()+self.client.timeout
+            deadline=time.monotonic()+self.client.timeout
             while True:
                 check()
-                if time.monotonic()>=deadline: raise TimeoutError('IDA database lease queue deadline expired')
-                try: fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB); break
-                except BlockingIOError: time.sleep(.025)
-            if self.dirty.exists(): raise McpError('IDA completion uncertain; operator must verify remote idle state before clearing quarantine')
+                if time.monotonic()>=deadline:raise TimeoutError('IDA database lease queue deadline expired')
+                try:fd=self.storage.acquire_lock(self.state/(self.key+'.lock'),blocking=False);break
+                except BlockingIOError:time.sleep(.025)
+            if self.dirty.exists():raise McpError('IDA completion uncertain; operator must verify remote idle state before clearing quarantine')
             yield
         finally:
-            fcntl.flock(fd,fcntl.LOCK_UN);os.close(fd)
+            if fd is not None:self.storage.release_lock(fd)
 
     def _mark_uncertain(self):
-        fd = os.open(self.dirty,os.O_CREAT|os.O_WRONLY|os.O_TRUNC|os.O_NOFOLLOW,0o600)
-        try:
-            os.write(fd,b'Unconfirmed remote operation; verify IDA idle before operator reset.\n');os.fsync(fd)
-        finally: os.close(fd)
-        directory = os.open(self.state,os.O_RDONLY|os.O_DIRECTORY)
-        try: os.fsync(directory)
-        finally: os.close(directory)
+        fd=self.storage.open_file(self.dirty,os.O_CREAT|os.O_WRONLY|os.O_TRUNC)
+        with os.fdopen(fd,'wb') as stream:
+            stream.write(b'Unconfirmed remote operation; verify IDA idle before operator reset.\n');self.storage.flush_file(stream)
+        self.storage.flush_directory(self.state)
 
     def _tool(self,name,args,check):
         # Persist before any remote operation which may keep running after disconnect/crash.

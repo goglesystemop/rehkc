@@ -10,6 +10,8 @@ import re
 import stat
 import tempfile
 
+from rea_lab_platform import get_platform
+
 VERSION = 'rea.trace/1'
 CATEGORIES = ('process', 'file', 'registry', 'network', 'api', 'syscall',
               'memory', 'execution', 'exception', 'termination')
@@ -61,21 +63,16 @@ def validate_trace(trace, *, job_id, target_sha256, guest_os):
 
 class ArtifactStore:
     """No guest paths are used on the host; object names are computed SHA256 only."""
-    def __init__(self,root,per_object=64*1024**2,total=256*1024**2):
-        self.root=Path(root).absolute()
-        self.root.mkdir(mode=0o700,parents=True,exist_ok=True)
-        info=self.root.lstat()
-        if not stat.S_ISDIR(info.st_mode) or info.st_uid!=os.getuid() or info.st_mode&0o077:
-            raise ValueError('Artifact directory must be private, owned and not a symlink')
+    def __init__(self,root,per_object=64*1024**2,total=256*1024**2,*,storage=None):
+        self.storage=storage or get_platform().storage
+        self.root=self.storage.private_directory(root)
         self.per_object,self.total=per_object,total
 
     def put(self,stream,check=lambda:None):
         # Cross-process lock covers quota checks, publication and failed temporary cleanup.
-        import fcntl
-        fd=os.open(self.root/'.lock',os.O_CREAT|os.O_RDWR|os.O_NOFOLLOW,0o600)
+        fd=self.storage.acquire_lock(self.root/'.lock',blocking=False)
         path=None
         try:
-            fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
             used=sum(info.st_size for p in self.root.iterdir() for info in (p.lstat(),) if stat.S_ISREG(info.st_mode))
             with tempfile.NamedTemporaryFile(dir=self.root,prefix='incoming-',delete=False) as output:
                 path=Path(output.name);digest=hashlib.sha256();size=0
@@ -87,25 +84,25 @@ class ArtifactStore:
                     if size>self.per_object or used+size>self.total:
                         raise ValueError('Artifact storage budget exhausted')
                     digest.update(block);output.write(block)
-                output.flush();os.fsync(output.fileno())
+                self.storage.flush_file(output)
             key=digest.hexdigest();destination=self.root/key
             if destination.exists() or destination.is_symlink():
                 if self.verify({'sha256':key,'bytes':size}):path.unlink();path=None
             else:
-                os.link(path,destination,follow_symlinks=False);path.unlink();path=None
+                self.storage.publish_object(path,destination);path=None
             return {'sha256':key,'bytes':size,'store':'sandbox-artifacts/1'}
         finally:
             if path is not None:path.unlink(missing_ok=True)
-            os.close(fd)
+            self.storage.release_lock(fd)
 
     def verify(self,reference):
         key=reference.get('sha256','');size=reference.get('bytes')
         if not isinstance(key,str) or not re.fullmatch(r'[0-9a-f]{64}',key) or type(size) is not int or size<0:
             raise ValueError('Artifact reference invalid')
-        fd=os.open(self.root/key,os.O_RDONLY|os.O_NOFOLLOW)
+        fd=self.storage.open_file(self.root/key,os.O_RDONLY)
         with os.fdopen(fd,'rb') as stream:
             info=os.fstat(stream.fileno())
-            if not stat.S_ISREG(info.st_mode) or info.st_uid!=os.getuid() or info.st_size!=size:
+            if info.st_size!=size:
                 raise ValueError('Artifact object metadata mismatch')
             digest=hashlib.file_digest(stream,'sha256').hexdigest()
         if digest!=key:raise ValueError('Artifact integrity mismatch')

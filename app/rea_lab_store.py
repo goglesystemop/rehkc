@@ -16,24 +16,19 @@ from rea_operations import canonical, fingerprint
 from rea_orchestrator import EvidenceStore
 from rea_task_store import RecoveryRequired, OwnershipLost
 from rea_trace import ArtifactStore
+from rea_lab_platform import get_platform
 
 
 class LabStore:
-    def __init__(self, root):
-        import fcntl
-        self.root=Path(root).absolute();self.root.mkdir(mode=0o700,parents=True,exist_ok=True)
-        info=self.root.lstat()
-        if not stat.S_ISDIR(info.st_mode) or info.st_uid!=os.getuid() or info.st_mode&0o077:
-            raise ValueError('Worker state root must be private and owned; no symlinks')
-        self.artifacts=ArtifactStore(self.root/'results',per_object=8*1024**2)
+    def __init__(self, root, *, platform=None):
+        self.platform=platform or get_platform();self.storage=self.platform.storage
+        self.root=self.storage.private_directory(root)
+        self.artifacts=ArtifactStore(self.root/'results',per_object=8*1024**2,storage=self.storage)
         self.artifact_lock=threading.Lock()
-        self.lockfd=os.open(self.root/'worker.lock',os.O_CREAT|os.O_RDWR|os.O_NOFOLLOW,0o600)
-        lockinfo=os.fstat(self.lockfd)
-        if lockinfo.st_uid!=os.getuid() or lockinfo.st_nlink!=1 or lockinfo.st_mode&0o077:
-            os.close(self.lockfd);raise ValueError('Unsafe Worker ownership lock')
-        try:fcntl.flock(self.lockfd,fcntl.LOCK_EX|fcntl.LOCK_NB)
-        except BaseException:os.close(self.lockfd);raise
-        self.evidence=EvidenceStore(self.root/'worker.sqlite');self.db=self.evidence.db;self.lock=self.evidence.condition
+        self.lockfd=self.storage.acquire_lock(self.root/'worker.lock',blocking=False)
+        try:self.evidence=EvidenceStore(self.root/'worker.sqlite',platform=self.platform)
+        except BaseException:self.storage.release_lock(self.lockfd);raise
+        self.db=self.evidence.db;self.lock=self.evidence.condition
         self.db.execute('PRAGMA synchronous=FULL');self.db.execute('PRAGMA busy_timeout=5000')
         self.db.executescript('''
           CREATE TABLE IF NOT EXISTS lab_meta (key TEXT PRIMARY KEY,value TEXT NOT NULL);
@@ -169,9 +164,7 @@ class LabStore:
         data=canonical(body).encode()
         with self.artifact_lock:reference=self.artifacts.put(io.BytesIO(data))
         reference['store']='lab-artifacts/1'
-        fd=os.open(self.artifacts.root,os.O_RDONLY|os.O_DIRECTORY)
-        try:os.fsync(fd)
-        finally:os.close(fd)
+        self.storage.flush_directory(self.artifacts.root)
         with self.transaction():
             row=self.operation(operation)
             if row['state']!='running' or row['session']!=self.session:raise OwnershipLost('Stale native completion')
@@ -217,4 +210,4 @@ class LabStore:
             self._event(operation,'cancelled',dict(reason='cancelled before dispatch'))
 
     def close(self):
-        self.evidence.close();os.close(self.lockfd)
+        self.evidence.close();self.storage.release_lock(self.lockfd)

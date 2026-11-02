@@ -16,18 +16,11 @@ import stat
 import subprocess
 import sys
 import time
-from typing import Protocol
+from rea_lab_platform import get_platform,ExecutionHost
 
 from rea_lab_protocol import MAX_MESSAGE,LabTransport,decode
 from rea_operations import canonical,fingerprint
 from rea_task_store import RecoveryRequired
-
-
-class ExecutionHost(Protocol):
-    """Windows port must supply ACL/service/IPC/lifecycle, never emulate POSIX PIDs."""
-    def ensure(self): ...
-    def forward(self, request): ...
-    def stop_owned(self, timeout=120): ...
 
 
 @dataclass(frozen=True)
@@ -49,40 +42,16 @@ def native_recovery_profiles():
         'other':asdict(RecoveryCapability('trusted registered handler; no external receipt contract assumed'))})
 
 
-def private_directory(path):
-    path=Path(path).absolute();path.mkdir(mode=0o700,parents=True,exist_ok=True)
-    info=path.lstat()
-    if not stat.S_ISDIR(info.st_mode) or info.st_uid!=os.getuid() or info.st_mode&0o077:
-        raise ValueError('Private owned execution directory required')
-    return path
-
+def private_directory(path):return get_platform().storage.private_directory(path)
 
 @contextmanager
-def private_lock(path, *, blocking=True):
-    import fcntl
-    fd=os.open(path,os.O_CREAT|os.O_RDWR|os.O_NOFOLLOW,0o600)
-    try:
-        info=os.fstat(fd)
-        if not stat.S_ISREG(info.st_mode) or info.st_uid!=os.getuid() or info.st_mode&0o077 or info.st_nlink!=1:
-            raise ValueError('Unsafe execution ownership lock')
-        fcntl.flock(fd,fcntl.LOCK_EX|(0 if blocking else fcntl.LOCK_NB));yield
-    finally:os.close(fd)
+def private_lock(path,*,blocking=True):
+    with get_platform().storage.lock(path,blocking=blocking) as handle:yield handle
 
-
-def process_identity(pid=None):
-    """POSIX process identity for lifecycle control, not a completion attestation."""
-    pid=pid or os.getpid();proc=Path('/proc',str(pid))
-    status=proc.joinpath('stat').read_text().rsplit(')',1)[1].split()
-    return dict(pid=pid,uid=proc.stat().st_uid,start_ticks=status[19],
-        boot_id=Path('/proc/sys/kernel/random/boot_id').read_text().strip(),
-        command_sha256=hashlib.sha256(proc.joinpath('cmdline').read_bytes()).hexdigest())
-
+def process_identity(pid=None):return get_platform().processes.identity(pid)
 
 def execution_endpoint(config):
-    root=private_directory(config['root'])
-    key=hashlib.sha256(str(root).encode()).hexdigest()[:24]
-    directory=private_directory(Path('/tmp')/('rea-executor-'+key))
-    return 'unix:'+str(directory/'executor.sock')
+    return get_platform().channel.executor_endpoint(private_directory(config['root']))
 
 
 def configuration_identity(config):
@@ -118,7 +87,7 @@ class PosixExecutionHost:
                 or execution.get('code_identity')!=code_identity()):
             raise RecoveryRequired('Executor identity/configuration changed')
         expected=execution.get('process')
-        if not expected or expected!=process_identity(expected['pid']) or expected['uid']!=os.getuid():
+        if not expected or expected!=process_identity(expected['pid']) or not get_platform().processes.is_current_user(expected):
             raise RecoveryRequired('Executor process identity changed')
         self.identity=identity;return identity
 
@@ -130,13 +99,10 @@ class PosixExecutionHost:
             # executor just because its API is slow or temporarily unavailable.
             with private_lock(self.root/'worker.lock',blocking=False):pass
             log=self.root/'executor.log'
-            fd=os.open(log,os.O_WRONLY|os.O_CREAT|os.O_APPEND|os.O_NOFOLLOW,0o600)
+            fd=get_platform().storage.open_file(log,os.O_WRONLY|os.O_CREAT|os.O_APPEND)
             try:
-                info=os.fstat(fd)
-                if not stat.S_ISREG(info.st_mode) or info.st_uid!=os.getuid() or info.st_mode&0o077 or info.st_nlink!=1:
-                    raise ValueError('Unsafe executor log')
-                self.child=subprocess.Popen(self.command,stdin=subprocess.DEVNULL,stdout=fd,stderr=fd,
-                    start_new_session=True,close_fds=True,env=dict(os.environ,PYTHONDONTWRITEBYTECODE='1'))
+                self.child=get_platform().processes.spawn(self.command,stdin=subprocess.DEVNULL,stdout=fd,stderr=fd,
+                    close_fds=True,env=dict(os.environ,PYTHONDONTWRITEBYTECODE='1'))
             finally:os.close(fd)
             deadline=time.monotonic()+20
             while True:
@@ -149,26 +115,19 @@ class PosixExecutionHost:
     def forward(self, request):
         # Unmodified end-to-end HMAC envelope. Executor authorizes and journals every
         # request; the gateway cannot fabricate completion by changing a reply.
-        raw=canonical(request).encode()+b'\n'
+        raw=canonical(request).encode()
         if len(raw)>MAX_MESSAGE:raise ValueError('Executor wire budget exceeded')
-        with socket.socket(socket.AF_UNIX,socket.SOCK_STREAM) as connection:
-            connection.settimeout(5);connection.connect(self.endpoint[5:]);connection.sendall(raw)
-            with connection.makefile('rb') as stream:reply=decode(stream.readline(MAX_MESSAGE+1))
-        return reply
+        return decode(get_platform().channel.request(self.endpoint,raw,5,MAX_MESSAGE))
 
     def stop_owned(self, timeout=120):
         identity=self.probe()['execution']['process']
         # Both the private authenticated endpoint and kernel birth identity are
         # checked immediately before signalling. Never signal an arbitrary PID.
         if process_identity(identity['pid'])!=identity:raise RecoveryRequired('Executor PID ownership changed')
-        os.kill(identity['pid'],signal.SIGTERM);deadline=time.monotonic()+timeout
+        get_platform().processes.signal_identity(identity);deadline=time.monotonic()+timeout
         while True:
             if self.child is not None and self.child.pid==identity['pid'] and self.child.poll() is not None:return
-            try:
-                if process_identity(identity['pid'])!=identity:return
-                status=Path('/proc',str(identity['pid']),'stat').read_text().rsplit(')',1)[1].split()[0]
-                if status=='Z':return
-            except FileNotFoundError:return
+            if get_platform().processes.exited(identity):return
             if time.monotonic()>deadline:raise TimeoutError('Executor draining; native services were not force-killed')
             time.sleep(.05)
 
@@ -188,10 +147,12 @@ def run_gateway(config_path, *, command=None):
             cert=host.config.get('tls_cert'),key=host.config.get('tls_key'))
         thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
         stop=threading.Event()
-        for sig in (signal.SIGTERM,signal.SIGINT):signal.signal(sig,lambda *args:stop.set())
-        print(json.dumps(dict(control=process_identity(),executor=identity)),flush=True)
-        try:stop.wait()
-        finally:server.shutdown();server.server_close();thread.join(timeout=2);cleanup()
+        lifecycle=get_platform().lifecycle
+        with lifecycle.stop_handlers(stop):
+            lifecycle.notify('ready');print(json.dumps(dict(control=process_identity(),executor=identity)),flush=True)
+            try:stop.wait()
+            finally:
+                lifecycle.notify('draining');server.shutdown();server.server_close();thread.join(timeout=2);cleanup();lifecycle.notify('stopped')
 
 
 def run_executor(config_path, backend):
@@ -202,25 +163,28 @@ def run_executor(config_path, backend):
     from rea_durable_analysis import configuration_for
     from rea_run_coordinator import code_identity
     config=json.loads(Path(config_path).read_text());identity=configuration_identity(config)
-    store=LabStore(config['root']);tools=None;service=None;server=None;cleanup=None;thread=None
-    try:
-        tools,registry=backend(config)
-        execution=dict(protocol='rea.executor/1',configuration_sha256=identity,code_identity=code_identity(),process=process_identity(),
-            recovery='durable executor receipt; process liveness is not completion',
-            capabilities=native_recovery_profiles())
-        service=LabService(store,registry,config['targets'],config['clients'],backend_identity=dict(
-            configuration_for(tools) if tools is not None else {},worker_code_identity=code_identity()),execution_identity=execution,
-            start_dispatcher=False)
-        server,cleanup=serve(service,execution_endpoint(config))
-        thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start();service.start_dispatcher();stop=threading.Event()
-        for sig in (signal.SIGTERM,signal.SIGINT):signal.signal(sig,lambda *args:stop.set())
-        print(json.dumps(service.identity),flush=True)
-        stop.wait()
-    finally:
-        if server is not None:
-            if thread is not None and thread.ident is not None:server.shutdown();thread.join(timeout=2)
-            server.server_close()
-        if service is not None:service.close()
-        if tools is not None:tools.close()
-        if cleanup is not None:cleanup()
-        store.close()
+    stop=threading.Event();lifecycle=get_platform().lifecycle
+    with lifecycle.stop_handlers(stop):
+        store=LabStore(config['root']);tools=None;service=None;server=None;cleanup=None;thread=None
+        try:
+            tools,registry=backend(config)
+            execution=dict(protocol='rea.executor/1',configuration_sha256=identity,code_identity=code_identity(),process=process_identity(),
+                recovery='durable executor receipt; process liveness is not completion',
+                capabilities=native_recovery_profiles())
+            service=LabService(store,registry,config['targets'],config['clients'],backend_identity=dict(
+                configuration_for(tools) if tools is not None else {},worker_code_identity=code_identity()),execution_identity=execution,
+                start_dispatcher=False)
+            server,cleanup=serve(service,execution_endpoint(config))
+            thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start();service.start_dispatcher()
+            lifecycle.notify('ready');print(json.dumps(service.identity),flush=True);stop.wait()
+        finally:
+            # Keep stop handlers installed while native completion/receipts drain.
+            # A repeated TERM is another stop request, never a forced executor kill.
+            lifecycle.notify('draining')
+            if server is not None:
+                if thread is not None and thread.ident is not None:server.shutdown();thread.join(timeout=2)
+                server.server_close()
+            if service is not None:service.close()
+            if tools is not None:tools.close()
+            if cleanup is not None:cleanup()
+            store.close();lifecycle.notify('stopped')

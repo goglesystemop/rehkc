@@ -25,6 +25,7 @@ from types import SimpleNamespace
 import uuid
 
 from rea_lab_store import LabStore
+from rea_lab_platform import get_platform
 from rea_lab_protocol import MAX_MESSAGE,decode,private_secret,sign
 from rea_operations import Authority,Invocation,OperationRegistry,canonical,fingerprint
 from rea_analysis import signature,digest_file
@@ -195,36 +196,20 @@ def serve(service, endpoint, *, cert=None, key=None):
             try:super().process_request_thread(request,address)
             finally:self.admission.release()
     if endpoint.startswith('unix:'):
-        path=Path(endpoint[5:]);path.parent.mkdir(mode=0o700,parents=True,exist_ok=True)
-        info=path.parent.lstat()
-        if not stat.S_ISDIR(info.st_mode) or info.st_uid!=os.getuid() or info.st_mode&0o077:raise ValueError('Private owned socket directory required')
-        if path.exists() or path.is_symlink():
-            info=path.lstat()
-            if not stat.S_ISSOCK(info.st_mode) or info.st_uid!=os.getuid():raise ValueError('Refusing unsafe socket replacement')
-            with socket.socket(socket.AF_UNIX,socket.SOCK_STREAM) as probe:
-                try:probe.connect(str(path))
-                except ConnectionRefusedError:path.unlink()
-                else:raise ValueError('Lab endpoint already active')
         class Handler(socketserver.StreamRequestHandler):
             def handle(self):
                 try:result=service.rpc(decode(self.rfile.readline(MAX_MESSAGE+1)))
                 except Exception:return
                 try:self.wfile.write(canonical(result).encode()+b'\n')
                 except (BrokenPipeError,ConnectionResetError):pass
-        class Server(BoundedThreads,socketserver.ThreadingUnixStreamServer):pass
-        server=Server(str(path),Handler);os.chmod(path,0o600)
-        cleanup=lambda:path.unlink(missing_ok=True)
+        server,cleanup=get_platform().channel.listen(endpoint,Handler,BoundedThreads)
     else:
         from urllib.parse import urlsplit
         from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
         url=urlsplit(endpoint)
         if url.scheme!='https' or not cert or not key or url.path not in ('','/rpc') or url.username or url.password or url.query or url.fragment:
             raise ValueError('Worker network listener requires explicit HTTPS certificate/key')
-        fd=os.open(key,os.O_RDONLY|os.O_NOFOLLOW)
-        try:
-            info=os.fstat(fd)
-            if not stat.S_ISREG(info.st_mode) or info.st_uid!=os.getuid() or info.st_mode&0o077:raise ValueError('TLS private key must be private and owned')
-        finally:os.close(fd)
+        fd=get_platform().storage.open_file(key,os.O_RDONLY);os.close(fd)
         class Handler(BaseHTTPRequestHandler):
             def do_POST(self):
                 try:
@@ -242,6 +227,7 @@ def serve(service, endpoint, *, cert=None, key=None):
 
 
 def native_backend(config):
+    get_platform().require('native_process')
     # Read-only managed environment discovery; never invokes installer/update commands.
     from rehkc_boot import tool_environment
     tool_environment()
@@ -286,13 +272,12 @@ def main():
     stop=sub.add_parser('stop-executor');stop.add_argument('--config',type=Path,required=True)
     a=p.parse_args()
     if a.command=='init':
-        root=a.root.resolve();root.mkdir(mode=0o700,parents=True,exist_ok=True)
+        root=get_platform().storage.private_directory(a.root.resolve())
         if (root/'server.json').exists():raise ValueError('Existing Worker configuration refused')
-        secret=root/'client.key';fd=os.open(secret,os.O_CREAT|os.O_EXCL|os.O_WRONLY|os.O_NOFOLLOW,0o600)
+        secret=root/'client.key';fd=get_platform().storage.open_file(secret,os.O_CREAT|os.O_EXCL|os.O_WRONLY)
         with os.fdopen(fd,'w') as f:f.write(secrets.token_hex(32)+'\n')
         store=LabStore(root/'state');worker_id=store.worker_id;store.close()
-        sha=digest_file(a.target);endpoint='unix:'+str(root/'worker.sock')
-        if len(endpoint.encode())>100:endpoint='unix:/tmp/rea-lab-'+worker_id+'/worker.sock'
+        sha=digest_file(a.target);endpoint=get_platform().channel.control_endpoint(root,worker_id)
         config=dict(root=str(root/'state'),endpoint=endpoint,engine=str(Path(a.engine).resolve()),
             targets={sha:str(a.target.resolve())},ida_config=str(a.ida_config.resolve()) if a.ida_config else None,
             clients={'operator':dict(token_file=str(secret),realm='operator',targets=[sha],operations=[])})
@@ -301,7 +286,7 @@ def main():
         # No tools.close(): no clients were started, and IDA sessions must not be touched by init.
         profile=dict(endpoint=endpoint,client_id='operator',token_file=str(secret),expected_worker_id=worker_id)
         for name,value in [('server.json',config),('client.json',profile)]:
-            fd=os.open(root/name,os.O_CREAT|os.O_EXCL|os.O_WRONLY|os.O_NOFOLLOW,0o600)
+            fd=get_platform().storage.open_file(root/name,os.O_CREAT|os.O_EXCL|os.O_WRONLY)
             with os.fdopen(fd,'w') as f:f.write(json.dumps(value,indent=2))
         print(json.dumps(dict(server=str(root/'server.json'),client=str(root/'client.json'),worker_id=worker_id)))
         return

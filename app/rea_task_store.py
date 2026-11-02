@@ -13,6 +13,7 @@ import time
 import uuid
 
 from rea_operations import canonical, fingerprint
+from rea_lab_platform import get_platform
 
 
 class RecoveryRequired(RuntimeError):
@@ -28,25 +29,11 @@ class BudgetExhausted(RecoveryRequired):
 
 
 def process_identity():
-    # Linux /proc start ticks avoid PID reuse; boot ID avoids restart reuse.
-    return dict(host=socket.gethostname(), boot=Path('/proc/sys/kernel/random/boot_id').read_text().strip(),
-                pid=os.getpid(), start=Path('/proc/self/stat').read_text().rsplit(')', 1)[1].split()[19],
-                nonce=uuid.uuid4().hex)
+    return get_platform().processes.coordinator_identity()
 
 
 def owner_alive(owner):
-    here = process_identity()
-    if owner['host'] != here['host']:
-        return None  # A local process check cannot fence another host.
-    if owner['boot'] != here['boot']:
-        return False
-    try:
-        start = Path('/proc', str(owner['pid']), 'stat').read_text().rsplit(')', 1)[1].split()[19]
-        return start == owner['start']
-    except FileNotFoundError:
-        return False
-    except (OSError, IndexError):
-        return None
+    return get_platform().processes.owner_alive(owner)
 
 
 class TaskStore:

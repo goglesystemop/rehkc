@@ -50,6 +50,8 @@ Worker kontrol çökmesi ve native execution ownership: [WORKER-CRASH-RECOVERY.m
 Windows Lab Manager: [mimari/portability planı](WINDOWS-LAB-ARCHITECTURE.md),
 [araç öncelikleri](WINDOWS-LAB-TOOLS.md), [ilk uygulama görevi W1](WINDOWS-LAB-PHASE1.md).
 W1 uygulama/kullanım ve gerçek metadata/TTL kanıtı: [WINDOWS-LAB-W1.md](WINDOWS-LAB-W1.md).
+W2a platform sözleşmeleri, gerçek Windows import ve POSIX native recovery:
+[PLATFORM-W2A.md](PLATFORM-W2A.md). Windows-native backend ve servisler W2b'de uygulanacak.
 
 Yerel, opt-in çok ajanlı ilk aşamanın doğrulanmış envanteri, sınırları ve çalıştırma komutları: [ORCHESTRATION-PHASE1.md](ORCHESTRATION-PHASE1.md). Normal GUI akışı değiştirilmedi.
 

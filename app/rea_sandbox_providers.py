@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 import signal
 import os
+from rea_lab_platform import get_platform
 import ssl
 import stat
 import subprocess
@@ -79,7 +80,7 @@ class VMwareProvider:
     def _command(self,args,check,timeout=30):
         check()
         with tempfile.TemporaryFile() as out:
-            process=subprocess.Popen([self.vmrun,'-T','ws',*args],stdout=out,stderr=subprocess.STDOUT,start_new_session=True)
+            process=get_platform().processes.spawn([self.vmrun,'-T','ws',*args],stdout=out,stderr=subprocess.STDOUT)
             started=time.monotonic()
             try:
                 while process.poll() is None:
@@ -92,8 +93,7 @@ class VMwareProvider:
                 return text
             finally:
                 if process.poll() is None:
-                    try:os.killpg(process.pid,signal.SIGKILL)
-                    except ProcessLookupError:pass
+                    get_platform().processes.signal_group(process.pid,force=True)
                 process.wait()
 
     def inventory(self,check=lambda:None):
@@ -136,12 +136,7 @@ def proxmox_token_from_environment():
     secret=os.environ.get('REHKC_PROXMOX_TOKEN_FILE')
     if token and secret:raise ValueError('Choose either Proxmox token environment or secret file')
     if secret:
-        fd=os.open(secret,os.O_RDONLY|os.O_NOFOLLOW)
-        with os.fdopen(fd,'rb') as stream:
-            info=os.fstat(stream.fileno())
-            if not stat.S_ISREG(info.st_mode) or info.st_uid!=os.getuid() or info.st_mode&0o077 or info.st_size>4096:
-                raise ValueError('Proxmox secret must be a private owner-only regular file, at most 4096 bytes')
-            token=stream.read(4097).decode().removesuffix('\n')
+        token=get_platform().secrets.read_file(secret,4096).decode().removesuffix('\n')
     if not token:raise SandboxRefused('Proxmox API credential not configured; no requests sent')
     return token
 

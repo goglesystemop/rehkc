@@ -1,5 +1,15 @@
 # REA / REHKC — güncel mimari ve hedef farkı
 
+## dadcb3f sonrası — W2a platform sınırları
+
+[W2a uygulaması](PLATFORM-W2A.md), mevcut journal/scheduler/evidence mantığını
+koruyarak Linux process ownership, private storage/secret, IPC ve lifecycle
+mekanizmalarını lazy backend arkasına taşır. 462 regresyon testi, gerçek Windows
+Python import smoke ve gerçek IDA/Ghidra POSIX control recovery doğrulandı.
+Windows runtime backend'i bilinçli olarak unavailable; Windows-native Worker,
+SCM, ACL/Job/named-pipe ve Windows native tool execution hâlâ W2b işidir.
+Aşağıdaki bölümler kendi tarihsel commit kapsamını korur.
+
 ## ab5ca70 sonrası — W1 metadata Lab Manager
 
 [W1 uygulaması](WINDOWS-LAB-W1.md) yalnız profile/catalog metadata keşfi yapar;

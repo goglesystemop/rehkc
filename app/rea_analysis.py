@@ -16,6 +16,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from rea_lab_platform import get_platform
 
 from rehkc_paths import data_dir
 
@@ -65,15 +66,7 @@ def digest_file(path, check=lambda: None, progress=None):
 
 def memory_policy():
     """Respect available memory and cgroup limits; preserve explicit JVM overrides."""
-    available = 2 * 1024**3
-    try:
-        fields = dict(line.split(':', 1) for line in Path('/proc/meminfo').read_text().splitlines())
-        available = int(fields['MemAvailable'].split()[0]) * 1024
-        limit = Path('/sys/fs/cgroup/memory.max').read_text().strip()
-        if limit != 'max':
-            used = int(Path('/sys/fs/cgroup/memory.current').read_text())
-            available = min(available, max(0, int(limit)-used))
-    except (OSError, ValueError, KeyError):pass
+    available=get_platform().processes.available_memory()
     heap_mib = max(256, min(4096, available // (3 * 1024**2)))
     return {'available_bytes':available, 'ghidra_heap':str(heap_mib)+'M',
             'native_memory_bytes':max(256 * 1024**2, min(4 * 1024**3, available//2))}
@@ -162,7 +155,7 @@ class ResultCache:
                 p.unlink();total -= size;count -= 1
             with tempfile.NamedTemporaryFile(mode='w', dir=self.root, delete=False) as f:
                 temporary = Path(f.name);f.write(envelope)
-            os.replace(temporary, self.path(operation, arguments))
+            get_platform().storage.atomic_replace(temporary, self.path(operation, arguments))
         except OSError:pass  # An unwritable cache must not prevent analysis.
         finally:
             if temporary is not None:
@@ -270,7 +263,7 @@ class StaticAnalysis:
         with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
             command=[sys.executable,'-I','-B',str(Path(__file__).with_name('rea_native_guard.py')),
                      str(memory_policy()['native_memory_bytes']),str(math.ceil(timeout)+3),*map(str,args)]
-            p = subprocess.Popen(command, stdout=out, stderr=err, start_new_session=True, env=env)
+            p = get_platform().processes.spawn(command, stdout=out, stderr=err, env=env)
             started=time.monotonic();activity=None;sizes=(0,0);operation=operation or Path(args[0]).name
             self.pulse(operation,started,timeout,force=True)
             try:
@@ -295,8 +288,7 @@ class StaticAnalysis:
                 self.pulse(operation,started,timeout,activity,status='completed',force=True)
                 return (decoded,error.decode(errors='replace')) if capture_stderr else decoded
             finally:
-                try:os.killpg(p.pid, signal.SIGKILL)
-                except ProcessLookupError:pass
+                get_platform().processes.signal_group(p.pid,force=True)
                 p.wait()
 
     def executable(self, name):

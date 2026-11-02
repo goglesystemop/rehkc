@@ -92,6 +92,8 @@ def main():
         run(stage/'runtime/python/bin/python3', ROOT/'tests/test_lab_registry.py')
         run(stage/'runtime/python/bin/python3', ROOT/'tests/test_lab_ssh.py')
         run(stage/'runtime/python/bin/python3', ROOT/'tests/test_lab_manager.py')
+        run(stage/'runtime/python/bin/python3', ROOT/'tests/test_lab_platform.py')
+        run(stage/'runtime/python/bin/python3', ROOT/'tests/test_platform_imports.py')
         run(sys.executable, 'tests/test_distribution.py', '--package', stage)
         run(sys.executable, 'tests/test_managed_engines_live.py', '--package', stage, '--report', work/'managed-engines.json')
         run(stage/'run', '--smoke-test', '--report', work/'smoke.json',
