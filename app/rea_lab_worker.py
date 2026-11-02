@@ -40,7 +40,7 @@ def operation_id(worker_id, run, task, operation, target, parameters):
 
 
 class LabService:
-    def __init__(self, store, registry, targets, clients, *, workers=2,backend_identity=None):
+    def __init__(self, store, registry, targets, clients, *, workers=2,backend_identity=None,execution_identity=None,start_dispatcher=True):
         if not 1<=workers<=4:raise ValueError('Lab Worker concurrency must be 1–4')
         self.store,self.registry=store,registry
         self.targets={k:Path(v).resolve(strict=True) for k,v in targets.items()}
@@ -48,6 +48,8 @@ class LabService:
             if digest_file(path)!=sha:raise ValueError('Worker target catalog SHA256 mismatch')
         self.clients=clients;self.keys={name:private_secret(v['token_file']) for name,v in clients.items()}
         self.backend_identity=backend_identity or {}
+        if execution_identity is not None:
+            self.execution=execution_identity;store.execution_identity=execution_identity
         public_grants={name:{k:v for k,v in grant.items() if k!='token_file'} for name,grant in clients.items()}
         self.manifest=fingerprint(dict(registry=registry.manifest,targets={k:str(v) for k,v in self.targets.items()},
                                        authorities=public_grants,backend=backend_identity or {}))
@@ -59,15 +61,20 @@ class LabService:
             for ident in stale:
                 store.db.execute("UPDATE lab_operations SET state='reconciliation_required',error='Worker manifest changed' WHERE id=?",(ident,))
                 store._event(ident,'reconciliation_required',dict(reason='Worker manifest changed; queue not replayed'))
-        self.dispatcher=threading.Thread(target=self._dispatch,name='rea-lab-dispatch',daemon=True);self.dispatcher.start()
+        self.dispatcher=threading.Thread(target=self._dispatch,name='rea-lab-dispatch',daemon=True)
+        if start_dispatcher:self.start_dispatcher()
+
+    def start_dispatcher(self):self.dispatcher.start()
 
     @property
     def identity(self):
-        return dict(protocol='rea.lab/1',worker_id=self.store.worker_id,machine_id=self.store.machine_id,
+        identity=dict(protocol='rea.lab/1',worker_id=self.store.worker_id,machine_id=self.store.machine_id,
                     manifest_sha256=self.manifest,operations=self.registry.manifest,
                     runtime=dict(session=self.store.session,pid=os.getpid()),
                     inventory=dict(os=platform.system(),architecture=platform.machine(),cpu_count=os.cpu_count(),
                         owner_scope='trusted registered handlers only',analysis_toolchain_identity=self.backend_identity.get('analysis_toolchain_identity')))
+        if hasattr(self,'execution'):identity['execution']=self.execution
+        return identity
 
     def _authorized(self, client, target, operation=None, parameters=None):
         grant=self.clients[client]
@@ -170,7 +177,8 @@ class LabService:
         finally:self.wake.set()
 
     def close(self):
-        self.stop.set();self.wake.set();self.dispatcher.join(timeout=2)
+        self.stop.set();self.wake.set()
+        if self.dispatcher.ident is not None:self.dispatcher.join(timeout=2)
         self.pool.shutdown(wait=True)
 
 
@@ -274,6 +282,8 @@ def main():
     init=sub.add_parser('init');init.add_argument('--root',type=Path,required=True);init.add_argument('--engine',required=True)
     init.add_argument('--target',type=Path,required=True);init.add_argument('--ida-config',type=Path)
     run=sub.add_parser('serve');run.add_argument('--config',type=Path,required=True)
+    executor=sub.add_parser('executor');executor.add_argument('--config',type=Path,required=True)
+    stop=sub.add_parser('stop-executor');stop.add_argument('--config',type=Path,required=True)
     a=p.parse_args()
     if a.command=='init':
         root=a.root.resolve();root.mkdir(mode=0o700,parents=True,exist_ok=True)
@@ -295,18 +305,13 @@ def main():
             with os.fdopen(fd,'w') as f:f.write(json.dumps(value,indent=2))
         print(json.dumps(dict(server=str(root/'server.json'),client=str(root/'client.json'),worker_id=worker_id)))
         return
-    config=json.loads(a.config.read_text());tools,registry=native_backend(config);store=LabStore(config['root'])
-    from rea_durable_analysis import configuration_for
-    from rea_run_coordinator import code_identity
-    service=LabService(store,registry,config['targets'],config['clients'],backend_identity=dict(configuration_for(tools),worker_code_identity=code_identity()))
-    server,cleanup=serve(service,config['endpoint'],cert=config.get('tls_cert'),key=config.get('tls_key'))
-    thread=threading.Thread(target=server.serve_forever,name='rea-lab-rpc',daemon=True);thread.start()
-    stopped=threading.Event()
-    for sig in (signal.SIGTERM,signal.SIGINT):signal.signal(sig,lambda *args:stopped.set())
-    print(json.dumps(service.identity),flush=True)
-    try:stopped.wait()
-    finally:
-        server.shutdown();server.server_close();thread.join(timeout=2);service.close();tools.close();cleanup();store.close()
+    # Script entry has __main__ classes; executor imports canonical module to retain
+    # identical trusted exception/registry types across the ownership boundary.
+    from rea_lab_execution import run_gateway,run_executor,PosixExecutionHost
+    if a.command=='serve':return run_gateway(a.config)
+    if a.command=='stop-executor':return PosixExecutionHost(a.config).stop_owned()
+    from rea_lab_worker import native_backend as backend
+    return run_executor(a.config,backend)
 
 
 if __name__=='__main__':main()

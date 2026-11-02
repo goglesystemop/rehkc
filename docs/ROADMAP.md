@@ -8,7 +8,10 @@ operator authority. [Uygulama ve test sınırları](DURABLE-TASKS.md).
 P2a'nın ilk opt-in dilimi de uygulandı: bağımsız POSIX Lab Worker, authenticated
 operation ledger/lease, durable native receipt ve atomik evidence import.
 [Gerçek LM Studio/IDA/Ghidra kesinti doğrulaması](LAB-WORKER-LIVE.md).
-Tamamlanan receipt kurtarılır; receipt'siz Worker ölümü hâlâ `unknown` kalır.
+Tamamlanan receipt kurtarılır; receipt'siz execution-owner ölümü hâlâ `unknown` kalır.
+Sonraki dilimde [control/executor ayrımı](WORKER-CRASH-RECOVERY.md) eklendi:
+control kaybında aynı executor işi tamamlayabilir; executor'ın kendisi kaybolursa
+receipt'siz `unknown` kuralı korunur.
 Windows-native Worker, genel yönetim handler'ları, dağıtık kaynak broker'ı,
 upgrade migration ve uzun soak eksiktir. P2/P3'ün kalan bileşenleri öneridir.
 

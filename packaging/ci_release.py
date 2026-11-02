@@ -88,6 +88,7 @@ def main():
         run(stage/'runtime/python/bin/python3', ROOT/'tests/test_durable_engine_proof.py')
         run(stage/'runtime/python/bin/python3', ROOT/'tests/test_lab_worker.py')
         run(stage/'runtime/python/bin/python3', ROOT/'tests/test_lab_recovery.py')
+        run(stage/'runtime/python/bin/python3', ROOT/'tests/test_lab_execution.py')
         run(sys.executable, 'tests/test_distribution.py', '--package', stage)
         run(sys.executable, 'tests/test_managed_engines_live.py', '--package', stage, '--report', work/'managed-engines.json')
         run(stage/'run', '--smoke-test', '--report', work/'smoke.json',

@@ -181,6 +181,7 @@ class LabStore:
                 parameters_sha256=fingerprint(row['input']['parameters']),manifest_sha256=row['input']['manifest_sha256'],
                 worker_session=self.session,started_utc=row['started'],completed_utc=time.time(),
                 state='failed' if failure else 'completed',artifact=reference)
+            if hasattr(self,'execution_identity'):receipt['execution']=self.execution_identity
             admitted=self.db.execute("SELECT payload FROM lab_events WHERE operation=? AND event='accepted' ORDER BY seq LIMIT 1",(operation,)).fetchone()
             receipt['admission']=json.loads(admitted[0]) if admitted else None
             self.db.execute('UPDATE lab_operations SET state=?,ended=?,receipt=?,receipt_sha=?,error=? WHERE id=?',

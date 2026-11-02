@@ -8,6 +8,10 @@ Kurulu 0.4.0 masaüstüne yüklenmez; explicit CLI / geliştirme ortamında opt-
 [Gerçek doğrulama sonuçları](LAB-WORKER-LIVE.md) ve
 [makine tarafından okunabilir kanıt özeti](LAB-WORKER-LIVE.json).
 
+Sonraki dilim (`b58b489` sonrası): [Worker crash recovery ve execution ownership](WORKER-CRASH-RECOVERY.md).
+`serve` artık kontrol gateway'idir; native oturum ve journal bağımsız executor'a
+aittir. Aşağıdaki Worker-owned kayıt ifadesi bu mantıksal execution servisini belirtir.
+
 ## Sorumluluk ve sözleşme
 
 - [rea_lab_store.py](../app/rea_lab_store.py): private Worker SQLite, kalıcı
@@ -16,6 +20,8 @@ Kurulu 0.4.0 masaüstüne yüklenmez; explicit CLI / geliştirme ortamında opt-
 - [rea_lab_worker.py](../app/rea_lab_worker.py): bağımsız daemon, güvenilir
   OperationRegistry, allowlist/Authority, bounded scheduler ve API sunucusu.
   Bundled backend mevcut AgentTools/IDA/Ghidra/radare2/RetDec adapterlerini kullanır.
+- [rea_lab_execution.py](../app/rea_lab_execution.py): ayrı control gateway,
+  authenticated IPC ile yeniden keşfedilen executor ve platform lifecycle arayüzü.
 - [rea_lab_protocol.py](../app/rea_lab_protocol.py): bounded authenticated RPC;
   private Unix socket veya hostname/CA doğrulamalı HTTPS. Plain remote HTTP yok.
 - [rea_lab_client.py](../app/rea_lab_client.py): pinned Worker identity, lease
@@ -48,7 +54,7 @@ worker session, başlangıç/bitiş zamanları, input/result SHA256 ve scope met
 saklar. Model/karar ve evidence atıfları REA tarafında korunur.
 
 Durumlar: `accepted`, `running`, `completed`, `failed`, `cancelled`, `unknown`,
-`reconciliation_required`. Worker ölümü receipt'siz `running` işi `unknown` yapar;
+`reconciliation_required`. Executor ölümü receipt'siz `running` işi `unknown` yapar;
 resource reservation tutulur. Önceden accepted ama çalışmamış işler ancak aynı
 manifest ile tekrar dispatch edilir; değişmiş sözleşme/ortam güvenli inceleme bekler.
 
@@ -131,12 +137,22 @@ Kesinti sonrası aynı target/model/config/goal ile `--durable` yerine
 provider yapılandırmasının sahibi Worker'dır. CLI `lab_client_closed` bilgisini
 raporlar; bağlantıyı kapatmak native servislerin temizlenmiş olduğu iddiası değildir.
 
-Worker bağımsız foreground process'tir; OS service/autostart kurulmaz. İstemci
-çıkışı daemon'ı durdurmaz. Operator kendi daemon'ına SIGTERM verdiğinde accepted
-kuyruk saklanır, çalışan işler bounded deadline içinde doğal tamamlanır ve yalnız
-bu Worker'ın native çocukları normal cleanup edilir. Mevcut IDA MCP/SSH/LM Studio
-sunucuları kapatılmaz. Worker kendisi SIGKILL olursa belirsiz native iş otomatik
-adopt/re-execute edilmez.
+Worker kontrolü bağımsız foreground process'tir; OS service/autostart kurulmaz.
+İlk `serve` private executor'ı ayrı session/stdio ile başlatır. İstemci veya control
+çıkışı executor'ı durdurmaz. Control SIGTERM/SIGKILL sonrası tekrar `serve` aynı
+executor'ı authenticated identity/config/code/OS-birth bilgileriyle keşfeder.
+Graceful native drain yalnız açık yerel operator komutuyla yapılır:
+
+```bash
+python3 app/rea_lab_worker.py stop-executor --config /tam/yol/gelistirme-lab/server.json
+```
+
+Bu komut yalnız private endpoint'te doğrulanan kendi executor'ına SIGTERM verir;
+running işler deadline içinde tamamlanır, yalnız kendi native çocukları temizlenir.
+Control açık kaldıysa o da ayrı kapatılır; control request'i executor'ı otomatik
+yeniden başlatmaz. Sonraki `serve` executor yoksa yeni generation açabilir.
+Mevcut IDA MCP/SSH/LM Studio sunucuları kapatılmaz. Executor kendisi SIGKILL
+olursa receipt'siz iş otomatik adopt/re-execute edilmez.
 
 Yeni profile remote TLS endpoint/cert/key ve client'ta CA açıkça operator tarafından
 verilebilir. Bu tur gerçek dağıtım private Unix socket kullandı; HTTPS loopback

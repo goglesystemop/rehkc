@@ -37,6 +37,8 @@ def main():
     profile=json.loads(a.client_profile.read_text());server_config=json.loads(a.server_config.read_text())
     if not profile['endpoint'].startswith('unix:'):raise ValueError('This controlled restart probe requires its own local Worker')
     transport=LabTransport(**profile);identity=transport.call('capabilities',{});pid=identity['runtime']['pid']
+    if 'execution' in identity:
+        raise ValueError('This historical single-process restart probe cannot control a detached executor; use worker_crash_live_probe.py')
     proc=Path('/proc',str(pid));cmd=proc.joinpath('cmdline').read_bytes().split(b'\0')
     if proc.stat().st_uid!=os.getuid() or not any(b'rea_lab_worker.py' in v for v in cmd) or b'--config' not in cmd:
         raise ValueError('Refusing to control an unrelated process')

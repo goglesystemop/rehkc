@@ -1,5 +1,9 @@
 # Kalıcı Worker — gerçek native recovery doğrulaması
 
+Bu belge `b58b489` tek-process Worker diliminin tarihsel testidir. Sonraki
+control/executor ayrımı ve gerçek Worker crash testleri:
+[WORKER-CRASH-RECOVERY.md](WORKER-CRASH-RECOVERY.md).
+
 2026-11-02; başlangıç HEAD `13ae4ea`, dal `feat/local-orchestration-core`.
 Önceki 334 test korundu. Yeni Worker/recovery/proof kontrolleriyle **381 test**
 geçti (25 suite). Unit testlerdeki sahte native/model yanıtları canlı kanıt
