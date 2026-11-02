@@ -1,5 +1,15 @@
 # REA / REHKC — güncel mimari ve hedef farkı
 
+## 2026-11-02 — 717fd3d üzerine Windows Lab Manager planı
+
+Kalıcı görev, native receipt ve bağımsız executor artık mevcut;
+[gerçek Worker crash doğrulaması](WORKER-CRASH-RECOVERY.md) 397-test baseline'ını
+ve canlı kanıt sınırını açıklar. Windows-native backend/genel Lab Manager hâlâ
+uygulanmadı. [Windows mimari planı](WINDOWS-LAB-ARCHITECTURE.md),
+[araç matrisi](WINDOWS-LAB-TOOLS.md) ve [W1 teknik işi](WINDOWS-LAB-PHASE1.md)
+bu aşamanın güncel envanterini ve uygulama sırasını verir. Bu tur yalnız belge
+değişti; aşağıdaki tarihsel baseline bölümleri yeni yetenek iddiası değildir.
+
 ## 2026-11-02 — P1 ilk uygulama durumu
 
 `c19792e` denetimi üzerine opt-in **RunCoordinator + TaskStore + OperationRegistry /

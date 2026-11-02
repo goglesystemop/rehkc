@@ -15,6 +15,14 @@ receipt'siz `unknown` kuralı korunur.
 Windows-native Worker, genel yönetim handler'ları, dağıtık kaynak broker'ı,
 upgrade migration ve uzun soak eksiktir. P2/P3'ün kalan bileşenleri öneridir.
 
+**717fd3d sonrası plan (uygulanmadı):** P2a/Windows sırası
+[Windows Lab Manager mimarisinde](WINDOWS-LAB-ARCHITECTURE.md) W1–W5 olarak
+ayrıntılandırıldı. Önce [W1 salt okunur SSH registry/inventory](WINDOWS-LAB-PHASE1.md),
+sonra platform seam'leri ve native executor service; ilk gerçek araç IDA,
+varsa ikinci CLI TShark offline. Admin/GUI daha sonra somut ihtiyaca göre.
+VM116 normal internetli lab olarak kalır; büyük yeni VM/FLARE kurulumu varsayılan
+çözüm değildir. Aşağıdaki ilk öncelik tablosu başlangıç tarihinin gerekçesidir.
+
 ## Ana hedef
 
 REA; kullanıcı hedefini anlayan, gereken araç/ortamı belirleyen, yetkilendirildiği

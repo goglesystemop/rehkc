@@ -1,0 +1,451 @@
+{
+  "schema": "rea.windows-lab-plan/1",
+  "date": "2026-11-02",
+  "base_commit": "717fd3d06b04213430c3b89c60c15a36f7df0462",
+  "branch": "feat/local-orchestration-core",
+  "initial_tree_clean": true,
+  "scope": "documentation-only architecture and implementation plan; no Windows or hypervisor connections or deployments this turn",
+  "application_code_identity": "768fcc1a94d02ab173131f98154cbc1dd039c46f5eb7b7727f9f3a0967bcc6b7",
+  "baseline_tests": {
+    "total": 397,
+    "suites": 26,
+    "source": "docs/WORKER-CRASH-RECOVERY.json",
+    "rerun_this_turn": false
+  },
+  "source_inventory": [
+    {
+      "path": "app/rea_lab_worker.py",
+      "sha256": "4464f4f8fa47fda5ec2c102c88d6d0167477601f9f5a76f8949c81f033fac624",
+      "symbols": {
+        "NativeOperationFailed": 34,
+        "operation_id": 38,
+        "LabService": 42,
+        "serve": 185,
+        "native_backend": 244,
+        "main": 280
+      }
+    },
+    {
+      "path": "app/rea_lab_execution.py",
+      "sha256": "92112fa1edbb6390f0269680d2906a483a603994025739722a368fcb3073d446",
+      "symbols": {
+        "ExecutionHost": 26,
+        "RecoveryCapability": 34,
+        "native_recovery_profiles": 45,
+        "private_directory": 52,
+        "private_lock": 61,
+        "process_identity": 72,
+        "execution_endpoint": 81,
+        "configuration_identity": 88,
+        "PosixExecutionHost": 96,
+        "ControlGateway": 176,
+        "run_gateway": 181,
+        "run_executor": 197
+      }
+    },
+    {
+      "path": "app/rea_lab_store.py",
+      "sha256": "7d42bac265ec6084f3504a3257d12264c5e22b1b3054713509d2ae2957565d9d",
+      "symbols": {
+        "LabStore": 21
+      }
+    },
+    {
+      "path": "app/rea_lab_protocol.py",
+      "sha256": "37562aa76d0482a45f2dfd58438b2838627d007f23971449c141a994a0f13825",
+      "symbols": {
+        "private_secret": 24,
+        "sign": 35,
+        "decode": 38,
+        "LabTransport": 44
+      }
+    },
+    {
+      "path": "app/rea_lab_client.py",
+      "sha256": "a3aac9bf251e91e6adb2667ecd6e988b6dd723a4df1d90796d8ac3b7878d973b",
+      "symbols": {
+        "LabTools": 16
+      }
+    },
+    {
+      "path": "app/rea_task_store.py",
+      "sha256": "4bc13d5af264ae7327c9b1a31ebacec34472ed2124d908a98c2d9ff4c7ca7616",
+      "symbols": {
+        "RecoveryRequired": 18,
+        "OwnershipLost": 22,
+        "BudgetExhausted": 26,
+        "process_identity": 30,
+        "owner_alive": 37,
+        "TaskStore": 52
+      }
+    },
+    {
+      "path": "app/rea_run_coordinator.py",
+      "sha256": "f2a49509cdd49ed19aa1beeb4caf211bfbd1687743d9bcfbbc6771e9ccead8e7",
+      "symbols": {
+        "code_identity": 15,
+        "RunCoordinator": 21,
+        "local_discovery": 266,
+        "local_read_recovery": 272
+      }
+    },
+    {
+      "path": "app/rea_operations.py",
+      "sha256": "e829b7857a1ebe45d481aea6986e532da807548cebc4e720e2358dba36ae0c5d",
+      "symbols": {
+        "canonical": 11,
+        "fingerprint": 15,
+        "Invocation": 20,
+        "Operation": 33,
+        "OperationRegistry": 61,
+        "Authority": 97
+      }
+    },
+    {
+      "path": "app/rea_orchestrator.py",
+      "sha256": "14c6d68fb30e9ecd243c010d20009646d2bb0456221eddd1aa495965d128572f",
+      "symbols": {
+        "AnalysisStopped": 17,
+        "CapabilityUnavailable": 21,
+        "EvidenceStore": 25,
+        "Task": 93,
+        "Context": 103,
+        "MasterOrchestrator": 134,
+        "ModelRoute": 244,
+        "select_model_route": 250
+      }
+    },
+    {
+      "path": "app/rea_llm_orchestration.py",
+      "sha256": "5bf719a5c11e2610639c302878c6b1b3cdceef3e843bdbb0ecd0d627dbdb5b22",
+      "symbols": {
+        "decision_schema": 33,
+        "action_key": 62,
+        "LlmAnalysis": 75,
+        "main": 479
+      }
+    },
+    {
+      "path": "app/rea_durable_analysis.py",
+      "sha256": "b5d1d86621dab92d51eafe4566b69d8f43bcc87473a6d19d55b5d08f50e2b862",
+      "symbols": {
+        "registry_for": 17,
+        "local_authority": 65,
+        "static_tasks": 69,
+        "configuration_for": 75,
+        "analyze_durable": 96
+      }
+    },
+    {
+      "path": "app/rea_trace.py",
+      "sha256": "56176cf06b9c6291a7de3c537a5b25e572da4a6982d7cbc7242ae53d80e35f4a",
+      "symbols": {
+        "validate_trace": 18,
+        "ArtifactStore": 62
+      }
+    },
+    {
+      "path": "app/rea_sandbox.py",
+      "sha256": "d96a0be4d8c8a46d9a952b86d020b289db6a435beb5af0cca6c9db3534f089ed",
+      "symbols": {
+        "Provider": 22,
+        "GuestChannel": 31,
+        "SandboxProfile": 45,
+        "CaptureJob": 58,
+        "SandboxManager": 71
+      }
+    },
+    {
+      "path": "app/rea_sandbox_providers.py",
+      "sha256": "e34564b8362d173619b9d055fd78da69b3f4c96786ff4d572531915285a6ad82",
+      "symbols": {
+        "SandboxRefused": 18,
+        "fingerprint": 21,
+        "vmx_values": 25,
+        "vmware_isolation": 38,
+        "proxmox_isolation": 59,
+        "VMwareProvider": 73,
+        "proxmox_token_from_environment": 134,
+        "ProxmoxProvider": 149
+      }
+    },
+    {
+      "path": "app/rea_agent_tools.py",
+      "sha256": "96dc3fde956a29f52bb535338cae65161ec2e76b0eedc8cd6e9065ecf45538e2",
+      "symbols": {
+        "validate_action": 15,
+        "AgentTools": 34
+      }
+    },
+    {
+      "path": "app/rea_ida.py",
+      "sha256": "099a3e2533909cdc9e54507432314c842c69ebef2c7b663979ec5b9d83118cab",
+      "symbols": {
+        "validate_ida_action": 20,
+        "analysis_code": 28,
+        "IdaProvider": 77,
+        "compare_static_findings": 273
+      }
+    },
+    {
+      "path": "app/rea_mcp_http.py",
+      "sha256": "0ad1b901db94ef91f72157111d7836725a6149a1ef8aed5bf212a51c5e05b119",
+      "symbols": {
+        "McpError": 12,
+        "SessionExpired": 16,
+        "McpToolError": 20,
+        "decode_json": 24,
+        "StreamableMcp": 36
+      }
+    },
+    {
+      "path": "app/rea_mcp.py",
+      "sha256": "5b7a1a376f3fe664297dab9352589163992f29df50ca4e8d4fb1afa68a343cd7",
+      "symbols": {
+        "McpTimeout": 23,
+        "McpCancelled": 37,
+        "target_signature": 41,
+        "owned_children": 45,
+        "signal_owned": 64,
+        "McpClient": 74,
+        "SelectedTargetTools": 273,
+        "validate_runs": 466
+      }
+    },
+    {
+      "path": "app/rea_analysis_session.py",
+      "sha256": "e7fb4a55fd74c3db1007d3d5cf2204b682e99f48f78f2c75f9bb46e31512c32c",
+      "symbols": {
+        "AnalysisLease": 11,
+        "AnalysisSessionPool": 23
+      }
+    },
+    {
+      "path": "app/rea_analysis.py",
+      "sha256": "40ccd14bdec6492883b0f2a1c64bcf1b7e1a12fb709c79fa004f584186283206",
+      "symbols": {
+        "NativeTimeout": 27,
+        "signature": 37,
+        "digest_file": 45,
+        "memory_policy": 66,
+        "engine_identity": 82,
+        "ResultCache": 109,
+        "evidence": 173,
+        "observation": 178,
+        "StaticAnalysis": 189
+      }
+    },
+    {
+      "path": "app/rea_model_adapter.py",
+      "sha256": "2e989efab4864de174976ab65ca412898385020d432c2de26f64402508be0212",
+      "symbols": {
+        "validate": 12,
+        "object_schema": 48,
+        "ModelOutputError": 52,
+        "LocalModelAdapter": 58
+      }
+    },
+    {
+      "path": "app/rea_runtime.py",
+      "sha256": "5b9b30b56ac5fe655e3b7442afbdd10842b6c61c5507c69b8752ac517325b9af",
+      "symbols": {
+        "_verified": 11,
+        "diagnostic_command": 26,
+        "engine_main": 44
+      }
+    },
+    {
+      "path": "app/rehkc_tools.py",
+      "sha256": "8b30ef8e53260f4ac16ff5a14b715306b02eaaa5bc57f6ff812b2f81e4e59f8b",
+      "symbols": {
+        "tools_dir": 36,
+        "atomic_json": 45,
+        "digest": 58,
+        "catalog_id": 66,
+        "version": 70,
+        "safe_relative": 77,
+        "validate_catalog": 84,
+        "load_catalog": 116,
+        "request": 120,
+        "fetch_json": 125,
+        "download": 133,
+        "unpack_tar": 156,
+        "unpack": 165,
+        "layout": 202,
+        "read_active": 206,
+        "apply_environment": 222,
+        "wrappers": 236,
+        "properties": 251,
+        "run": 256,
+        "host_compatibility": 264,
+        "health": 278,
+        "analysis_smoke": 327,
+        "lock": 389,
+        "install": 396,
+        "rollback": 434,
+        "status": 449,
+        "check_updates": 459,
+        "main": 552
+      }
+    },
+    {
+      "path": "app/rehkc_boot.py",
+      "sha256": "6d2b252aa537ce5c6757e6488d6fab960c382591347d9154612229b6bebb2427",
+      "symbols": {
+        "tool_environment": 20,
+        "dependencies": 62,
+        "main": 78
+      }
+    }
+  ],
+  "historical_live_evidence": {
+    "source": "docs/WORKER-CRASH-RECOVERY.json",
+    "main_run": "76c15d86cfd7413d94eb4d518d5e0ebf",
+    "ida_pending_run": "87285ba5a85a4a2384f1fe33ad678657",
+    "scope": "Prior real Gemma/IDA/Ghidra control-crash recovery; executor death recovery without receipt remains unsupported; not rerun this turn"
+  },
+  "installation_status": {
+    "ida_hexrays": "historical live operation success; native Windows Worker absent",
+    "xrefer": "user-reported version; no dedicated adapter/health proof",
+    "windows_ssh": "user-reported existing access, not probed this turn; no production generic SSH Lab adapter in app",
+    "other_windows_tools": "unknown installation/runtime status; source or official API availability is not installed capability",
+    "proxmox_storage": "user-reported capacity constraint; current free space not measured",
+    "virtualbox": "no adapter"
+  },
+  "sources": [
+    {
+      "id": "session0",
+      "url": "https://learn.microsoft.com/en-us/windows/win32/services/interactive-services",
+      "reviewed": "2026-11-02",
+      "design_use": "Separate interactive user application/IPC; no GUI in privileged Session 0 service"
+    },
+    {
+      "id": "job_objects",
+      "url": "https://learn.microsoft.com/en-us/windows/win32/procthread/job-objects",
+      "reviewed": "2026-11-02",
+      "design_use": "Executor owns child job handles; nested job/kill-on-close must be tested"
+    },
+    {
+      "id": "pipe_acl",
+      "url": "https://learn.microsoft.com/en-us/windows/win32/ipc/named-pipe-security-and-access-rights",
+      "reviewed": "2026-11-02",
+      "design_use": "Explicit DACL and session/SID binding, not default pipe security"
+    },
+    {
+      "id": "scm",
+      "url": "https://learn.microsoft.com/en-us/windows/win32/services/service-control-handler-function",
+      "reviewed": "2026-11-02",
+      "design_use": "Bounded responsive handler; async drain and pending/checkpoint lifecycle"
+    },
+    {
+      "id": "service_accounts",
+      "url": "https://learn.microsoft.com/en-us/windows/win32/services/service-user-accounts",
+      "reviewed": "2026-11-02",
+      "design_use": "Read developer-index reference; service identity is separate from model authority"
+    },
+    {
+      "id": "lock",
+      "url": "https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-lockfileex",
+      "reviewed": "2026-11-02",
+      "design_use": "Windows file lock backend; process death releases locks, not native completion"
+    },
+    {
+      "id": "flush",
+      "url": "https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-flushfilebuffers",
+      "reviewed": "2026-11-02",
+      "design_use": "Flush semantics; external artifacts and SQLite require explicit durability ordering"
+    },
+    {
+      "id": "dpapi",
+      "url": "https://learn.microsoft.com/en-us/windows/win32/api/dpapi/nf-dpapi-cryptprotectdata",
+      "reviewed": "2026-11-02",
+      "design_use": "Service-account scope and machine-scope limitations; retain ACL"
+    },
+    {
+      "id": "ssh_remoting",
+      "url": "https://learn.microsoft.com/en-us/powershell/scripting/security/remoting/ssh-remoting-in-powershell?view=powershell-7.5",
+      "reviewed": "2026-11-02",
+      "design_use": "SSH exec and PowerShell SSH subsystem are distinct capabilities"
+    },
+    {
+      "id": "sqlite",
+      "url": "https://sqlite.org/atomiccommit.html",
+      "reviewed": "2026-11-02",
+      "design_use": "Database atomic-commit storage assumptions do not attest external tool completion"
+    },
+    {
+      "id": "ida",
+      "url": "https://github.com/HexRaysSA/ida-mcp",
+      "reviewed": "2026-11-02",
+      "design_use": "Official provider; deployed inventory contract remains authoritative"
+    },
+    {
+      "id": "ghidra",
+      "url": "https://github.com/NationalSecurityAgency/ghidra",
+      "reviewed": "2026-11-02",
+      "design_use": "Master JDK 25 differs from validated project Linux toolchain; do not upgrade automatically"
+    },
+    {
+      "id": "x64dbg",
+      "url": "https://help.x64dbg.com/en/latest/developers/index.html",
+      "reviewed": "2026-11-02",
+      "design_use": "Plugin/script APIs; do not assume a deployed headless/MCP integration"
+    },
+    {
+      "id": "tshark",
+      "url": "https://www.wireshark.org/docs/man-pages/tshark.html",
+      "reviewed": "2026-11-02",
+      "design_use": "Offline input and structured output before live capture"
+    },
+    {
+      "id": "dumpcap",
+      "url": "https://www.wireshark.org/docs/man-pages/dumpcap.html",
+      "reviewed": "2026-11-02",
+      "design_use": "Interface selection and bounded capture; privileges separately verified"
+    },
+    {
+      "id": "procmon",
+      "url": "https://learn.microsoft.com/en-us/sysinternals/downloads/procmon",
+      "reviewed": "2026-11-02",
+      "design_use": "Current client requirement Windows 11+; VM116 Windows10 requires version-specific compatibility check"
+    },
+    {
+      "id": "procexp",
+      "url": "https://learn.microsoft.com/en-us/sysinternals/downloads/process-explorer",
+      "reviewed": "2026-11-02",
+      "design_use": "Current client requirement Windows 11+; no assumed generic automation endpoint"
+    },
+    {
+      "id": "frida",
+      "url": "https://frida.re/docs/modes/",
+      "reviewed": "2026-11-02",
+      "design_use": "API spawn/attach ownership; only reviewed script templates"
+    },
+    {
+      "id": "angr",
+      "url": "https://docs.angr.io/en/latest/getting-started/installing.html",
+      "reviewed": "2026-11-02",
+      "design_use": "Separate Python environment; Windows solver compatibility not tested"
+    },
+    {
+      "id": "flare",
+      "url": "https://github.com/mandiant/flare-vm",
+      "reviewed": "2026-11-02",
+      "design_use": "Suite provisioning and broad system effects are outside initial scope"
+    }
+  ],
+  "decisions": {
+    "initial_phase": "W1 bounded read-only SSH inventory and durable suitability report",
+    "native_required_for": "long-lived execution, authoritative resource leases and side effects surviving SSH/client/control loss",
+    "gui_trigger": "specific capability cannot be obtained completely through API/SDK/CLI/plugin or requires interactive session",
+    "no_automatic_vm_creation": true,
+    "normal_lab_internet_preserved": true,
+    "sandbox_policy_unchanged": true
+  },
+  "validation": {
+    "documentation_links_and_source_hashes": "checked before documentation commit",
+    "runtime_or_tests_changed": false,
+    "live_windows_tests_this_turn": false
+  },
+  "github_push": false
+}
