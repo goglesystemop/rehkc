@@ -49,6 +49,7 @@ Gerçek model/motor/kesinti sonuçları: [LAB-WORKER-LIVE.md](LAB-WORKER-LIVE.md
 Worker kontrol çökmesi ve native execution ownership: [WORKER-CRASH-RECOVERY.md](WORKER-CRASH-RECOVERY.md).
 Windows Lab Manager: [mimari/portability planı](WINDOWS-LAB-ARCHITECTURE.md),
 [araç öncelikleri](WINDOWS-LAB-TOOLS.md), [ilk uygulama görevi W1](WINDOWS-LAB-PHASE1.md).
+W1 uygulama/kullanım ve gerçek metadata/TTL kanıtı: [WINDOWS-LAB-W1.md](WINDOWS-LAB-W1.md).
 
 Yerel, opt-in çok ajanlı ilk aşamanın doğrulanmış envanteri, sınırları ve çalıştırma komutları: [ORCHESTRATION-PHASE1.md](ORCHESTRATION-PHASE1.md). Normal GUI akışı değiştirilmedi.
 

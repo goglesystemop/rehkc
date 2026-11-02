@@ -1,5 +1,14 @@
 # REA / REHKC — güncel mimari ve hedef farkı
 
+## ab5ca70 sonrası — W1 metadata Lab Manager
+
+[W1 uygulaması](WINDOWS-LAB-W1.md) yalnız profile/catalog metadata keşfi yapar;
+direct endpoint veya alias ile existing pinned SSH, fixed PowerShell 5.1,
+durable inventory/resume ve separate TTL view vardır. 439 test ve gerçek
+Windows metadata/TTL kayıtları doğrulandı. Windows-native Worker/servisler,
+genel admin/GUI ve runtime smoke henüz eklenmedi. Aşağıdaki audit/plan bölümleri
+kendi tarihsel commit kapsamını korur.
+
 ## 2026-11-02 — 717fd3d üzerine Windows Lab Manager planı
 
 Kalıcı görev, native receipt ve bağımsız executor artık mevcut;

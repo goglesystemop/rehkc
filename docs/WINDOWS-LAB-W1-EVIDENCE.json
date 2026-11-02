@@ -1,0 +1,384 @@
+{
+  "schema": "rea.windows-w1-validation/1",
+  "date": "2026-11-02",
+  "base_commit": "ab5ca70",
+  "branch": "feat/local-orchestration-core",
+  "runtime_code_identity": "068b82abe8bbef872347e2a044d1267a57d12589c2ad8ae4b3291f46240f827b",
+  "tests": {
+    "baseline": 397,
+    "new": 42,
+    "total": 439,
+    "suites": 29,
+    "passed": true
+  },
+  "live": {
+    "classification": "real_windows_metadata_only",
+    "status": "passed",
+    "run_id": "dcf33ddcde6846c0bc4e34184e696d24",
+    "refresh_run_id": "4152eadd34a74b518243b03f494c48a4",
+    "powershell_versions": [
+      "5.1.19041.3803"
+    ],
+    "transport": "existing direct SSH endpoint + existing credentials + pinned host key; no alias or global config change",
+    "tool_states": {
+      "notepad": "metadata_observed",
+      "missing": "unavailable",
+      "directory": "unknown",
+      "junction": "blocked",
+      "ida": "metadata_observed"
+    },
+    "unicode_echo_verified": true,
+    "snapshot_refs": [
+      4,
+      10,
+      16,
+      22
+    ],
+    "snapshots": [
+      {
+        "evidence_ref": 4,
+        "section": "host",
+        "source": {
+          "host_key_sha256": "SHA256:sVsvYGd4r9x908QwZvHf8o44OftLJN/1FUybZm8FwZ0",
+          "parser_version": "rea.lab-observation/1",
+          "remote_cancellation_confirmed": false,
+          "stderr_sha256": "17789921f63d1a29ebec052a406deb00a838ad663dc9e1721e1258a53f2b7ccc",
+          "stdout_sha256": "78e54ca7775da77ea2b03058a8a04499254dc4b67f6c1acbbb61577334e2604a",
+          "template_sha256": "0cef6243c14cfc9ea8d893592a54878d1f50421f7e841b233b8fff5a5f2b8073",
+          "transport": "existing_ssh_fixed_template"
+        },
+        "received_utc": 1793632788.6411614,
+        "runtime_verified": false,
+        "coverage": {
+          "complete": true,
+          "errors": [],
+          "truncated": false
+        }
+      },
+      {
+        "evidence_ref": 10,
+        "section": "tools",
+        "source": {
+          "host_key_sha256": "SHA256:sVsvYGd4r9x908QwZvHf8o44OftLJN/1FUybZm8FwZ0",
+          "parser_version": "rea.lab-observation/1",
+          "remote_cancellation_confirmed": false,
+          "stderr_sha256": "f6f22a8e64f809b7968f5731ef67003f80efbb30fdd6fd5d1ee655116c1542e5",
+          "stdout_sha256": "a650dd5a81e12db36cefcc9491931c9603dbefb7801cbd8e84dcba172a5680e7",
+          "template_sha256": "0cef6243c14cfc9ea8d893592a54878d1f50421f7e841b233b8fff5a5f2b8073",
+          "transport": "existing_ssh_fixed_template"
+        },
+        "received_utc": 1793632789.5935485,
+        "runtime_verified": false,
+        "coverage": {
+          "complete": true,
+          "errors": [],
+          "truncated": false
+        }
+      },
+      {
+        "evidence_ref": 16,
+        "section": "services",
+        "source": {
+          "host_key_sha256": "SHA256:sVsvYGd4r9x908QwZvHf8o44OftLJN/1FUybZm8FwZ0",
+          "parser_version": "rea.lab-observation/1",
+          "remote_cancellation_confirmed": false,
+          "stderr_sha256": "f6f22a8e64f809b7968f5731ef67003f80efbb30fdd6fd5d1ee655116c1542e5",
+          "stdout_sha256": "10fabbbdd1320b6df79b81cb9f599771181b3d673b716cda53ca8811c2341b9a",
+          "template_sha256": "0cef6243c14cfc9ea8d893592a54878d1f50421f7e841b233b8fff5a5f2b8073",
+          "transport": "existing_ssh_fixed_template"
+        },
+        "received_utc": 1793632790.6203694,
+        "runtime_verified": false,
+        "coverage": {
+          "complete": true,
+          "errors": [],
+          "truncated": false
+        }
+      },
+      {
+        "evidence_ref": 22,
+        "section": "processes",
+        "source": {
+          "host_key_sha256": "SHA256:sVsvYGd4r9x908QwZvHf8o44OftLJN/1FUybZm8FwZ0",
+          "parser_version": "rea.lab-observation/1",
+          "remote_cancellation_confirmed": false,
+          "stderr_sha256": "f6f22a8e64f809b7968f5731ef67003f80efbb30fdd6fd5d1ee655116c1542e5",
+          "stdout_sha256": "be1db9d0642e9c10fcc0d28bba0b3698ac631b088afb3aabb7e5f8a56a7b0483",
+          "template_sha256": "0cef6243c14cfc9ea8d893592a54878d1f50421f7e841b233b8fff5a5f2b8073",
+          "transport": "existing_ssh_fixed_template"
+        },
+        "received_utc": 1793632791.395867,
+        "runtime_verified": false,
+        "coverage": {
+          "complete": true,
+          "errors": [],
+          "truncated": false
+        }
+      }
+    ],
+    "initial_suitability": {
+      "status": "metadata_suitable",
+      "scope": "metadata_only",
+      "runtime_verified": false,
+      "blockers": [],
+      "missing": [],
+      "freshness": {
+        "host": {
+          "fresh": true,
+          "age_seconds": 3.0354528427124023,
+          "ttl_seconds": 5
+        },
+        "tools": {
+          "fresh": true,
+          "age_seconds": 2.083066701889038,
+          "ttl_seconds": 5
+        },
+        "services": {
+          "fresh": true,
+          "age_seconds": 1.056246280670166,
+          "ttl_seconds": 5
+        },
+        "processes": {
+          "fresh": true,
+          "age_seconds": 0.2807493209838867,
+          "ttl_seconds": 5
+        }
+      }
+    },
+    "stored_suitability": {
+      "assessed_utc": 1793632791.519102,
+      "blockers": [],
+      "freshness": {
+        "host": {
+          "age_seconds": 2.8779377937316895,
+          "fresh": true,
+          "ttl_seconds": 5
+        },
+        "processes": {
+          "age_seconds": 0.12323355674743652,
+          "fresh": true,
+          "ttl_seconds": 5
+        },
+        "services": {
+          "age_seconds": 0.898730993270874,
+          "fresh": true,
+          "ttl_seconds": 5
+        },
+        "tools": {
+          "age_seconds": 1.925551414489746,
+          "fresh": true,
+          "ttl_seconds": 5
+        }
+      },
+      "missing": [],
+      "runtime_verified": false,
+      "scope": "metadata_only",
+      "snapshot_refs": [
+        4,
+        10,
+        16,
+        22
+      ],
+      "status": "metadata_suitable"
+    },
+    "tasks": {
+      "stage-000/host": {
+        "state": "completed",
+        "attempts": 1,
+        "receipt": 6
+      },
+      "stage-000/tools": {
+        "state": "completed",
+        "attempts": 1,
+        "receipt": 12
+      },
+      "stage-000/services": {
+        "state": "completed",
+        "attempts": 1,
+        "receipt": 18
+      },
+      "stage-000/processes": {
+        "state": "completed",
+        "attempts": 1,
+        "receipt": 24
+      },
+      "stage-000/evaluate": {
+        "state": "completed",
+        "attempts": 1,
+        "receipt": 30
+      }
+    },
+    "evidence_ids": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32
+    ],
+    "observations_repeated_on_resume": 0,
+    "stale_suitability_rejected": true,
+    "refresh_is_separate_request": true,
+    "old_evidence_preserved": true,
+    "remote_query_accounting": {
+      "successful_durable_queries": 8,
+      "same_run_resume_queries": 0,
+      "separate_real_deadline_experiments": 1,
+      "local_keygen_calls_not_remote": true
+    },
+    "real_timeout_experiment": {
+      "result": "local SSH deadline enforced on real Windows metadata query",
+      "elapsed_seconds": 1.0203121030008333,
+      "remote_cancellation_confirmed": false
+    },
+    "native_analysis_started": false,
+    "tools_executed_for_health_or_version": false,
+    "runtime_verified": false
+  },
+  "classes": {
+    "real_windows": [
+      "PowerShell 5.1 fixed-template metadata over pinned existing endpoint",
+      "UTF-16LE EncodedCommand + UTF-8 JSON + Turkish/spaces roundtrip",
+      "four metadata states; no runtime promotion",
+      "completed resume and actual TTL expiry; new-request refresh",
+      "bounded local SSH deadline on fixed real service metadata query"
+    ],
+    "real_process_fixture": [
+      "coordinator SIGKILL after observation receipt; completed host not repeated",
+      "coordinator SIGKILL in observation; explicit bounded read retry",
+      "local subprocess timeout/output budget"
+    ],
+    "unit_or_local_replay": [
+      "schema, authority, path/injection, invalid output, nonce, profile drift",
+      "UTF-8/UTF-16/BOM and malformed replay including recorded real stdout",
+      "alias mode command configuration; actual connection in this run used explicit endpoint"
+    ],
+    "not_implemented": [
+      "Windows-native service/executor/GUI/admin operations",
+      "W3 runtime smoke or tool operations",
+      "exhaustive uninstall-registry/full-disk tool discovery",
+      "remote PowerShell cancellation attestation or global machine leases"
+    ]
+  },
+  "earlier_trials": [
+    {
+      "path": "live-first.json",
+      "status": "blocked",
+      "reason": "initial fixed EncodedCommand exceeded Windows shell command-line limit; records retained"
+    },
+    {
+      "path": "live-second.json",
+      "status": "metadata workflow completed but file candidates blocked due path guard error; not final success"
+    },
+    {
+      "path": "live-final/report.json",
+      "status": "passed before final SSH alias override hardening; not current source identity"
+    }
+  ],
+  "limits": {
+    "scope": "approved literal candidates and approved service/process names only",
+    "remote_cancellation_confirmed": false,
+    "native_receipt_or_host_attestation": false
+  },
+  "github_push": false,
+  "installed_040_changed": false,
+  "windows_services_vm_network_snapshots_changed": false,
+  "source_sha256": {
+    "app/rea_lab_registry.py": "222c9836843a4b102480eaca8be49fa6ea8c69cc09e862fbfa2b64f51e508626",
+    "app/rea_lab_ssh.py": "a71f642938884fc318aab1bdb1c0539ba35da21987133a2e52577cf8cc4d0862",
+    "app/rea_lab_manager.py": "1bbec37aeefe4cdccdba090a8ab63916dd467f86c86657bc89bbfdf25a5e99b2",
+    "app/rea_lab_manage.py": "b6a49ffdf16d43180784ca14229217bd5bcf86f8e86d8e0f35fa500e5916fb70",
+    "app/lab_templates/windows_inventory_v1.ps1": "0cef6243c14cfc9ea8d893592a54878d1f50421f7e841b233b8fff5a5f2b8073",
+    "tests/test_lab_registry.py": "e6cedebae161a453f193bbfe1834280bd895a43e5ef2b2baa39bb1cf637660a8",
+    "tests/test_lab_ssh.py": "c5e6f18c6107b0942355a275a26a441513a5ee99c2326a8759aabee964d0058e",
+    "tests/test_lab_manager.py": "2a9d8f1395d2a4fe0b0b36e77fb384c33a244eadb0ea11b333fb600e5945850a",
+    "tests/lab_inventory_process.py": "25ec5c0b5416163c5a2e25183a730bf202eba51ea9ad41f7b35cd671d22a2c91",
+    "tests/lab_inventory_fixtures.py": "36dccd8d1481776518b3acfc92f65e0fe362885e2360da534afda3c901fa1502",
+    "tests/windows_lab_inventory_live.py": "46f1de6b08eeaff36690eeac0e07838d66734342287ec049f3875b32ec5ec368"
+  },
+  "local_artifact_root": "../orchestration-windows-w1",
+  "local_artifacts": {
+    "baseline.json": "57b7b09401b282e2c046049b09c41aa1e07983ed104ee3d8396b4559c84d066b",
+    "regression.json": "bb65e908b17903cd6e3b911922b76894b8513f97f7e30a6b31c4e2096291d916",
+    "live-verified/report.json": "158da952a9165e67527fbd25183adf91416bc4e7c8331fe1a411ee284a395968",
+    "live-verified/initial.json": "f158b67548454c4b257f5f1c61b2b9481454aaf593d0f3314843d8129bba427a",
+    "live-verified/immediate-resume.json": "8bc30928bed9938e9f958ee6a914c60033d0b08f6015a9f50a25ffecda5121fd",
+    "live-verified/stale-resume.json": "a223207e5da55dae827ad3dbc6ba0abe7d2946064a78b5a4d279324a27999e92",
+    "live-verified/refresh.json": "78a53795f2bf8af4803be49a6ebcf781eaa2b9822d0a6021c2baaa7910113ca4",
+    "live-verified/inventory.sqlite": "537df78a02e5253b580c83812aac93031af302860a1c6c9de07b45f06a3f277b",
+    "live-first.json": "c5cb341b9440f3ac70090b74f9c92e6bd083601f4b684526075a50fe204cf535",
+    "live-second.json": "5bba394f583f21a3ef393f23d9ff3b93a489e453a8f0ac1e806245c7ed2b8f31",
+    "live-final/report.json": "0b04be1059e5e8b9b211cba2c27ec290e7a9efdac2ba247a8a58b59e8be04c32",
+    "live-verified/wire-0-host.stderr": "17789921f63d1a29ebec052a406deb00a838ad663dc9e1721e1258a53f2b7ccc",
+    "live-verified/wire-0-host.stdout": "78e54ca7775da77ea2b03058a8a04499254dc4b67f6c1acbbb61577334e2604a",
+    "live-verified/wire-1-tools.stderr": "f6f22a8e64f809b7968f5731ef67003f80efbb30fdd6fd5d1ee655116c1542e5",
+    "live-verified/wire-1-tools.stdout": "a650dd5a81e12db36cefcc9491931c9603dbefb7801cbd8e84dcba172a5680e7",
+    "live-verified/wire-2-services.stderr": "f6f22a8e64f809b7968f5731ef67003f80efbb30fdd6fd5d1ee655116c1542e5",
+    "live-verified/wire-2-services.stdout": "10fabbbdd1320b6df79b81cb9f599771181b3d673b716cda53ca8811c2341b9a",
+    "live-verified/wire-3-processes.stderr": "f6f22a8e64f809b7968f5731ef67003f80efbb30fdd6fd5d1ee655116c1542e5",
+    "live-verified/wire-3-processes.stdout": "be1db9d0642e9c10fcc0d28bba0b3698ac631b088afb3aabb7e5f8a56a7b0483",
+    "live-verified/wire-4-host.stderr": "17789921f63d1a29ebec052a406deb00a838ad663dc9e1721e1258a53f2b7ccc",
+    "live-verified/wire-4-host.stdout": "7552e039ef00be7a610c44c1bddd3c670c0284e36beaaba9d21817d22c979565",
+    "live-verified/wire-5-tools.stderr": "f6f22a8e64f809b7968f5731ef67003f80efbb30fdd6fd5d1ee655116c1542e5",
+    "live-verified/wire-5-tools.stdout": "dbceba5ab1f21331567f2eb4e6aa677f89e67d2585053f76b0737f3ec3e91241",
+    "live-verified/wire-6-services.stderr": "f6f22a8e64f809b7968f5731ef67003f80efbb30fdd6fd5d1ee655116c1542e5",
+    "live-verified/wire-6-services.stdout": "b47adfc5b4a3cb5d957a60391de9736f4edc0d23747feb9bad1a41d6fed28b58",
+    "live-verified/wire-7-processes.stderr": "f6f22a8e64f809b7968f5731ef67003f80efbb30fdd6fd5d1ee655116c1542e5",
+    "live-verified/wire-7-processes.stdout": "e5c0d6469d987195531e3906a7884597062def5fe8100fbbbad8794d829b6ede",
+    "final-analysis_progress.log": "39bf3fbde48fcc75730c316eb967362880be959ec4ab05e687de5093e95e93e0",
+    "final-analysis_sessions.log": "d95a70d7beb0d67037ead6d4bc7087b8ec755dcfb7796cda2e660c1aa6f103a1",
+    "final-code_export.log": "99fe044b43d4e6544157599913ebd9a66a0a49aed957781d1514de9f38f7260b",
+    "final-copilot_repetition.log": "9abef7f3a6b109c210579d6adf2c87719349800e0527151f32abe8a1d6a0187a",
+    "final-critic_followup.log": "c2de59e25ac8e7d1fde8fff73718d667d6465de2c841e9fc64e9bf6fb50a7aab",
+    "final-durable_engine_proof.log": "f8f7b0ac7f2b53ac4e96000f166430c488f2c37e059ad5502b09d60f29d363b8",
+    "final-durable_tasks.log": "6e5bcdedfa5e138b9a2918bb85f1c368938542532509eefa46e27e4a0d76c2f9",
+    "final-durable_workflows.log": "0a0f7d9bb0644dc1c361a63ae76c38510b6d2a52e0b81b923d6e13e189ed2cc0",
+    "final-function_picker.log": "5f2fba375e94cf63e40c2ffa527ec5b92756567b3c5de8de43dda5ca939b6092",
+    "final-ida.log": "6897e3b8f020616c953f1a092593db4cecc62df915310c04209f25f7993f705b",
+    "final-lab_execution.log": "9d10bc66524729d577c53e5075e4301a05c1c193a511fd66a65127da9cb41613",
+    "final-lab_manager.log": "2cc13ed74c8d23ae07fb8822e53b2c1fcc1ffcee2910daf06f925e6d28c6a20f",
+    "final-lab_recovery.log": "85b058aecf688590a316880aed486c84a2dd3ecb9c781d7abf472f7aa77c0549",
+    "final-lab_registry.log": "f05c9dcb3ef455e95549d9840c0a8e99739ca260b9eed5a9c5a02556aeaec053",
+    "final-lab_ssh.log": "f2e92f6f11b9465ed8fc8112334f943f0c86cf5997be8dac04bfe6c227fc42a3",
+    "final-lab_worker.log": "fe797e527b88bf73c0748508cb76f7710e91c37cc418e9f2e4b9269b9f6d63e4",
+    "final-llm_orchestration.log": "bcca195188dfbfbd7c495627033d9f91a7586b43909600705ce2a4919c7d2c18",
+    "final-local_build.log": "d70df7d8f760863ca42dd401107dd10598056cc43dd06c9d7a7b6be55b7ec295",
+    "final-managed_tools.log": "bed49f2fb66b23f6bb85e96c718abdb5d8abec49b28a073980ec1121d1eb4925",
+    "final-mcp_timeouts.log": "ec7b623c116b27ac73a19875e5245cd658142d3df401a0647716cb5252418deb",
+    "final-model_completion.log": "a51aad3975b4f857153d82e0bd88b309eff82d0d89c5852b87550d14641935e2",
+    "final-orchestration.log": "5fa37c8732fcec1c5019dad18639495d1a2801fb1b4a5fa019d3bebb944803cd",
+    "final-sandbox.log": "aa6fbe01eba46c1f708852d7b362b534bd6b821a640828b92ba57e2e63e25b33",
+    "final-saved_code.log": "bc65ad8d9d4c1f6fafa399c17db6e6299435e75f3bf5c4a81575e454aae72c01",
+    "final-staged_analysis.log": "e0530e36c58a2e824706f96916e74fa80b33dcca95202aac7117a5881bc22f87",
+    "final-static_inspection.log": "64256e0302f95392ef565dd8820898af8ed290b3dad8ef82f968b1f4da8fc90d",
+    "final-system_dependencies.log": "d7d8a51afce3102e816f9ccd6da4cb5f41585e16e968da0ab52f242196500a26",
+    "final-tool_environment.log": "82e6aa80926086b192e1c363d80225ddd8ee1f1e21f5575a3d491df9fd1b6bfd",
+    "final-tool_ui.log": "d8ebb6a369f86ab07de67a3cc3da35d7b3ed5de711c74d3f896c833c79d2e582"
+  }
+}

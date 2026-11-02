@@ -23,6 +23,11 @@ varsa ikinci CLI TShark offline. Admin/GUI daha sonra somut ihtiyaca göre.
 VM116 normal internetli lab olarak kalır; büyük yeni VM/FLARE kurulumu varsayılan
 çözüm değildir. Aşağıdaki ilk öncelik tablosu başlangıç tarihinin gerekçesidir.
 
+**ab5ca70 sonrası W1 uygulandı:** [salt okunur metadata inventory + durable
+rapor/resume](WINDOWS-LAB-W1.md). PowerShell 5.1, direct endpoint/pinned SSH,
+metadata durumları ve TTL/resume gerçek Windows'ta doğrulandı. Windows-native
+service/executor, runtime smoke, admin ve GUI hâlâ W2–W5 işleridir.
+
 ## Ana hedef
 
 REA; kullanıcı hedefini anlayan, gereken araç/ortamı belirleyen, yetkilendirildiği

@@ -1,5 +1,9 @@
 # Windows-native Worker ve genel Windows Lab Manager planı
 
+**Güncelleme:** aşağıdaki `ab5ca70` planının W1 metadata dilimi uygulandı:
+[kod/kullanım/gerçek Windows kanıtı](WINDOWS-LAB-W1.md). W2–W5 hâlâ plandır.
+Bu plan turuna ilişkin “bağlantı yapılmadı” ifadeleri tarihsel denetim kapsamıdır.
+
 2026-11-02; incelenen HEAD `717fd3d`, dal `feat/local-orchestration-core`, başlangıç
 ağacı temiz. **Plan; uygulama/deployment değildir.** Bu tur Windows'a bağlanılmadı,
 servis/model/native test başlatılmadı; VM, ağ, snapshot, SSH/IDA MCP ve kurulu

@@ -1,5 +1,11 @@
 # Windows araç keşfi ve entegrasyon öncelik matrisi
 
+**W1 güncellemesi:** onaylı literal candidate'lar için metadata adapter'ı artık
+mevcut; IDA/Notepad dosya metadata'sı gerçek Windows'ta alındı
+([kanıt ve kapsam](WINDOWS-LAB-W1.md)). Aşağıdaki tablonun kurulum/runtime
+envanteri `ab5ca70` plan baseline'ıdır; W1 metadata gözlemi tool runtime
+entegrasyonunu veya sonraki fazları tamamlamaz.
+
 2026-11-02; `717fd3d` kodu / önceki canlı kanıtlar. Bu tur Windows envanteri
 alınmadı. **Resmî dokümanda API bulunması, VM 116'da tool kurulu/çalışır/entegre
 olduğu anlamına gelmez.** Ana [mimari](WINDOWS-LAB-ARCHITECTURE.md) ve

@@ -1,8 +1,12 @@
 # W1 — Salt okunur Windows Lab Registry ve SSH Inventory
 
-Bu belge sonraki uygulama görevidir; **burada belirtilen yeni modüller/CLI henüz
-yazılmadı**. Başlangıç kaynak referansı `717fd3d`; uygulamaya başlanırken gerçek
-HEAD/çalışma ağacı tekrar doğrulanır, kullanıcı değişiklikleri korunur.
+**W1 uygulama durumu:** metadata-only modüller/CLI, schema, durable görevler ve
+gerçek Windows PowerShell 5.1 doğrulaması eklendi; ayrıntılar
+[WINDOWS-LAB-W1.md](WINDOWS-LAB-W1.md). Aşağıdaki metin `ab5ca70` ile onaylanan
+uygulama sözleşmesidir; ileriki zamanla yazılmış dosya/faz tanımları tarihsel
+planı korur. Endpoint+credential referanslarıyla alias olmadan erişim de desteklenir.
+Gözlem bitmişse resume onu yeniden çalıştırmaz; TTL güncel uygunluk view'ında
+ayrıca denetlenir. Kaynak başlangıcı `ab5ca70` olarak doğrulandı.
 [Mimari](WINDOWS-LAB-ARCHITECTURE.md) ve [araç matrisi](WINDOWS-LAB-TOOLS.md)
 bu işin kapsam/izin sınırlarıdır.
 
@@ -160,7 +164,8 @@ rea_lab_manage inventory --profile PRIVATE_PROFILE --request IMMUTABLE_REQUEST -
 rea_lab_manage inventory --profile SAME_PROFILE --request SAME_REQUEST --state SAME_SQLITE --resume RUN_ID
 ```
 
-Bu komutlar henüz mevcut değildir. CLI profile/request/schema/grant'i doğrular,
+Mevcut kullanım `python3 app/rea_lab_manage.py inventory ...` şeklindedir;
+ayrı global launcher kurulmaz. CLI profile/request/schema/grant'i doğrular,
 immutable request SHA/config ile RunCoordinator açar, host inspection ve istenen
 section task'larını mevcut Task scheduler'da yürütür. Sections host inventory'ye,
 evaluate bütün section'lara bağımlıdır. Aynı host SSH resource sıraya alınır;

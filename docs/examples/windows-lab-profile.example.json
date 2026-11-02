@@ -1,0 +1,59 @@
+{
+  "schema": "rea.lab-profile/1",
+  "lab_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "machine_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "transport": {
+    "mode": "endpoint",
+    "host": "windows-lab.example.invalid",
+    "port": 22,
+    "user": "operator",
+    "known_hosts_file": "/private/operator/known_hosts",
+    "host_key_sha256": "SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "launcher": "powershell.exe",
+    "identity_file": "/private/operator/existing-key"
+  },
+  "catalog": {
+    "roots": [
+      "C:\\Tools"
+    ],
+    "tools": [
+      {
+        "id": "approved_tool",
+        "paths": [
+          "C:\\Tools\\Example Tool.exe"
+        ]
+      }
+    ],
+    "services": [
+      "sshd"
+    ],
+    "processes": [
+      "approved_process"
+    ]
+  },
+  "authority": {
+    "principal": "operator",
+    "operations": [
+      "lab.host.inspect",
+      "lab.tools.discover",
+      "lab.services.inspect",
+      "lab.processes.inspect",
+      "lab.requirements.evaluate"
+    ],
+    "privileges": [
+      "user"
+    ]
+  },
+  "budgets": {
+    "timeout_seconds": 30,
+    "ttl_seconds": 300,
+    "attempts": 2,
+    "stdout_bytes": 2097152,
+    "stderr_bytes": 65536,
+    "hash_file_bytes": 67108864,
+    "hash_total_bytes": 268435456
+  },
+  "isolation_class": "research_lab",
+  "disposable": false,
+  "unknown_executable_execution": false
+}
