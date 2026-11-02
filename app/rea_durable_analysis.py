@@ -28,6 +28,9 @@ def registry_for(tools=None, model=None):
             verification='JSON Schema, causal citations, model identity and persisted budget reservation'))
         registry.register(Operation('agent.review','1',EMPTY,None,effect='compute',discover=local_discovery,recover=local_read_recovery))
     if tools is not None:
+        if hasattr(tools,'register_durable_operations'):
+            tools.register_durable_operations(registry)
+            return registry
         for name in OPERATIONS+tuple(IDA_OPERATIONS if tools.ida is not None else ()):
             schema = object_schema({'procedure':{'type':'string','maxLength':256}})
             native = name not in ('headers','strings')
@@ -73,6 +76,9 @@ def configuration_for(tools=None, model=None, goal=None, rounds=2):
     config = dict(goal=goal,rounds=rounds)
     if model is not None:config['model']=model.identity
     if tools is not None:
+        if hasattr(tools,'worker_identity'):
+            config['lab_worker']=tools.worker_identity
+            return config
         engine=Path(tools.engine)
         config['engine']={'path':str(engine.resolve()),'sha256':hashlib.sha256(engine.read_bytes()).hexdigest()}
         from rea_analysis import engine_identity

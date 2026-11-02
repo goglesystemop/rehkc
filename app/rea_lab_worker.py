@@ -1,0 +1,312 @@
+"""Independent, authenticated native Lab Worker; explicit opt-in, no installation.
+
+Generic trusted operation registry; bundled backend exposes existing static adapters
+only. VM control, installation, arbitrary commands and GUI automation are not exposed.
+"""
+import argparse
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
+import hashlib
+import hmac
+import json
+import os
+import platform
+from pathlib import Path
+import re
+import secrets
+import socket
+import signal
+import socketserver
+import ssl
+import stat
+import threading
+import time
+from types import SimpleNamespace
+import uuid
+
+from rea_lab_store import LabStore
+from rea_lab_protocol import MAX_MESSAGE,decode,private_secret,sign
+from rea_operations import Authority,Invocation,OperationRegistry,canonical,fingerprint
+from rea_analysis import signature,digest_file
+from rea_task_store import RecoveryRequired,OwnershipLost
+
+
+class NativeOperationFailed(RuntimeError):
+    """Trusted adapter attests a FINAL ordinary error, not lost/uncertain completion."""
+
+
+def operation_id(worker_id, run, task, operation, target, parameters):
+    return fingerprint(dict(worker=worker_id,run=run,task=task,operation=operation,target=target,parameters=parameters))
+
+
+class LabService:
+    def __init__(self, store, registry, targets, clients, *, workers=2,backend_identity=None):
+        if not 1<=workers<=4:raise ValueError('Lab Worker concurrency must be 1–4')
+        self.store,self.registry=store,registry
+        self.targets={k:Path(v).resolve(strict=True) for k,v in targets.items()}
+        for sha,path in self.targets.items():
+            if digest_file(path)!=sha:raise ValueError('Worker target catalog SHA256 mismatch')
+        self.clients=clients;self.keys={name:private_secret(v['token_file']) for name,v in clients.items()}
+        self.backend_identity=backend_identity or {}
+        public_grants={name:{k:v for k,v in grant.items() if k!='token_file'} for name,grant in clients.items()}
+        self.manifest=fingerprint(dict(registry=registry.manifest,targets={k:str(v) for k,v in self.targets.items()},
+                                       authorities=public_grants,backend=backend_identity or {}))
+        self.stop=threading.Event();self.wake=threading.Event();self.active={};self.nonces={};self.mutex=threading.RLock()
+        self.pool=ThreadPoolExecutor(max_workers=workers,thread_name_prefix='rea-lab-native');self.workers=workers
+        with store.transaction():
+            stale=[r[0] for r in store.db.execute("SELECT id FROM lab_operations WHERE state='accepted'")
+                   if store.operation(r[0])['input']['manifest_sha256']!=self.manifest]
+            for ident in stale:
+                store.db.execute("UPDATE lab_operations SET state='reconciliation_required',error='Worker manifest changed' WHERE id=?",(ident,))
+                store._event(ident,'reconciliation_required',dict(reason='Worker manifest changed; queue not replayed'))
+        self.dispatcher=threading.Thread(target=self._dispatch,name='rea-lab-dispatch',daemon=True);self.dispatcher.start()
+
+    @property
+    def identity(self):
+        return dict(protocol='rea.lab/1',worker_id=self.store.worker_id,machine_id=self.store.machine_id,
+                    manifest_sha256=self.manifest,operations=self.registry.manifest,
+                    runtime=dict(session=self.store.session,pid=os.getpid()),
+                    inventory=dict(os=platform.system(),architecture=platform.machine(),cpu_count=os.cpu_count(),
+                        owner_scope='trusted registered handlers only',analysis_toolchain_identity=self.backend_identity.get('analysis_toolchain_identity')))
+
+    def _authorized(self, client, target, operation=None, parameters=None):
+        grant=self.clients[client]
+        if target not in grant['targets'] or target not in self.targets:raise PermissionError('Target outside Worker grant')
+        if operation:
+            if operation not in self.registry.operations:raise PermissionError('Operation is not registered')
+            invocation=Invocation(operation,parameters or {},machine=self.store.machine_id)
+            op=self.registry.resolve(invocation)
+            authority=Authority(client,{self.store.machine_id:dict(operations=grant['operations'],privileges=grant.get('privileges',['user']),
+                parameter_schemas=grant.get('parameter_schemas',{}))})
+            if not authority.permits(invocation,op):raise PermissionError('Operation outside Worker grant')
+            # Destructive handlers need a future concrete server-side approval receipt.
+            if op.effect in ('destructive','sandbox'):raise PermissionError('This Worker profile does not authorize destructive/sandbox execution')
+
+    def rpc(self, request):
+        content=request['content'];client=content.get('client');key=self.keys.get(client)
+        if key is None or not hmac.compare_digest(request.get('mac',''),sign(key,content)):raise PermissionError('Lab authentication failed')
+        with self.mutex:
+            nonce=content.get('nonce')
+            if (content.get('protocol')!='rea.lab/1' or content.get('worker_id')!=self.store.worker_id
+                    or not isinstance(nonce,str) or not re.fullmatch('[a-f0-9]{32}',nonce)
+                    or type(content.get('utc')) not in (int,float) or abs(time.time()-content['utc'])>30):
+                raise PermissionError('Lab request identity/freshness mismatch')
+            self.nonces={n:stamp for n,stamp in self.nonces.items() if stamp>time.time()-60}
+            if nonce in self.nonces or len(self.nonces)>=4096:raise PermissionError('Lab request replay/nonce quota')
+            self.nonces[nonce]=time.time()
+        self.store.accept_nonce(client,nonce)
+        try:result=self.command(client,content['method'],content['arguments']);reply=dict(ok=True,result=result)
+        except Exception as exc:reply=dict(ok=False,error=type(exc).__name__+': '+str(exc)[:2000])
+        value=dict(reply,nonce=nonce,worker_id=self.store.worker_id)
+        return dict(content=value,mac=sign(key,value))
+
+    def command(self, client, method, args):
+        grant=self.clients[client];realm=grant.get('realm',client)
+        if method=='capabilities':return self.identity
+        if method=='claim':
+            if not re.fullmatch('[a-f0-9]{32}',args['run']) or not re.fullmatch('[a-f0-9]{64}',args['holder']):raise ValueError('Invalid run/holder identity')
+            self._authorized(client,args['target'])
+            return dict(fence=self.store.claim_run(args['run'],args['target'],realm,args['holder']))
+        if method not in ('renew','release','submit','status','fetch','cancel'):raise PermissionError('Unknown Lab RPC method')
+        run,holder,fence=args['run'],args['holder'],args['fence']
+        with self.store.lock:self.store._fenced(run,realm,holder,fence)
+        if method=='renew':self.store.renew(run,realm,holder,fence);return {'renewed':True}
+        if method=='release':self.store.release(run,realm,holder,fence);return {'released':True}
+        if method=='submit':
+            doc=args['document']
+            expected={'operation_id','run_id','task_id','target_sha256','operation','parameters','manifest_sha256','machine_id'}
+            if set(doc)!=expected or doc['run_id']!=run or doc['manifest_sha256']!=self.manifest or doc['machine_id']!=self.store.machine_id:
+                raise ValueError('Worker input identity/manifest mismatch')
+            if not isinstance(doc['task_id'],str) or len(doc['task_id'])>160:raise ValueError('Invalid task ID')
+            self._authorized(client,doc['target_sha256'],doc['operation'],doc['parameters'])
+            if doc['operation_id']!=operation_id(self.store.worker_id,run,doc['task_id'],doc['operation'],doc['target_sha256'],doc['parameters']):
+                raise ValueError('Invalid operation ID')
+            row=self.store.submit(doc,realm,holder,fence,principal=client);self.wake.set();return self._status(row)
+        row=self.store.operation(args['operation_id'])
+        if row['run']!=run or row['realm']!=realm:raise PermissionError('Operation belongs to another run/realm')
+        self._authorized(client,row['input']['target_sha256'],row['input']['operation'],row['input']['parameters'])
+        if method=='status':return self._status(row)
+        if method=='fetch':return self.store.fetch(row['id'])
+        self.store.cancel_queued(row['id'],run,realm,holder,fence);return self._status(self.store.operation(row['id']))
+
+    @staticmethod
+    def _status(row):return {k:row[k] for k in ('id','run','task','input_sha','state','session','started','ended','receipt_sha','error')}
+
+    def _dispatch(self):
+        while not self.stop.is_set():
+            with self.mutex:
+                self.active={op:f for op,f in self.active.items() if not f.done()}
+                with self.store.lock:rows=self.store.db.execute("SELECT id FROM lab_operations WHERE state='accepted' ORDER BY rowid").fetchall()
+                for (ident,) in rows:
+                    if len(self.active)>=self.workers:break
+                    row=self.store.operation(ident);doc=row['input']
+                    if doc['manifest_sha256']!=self.manifest:continue
+                    op=self.registry.operations[doc['operation']]
+                    resources=[self.store.machine_id+'/'+op.resource] if op.resource else []
+                    if self.store.start(ident,resources):self.active[ident]=self.pool.submit(self._execute,ident,op)
+            self.wake.wait(.05);self.wake.clear()
+
+    def _execute(self, ident, op):
+        row=self.store.operation(ident);doc=row['input'];path=self.targets[doc['target_sha256']]
+        stamp=signature(path);deadline=time.monotonic()+1800;cancel=threading.Event()
+        def check():
+            if time.monotonic()>=deadline:raise TimeoutError('Lab native deadline expired')
+            if signature(path)!=stamp:raise RecoveryRequired('Worker target changed')
+        master=SimpleNamespace(path=path,digest=doc['target_sha256'],before=stamp,deadline=deadline,stop=cancel,check=check)
+        ctx=SimpleNamespace(path=path,master=master,check=check,agent='lab-native',decision_evidence=None,
+            operation_identity=dict(run=row['run'],task=row['task'],operation_id=ident,worker_session=self.store.session),
+            publish=lambda kind,payload,parents=():self.store.observe(ident,kind,payload,parents))
+        try:
+            if digest_file(path,check)!=doc['target_sha256']:raise RecoveryRequired('Native target SHA256 changed')
+            ready=op.discover(master,Invocation(op.id,doc['parameters'],machine=self.store.machine_id))
+            if not isinstance(ready,dict) or ready.get('ready') is not True:raise RecoveryRequired('Native discovery refused')
+            self.store.event(ident,'native_dispatch',dict(operation=op.id,session=self.store.session))
+            result=op.handler(ctx,doc['parameters']);check();self.store.complete(ident,result)
+        except NativeOperationFailed as exc:
+            self.store.complete(ident,None,failure=str(exc)[:2000])
+        except Exception as exc:
+            # Never infer external completion from an exception or process disappearance.
+            self.store.unknown(ident,type(exc).__name__+': '+str(exc))
+        finally:self.wake.set()
+
+    def close(self):
+        self.stop.set();self.wake.set();self.dispatcher.join(timeout=2)
+        self.pool.shutdown(wait=True)
+
+
+def serve(service, endpoint, *, cert=None, key=None):
+    class BoundedThreads:
+        admission=threading.BoundedSemaphore(32)
+        daemon_threads=False
+        def process_request(self,request,address):
+            if not self.admission.acquire(blocking=False):self.shutdown_request(request);return
+            request.settimeout(5)
+            try:super().process_request(request,address)
+            except BaseException:self.admission.release();raise
+        def process_request_thread(self,request,address):
+            try:super().process_request_thread(request,address)
+            finally:self.admission.release()
+    if endpoint.startswith('unix:'):
+        path=Path(endpoint[5:]);path.parent.mkdir(mode=0o700,parents=True,exist_ok=True)
+        info=path.parent.lstat()
+        if not stat.S_ISDIR(info.st_mode) or info.st_uid!=os.getuid() or info.st_mode&0o077:raise ValueError('Private owned socket directory required')
+        if path.exists() or path.is_symlink():
+            info=path.lstat()
+            if not stat.S_ISSOCK(info.st_mode) or info.st_uid!=os.getuid():raise ValueError('Refusing unsafe socket replacement')
+            with socket.socket(socket.AF_UNIX,socket.SOCK_STREAM) as probe:
+                try:probe.connect(str(path))
+                except ConnectionRefusedError:path.unlink()
+                else:raise ValueError('Lab endpoint already active')
+        class Handler(socketserver.StreamRequestHandler):
+            def handle(self):
+                try:result=service.rpc(decode(self.rfile.readline(MAX_MESSAGE+1)))
+                except Exception:return
+                try:self.wfile.write(canonical(result).encode()+b'\n')
+                except (BrokenPipeError,ConnectionResetError):pass
+        class Server(BoundedThreads,socketserver.ThreadingUnixStreamServer):pass
+        server=Server(str(path),Handler);os.chmod(path,0o600)
+        cleanup=lambda:path.unlink(missing_ok=True)
+    else:
+        from urllib.parse import urlsplit
+        from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
+        url=urlsplit(endpoint)
+        if url.scheme!='https' or not cert or not key or url.path not in ('','/rpc') or url.username or url.password or url.query or url.fragment:
+            raise ValueError('Worker network listener requires explicit HTTPS certificate/key')
+        fd=os.open(key,os.O_RDONLY|os.O_NOFOLLOW)
+        try:
+            info=os.fstat(fd)
+            if not stat.S_ISREG(info.st_mode) or info.st_uid!=os.getuid() or info.st_mode&0o077:raise ValueError('TLS private key must be private and owned')
+        finally:os.close(fd)
+        class Handler(BaseHTTPRequestHandler):
+            def do_POST(self):
+                try:
+                    length=int(self.headers.get('Content-Length','0'))
+                    if self.path!='/rpc' or not 0<length<=MAX_MESSAGE:raise ValueError('Invalid RPC request')
+                    result=canonical(service.rpc(decode(self.rfile.read(length)))).encode()
+                    self.send_response(200);self.send_header('Content-Type','application/json');self.send_header('Content-Length',str(len(result)));self.end_headers();self.wfile.write(result)
+                except Exception:self.send_error(403)
+            def log_message(self,*args):pass
+        class Server(BoundedThreads,ThreadingHTTPServer):pass
+        server=Server((url.hostname,url.port if url.port is not None else 443),Handler)
+        context=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER);context.minimum_version=ssl.TLSVersion.TLSv1_2
+        context.load_cert_chain(cert,key);server.socket=context.wrap_socket(server.socket,server_side=True);cleanup=lambda:None
+    return server,cleanup
+
+
+def native_backend(config):
+    # Read-only managed environment discovery; never invokes installer/update commands.
+    from rehkc_boot import tool_environment
+    tool_environment()
+    from rea_agent_tools import AgentTools
+    from rea_ida import IdaProvider
+    from rea_durable_analysis import registry_for
+    ida=IdaProvider.from_config(config['ida_config']) if config.get('ida_config') else None
+    tools=AgentTools(config['engine'],ida_provider=ida)
+    tools.pool.idle_seconds=7200
+    original=registry_for(tools);registry=OperationRegistry()
+    def discover(master, invocation):
+        master.check()
+        if invocation.operation.startswith('analysis.ida_') and (tools.ida.dirty.exists() or master.digest not in tools.ida.targets):return {'ready':False}
+        return dict(ready=True,target_sha256=master.digest,validation='native adapters retain hash/session/lease checks')
+    for op in original.operations.values():
+        if op.id.startswith('analysis.') and not op.id.startswith('analysis.sandbox_'):
+            native=op.handler
+            def execute(ctx,parameters,native=native,name=op.id):
+                from rea_mcp_http import McpToolError
+                try:return native(ctx,parameters)
+                except McpToolError as exc:
+                    if name.startswith('analysis.ida_') and not tools.ida.dirty.exists():
+                        raise NativeOperationFailed(str(exc)) from exc
+                    raise
+                except ValueError as exc:
+                    # The existing adapter builds this prefix only after a FINAL error
+                    # response, then synchronously releases/cleans its owned native lease.
+                    if (name=='analysis.ghidra_decompile' and str(exc).startswith('Ghidra returned failure:')
+                            and not tools.pool.active and all(c.process.poll() is not None for c in tools.clients)):
+                        raise NativeOperationFailed(str(exc)) from exc
+                    raise
+            registry.register(replace(op,handler=execute,discover=discover,implementation=''))
+    return tools,registry
+
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__);sub=p.add_subparsers(dest='command',required=True)
+    init=sub.add_parser('init');init.add_argument('--root',type=Path,required=True);init.add_argument('--engine',required=True)
+    init.add_argument('--target',type=Path,required=True);init.add_argument('--ida-config',type=Path)
+    run=sub.add_parser('serve');run.add_argument('--config',type=Path,required=True)
+    a=p.parse_args()
+    if a.command=='init':
+        root=a.root.resolve();root.mkdir(mode=0o700,parents=True,exist_ok=True)
+        if (root/'server.json').exists():raise ValueError('Existing Worker configuration refused')
+        secret=root/'client.key';fd=os.open(secret,os.O_CREAT|os.O_EXCL|os.O_WRONLY|os.O_NOFOLLOW,0o600)
+        with os.fdopen(fd,'w') as f:f.write(secrets.token_hex(32)+'\n')
+        store=LabStore(root/'state');worker_id=store.worker_id;store.close()
+        sha=digest_file(a.target);endpoint='unix:'+str(root/'worker.sock')
+        if len(endpoint.encode())>100:endpoint='unix:/tmp/rea-lab-'+worker_id+'/worker.sock'
+        config=dict(root=str(root/'state'),endpoint=endpoint,engine=str(Path(a.engine).resolve()),
+            targets={sha:str(a.target.resolve())},ida_config=str(a.ida_config.resolve()) if a.ida_config else None,
+            clients={'operator':dict(token_file=str(secret),realm='operator',targets=[sha],operations=[])})
+        # Discover trusted adapter contracts without launching any native analysis.
+        tools,registry=native_backend(config);config['clients']['operator']['operations']=list(registry.operations)
+        # No tools.close(): no clients were started, and IDA sessions must not be touched by init.
+        profile=dict(endpoint=endpoint,client_id='operator',token_file=str(secret),expected_worker_id=worker_id)
+        for name,value in [('server.json',config),('client.json',profile)]:
+            fd=os.open(root/name,os.O_CREAT|os.O_EXCL|os.O_WRONLY|os.O_NOFOLLOW,0o600)
+            with os.fdopen(fd,'w') as f:f.write(json.dumps(value,indent=2))
+        print(json.dumps(dict(server=str(root/'server.json'),client=str(root/'client.json'),worker_id=worker_id)))
+        return
+    config=json.loads(a.config.read_text());tools,registry=native_backend(config);store=LabStore(config['root'])
+    from rea_durable_analysis import configuration_for
+    from rea_run_coordinator import code_identity
+    service=LabService(store,registry,config['targets'],config['clients'],backend_identity=dict(configuration_for(tools),worker_code_identity=code_identity()))
+    server,cleanup=serve(service,config['endpoint'],cert=config.get('tls_cert'),key=config.get('tls_key'))
+    thread=threading.Thread(target=server.serve_forever,name='rea-lab-rpc',daemon=True);thread.start()
+    stopped=threading.Event()
+    for sig in (signal.SIGTERM,signal.SIGINT):signal.signal(sig,lambda *args:stopped.set())
+    print(json.dumps(service.identity),flush=True)
+    try:stopped.wait()
+    finally:
+        server.shutdown();server.server_close();thread.join(timeout=2);service.close();tools.close();cleanup();store.close()
+
+
+if __name__=='__main__':main()

@@ -44,6 +44,8 @@ Güncel bütüncül envanter: [REA/REHKC mimarisi, doğrulanmış yetenekler ve 
 Ana hedef ve uygulama sırası: [Geliştirme yol haritası](ROADMAP.md).
 Kalıcı görev/izin sözleşmesi, checkpoint ve resume: [DURABLE-TASKS.md](DURABLE-TASKS.md).
 Gerçek çok motorlu kesinti doğrulaması: [DURABLE-ENGINES-LIVE.md](DURABLE-ENGINES-LIVE.md).
+Kalıcı ürün Worker'ı ve native sonuç kurtarma: [LAB-WORKER.md](LAB-WORKER.md).
+Gerçek model/motor/kesinti sonuçları: [LAB-WORKER-LIVE.md](LAB-WORKER-LIVE.md).
 
 Yerel, opt-in çok ajanlı ilk aşamanın doğrulanmış envanteri, sınırları ve çalıştırma komutları: [ORCHESTRATION-PHASE1.md](ORCHESTRATION-PHASE1.md). Normal GUI akışı değiştirilmedi.
 

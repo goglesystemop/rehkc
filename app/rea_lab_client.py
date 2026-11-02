@@ -1,0 +1,187 @@
+"""Durable Lab client and atomic receipt-to-evidence bridge; no native execution here."""
+from dataclasses import replace
+import json
+import hashlib
+from pathlib import Path
+import threading
+import time
+from types import SimpleNamespace
+from rea_lab_protocol import LabTransport
+from rea_lab_worker import operation_id
+from rea_operations import Operation,fingerprint,canonical
+from rea_task_store import RecoveryRequired
+from rea_orchestrator import Context
+
+
+class LabTools:
+    def __init__(self, profile):
+        if set(profile)-{'endpoint','client_id','token_file','expected_worker_id','ca_file'}:raise ValueError('Unknown Lab client configuration')
+        self.transport=LabTransport(**profile)
+        self.capabilities=self.transport.call('capabilities',{})
+        if self.capabilities['worker_id']!=profile['expected_worker_id']:raise RecoveryRequired('Wrong Lab Worker')
+        self.worker_identity={k:self.capabilities[k] for k in ('protocol','worker_id','machine_id','manifest_sha256')}
+        self.worker_identity['endpoint']=profile['endpoint'];self.worker_identity['client_id']=profile['client_id']
+        self.engine='lab-worker:'+self.capabilities['worker_id'];self.sandbox=None
+        self.ida=object() if 'analysis.ida_pseudocode' in self.capabilities['operations'] else None
+        self.lock=threading.RLock();self.closed=threading.Event();self.lost=threading.Event()
+        self.bound=None;self.heartbeat_thread=None
+
+    @classmethod
+    def from_config(cls, path):return cls(json.loads(Path(path).read_text()))
+
+    def bind(self, master):
+        c=getattr(master,'coordinator',None)
+        if c is None:raise RecoveryRequired('Lab Worker requires durable orchestration')
+        holder=fingerprint(dict(owner=c.owner,fence=c.fence))
+        with self.lock:
+            if self.bound is not None:
+                if self.bound['run']!=master.run_id or self.bound['holder']!=holder:raise RecoveryRequired('Lab client already bound to another coordinator')
+                if self.lost.is_set():raise RecoveryRequired('Lab lease/transport lost; explicit resume required')
+                return
+            deadline=time.monotonic()+12
+            while True:
+                master.check()
+                try:lease=self.transport.call('claim',dict(run=master.run_id,target=master.digest,holder=holder));break
+                except RecoveryRequired:
+                    if time.monotonic()>deadline:raise
+                    time.sleep(.1)
+            self.bound=dict(run=master.run_id,holder=holder,fence=lease['fence'])
+            self.heartbeat_thread=threading.Thread(target=self._heartbeat,name='rea-lab-client-lease',daemon=True);self.heartbeat_thread.start()
+
+    def _heartbeat(self):
+        while not self.closed.wait(2):
+            try:self.transport.call('renew',self.bound,timeout=3)
+            except Exception:self.lost.set();return
+
+    def _call(self, method, **args):
+        if self.lost.is_set():raise RecoveryRequired('Lab lease/connection is no longer trusted')
+        try:return self.transport.call(method,dict(self.bound,**args))
+        except RecoveryRequired:raise
+        except Exception as exc:raise RecoveryRequired('Lab connection interrupted: '+type(exc).__name__) from exc
+
+    def document(self, master, task, invocation):
+        operation=invocation.operation
+        return dict(operation_id=operation_id(self.capabilities['worker_id'],master.run_id,task,operation,master.digest,invocation.parameters),
+            run_id=master.run_id,task_id=task,target_sha256=master.digest,operation=operation,parameters=invocation.parameters,
+            manifest_sha256=self.capabilities['manifest_sha256'],machine_id=self.capabilities['machine_id'])
+
+    def wait(self, master, document):
+        while True:
+            master.check()
+            status=self._call('status',operation_id=document['operation_id'])
+            if status['input_sha']!=fingerprint(document):raise RecoveryRequired('Worker operation input mismatch')
+            if status['state'] in ('completed','failed'):
+                packet=self._call('fetch',operation_id=document['operation_id']);self.validate_packet(document,packet);return packet
+            if status['state'] not in ('accepted','running'):
+                raise RecoveryRequired('Worker requires reconciliation: '+status['state']+' '+str(status.get('error')))
+            time.sleep(.1)
+
+    def execute(self, ctx, action):
+        from rea_agent_tools import validate_action
+        from rea_operations import Invocation
+        validate_action(action);self.bind(ctx.master)
+        identity=getattr(ctx,'operation_identity',None)
+        if not identity or not identity.get('task'):raise RecoveryRequired('Missing durable operation identity')
+        invocation=Invocation('analysis.'+action['operation'],{k:v for k,v in action.items() if k!='operation'})
+        document=self.document(ctx.master,identity['task'],invocation)
+        self._call('submit',document=document)
+        return self.wait(ctx.master,document)
+
+    def validate_packet(self, document, packet):
+        r=packet['receipt'];body=packet['body'];raw=canonical(body).encode()
+        if (r.get('version')!='rea.lab-receipt/1' or r.get('worker_id')!=self.capabilities['worker_id']
+                or r.get('machine_id')!=document['machine_id'] or r.get('run_id')!=document['run_id']
+                or r.get('task_id')!=document['task_id'] or r.get('operation_id')!=document['operation_id']
+                or r.get('operation')!=document['operation'] or r.get('target_sha256')!=document['target_sha256']
+                or r.get('manifest_sha256')!=document['manifest_sha256'] or r.get('parameters_sha256')!=fingerprint(document['parameters'])
+                or r.get('input_sha256')!=fingerprint(document) or fingerprint(r)!=packet.get('receipt_sha256')
+                or r.get('state') not in ('completed','failed')
+                or r['artifact'].get('store')!='lab-artifacts/1'
+                or r['artifact']['sha256']!=hashlib.sha256(raw).hexdigest() or r['artifact']['bytes']!=len(raw)):
+            raise RecoveryRequired('Lab completion receipt/input/result integrity mismatch')
+        events=body.get('observations')
+        if not isinstance(events,list) or len(events)>32:raise RecoveryRequired('Invalid Worker observations')
+        known=set()
+        for event in events:
+            if (set(event)!={'id','kind','payload','parents'} or type(event['id']) is not int or not 1<=event['id']<=32 or event['id'] in known
+                    or not isinstance(event['payload'],dict) or not set(event['parents'])<=known
+                    or not isinstance(event['parents'],list) or any(type(p) is not int for p in event['parents'])
+                    or event['kind'] not in ('static_provider_observation',)):
+                raise RecoveryRequired('Invalid native evidence envelope')
+            known.add(event['id'])
+            if event['payload'].get('provenance',{}).get('target_sha256')!=document['target_sha256']:
+                raise RecoveryRequired('Native provider target mismatch')
+        if r['state']=='completed' and body.get('error') is not None:raise RecoveryRequired('Contradictory completion receipt')
+
+    def _import(self, ctx, action, packet, parents):
+        c=ctx.master.coordinator;j=c.journal;identity=getattr(ctx,'operation_identity',None)
+        task=identity['task'];receipt=packet['receipt'];source=receipt['worker_id']+'/'+receipt['operation_id']
+        j._owned(ctx.master.run_id,c.owner,c.fence)
+        old=j.db.execute('SELECT receipt_sha,document,document_sha FROM durable_imports WHERE run=? AND task=? AND source=?',
+                         (ctx.master.run_id,task,source)).fetchone()
+        if old:
+            if old[0]!=packet['receipt_sha256']:raise RecoveryRequired('Conflicting completion receipt for imported operation')
+            saved=json.loads(old[1]);visible={e['id'] for e in ctx.evidence()}
+            if fingerprint(saved)!=old[2]:raise RecoveryRequired('Imported receipt mapping integrity mismatch')
+            if not set(saved['refs'])<=visible:raise RecoveryRequired('Imported evidence is missing')
+            return saved
+        meta=dict(receipt=receipt,receipt_sha256=packet['receipt_sha256'],transport='authenticated-lab-rpc',
+                  verification='pinned Worker identity, input fingerprint, result hash; not third-party attestation')
+        own=ctx.publish('lab_completion_receipt',meta,parents);refs=[own];local={}
+        for event in packet['body']['observations']:
+            ref=ctx.publish(event['kind'],event['payload'],[own,*parents,*[local[p] for p in event['parents']]])
+            local[event['id']]=ref;refs.append(ref)
+        result=packet['body']['result']
+        if isinstance(result,dict):
+            result=dict(result)
+            if 'evidence_ref' in result:
+                if result['evidence_ref'] not in local:raise RecoveryRequired('Native result has missing observation reference')
+                result['evidence_ref']=local[result['evidence_ref']]
+            result['lab_completion']=dict(worker_id=receipt['worker_id'],operation_id=receipt['operation_id'],receipt_sha256=packet['receipt_sha256'])
+        if receipt['state']=='failed':
+            ref=ctx.publish('tool_failure',dict(action=action,reason=packet['body']['error'],lab_receipt=own),[own,*parents]);result={'ok':False,'lab_receipt':own}
+        else:
+            provider_refs=[result['evidence_ref']] if isinstance(result,dict) and 'evidence_ref' in result else []
+            ref=ctx.publish('tool_result',dict(action=action,result=result,status='observed',
+                limitations=['Static observations recovered from authenticated Worker; no functional equivalence proven.']),[own,*parents,*provider_refs])
+        refs.append(ref);saved=dict(result=result,refs=refs,reason='Verified persistent Lab Worker completion receipt')
+        j.db.execute('INSERT INTO durable_imports VALUES(?,?,?,?,?,?)',(ctx.master.run_id,task,source,packet['receipt_sha256'],canonical(saved),fingerprint(saved)))
+        return saved
+
+    def record_result(self, ctx, action, packet, parent, source_refs):
+        c=ctx.master.coordinator
+        from rea_operations import Invocation
+        invocation=Invocation('analysis.'+action['operation'],{k:v for k,v in action.items() if k!='operation'})
+        self.validate_packet(self.document(ctx.master,ctx.operation_identity['task'],invocation),packet)
+        with c.journal.transaction():return self._import(ctx,action,packet,tuple(dict.fromkeys((parent,*source_refs))))['result']
+
+    def recover(self, master, invocation, row):
+        self.bind(master);document=self.document(master,row['id'],invocation)
+        # Query only. A missing operation/receipt is never resubmitted from unknown state.
+        packet=self.wait(master,document)
+        action=dict(operation=invocation.operation.removeprefix('analysis.'),**invocation.parameters)
+        def importer():
+            ctx=Context(master,row['id'].split('/',1)[-1]);ctx.operation_identity=dict(task=row['id'])
+            imported=self._import(ctx,action,packet,tuple(invocation.evidence_refs))
+            return None,imported['refs'],imported['reason']
+        return dict(state='import',importer=importer)
+
+    def register_durable_operations(self, registry):
+        for name,doc in self.capabilities['operations'].items():
+            if not name.startswith('analysis.'):continue
+            def discover(master,invocation):
+                self.bind(master)
+                current=self.transport.call('capabilities',{})
+                return dict(ready=current['worker_id']==self.capabilities['worker_id'] and current['manifest_sha256']==self.capabilities['manifest_sha256'],
+                            worker_id=current['worker_id'],machine_id=current['machine_id'],verification='authenticated capability inventory')
+            registry.register(Operation(name,doc['version'],doc['schema'],None,privilege=doc['privilege'],effect=doc['effect'],
+                verification='persistent native receipt, target/input/result hashes, atomic evidence import',rollback=doc['rollback'],
+                resource=self.capabilities['worker_id']+'/'+doc['resource'],discover=discover,recover=self.recover))
+
+    def close(self):
+        self.closed.set()
+        if self.heartbeat_thread is not None:self.heartbeat_thread.join(timeout=4)
+        if self.bound and not self.lost.is_set():
+            try:self.transport.call('release',self.bound)
+            except Exception:pass
+        return True  # This closes only the client lease; it never shuts down native tools.

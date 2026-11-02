@@ -112,6 +112,8 @@ class RunCoordinator:
         self.master.check()
         if result.get('state')=='complete':
             self.journal.reconcile_complete(self.run_id,task,self.owner,self.fence,result['result'],result['evidence_refs'],result['reason'])
+        elif result.get('state')=='import':
+            self.journal.reconcile_import(self.run_id,task,self.owner,self.fence,result['importer'])
         elif result.get('state')=='retry' and row['attempts'] < operation.max_attempts:
             self.journal.transition_task(self.run_id,task,'waiting',result.get('reason','Verified safe retry'),self.owner,self.fence)
         else:
@@ -201,11 +203,16 @@ class RunCoordinator:
                 if task.replay is not None:task.replay(Context(self.master,task.name))
                 continue
             def work(ctx, t=task):
+                ran=False
                 def trusted(actual, parameters):
+                    nonlocal ran
+                    ran=True
                     # Keep legacy agent identity/peer communication and provider provenance.
                     actual.agent = t.name
                     return self.master._execute(t)
-                return self.execute(ids[t.name],t.invocation,dependencies=[ids[d] for d in t.dependencies],handler=trusted)
+                result=self.execute(ids[t.name],t.invocation,dependencies=[ids[d] for d in t.dependencies],handler=trusted)
+                if not ran and t.replay is not None:t.replay(ctx)
+                return result
             pending.append(replace(task,handler=work,dependencies=tuple(d for d in task.dependencies if d not in completed),alternative=None))
         if pending:
             report = MasterOrchestrator.run(self.master,pending)

@@ -7,6 +7,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import sys
 
@@ -38,11 +39,27 @@ def xref_replanning_proof(report):
     from rea_llm_orchestration import action_key
     rows=report['evidence'];byid={e['id']:e for e in rows};chains=[]
     decisions=[e for e in rows if e['kind']=='agent_decision']
-    def chooses(e,key):return any(action_key(a)==key for a in e['payload']['decision']['actions'])
+    def grounded_key(action,before,instance):
+        key=action_key(action);value=key[1]
+        if key[0]!='ida_xrefs' or not isinstance(value,str) or re.fullmatch('0x[0-9a-fA-F]+',value):return key
+        if not instance:return key[0],None
+        # Only earlier structured observations from the SAME target/DB can establish an
+        # alias. A future xref response cannot retroactively ground an invented symbol.
+        addresses={hex(int(data['address'],16)) for row in rows
+            if row['id']<before and row['kind']=='static_provider_observation'
+            for payload in (row['payload'],) if payload.get('engine')=='ida'
+            and payload.get('provenance',{}).get('target_sha256')==report['target_sha256']
+            and payload.get('database',{}).get('instance_id')==instance
+            for data in (payload.get('result',{}),) if isinstance(data,dict) and data.get('name')==value
+            and isinstance(data.get('address'),str) and re.fullmatch('0x[0-9a-fA-F]+',data['address'])}
+        return key[0],next(iter(addresses)) if len(addresses)==1 else None
+    def chooses(e,key,instance):return key[1] is not None and any(grounded_key(a,e['id'],instance)==key for a in e['payload']['decision']['actions'])
     def cites(e,ident):return ident in e['payload']['decision']['evidence_refs'] and ident in e['parents']
     for x in rows:
         if x['kind']!='tool_result' or x['payload']['action']['operation']!='ida_xrefs':continue
-        result=x['payload']['result'];data=result.get('result',{});key=action_key(x['payload']['action'])
+        result=x['payload']['result'];data=result.get('result',{});instance=result.get('database',{}).get('instance_id')
+        key=grounded_key(x['payload']['action'],x['id'],instance)
+        if key[1]!=data.get('address'):continue
         provider=byid.get(result.get('evidence_ref'));provenance=result.get('provenance',{})
         if (result.get('engine')!='ida' or provenance.get('target_sha256')!=report['target_sha256']
                 or not provider or provider['kind']!='static_provider_observation' or provider['id'] not in x['parents']
@@ -50,12 +67,12 @@ def xref_replanning_proof(report):
                 or not isinstance(data.get('incoming'),list) or not isinstance(data.get('outgoing'),list)):
             continue
         for critic in decisions:
-            if critic['agent']!='critic' or critic['id']>=x['id'] or critic['payload']['decision']['assessment']!='insufficient' or not chooses(critic,key):continue
+            if critic['agent']!='critic' or critic['id']>=x['id'] or critic['payload']['decision']['assessment']!='insufficient' or not chooses(critic,key,instance):continue
             for planner in decisions:
-                if planner['agent']!='planner' or not critic['id']<planner['id']<x['id'] or not cites(planner,critic['id']) or not chooses(planner,key):continue
+                if planner['agent']!='planner' or not critic['id']<planner['id']<x['id'] or not cites(planner,critic['id']) or not chooses(planner,key,instance):continue
                 for analyst in decisions:
                     if (analyst['agent']!='analyst' or not planner['id']<analyst['id']<x['id']
-                            or not chooses(analyst,key) or not cites(analyst,planner['id']) or not cites(analyst,critic['id'])
+                            or not chooses(analyst,key,instance) or not cites(analyst,planner['id']) or not cites(analyst,critic['id'])
                             or analyst['id'] not in x['parents'] or analyst['id'] not in provider['parents']):continue
                     for final in decisions:
                         if final['agent']=='critic' and final['id']>x['id'] and cites(final,x['id']):

@@ -222,3 +222,9 @@ corruption içindir; DB sahibi saldırganın yapabileceği yeniden hash yazımı
 imzalı attestation değildir. Disk kaybı/yetersizliği, backup/restore, saatler süren
 soak, schema/config upgrade migration ve farklı host'tan server-side lease
 sonraki dilimlerdir. Genel exactly-once garantisi verilmez.
+
+2026-11-02 sonraki dilim: [kalıcı Lab Worker](LAB-WORKER.md) native araç
+sahipliğini REA istemcisinden ayırır. Tamamlanmış Worker receipt'leri gerçek
+istemci SIGKILL ve orderly Worker restart sonrasında kurtarıldı;
+[canlı rapor ve devam eden sınırlar](LAB-WORKER-LIVE.md). Bu ek, yukarıdaki
+ilk aşama testlerini geçmişe dönük olarak genişletilmiş kanıt saymaz.

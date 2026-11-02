@@ -236,5 +236,55 @@ class FollowupTests(unittest.TestCase):
         final['payload']['decision']['evidence_refs']=[]
         self.assertFalse(xref_replanning_proof(r)['passed'])
 
+    def aliased_report(self):
+        r=self.run_loop()
+        for e in r['evidence']:
+            if e['kind']=='agent_decision' and e['agent']=='analyst':
+                for action in e['payload']['decision']['actions']:
+                    if action['operation']=='ida_xrefs':action['procedure']='fixture'
+            if e['kind']=='tool_result' and e['payload']['action']['operation']=='ida_xrefs':
+                e['payload']['action']['procedure']='fixture'
+        return r
+
+    def test_proof_accepts_earlier_same_database_observed_alias(self):
+        self.assertTrue(xref_replanning_proof(self.aliased_report())['passed'])
+
+    def test_proof_rejects_unobserved_alias(self):
+        r=self.aliased_report()
+        for e in r['evidence']:
+            if e['kind']=='static_provider_observation':e['payload']['result']['name']='different'
+        self.assertFalse(xref_replanning_proof(r)['passed'])
+
+    def test_proof_rejects_alias_observed_only_after_decision(self):
+        r=self.aliased_report()
+        for e in r['evidence']:
+            if e['kind']=='static_provider_observation' and e['payload']['operation']=='ida_pseudocode':e['id']=9999
+        self.assertFalse(xref_replanning_proof(r)['passed'])
+
+    def test_proof_rejects_alias_from_other_target_or_database(self):
+        import copy
+        original=self.aliased_report()
+        for field in ('target','database'):
+            r=copy.deepcopy(original)
+            for e in r['evidence']:
+                if e['kind']=='static_provider_observation' and e['payload']['operation']=='ida_pseudocode':
+                    if field=='target':e['payload']['provenance']['target_sha256']='f'*64
+                    else:e['payload']['database']['instance_id']='other'
+            self.assertFalse(xref_replanning_proof(r)['passed'])
+
+    def test_proof_rejects_ambiguous_alias(self):
+        import copy
+        r=self.aliased_report()
+        e=copy.deepcopy(next(e for e in r['evidence'] if e['kind']=='static_provider_observation'))
+        e['id']=0;e['payload']['result']['address']='0x999999';r['evidence'].append(e)
+        self.assertFalse(xref_replanning_proof(r)['passed'])
+
+    def test_proof_requires_result_address_to_match_selected_function(self):
+        r=self.run_loop()
+        for e in r['evidence']:
+            if e['kind']=='tool_result' and e['payload']['action']['operation']=='ida_xrefs':
+                e['payload']['result']['result']['address']='0x999999'
+        self.assertFalse(xref_replanning_proof(r)['passed'])
+
 
 if __name__=='__main__':unittest.main()

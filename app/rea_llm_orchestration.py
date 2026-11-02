@@ -271,14 +271,18 @@ class LlmAnalysis:
             ctx.decision_evidence = parent
             try:
                 result = self.tools.execute(ctx, action)
+                recorded=hasattr(self.tools,'record_result')
+                if recorded:result=self.tools.record_result(ctx,action,result,parent,source_refs)
                 if action['operation'] in IDA_OPERATIONS and isinstance(result,dict):
                     # Learned IDA symbol/start-address aliases do not buy another attempt.
                     for value in (result.get('address'),result.get('result',{}).get('name')):
                         if isinstance(value,str) and re.fullmatch(PROCEDURE,value):
                             with self.lock:self.attempted.add(action_key({'operation':action['operation'],'procedure':value}))
                 provider_refs=[result['evidence_ref']] if action['operation'] in IDA_OPERATIONS and isinstance(result,dict) and type(result.get('evidence_ref')) is int else []
-                ctx.publish('tool_result', {'action':action,'result':result,'status':'observed',
+                if not recorded:ctx.publish('tool_result', {'action':action,'result':result,'status':'observed',
                     'limitations':['Isolated guest observations; declared coverage only, no equivalence proof.' if action['operation'].startswith('sandbox_') else 'Static engine output; no functional equivalence proven.']}, [parent,*source_refs,*provider_refs])
+            except RecoveryRequired:
+                raise
             except Exception as exc:
                 ctx.check()
                 ctx.publish('tool_failure', {'action':action,'reason':str(exc)[:4000]}, [parent,*source_refs])
@@ -475,9 +479,11 @@ class LlmAnalysis:
 def main(argv=None):
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('target',type=Path);p.add_argument('--state',type=Path,required=True)
-    p.add_argument('--engine',required=True);p.add_argument('--goal',required=True)
+    p.add_argument('--engine');p.add_argument('--goal',required=True)
+    p.add_argument('--lab-config',type=Path,help='Authenticated persistent Lab Worker client profile; requires durable mode')
     p.add_argument('--provider',choices=['ollama','lmstudio'],default='ollama')
     p.add_argument('--base',default='http://127.0.0.1:11434');p.add_argument('--model',required=True)
+    p.add_argument('--context',type=int,default=8192);p.add_argument('--output-tokens',type=int,default=768)
     p.add_argument('--timeout',type=float,default=1800)
     p.add_argument('--durable',action='store_true',help='Persist operation receipts and bounded agent checkpoints')
     p.add_argument('--resume',help='Resume this durable run ID with identical target, goal and configuration')
@@ -491,11 +497,18 @@ def main(argv=None):
         candidate=Path(str(a.state)+suffix)
         if candidate.exists() and os.path.samefile(target,candidate):raise ValueError('Target/state collision')
     from rea_ida import IdaProvider
-    ida = IdaProvider.from_config(a.ida_config) if a.ida_config else None
-    store=EvidenceStore(a.state);tools=AgentTools(a.engine,ida_provider=ida)
+    if a.lab_config:
+        if not (a.durable or a.resume) or a.ida_config or a.engine:raise ValueError('Lab profile requires durable/resume and owns engine/IDA configuration')
+        from rea_lab_client import LabTools
+        tools=LabTools.from_config(a.lab_config)
+    else:
+        if not a.engine:raise ValueError('--engine required without --lab-config')
+        ida = IdaProvider.from_config(a.ida_config) if a.ida_config else None
+        tools=AgentTools(a.engine,ida_provider=ida)
+    store=EvidenceStore(a.state)
     coordinator=None
     try:
-        model=LocalModelAdapter(a.provider,a.base,a.model)
+        model=LocalModelAdapter(a.provider,a.base,a.model,context=a.context,output_tokens=a.output_tokens)
         master=MasterOrchestrator(target,store,timeout=a.timeout)
         if a.allow_cloud:
             if not a.cloud_model:raise ValueError('--cloud-model required with --allow-cloud')
@@ -513,7 +526,11 @@ def main(argv=None):
                 budgets={'tokens':1048576,'active_ms':14400000})
             master=coordinator.master
         report=LlmAnalysis(master,model,tools,a.goal).run()
-        report['native_cleanup_confirmed']=tools.close()
+        closed=tools.close()
+        if a.lab_config:
+            report.update(lab_client_closed=closed,native_cleanup_confirmed=None,
+                          native_lifecycle_owner=tools.worker_identity['worker_id'])
+        else:report['native_cleanup_confirmed']=closed
         if coordinator is not None:
             coordinator.close(completed=report['status'] not in ('paused','aborted'),reason=report.get('reason') or 'Bounded agent workflow completed')
             report['durable_state']=coordinator.journal.run(master.run_id)['state']

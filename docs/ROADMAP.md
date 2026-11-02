@@ -5,8 +5,12 @@
 **2026-11-02 güncellemesi:** P1'in ilk yerel dilimi uygulandı:
 kalıcı operation/task/attempt/receipt/checkpoint, bounded statik/ajan resume ve
 operator authority. [Uygulama ve test sınırları](DURABLE-TASKS.md).
-P1'de dağıtık broker, native otomatik reconciliation, upgrade migration ve uzun
-soak hâlâ eksiktir. Aşağıdaki P2/P3 ve sonraki yeni bileşenler öneridir.
+P2a'nın ilk opt-in dilimi de uygulandı: bağımsız POSIX Lab Worker, authenticated
+operation ledger/lease, durable native receipt ve atomik evidence import.
+[Gerçek LM Studio/IDA/Ghidra kesinti doğrulaması](LAB-WORKER-LIVE.md).
+Tamamlanan receipt kurtarılır; receipt'siz Worker ölümü hâlâ `unknown` kalır.
+Windows-native Worker, genel yönetim handler'ları, dağıtık kaynak broker'ı,
+upgrade migration ve uzun soak eksiktir. P2/P3'ün kalan bileşenleri öneridir.
 
 ## Ana hedef
 

@@ -1,0 +1,542 @@
+{
+  "schema": "rea.lab-worker-validation/1",
+  "date": "2026-11-02",
+  "base_commit": "13ae4ea",
+  "branch": "feat/local-orchestration-core",
+  "tests": {
+    "suites": 25,
+    "baseline": 334,
+    "new": 47,
+    "total": 381,
+    "passed": true
+  },
+  "run_id": "ea583fa0f1c540dd8d6f588231af92b9",
+  "runtime_code_identity": "29cbf789567f9c2af7a7748c59bb682fef225c612a6529a793d5b8f23e9d3ded",
+  "source_sha256": {
+    "app/rea_lab_store.py": "ee5b8fe79bbe7e8b99de60d3e39282dd07eb13121e212cc3ab97dd1ec9de54a6",
+    "app/rea_lab_protocol.py": "37562aa76d0482a45f2dfd58438b2838627d007f23971449c141a994a0f13825",
+    "app/rea_lab_worker.py": "47cb1998e4b683818880363792dddb08e2d417a0333aa6c0c9e6f2998c71b82b",
+    "app/rea_lab_client.py": "a3aac9bf251e91e6adb2667ecd6e988b6dd723a4df1d90796d8ac3b7878d973b",
+    "app/rea_task_store.py": "4bc13d5af264ae7327c9b1a31ebacec34472ed2124d908a98c2d9ff4c7ca7616",
+    "app/rea_run_coordinator.py": "f2a49509cdd49ed19aa1beeb4caf211bfbd1687743d9bcfbbc6771e9ccead8e7",
+    "app/rea_durable_analysis.py": "b5d1d86621dab92d51eafe4566b69d8f43bcc87473a6d19d55b5d08f50e2b862",
+    "app/rea_llm_orchestration.py": "5bf719a5c11e2610639c302878c6b1b3cdceef3e843bdbb0ecd0d627dbdb5b22"
+  },
+  "target_sha256": "baefafd4c558e8ec66a5772b8ac8dc18d51789ccaf97be5fc66cd63a71caf75c",
+  "target_executed": false,
+  "worker_before": {
+    "worker_id": "dc63f64c8e4f47c9a1fae552ee91921a",
+    "machine_id": "44422c838cef4f64832388622cc5d849",
+    "manifest_sha256": "9dc1062956593905cc8957a8171e694336f72b87c5ba1d245d04cf9e136b4342",
+    "runtime": {
+      "pid": 29352,
+      "session": "6cc658e466664e7190cad28e59f58df0"
+    },
+    "inventory": {
+      "analysis_toolchain_identity": "97ce479e81bb3f7e1db479428f14699251711ded9145e465597a07a3e5a1e2af",
+      "architecture": "x86_64",
+      "cpu_count": 8,
+      "os": "Linux",
+      "owner_scope": "trusted registered handlers only"
+    }
+  },
+  "worker_after_restart": {
+    "worker_id": "dc63f64c8e4f47c9a1fae552ee91921a",
+    "machine_id": "44422c838cef4f64832388622cc5d849",
+    "manifest_sha256": "9dc1062956593905cc8957a8171e694336f72b87c5ba1d245d04cf9e136b4342",
+    "runtime": {
+      "pid": 32430,
+      "session": "cb47012fc0304877913818e16b2b3885"
+    },
+    "inventory": {
+      "analysis_toolchain_identity": "97ce479e81bb3f7e1db479428f14699251711ded9145e465597a07a3e5a1e2af",
+      "architecture": "x86_64",
+      "cpu_count": 8,
+      "os": "Linux",
+      "owner_scope": "trusted registered handlers only"
+    }
+  },
+  "native_inflight_at_sigkill": [
+    {
+      "pid": 31673,
+      "start_ticks": "423355",
+      "command_sha256": "76239ecbb44903f02380ab46089d1159f544f206cc7fde6ffcbd09be9d4815dc"
+    }
+  ],
+  "native_operations": [
+    {
+      "operation_id": "c7c032df5435ae263c71018c27160077366ec72fec7fd9f44fc23a9eb7c6d823",
+      "task_id": "stage-001/analysis-tool-1",
+      "operation": "analysis.ghidra_decompile",
+      "input_sha256": "df6b1941b3eb94fb693be8398fc5d881f29978b570dda68b7bc5cd719bcc978a",
+      "worker_session": "6cc658e466664e7190cad28e59f58df0",
+      "receipt_sha256": "5c3e1490212154809113a2db25d2dc48047a1894f754c5e1b4421347651987a8",
+      "result_sha256": "799bac1b25e2822dc80b8dc2deda90dc020449a32298d611d3c6a401662ce092",
+      "state": "completed",
+      "native_dispatches": 1,
+      "admission": {
+        "fence": 1,
+        "holder_sha256": "ed20e1fec81ecfb76d97379619bc62c62e6a66e4cf698dff7a81ceb592d3744d",
+        "input_sha256": "df6b1941b3eb94fb693be8398fc5d881f29978b570dda68b7bc5cd719bcc978a",
+        "principal": "operator",
+        "realm": "operator",
+        "run": "ea583fa0f1c540dd8d6f588231af92b9",
+        "task": "stage-001/analysis-tool-1"
+      }
+    },
+    {
+      "operation_id": "bebf388c24c89387b376a87e1046b8a970dbe6efbb84aa4dd46b49f8c30793ec",
+      "task_id": "stage-001/analysis-tool-0",
+      "operation": "analysis.ida_pseudocode",
+      "input_sha256": "8a68a425426ccf07ad372419e99be9aa77cf5d7c90b6f38479f1d04c630a7245",
+      "worker_session": "6cc658e466664e7190cad28e59f58df0",
+      "receipt_sha256": "60d079da67ebb31a878012e6214c06f4c4eadc39a6a6264ce4f6dff8d37a36ab",
+      "result_sha256": "b8f104214b2750033881d257ab82236c784f7661b1a14acf8ae93a6782d92523",
+      "state": "completed",
+      "native_dispatches": 1,
+      "admission": {
+        "fence": 1,
+        "holder_sha256": "ed20e1fec81ecfb76d97379619bc62c62e6a66e4cf698dff7a81ceb592d3744d",
+        "input_sha256": "8a68a425426ccf07ad372419e99be9aa77cf5d7c90b6f38479f1d04c630a7245",
+        "principal": "operator",
+        "realm": "operator",
+        "run": "ea583fa0f1c540dd8d6f588231af92b9",
+        "task": "stage-001/analysis-tool-0"
+      }
+    },
+    {
+      "operation_id": "7b9d6bc81563d1c9fdf096ada9729208e7a46450d54c0e70932b7abda698b7d7",
+      "task_id": "stage-003/analysis-tool-2",
+      "operation": "analysis.ida_xrefs",
+      "input_sha256": "d80e7b506f361dd79e7e1e95eb22cd665dd9d0b20df20830e58d3a5655417da6",
+      "worker_session": "cb47012fc0304877913818e16b2b3885",
+      "receipt_sha256": "f8c26b7f0c067aba4aec2e5edadd02847064a7e32c077cc9e49dc08c201d8544",
+      "result_sha256": "167bb97e9e6ac6362407ad7c10e16505aac71cb996a533ce259e2436fd2dbdea",
+      "state": "completed",
+      "native_dispatches": 1,
+      "admission": {
+        "fence": 2,
+        "holder_sha256": "49914c222d189fe407043768a075e9ff2163f6455ad1c0bec0d0bb812ff21b3f",
+        "input_sha256": "d80e7b506f361dd79e7e1e95eb22cd665dd9d0b20df20830e58d3a5655417da6",
+        "principal": "operator",
+        "realm": "operator",
+        "run": "ea583fa0f1c540dd8d6f588231af92b9",
+        "task": "stage-003/analysis-tool-2"
+      }
+    }
+  ],
+  "imports": [
+    {
+      "task_id": "stage-001/analysis-tool-0",
+      "source": "dc63f64c8e4f47c9a1fae552ee91921a/bebf388c24c89387b376a87e1046b8a970dbe6efbb84aa4dd46b49f8c30793ec",
+      "receipt_sha256": "60d079da67ebb31a878012e6214c06f4c4eadc39a6a6264ce4f6dff8d37a36ab",
+      "evidence_refs": [
+        37,
+        38,
+        39
+      ]
+    },
+    {
+      "task_id": "stage-001/analysis-tool-1",
+      "source": "dc63f64c8e4f47c9a1fae552ee91921a/c7c032df5435ae263c71018c27160077366ec72fec7fd9f44fc23a9eb7c6d823",
+      "receipt_sha256": "5c3e1490212154809113a2db25d2dc48047a1894f754c5e1b4421347651987a8",
+      "evidence_refs": [
+        41,
+        42
+      ]
+    },
+    {
+      "task_id": "stage-003/analysis-tool-2",
+      "source": "dc63f64c8e4f47c9a1fae552ee91921a/7b9d6bc81563d1c9fdf096ada9729208e7a46450d54c0e70932b7abda698b7d7",
+      "receipt_sha256": "f8c26b7f0c067aba4aec2e5edadd02847064a7e32c077cc9e49dc08c201d8544",
+      "evidence_refs": [
+        76,
+        77,
+        78
+      ]
+    }
+  ],
+  "recovered_tool_result_refs": [
+    39,
+    42
+  ],
+  "causal_decisions": [
+    {
+      "role": "critic",
+      "decision_ref": 55,
+      "recovered_refs": [
+        39,
+        42
+      ]
+    },
+    {
+      "role": "analyst-review",
+      "decision_ref": 60,
+      "recovered_refs": [
+        39,
+        42
+      ]
+    },
+    {
+      "role": "planner",
+      "decision_ref": 67,
+      "recovered_refs": [
+        39,
+        42
+      ]
+    }
+  ],
+  "xref_replanning_proof": {
+    "causal_xref_chains": [
+      {
+        "critic_proposal": 55,
+        "planner": 67,
+        "analyst": 70,
+        "provider_observation": 77,
+        "xref_result": 78,
+        "final_critic": 108,
+        "assessment": "insufficient",
+        "incoming_count": 2,
+        "outgoing_count": 1,
+        "scope": "references to/from function entry only",
+        "truncated": false,
+        "same_function_comparison_refs": [
+          47,
+          83
+        ]
+      }
+    ],
+    "ghidra_result_refs": [
+      42
+    ],
+    "comparison_refs": [
+      47,
+      83
+    ],
+    "passed": true
+  },
+  "critic": {
+    "rationale": "The goal was to compare IDA and Ghidra pseudocode for address 0x14000ad5c. While both engines were queried (IDs 39, 42), the results were truncated or showed naming discrepancies ('WinMain' vs 'FUN_14000ad5c'). Entry xrefs (ID 78) confirm the function's reach but do not resolve logic differences.",
+    "evidence_refs": [
+      47,
+      55,
+      60,
+      67,
+      70,
+      72,
+      77,
+      78
+    ],
+    "hypotheses": [
+      "The naming discrepancy suggests IDA's symbol table is more integrated than Ghidra's for this binary."
+    ],
+    "actions": [
+      {
+        "operation": "ida_pseudocode",
+        "procedure": "0x14000ad5c"
+      },
+      {
+        "operation": "ghidra_decompile",
+        "procedure": "0x14000ad5c"
+      }
+    ],
+    "assessment": "insufficient"
+  },
+  "goal_verified": false,
+  "accepted_model_decisions": 8,
+  "model_requests": 10,
+  "model_failures": [
+    {
+      "id": 91,
+      "role": "analyst-review",
+      "type": "TimeoutError",
+      "reason": "Model request deadline expired"
+    },
+    {
+      "id": 92,
+      "role": "critic",
+      "type": "TimeoutError",
+      "reason": "Model request deadline expired"
+    }
+  ],
+  "continuations": [
+    {
+      "label": "resumed",
+      "status": "paused",
+      "durable_state": "approval_required",
+      "reason": "Incomplete durable stage: {\"analyst-review\":\"unknown\",\"critic\":\"unknown\"}"
+    },
+    {
+      "label": "continued-1",
+      "status": "partial",
+      "durable_state": "completed",
+      "reason": null
+    }
+  ],
+  "repeated_completed_resume": {
+    "evidence_unchanged": true,
+    "tasks_unchanged": true,
+    "operations_unchanged": true
+  },
+  "evidence_ids": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41,
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51,
+    52,
+    53,
+    54,
+    55,
+    56,
+    57,
+    58,
+    59,
+    60,
+    61,
+    62,
+    63,
+    64,
+    65,
+    66,
+    67,
+    68,
+    69,
+    70,
+    71,
+    72,
+    73,
+    74,
+    75,
+    76,
+    77,
+    78,
+    79,
+    80,
+    81,
+    82,
+    83,
+    84,
+    85,
+    86,
+    87,
+    88,
+    89,
+    90,
+    91,
+    92,
+    93,
+    94,
+    95,
+    96,
+    97,
+    98,
+    99,
+    100,
+    101,
+    102,
+    103,
+    104,
+    105,
+    106,
+    107,
+    108,
+    109,
+    110,
+    111,
+    112,
+    113,
+    114,
+    115,
+    116,
+    117,
+    118,
+    119,
+    120,
+    121,
+    122,
+    123
+  ],
+  "prior_evidence_unchanged": true,
+  "native_task_attempts": {
+    "stage-001/analysis-tool-0": 1,
+    "stage-001/analysis-tool-1": 1,
+    "stage-003/analysis-tool-2": 1
+  },
+  "final_coordinator_fence": 4,
+  "budgets": {
+    "active_ms": 14400000,
+    "attempts": 64,
+    "cost_micros": 0,
+    "model_calls": 16,
+    "tokens": 1048576
+  },
+  "reserved": {
+    "active_ms": 5400000,
+    "attempts": 23,
+    "cost_micros": 0,
+    "model_calls": 10,
+    "tokens": 348160
+  },
+  "local_artifact_root": "../orchestration-lab-worker",
+  "limitations": [
+    "Linux/POSIX production Worker; Windows-native service/ACL/process adapters not implemented.",
+    "Completed native receipts survived orderly real Worker restart; abrupt in-flight Worker death was a separate real-process fixture test and remains unknown.",
+    "Real model deadlines occurred twice, recovered by one bounded explicit continuation without native re-execution.",
+    "Shared-secret authenticated transport and hashes, not third-party signed attestation or malicious-root protection.",
+    "Native PID adoption, running cancellation, reboot/OOM/disk failure recovery, general admin/VM/GUI handlers remain incomplete."
+  ],
+  "earlier_trials": [
+    {
+      "run_id": "0f333370c96b48fb83ad47b162cb535e",
+      "path": "live/report.json",
+      "passed": false,
+      "reason": "Model invented procedure symbols; IDA final error recorded, early Ghidra error conservatively unknown; records preserved."
+    },
+    {
+      "run_id": "8f5736c7ebed4ad9837c29e85d7eece8",
+      "path": "live-final/report.json",
+      "passed": false,
+      "reason": "Native receipt recovery worked; two real model timeouts required another continuation which the first harness incorrectly treated as completed-run repeat. Harness corrected; all records preserved."
+    }
+  ],
+  "github_push": false,
+  "installed_040_updated": false,
+  "vm_network_snapshot_configuration_changed": false,
+  "local_artifacts": {
+    "baseline.json": "6b6efb4c826b5445a334fbf61c511c3c478ba294ff5874d8664494145aac2358",
+    "regression.json": "e07b24a8ac0568d85bb6e91f2266ed32d6fe5a09f082b989d9969868b2dfe7c6",
+    "model-identity.json": "a2a6e73bf236aeaf1c098f1ed02dab02daaadb3e84483f2b3ad579da606c80f6",
+    "ida-final-inventory.json": "5c143ca3d1186576b4da94881e76c2c9d2ba3ac67648db9212bc5ce872d2545c",
+    "live-hardened/report.json": "c0d8dfb000242b131621981de03fda1b1c3c2c7cdc85b45415a9938070fff996",
+    "live-hardened/client.sqlite": "7552ea9cfaeb2bb97fb91bb550e40153db67a6dcbbac41c8a842499366dac619",
+    "live-hardened/before-evidence.json": "cd443ba7c1a6ec5166a422c3ffe0000ea163045224c74b849ff8be701618d549",
+    "live-hardened/worker-before-restart.json": "727147fbff9656b63f87fbca188736f145310522c448a69b93881526fb38ffb2",
+    "lab-hardened/state/worker.sqlite": "78bb041089c0219c9755417980e0a7c7bba774f54a1864efbb25a278c32b1abf",
+    "lab-hardened/state/results/799bac1b25e2822dc80b8dc2deda90dc020449a32298d611d3c6a401662ce092": "799bac1b25e2822dc80b8dc2deda90dc020449a32298d611d3c6a401662ce092",
+    "lab-hardened/state/results/b8f104214b2750033881d257ab82236c784f7661b1a14acf8ae93a6782d92523": "b8f104214b2750033881d257ab82236c784f7661b1a14acf8ae93a6782d92523",
+    "lab-hardened/state/results/167bb97e9e6ac6362407ad7c10e16505aac71cb996a533ce259e2436fd2dbdea": "167bb97e9e6ac6362407ad7c10e16505aac71cb996a533ce259e2436fd2dbdea",
+    "final-analysis_progress.log": "c6ef1f24df3eea738e8a8198352c639b6708a4329456fc83f5f0758aa708f8e3",
+    "final-analysis_sessions.log": "d52c7fa3723ec14addfc24b329c1f352f73b8574ddb23f7f683a315b9dd9a54b",
+    "final-code_export.log": "33c74abf2e2d45460b629a8733237df34d1ca31471299b245fb72b51d482fbd0",
+    "final-copilot_repetition.log": "d18c0bb9d0697fae759cdf3655cf14c688e27f6551177a8341474ff242571d40",
+    "final-critic_followup.log": "7e606e8c8a662490f6694ccb0a7e2c5985515c9e54334fd65d31cfa00811b93f",
+    "final-durable_engine_proof.log": "698d16d7b93c4bd9707d3cfacda6fb1e0fea99ed0cda6e69bedc42772940540a",
+    "final-durable_tasks.log": "00affa458c429d62ec5a31136603fbd19bda32a515114d083fa8dadc9c3f3bde",
+    "final-durable_workflows.log": "02072e7033f92ab0fd879b764684a11a3f9b58c79ae05c4f172aefda9f2f88bf",
+    "final-function_picker.log": "f951fef128f034d27e75dd71f95b9e1f8a7d65cf116489f9ce89b94464051238",
+    "final-ida.log": "d7fb5943bc11a74c8ca97928a778817c7bb66252af1d24080d811b6d7c9cc79d",
+    "final-lab_recovery.log": "6fc3b32451bd0426393898a27c32b0efe5e80c23a4576169c96996f0a17facff",
+    "final-lab_worker.log": "481cb11f76dcaf8caa98bf83f4f1849c6cb3b7d1baaf0d7e12b6eb4dfb8a75a5",
+    "final-llm_orchestration.log": "429b0e6560050fe76e6b269610fb33446e920152b8ac19bb4bb8c41215e2d2a2",
+    "final-local_build.log": "d70df7d8f760863ca42dd401107dd10598056cc43dd06c9d7a7b6be55b7ec295",
+    "final-managed_tools.log": "b71729afd00db1e9a67b1e9034e4a3b5a38161a751fd0643019b0ecdc2201236",
+    "final-mcp_timeouts.log": "cd5c00c2a97f07898443d086d494448cedd446ea78bb731d3dde86216595d4be",
+    "final-model_completion.log": "26a3a821c745fc346158b48002c1ed0d13bce8152ee0fab9454fb734f9991f5a",
+    "final-orchestration.log": "313c6289820017fae70bd24a61f2b4e4aed7c8ebf0754e9fe2b87737ec9cde67",
+    "final-sandbox.log": "c6c1c9bd6f6ce4c51aac9e2c001642712c8e87680288c965c74c70eeaf29d6ea",
+    "final-saved_code.log": "2b4356eb65570915a4e55069b6c2bb61daf5507b863fc1f64d81cd1039ce90e3",
+    "final-staged_analysis.log": "7126279027e8f50ba7c0e0c81deb2f1b4c465bc94b426b742006c4e9c1cce2ba",
+    "final-static_inspection.log": "5d0147a77e23885a52f3cc5fff0a87b6e26bba046d9d46d381dabd995d309519",
+    "final-system_dependencies.log": "102146849abe1d3cdd9248bb8b1888aad9610cab4226d121b3af6a48c9f2d05a",
+    "final-tool_environment.log": "53b77ed73b881186e0f76e3a51bce55b2d9b1423f4fc18759eb12e7a5b519b65",
+    "final-tool_ui.log": "744af8a72fc2d94aa881cddf40431eec7bf8079aba1263348b5e77c97db1e579",
+    "live/report.json": "654c3a0e066450d384293e08ad1591a97cdd59720c534a79fb12491b529f38f8",
+    "live-final/report.json": "4336c46b6ff3952b91e2f2019b23e83031c78d60acf814b993615f08f9a418d8"
+  },
+  "model_identity_snapshot": {
+    "type": "llm",
+    "publisher": "local",
+    "key": "gemma4-12b",
+    "display_name": "Gemma4 12B",
+    "architecture": "gemma4",
+    "quantization": {
+      "name": "Q4_K_M",
+      "bits_per_weight": 4
+    },
+    "size_bytes": 7381383680,
+    "params_string": "12B",
+    "loaded_instances": [
+      {
+        "id": "rea-lab-native",
+        "config": {
+          "context_length": 16384,
+          "eval_batch_size": 2048,
+          "physical_batch_size": 512,
+          "parallel": 2,
+          "flash_attention": false,
+          "context_checkpoints": 32,
+          "reasoning_budget_message": "",
+          "speculative_draft_mtp": false,
+          "speculative_draft_simple": false,
+          "speculative_draft_model": "",
+          "speculative_draft_max_tokens": 3,
+          "speculative_draft_min_tokens": 0,
+          "speculative_draft_min_continue_probability": 0,
+          "offload_kv_cache_to_gpu": true
+        },
+        "remaining_ttl_seconds": 1576
+      }
+    ],
+    "max_context_length": 262144,
+    "format": "gguf",
+    "capabilities": {
+      "vision": false,
+      "trained_for_tool_use": true,
+      "reasoning": {
+        "allowed_options": [
+          "off",
+          "on"
+        ],
+        "default": "on"
+      }
+    },
+    "description": null
+  }
+}

@@ -81,9 +81,14 @@ class TaskStore:
               CREATE TABLE IF NOT EXISTS durable_approvals (
                 run TEXT NOT NULL, task TEXT NOT NULL, digest TEXT NOT NULL, reason TEXT NOT NULL,
                 PRIMARY KEY(run,task));
+              CREATE TABLE IF NOT EXISTS durable_imports (
+                run TEXT NOT NULL,task TEXT NOT NULL,source TEXT NOT NULL,receipt_sha TEXT NOT NULL,
+                document TEXT NOT NULL,document_sha TEXT NOT NULL,PRIMARY KEY(run,task,source));
               CREATE INDEX IF NOT EXISTS durable_tasks_state ON durable_tasks(run,state);
               CREATE INDEX IF NOT EXISTS evidence_run_target ON evidence(run,target,id);
             ''')
+            if 'document_sha' not in {r[1] for r in self.db.execute('PRAGMA table_info(durable_imports)')}:
+                self.db.execute("ALTER TABLE durable_imports ADD COLUMN document_sha TEXT NOT NULL DEFAULT ''")
             self.db.commit()
 
     @contextmanager
@@ -314,16 +319,27 @@ class TaskStore:
     def reconcile_complete(self, run, task, owner, fence, result, refs, reason):
         if not refs or not reason:raise RecoveryRequired('Independent reconciliation evidence required')
         with self.transaction():
+            self._reconcile_complete(run,task,owner,fence,result,refs,reason)
+
+    def _reconcile_complete(self,run,task,owner,fence,result,refs,reason):
+        self._owned(run,owner,fence)
+        row=self.tasks(run)[task]
+        if row['state'] not in ('unknown','approval_required','failed') or not row['attempts']:
+            raise RecoveryRequired('Task has no uncertain attempt to reconcile')
+        if not refs or not reason:raise RecoveryRequired('Independent reconciliation evidence required')
+        payload=dict(task=task,spec_digest=row['digest'],result=result,evidence_refs=list(refs),
+                     attempt=row['attempts'],fence=fence,reconciliation=reason)
+        receipt=self.evidence.append(run,self.run(run)['target'],'coordinator','operation_receipt',payload,refs)
+        self.db.execute("UPDATE durable_tasks SET state='completed',receipt=?,error=NULL WHERE run=? AND id=?",(receipt,run,task))
+        self.db.execute('DELETE FROM durable_resources WHERE run=? AND task=?',(run,task))
+        self._event(run,task,'reconciled_complete',dict(receipt=receipt,reason=reason))
+
+    def reconcile_import(self,run,task,owner,fence,importer):
+        """Trusted importer performs only local validation/writes; no network in transaction."""
+        with self.transaction():
             self._owned(run,owner,fence)
-            row=self.tasks(run)[task]
-            if row['state'] not in ('unknown','approval_required','failed') or not row['attempts']:
-                raise RecoveryRequired('Task has no uncertain attempt to reconcile')
-            payload=dict(task=task,spec_digest=row['digest'],result=result,evidence_refs=list(refs),
-                         attempt=row['attempts'],fence=fence,reconciliation=reason)
-            receipt=self.evidence.append(run,self.run(run)['target'],'coordinator','operation_receipt',payload,refs)
-            self.db.execute("UPDATE durable_tasks SET state='completed',receipt=?,error=NULL WHERE run=? AND id=?",(receipt,run,task))
-            self.db.execute('DELETE FROM durable_resources WHERE run=? AND task=?',(run,task))
-            self._event(run,task,'reconciled_complete',dict(receipt=receipt,reason=reason))
+            result,refs,reason=importer()
+            self._reconcile_complete(run,task,owner,fence,result,refs,reason)
 
     def checkpoint(self, run, key, payload, owner, fence):
         with self.transaction():
