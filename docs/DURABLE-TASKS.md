@@ -4,6 +4,10 @@
 [Denetim](ARCHITECTURE-CURRENT.md) ve [P1 yol haritası](ROADMAP.md) üzerine eklenen
 opt-in altyapıdır. Kurulu REHKC 0.4.0 ve normal GUI yolu güncellenmedi.
 
+**Sonraki gerçek doğrulama:** [LM Studio + IDA + Ghidra kesinti/resume raporu](DURABLE-ENGINES-LIVE.md).
+Aşağıdaki ilk uygulama/test sınırları `85e18cb` teslimatının tarihsel kaydıdır;
+takip raporu A/C'nin gerçek devamını ve B'nin güvenli inceleme bekleyişini açıklar.
+
 ## Gerçekleştirilen değişiklik
 
 Mevcut `MasterOrchestrator`, thread scheduler, `Context`, `EvidenceStore`,

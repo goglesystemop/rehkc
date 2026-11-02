@@ -43,6 +43,7 @@ başlatılan pencerede çalışır.
 Güncel bütüncül envanter: [REA/REHKC mimarisi, doğrulanmış yetenekler ve eksikler](ARCHITECTURE-CURRENT.md).
 Ana hedef ve uygulama sırası: [Geliştirme yol haritası](ROADMAP.md).
 Kalıcı görev/izin sözleşmesi, checkpoint ve resume: [DURABLE-TASKS.md](DURABLE-TASKS.md).
+Gerçek çok motorlu kesinti doğrulaması: [DURABLE-ENGINES-LIVE.md](DURABLE-ENGINES-LIVE.md).
 
 Yerel, opt-in çok ajanlı ilk aşamanın doğrulanmış envanteri, sınırları ve çalıştırma komutları: [ORCHESTRATION-PHASE1.md](ORCHESTRATION-PHASE1.md). Normal GUI akışı değiştirilmedi.
 
