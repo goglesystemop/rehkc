@@ -29,13 +29,26 @@ def service_binary(root,name,role,manifest_sha):
     return subprocess.list2cmdline([str(Path(root)/'runtime/python.exe'),'-I','-S','-B',str(Path(root)/'runtime/app/rea_lab_windows_service.py'),
         '--name',name,'--role',role,'--manifest',str(Path(root)/'manifest.json'),'--manifest-sha256',manifest_sha])
 
-def install(source,python_root,target,*,pair,automatic=False,drain_seconds=5,fail_after=None,ida_profile=None):
+def install(source,python_root,target,*,pair,automatic=False,drain_seconds=5,fail_after=None,ida_profile=None,tshark_profile=None):
     names=service_names(pair);test=pair!='REA-Lab'
     if fail_after and not test:raise ValueError('Failure injection is isolated-test only')
     storage=get_platform().storage;operator=process_sid();source=Path(source).resolve(strict=True);python_root=Path(python_root).resolve(strict=True)
-    data=Path(target).read_bytes()
-    if len(data)>64*1024**2:raise ValueError('Approved input maximum 64 MiB')
+    limit = 64 * 1024**2
+    if tshark_profile is not None:
+        from rea_lab_tshark import validate_profile
+        from rea_pcap import MAX_BYTES
+        if not test or ida_profile is not None:
+            raise ValueError('TShark requires an isolated capture-only service profile')
+        validate_profile(tshark_profile)
+        limit = MAX_BYTES
+    with Path(target).open('rb') as stream:
+        data = stream.read(limit + 1)
+    if len(data) > limit:
+        raise ValueError('Approved input exceeds the profile byte budget')
     sha=hashlib.sha256(data).hexdigest();root=Path(os.environ['ProgramData'])/('REA-Lab-'+uuid.uuid4().hex)
+    if tshark_profile is not None:
+        from rea_pcap import inspect_capture
+        inspect_capture(data)
     if ida_profile is not None:
         if not test:raise ValueError('IDA rollout requires separate versioned test services; no implicit production migration')
         from rea_lab_windows_backend import validate_ida_profile
@@ -82,15 +95,19 @@ def install(source,python_root,target,*,pair,automatic=False,drain_seconds=5,fai
             store=LabStore(root/'executor/state');worker=store.worker_id;store.close()
             executor_endpoint=get_platform().channel.executor_endpoint(root/'executor/state')
             control_endpoint=get_platform().channel.control_endpoint(root/'control/state',worker)
-            operations=['lab.file.sha256']+(['lab.fixture.wait1','lab.fixture.wait2','lab.fixture.wait3','lab.fixture.delay','lab.fixture.release','lab.fixture.peer_denied','lab.fixture.acl_probe'] if test and ida_profile is None else [])
+            operations=['lab.file.sha256']+(['lab.fixture.wait1','lab.fixture.wait2','lab.fixture.wait3','lab.fixture.delay','lab.fixture.release','lab.fixture.peer_denied','lab.fixture.acl_probe'] if test and ida_profile is None and tshark_profile is None else [])
             if ida_profile is not None:
                 from rea_ida import IDA_OPERATIONS
                 operations+=['analysis.'+name for name in IDA_OPERATIONS]
+            if tshark_profile is not None:
+                from rea_lab_tshark import OPERATION
+                operations.append('analysis.' + OPERATION)
             executor=dict(root=str(root/'executor/state'),targets={sha:str(root/'executor/input.dat')},clients={
                 'control':dict(token_file=str(root/'executor/probe.key'),realm='control',targets=[],operations=[],control_audit=True),
                 'operator':dict(token_file=str(root/'executor/operator.key'),realm='operator',targets=[sha],operations=operations,diagnostics=True)},
                 fixture_root=str(root/'executor'))
             if ida_profile is not None:executor['ida']=ida_profile
+            if tshark_profile is not None:executor['tshark']=tshark_profile
             from rea_lab_execution import configuration_identity
             executor_identity=configuration_identity(executor)
             roles['executor']['configuration_sha256']=executor_identity
@@ -107,6 +124,7 @@ def install(source,python_root,target,*,pair,automatic=False,drain_seconds=5,fai
                 runtime_source='existing approved Python snapshot, excluding site-packages; source/dependency SHA256 verified',automatic=automatic,
                 dependency_policy='soft readiness dependency; no SCM hard dependency blocking independent executor stop')
             if ida_profile is not None:manifest['analysis_profile']='ida-read-v1'
+            if tshark_profile is not None:manifest['analysis_profile']='tshark-offline-v1'
             validate_manifest(manifest);raw=canonical(manifest).encode();write_private(root/'manifest.json',raw);digest=hashlib.sha256(raw).hexdigest()
             state.update(manifest_sha256=digest,roles=roles,phase='sealing');save_state(root,state)
             # Only THIS freshly-created tree. Never modify W2b-A or other services.
@@ -206,8 +224,13 @@ def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('action',choices=['install','status','start','stop','restart','uninstall','verify'])
     p.add_argument('--root',type=Path);p.add_argument('--source',type=Path);p.add_argument('--python-root',type=Path);p.add_argument('--target',type=Path)
     p.add_argument('--pair',default='REA-Lab');p.add_argument('--role',choices=['executor','control']);p.add_argument('--automatic',action='store_true')
-    p.add_argument('--ida-profile',type=Path,help='Trusted loopback/target/instance pins; isolated service profile only');a=p.parse_args()
-    if a.action=='install':value=install(a.source,a.python_root,a.target,pair=a.pair,automatic=a.automatic,ida_profile=json.loads(a.ida_profile.read_text()) if a.ida_profile else None)
+    profiles = p.add_mutually_exclusive_group()
+    profiles.add_argument('--ida-profile',type=Path,help='Trusted loopback/target/instance pins; isolated service profile only')
+    profiles.add_argument('--tshark-profile',type=Path,help='Trusted TShark executable/hash/version pins; isolated capture profile only')
+    a=p.parse_args()
+    if a.action=='install':value=install(a.source,a.python_root,a.target,pair=a.pair,automatic=a.automatic,
+        ida_profile=json.loads(a.ida_profile.read_text()) if a.ida_profile else None,
+        tshark_profile=json.loads(a.tshark_profile.read_text()) if a.tshark_profile else None)
     else:
         owned=OwnedServices(a.root)
         value=owned.status() if a.action=='status' else owned.verify_runtime() if a.action=='verify' else owned.uninstall() if a.action=='uninstall' else getattr(owned,a.action)(a.role)

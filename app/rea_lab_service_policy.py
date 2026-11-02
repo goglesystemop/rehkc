@@ -12,8 +12,8 @@ def validate_manifest(value):
     names=service_names(value['pair']);root=PureWindowsPath(value['root'])
     if not root.is_absolute() or not re.fullmatch('[A-Za-z]:',root.drive) or '..' in root.parts or not re.fullmatch('REA-Lab-[a-f0-9]{32}',root.name):raise ValueError('New private REA service root required')
     if type(value['test_profile']) is not bool or value['test_profile']!=(value['pair']!='REA-Lab'):raise ValueError('Test registry requires an isolated test pair')
-    if value.get('analysis_profile') not in (None,'ida-read-v1') or value.get('analysis_profile') and not value['test_profile']:
-        raise ValueError('Versioned IDA rollout requires an isolated service profile')
+    if value.get('analysis_profile') not in (None,'ida-read-v1','tshark-offline-v1') or value.get('analysis_profile') and not value['test_profile']:
+        raise ValueError('Versioned analysis rollout requires an isolated service profile')
     if type(value['drain_seconds']) is not int or not 2<=value['drain_seconds']<=120:raise ValueError('Bounded drain must be 2..120 seconds')
     sids=[]
     for role,name in names.items():

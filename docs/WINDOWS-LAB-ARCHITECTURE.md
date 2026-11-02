@@ -8,8 +8,9 @@ backend'i ve gerçek Worker recovery'sini ekledi. [W2b-B](WINDOWS-LAB-W2BB.md)
 ayrı SCM Control/Executor, Service SID/ACL, Session 0 ve gerçek restart/crash
 recovery ekledi; reboot ve interaktif logoff doğrulanmadı.
 [W3-A](WINDOWS-LAB-W3A.md), ayrı SCM test profillerinde borrowed IDA read,
-SSH relay, gerçek ajan kanıtı ve recovery ekler. Diğer Windows araçları,
-genel admin/GUI ve W3-B–W5 kalan işlerdir.
+SSH relay, gerçek ajan kanıtı ve recovery ekler. [W3-B](WINDOWS-LAB-W3B.md)
+aynı zincire ayrı profilde çevrimdışı TShark ekler. Diğer Windows araçları,
+genel admin/GUI ve sonraki laboratuvar aşamaları kalan işlerdir.
 Aşağıdaki mevcut-mimari tablosu planın başlangıcındaki durumu anlatır;
 taşınan POSIX mekanizmalarının güncel karşılığı W2a raporundadır.
 Bu plan turuna ilişkin “bağlantı yapılmadı” ifadeleri tarihsel denetim kapsamıdır.

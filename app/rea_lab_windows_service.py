@@ -123,7 +123,7 @@ def run_role(runtime,manifest,config):
     if role=='control':
         from rea_lab_protocol import LabTransport
         runtime.audit=lambda phase:LabTransport(**config['probe']).call('control_audit',dict(phase=phase),timeout=1)
-    if role=='executor' and manifest['test_profile'] and manifest.get('analysis_profile')!='ida-read-v1':
+    if role=='executor' and manifest['test_profile'] and manifest.get('analysis_profile') is None:
         sys.path.insert(0,str(Path(manifest['root'])/'runtime/tests'))
         from windows_service_fixture import fixture_backend
         backend=fixture_backend

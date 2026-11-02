@@ -31,6 +31,9 @@ class LabTools:
             self.worker_identity['route']='pinned-ssh -> Windows enrolled HMAC client -> SCM Control -> SCM Executor'
         self.engine='lab-worker:'+self.capabilities['worker_id'];self.sandbox=None
         self.ida=object() if 'analysis.ida_pseudocode' in self.capabilities['operations'] else None
+        self.input_scope = self.capabilities.get('providers', {}).get('input_scope')
+        if self.input_scope:
+            self.worker_identity['input_scope'] = self.input_scope
         self.lock=threading.RLock();self.closed=threading.Event();self.lost=threading.Event()
         self.bound=None;self.heartbeat_thread=None
 
@@ -114,18 +117,24 @@ class LabTools:
             raise RecoveryRequired('Lab completion receipt/input/result integrity mismatch')
         events=body.get('observations')
         if not isinstance(events,list) or len(events)>32:raise RecoveryRequired('Invalid Worker observations')
+        from rea_lab_tshark import OPERATION as TSHARK_OPERATION
+        tshark = document['operation'] == 'analysis.' + TSHARK_OPERATION
+        expected_kind = 'packet_capture_observation' if tshark else 'static_provider_observation'
         known=set()
         for event in events:
             if (set(event)!={'id','kind','payload','parents'} or type(event['id']) is not int or not 1<=event['id']<=32 or event['id'] in known
                     or not isinstance(event['payload'],dict) or not set(event['parents'])<=known
                     or not isinstance(event['parents'],list) or any(type(p) is not int for p in event['parents'])
-                    or event['kind'] not in ('static_provider_observation',)):
+                    or event['kind'] != expected_kind):
                 raise RecoveryRequired('Invalid native evidence envelope')
             known.add(event['id'])
             if event['payload'].get('provenance',{}).get('target_sha256')!=document['target_sha256']:
                 raise RecoveryRequired('Native provider target mismatch')
         if r['state']=='completed' and body.get('error') is not None:raise RecoveryRequired('Contradictory completion receipt')
         providers=self.capabilities.get('providers',{})
+        if tshark and r['state'] == 'completed':
+            from rea_lab_tshark import validate_receipt
+            validate_receipt(self.capabilities, document, r, body)
         if providers.get('provider')=='windows-native-ida-mcp' and document['operation'].startswith('analysis.ida_') and r['state']=='completed':
             from rea_ida import analysis_code
             op=document['operation'].removeprefix('analysis.');procedure=document['parameters']['procedure']
@@ -173,8 +182,11 @@ class LabTools:
             ref=ctx.publish('tool_failure',dict(action=action,reason=packet['body']['error'],lab_receipt=own),[own,*parents]);result={'ok':False,'lab_receipt':own}
         else:
             provider_refs=[result['evidence_ref']] if isinstance(result,dict) and 'evidence_ref' in result else []
+            limitation = ('Offline capture fields only. Packet samples are bounded and timestamps belong to the capture.'
+                          if isinstance(result,dict) and result.get('engine') == 'tshark'
+                          else 'Static observations recovered from authenticated Worker; no functional equivalence proven.')
             ref=ctx.publish('tool_result',dict(action=action,result=result,status='observed',
-                limitations=['Static observations recovered from authenticated Worker; no functional equivalence proven.']),[own,*parents,*provider_refs])
+                limitations=[limitation]),[own,*parents,*provider_refs])
         refs.append(ref);saved=dict(result=result,refs=refs,reason='Verified persistent Lab Worker completion receipt')
         j.db.execute('INSERT INTO durable_imports VALUES(?,?,?,?,?,?)',(ctx.master.run_id,task,source,packet['receipt_sha256'],canonical(saved),fingerprint(saved)))
         return saved

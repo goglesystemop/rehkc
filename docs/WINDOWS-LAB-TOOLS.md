@@ -5,6 +5,10 @@ Windows SCM `ida-read-v1` profillerinde doğrulandı. Bu kanıt mevcut borrowed
 database, onaylı SHA ve dört dar işlemle sınırlıdır. W1 metadata kayıtları,
 kalıcı servis registry'si ve diğer araçların runtime durumu değiştirilmedi.
 
+**W3-B güncellemesi** [Çevrimdışı TShark](WINDOWS-LAB-W3B.md) ayrı SCM
+profilinde onaylı capture dosyalarını ayrıştırır ve yapılandırılmış paket
+kanıtlarını aynı receipt zincirinden aktarır.
+
 **W1 güncellemesi:** onaylı literal candidate'lar için metadata adapter'ı artık
 mevcut; IDA/Notepad dosya metadata'sı gerçek Windows'ta alındı
 ([kanıt ve kapsam](WINDOWS-LAB-W1.md)). Aşağıdaki tablonun kurulum/runtime

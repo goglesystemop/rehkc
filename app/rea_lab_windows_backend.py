@@ -71,6 +71,11 @@ def windows_backend(config):
     registry=OperationRegistry()
     registry.register(Operation('lab.file.sha256','1',object_schema({}),hash_approved_input,discover=discover,resource='native-file-read',effect='temporary',
         verification='SHA256 checked against approved target and operation receipt',rollback='owned Job cleanup; read-only target'))
+    if config.get('tshark') is not None:
+        from rea_lab_tshark import WindowsTshark
+        tools = WindowsTshark(config['tshark'], config['targets'], config['root'], get_platform())
+        tools.register(registry)
+        return tools, registry
     if not config.get('ida'):return None,registry
     value=validate_ida_profile(config['ida'],config['targets'])
     provider=IdaProvider(**value,state_dir=Path(config['root'])/'ida-state',allow_open=False)

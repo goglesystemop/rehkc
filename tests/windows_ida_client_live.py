@@ -1,4 +1,4 @@
-"""Real controller-side durable IDA work over the enrolled Windows service relay."""
+"""Real controller-side durable native work over the enrolled Windows service relay."""
 import argparse,json,os,sys,time
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT/'app'))
@@ -14,15 +14,20 @@ def save(path,value):
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--target',type=Path,required=True);p.add_argument('--client',type=Path,required=True)
-    p.add_argument('--work',type=Path,required=True);p.add_argument('--procedure',required=True);p.add_argument('--resume');p.add_argument('--cut',action='store_true');p.add_argument('--repeat',action='store_true');a=p.parse_args()
+    p.add_argument('--work',type=Path,required=True)
+    inputs=p.add_mutually_exclusive_group(required=True)
+    inputs.add_argument('--procedure');inputs.add_argument('--filter',choices=('all','tcp','udp'))
+    p.add_argument('--resume');p.add_argument('--cut',action='store_true');p.add_argument('--repeat',action='store_true');a=p.parse_args()
     a.work.mkdir(mode=0o700,parents=True,exist_ok=True);tools=LabTools.from_config(a.client);store=EvidenceStore(a.work/'evidence.sqlite')
-    config=configuration_for(tools,goal='W3-A deterministic reviewed IDA read');registry=registry_for(tools)
+    capture=a.filter is not None
+    config=configuration_for(tools,goal='W3-B deterministic offline packet read' if capture else 'W3-A deterministic reviewed IDA read');registry=registry_for(tools)
     c=RunCoordinator(a.target,store,registry,local_authority(registry),run_id=a.resume,configuration=config,window_seconds=180)
-    report=dict(run_id=c.run_id,worker=tools.worker_identity,source='Windows SCM IDA via pinned SSH',target_executed=False)
+    report=dict(run_id=c.run_id,worker=tools.worker_identity,source='Windows SCM '+('TShark' if capture else 'IDA')+' via pinned SSH',target_executed=False)
     try:
-        action=dict(operation='ida_pseudocode',procedure=a.procedure);task='native/ida-pseudocode';ctx=Context(c.master,'operator')
+        action=dict(operation='tshark_packets',filter=a.filter) if capture else dict(operation='ida_pseudocode',procedure=a.procedure)
+        task='native/'+action['operation'].replace('_','-');ctx=Context(c.master,'operator')
         known=ctx.evidence('lab_analysis_request');parent=known[0]['id'] if known else ctx.publish('lab_analysis_request',dict(action=action,worker=tools.worker_identity))
-        inv=Invocation('analysis.ida_pseudocode',{'procedure':a.procedure},evidence_refs=(parent,))
+        inv=Invocation('analysis.'+action['operation'],{k:v for k,v in action.items() if k!='operation'},evidence_refs=(parent,))
         doc=tools.document(c.master,task,inv);report['document']=doc
         if a.cut:
             if a.resume:raise ValueError('Cut only on a fresh run')
@@ -39,7 +44,8 @@ def main():
             if a.resume:raise AssertionError('Native dispatch was repeated instead of recovering receipt')
             packet=tools.execute(ctx,action);tools.record_result(ctx,action,packet,parent,());return None
         c.execute(task,inv,handler=work)
-        rows=ctx.evidence();receipts=[e for e in rows if e['kind']=='lab_completion_receipt'];obs=[e for e in rows if e['kind']=='static_provider_observation']
+        kind='packet_capture_observation' if capture else 'static_provider_observation'
+        rows=ctx.evidence();receipts=[e for e in rows if e['kind']=='lab_completion_receipt'];obs=[e for e in rows if e['kind']==kind]
         results=[e for e in rows if e['kind']=='tool_result'];assert len(receipts)==len(obs)==len(results)==1
         assert receipts[0]['id'] in obs[0]['parents'] and obs[0]['id'] in results[0]['parents']
         assert obs[0]['payload']['provenance']['execution_host']=='windows-native-worker'

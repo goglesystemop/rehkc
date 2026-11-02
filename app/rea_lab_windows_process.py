@@ -234,9 +234,10 @@ class WindowsProcesses:
         if child is None:raise ValueError('Windows Job not owned by this executor')
         if self.identity(pid)!=child.identity:raise ValueError('Owned Windows PID generation changed')
         child.terminate()
-    def run_bounded(self,command,*,timeout=10,stdout_bytes=65536,stderr_bytes=65536,memory_bytes=128*1024**2,cpu_seconds=10,check=lambda:None,on_started=None):
+    def run_bounded(self,command,*,timeout=10,stdout_bytes=65536,stderr_bytes=65536,memory_bytes=128*1024**2,cpu_seconds=10,check=lambda:None,on_started=None,env=None,cwd=None,max_processes=8):
         if not 0<timeout<=300 or not 0<stdout_bytes<=8*1024**2 or not 0<stderr_bytes<=8*1024**2:raise ValueError('Native I/O budget invalid')
-        child=self._spawn(command,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.PIPE,memory_bytes=memory_bytes,cpu_seconds=cpu_seconds)
+        child=self._spawn(command,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.PIPE,
+                          memory_bytes=memory_bytes,cpu_seconds=cpu_seconds,env=env,cwd=cwd,max_processes=max_processes)
         outputs=[bytearray(),bytearray()];failure=threading.Event();errors=[]
         def read(index,stream,limit):
             try:

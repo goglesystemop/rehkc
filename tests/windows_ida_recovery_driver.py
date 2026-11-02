@@ -1,5 +1,5 @@
 """Own W3 SCM cuts + real durable client resume. No shared service is controlled."""
-import argparse,json,os,subprocess,sys,time,uuid
+import argparse,base64,hashlib,json,os,subprocess,sys,time,uuid,zlib
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1];sys.path[:0]=[str(ROOT/'app'),str(ROOT/'tests')]
@@ -14,6 +14,10 @@ def main():
  base=json.loads(a.proof.read_text());assert base['status']=='passed' and base['runtime_code_identity']==code_identity()
  profile=validate_profile(load_json(load_json(base['client_profile'],True)['registry_profile'],True));remote=base['remote'];installed=remote['report']['installed']
  a.work.mkdir(mode=0o700,parents=True,exist_ok=False);script=(ROOT/'tests/windows_ida_recovery_remote.py').read_text()
+ capture=base['configuration'].get('engine')=='tshark'
+ harness_sha=hashlib.sha256(script.encode()).hexdigest()
+ packed=base64.b64encode(zlib.compress(script.encode())).decode()
+ script='import base64,zlib;exec(zlib.decompress(base64.b64decode('+repr(packed)+')))'
  def call(action,**kw):
   payload=dict(root=remote['root'],source_sha256=base['source_sha256'],manifest_sha256=installed['manifest_sha256'],action=action,**kw)
   rc,out,err=ssh(profile,a.python,script,payload,timeout=200)
@@ -29,14 +33,14 @@ def main():
    if child.poll() is not None:return None
    time.sleep(.03)
   raise TimeoutError('Own client marker deadline: '+name)
- report=dict(status='blocked',scenario=a.action,runtime_code_identity=code_identity(),target_executed=False);child=None
+ report=dict(status='blocked',scenario=a.action,runtime_code_identity=code_identity(),harness_sha256=harness_sha,target_executed=False);child=None
  try:
   if a.action in ('negative','cleanup','diagnostics'):
    report.update(call(a.action,**({'run':a.run,'holder':uuid.uuid4().hex*2} if a.action=='diagnostics' else {})))
   else:
    assert a.target is not None;report['cold']=call('cold');assert report['cold']['status']=='passed'
    command=[sys.executable,'-B',str(ROOT/'tests/windows_ida_client_live.py'),'--target',str(a.target.resolve()),'--client',base['client_profile'],
-    '--work',str(a.work.resolve()),'--procedure',base['configuration']['procedure']]
+    '--work',str(a.work.resolve()),*(['--filter','all'] if capture else ['--procedure',base['configuration']['procedure']])]
    with (a.work/'initial.stdout').open('wb') as out,(a.work/'initial.stderr').open('wb') as err:
     child=subprocess.Popen(command+['--cut'],stdout=out,stderr=err,env=dict(os.environ,PYTHONDONTWRITEBYTECODE='1'))
    intent=marker('intent.json',child);assert intent is not None;doc=intent['document'];report['run_id']=doc['run_id'];report['operation_id']=doc['operation_id']
