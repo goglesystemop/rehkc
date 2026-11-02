@@ -17,8 +17,14 @@ EMPTY = object_schema({})
 def registry_for(tools=None, model=None):
     registry = OperationRegistry()
     from rea_lab_tshark import SCOPE
-    workers = [('capture', capture_agent), ('capture_validate', capture_validation_agent)] if getattr(tools, 'input_scope', None) == SCOPE else [
-        ('headers',header_agent),('strings',strings_agent),('validator',validation_agent)]
+    from rea_lab_frida import SCOPE as FRIDA_SCOPE
+    scope=getattr(tools,'input_scope',None)
+    if scope==SCOPE:
+        workers=[('capture',capture_agent),('capture_validate',capture_validation_agent)]
+    elif scope==FRIDA_SCOPE:
+        workers=[('frida_fixture',frida_fixture_agent),('frida_validate',frida_validation_agent)]
+    else:
+        workers=[('headers',header_agent),('strings',strings_agent),('validator',validation_agent)]
     for name, worker in workers:
         def handler(ctx, params, work=worker):return work(ctx)
         registry.register(Operation('core.'+name,'1',EMPTY,handler,discover=local_discovery,recover=local_read_recovery))
@@ -66,7 +72,12 @@ def registry_for(tools=None, model=None):
 
 
 def local_authority(registry):
-    return Authority('local-operator',{'local':{'operations':list(registry.operations),'privileges':['user']}})
+    from rea_lab_frida import OPERATION, PRIVILEGE
+    privileges=['user']
+    op=registry.operations.get('analysis.'+OPERATION)
+    if op and op.effect=='instrumentation' and op.privilege==PRIVILEGE:
+        privileges.append(PRIVILEGE)
+    return Authority('local-operator',{'local':{'operations':list(registry.operations),'privileges':privileges}})
 
 
 def static_tasks():
@@ -105,6 +116,26 @@ def capture_validation_agent(ctx):
         capture_time_ns=time_range, observation_checks=checks,
         coverage='Input SHA256 and frame metadata; protocol decoding is outside this check.'),
         [item['evidence_ref'] for item in checks])
+
+
+def frida_fixture_agent(ctx):
+    from rea_lab_frida import EXPECTED, FIXTURE_SHA256, FUNCTION
+    if ctx.master.digest!=FIXTURE_SHA256:
+        raise ValueError('Only the reviewed Frida fixture is authorized')
+    return ctx.publish('frida_fixture_baseline',dict(target_sha256=FIXTURE_SHA256,function=FUNCTION,
+        expected_calls=[list(x) for x in EXPECTED],source='reviewed fixture source and pinned executable'))
+
+
+def frida_validation_agent(ctx):
+    from rea_lab_frida import KIND, verify_result
+    baseline=ctx.evidence('frida_fixture_baseline')[0]
+    checks=[]
+    for event in ctx.evidence(KIND):
+        result=event['payload']['result']
+        verify_result(result,event['payload']['provenance']['operation_identity']['operation_id'])
+        checks.append(dict(observation=event['id'],fixture_and_cleanup_match=True))
+    return ctx.publish('frida_trace_validation',dict(checks=checks,scope='owned fixture calls and lifecycle'),
+        [baseline['id'],*(x['observation'] for x in checks)])
 
 
 def configuration_for(tools=None, model=None, goal=None, rounds=2):

@@ -10,11 +10,13 @@ from lab_native_live_probe import rows
 
 def main():
  p=argparse.ArgumentParser();p.add_argument('--proof',type=Path,required=True);p.add_argument('--python',required=True)
- p.add_argument('--target',type=Path);p.add_argument('--work',type=Path,required=True);p.add_argument('--run');p.add_argument('action',choices=('control','executor','negative','cleanup','diagnostics'));a=p.parse_args()
+ p.add_argument('--model-recovery',nargs=2,metavar=('BASE','MODEL'));p.add_argument('--target',type=Path);p.add_argument('--work',type=Path,required=True);p.add_argument('--run');p.add_argument('action',choices=('control','executor','negative','cleanup','diagnostics','target-exit'));a=p.parse_args()
  base=json.loads(a.proof.read_text());assert base['status']=='passed' and base['runtime_code_identity']==code_identity()
  profile=validate_profile(load_json(load_json(base['client_profile'],True)['registry_profile'],True));remote=base['remote'];installed=remote['report']['installed']
  a.work.mkdir(mode=0o700,parents=True,exist_ok=False);script=(ROOT/'tests/windows_ida_recovery_remote.py').read_text()
  capture=base['configuration'].get('engine')=='tshark'
+ frida=base['configuration'].get('engine')=='frida'
+ if a.model_recovery and (not frida or a.action!='control'):p.error('Model recovery requires a Frida Control cut')
  harness_sha=hashlib.sha256(script.encode()).hexdigest()
  packed=base64.b64encode(zlib.compress(script.encode())).decode()
  script='import base64,zlib;exec(zlib.decompress(base64.b64decode('+repr(packed)+')))'
@@ -25,7 +27,7 @@ def main():
   if rc:raise RuntimeError('Fixed W3 operator SSH exit '+str(rc))
   return json.loads(out.decode('utf-8-sig'))
  def marker(name,child):
-  end=time.monotonic()+35;path=a.work/name
+  end=time.monotonic()+(120 if a.model_recovery and name=='intent.json' else 35);path=a.work/name
   while time.monotonic()<end:
    if path.exists():
     try:return json.loads(path.read_text())
@@ -33,14 +35,18 @@ def main():
    if child.poll() is not None:return None
    time.sleep(.03)
   raise TimeoutError('Own client marker deadline: '+name)
- report=dict(status='blocked',scenario=a.action,runtime_code_identity=code_identity(),harness_sha256=harness_sha,target_executed=False);child=None
+ report=dict(status='blocked',scenario=a.action,runtime_code_identity=code_identity(),harness_sha256=harness_sha,target_executed=frida and a.action in ('control','executor','target-exit'));child=None
  try:
-  if a.action in ('negative','cleanup','diagnostics'):
+  if a.action in ('negative','cleanup','diagnostics','target-exit'):
    report.update(call(a.action,**({'run':a.run,'holder':uuid.uuid4().hex*2} if a.action=='diagnostics' else {})))
   else:
    assert a.target is not None;report['cold']=call('cold');assert report['cold']['status']=='passed'
    command=[sys.executable,'-B',str(ROOT/'tests/windows_ida_client_live.py'),'--target',str(a.target.resolve()),'--client',base['client_profile'],
-    '--work',str(a.work.resolve()),*(['--filter','all'] if capture else ['--procedure',base['configuration']['procedure']])]
+    '--work',str(a.work.resolve()),*(['--frida'] if frida else ['--filter','all'] if capture else ['--procedure',base['configuration']['procedure']])]
+   if a.model_recovery:
+    model_base,model=a.model_recovery
+    command=[sys.executable,'-B',str(ROOT/'tests/windows_frida_model_resume_live.py'),'--target',str(a.target.resolve()),
+             '--client',base['client_profile'],'--work',str(a.work.resolve()),'--base',model_base,'--model',model]
    with (a.work/'initial.stdout').open('wb') as out,(a.work/'initial.stderr').open('wb') as err:
     child=subprocess.Popen(command+['--cut'],stdout=out,stderr=err,env=dict(os.environ,PYTHONDONTWRITEBYTECODE='1'))
    intent=marker('intent.json',child);assert intent is not None;doc=intent['document'];report['run_id']=doc['run_id'];report['operation_id']=doc['operation_id']
@@ -54,6 +60,9 @@ def main():
     report['client_exit']=child.returncode;report['remote_cut']=monitor.result(timeout=200)
    assert report['remote_cut']['status']=='passed',report['remote_cut'].get('error') or report['remote_cut'].get('reason')
    before=rows(a.work/'evidence.sqlite','evidence');report['before_evidence_ids']=[v['id'] for v in before]
+   if a.model_recovery:
+    report['preserved_agent_decisions']={row['agent']:row['id'] for row in before if row['kind']=='agent_decision'}
+    assert {'planner','analyst'}<=set(report['preserved_agent_decisions'])
    with (a.work/'resume.stdout').open('wb') as out,(a.work/'resume.stderr').open('wb') as err:
     resumed=subprocess.run(command+['--resume',doc['run_id']],stdout=out,stderr=err,timeout=180)
    result=json.loads((a.work/'resume-report.json').read_text());report['resume']=result

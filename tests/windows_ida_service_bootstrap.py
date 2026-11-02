@@ -1,7 +1,10 @@
 """Fixed source-verified W3 staging. Only new REA test runtime/services."""
 import base64,hashlib,importlib.abc,importlib.util,json,os,re,subprocess,sys,uuid
 from pathlib import Path,PurePosixPath
-p=json.loads(sys.stdin.buffer.readline(4*1024**2));assert p['schema']=='rea.windows-w3-bundle/1';sources=p['sources']
+raw=sys.stdin.buffer.readline(64*1024**2+1);assert len(raw)<=64*1024**2
+p=json.loads(raw);assert p['schema']=='rea.windows-w3-bundle/1';sources=p['sources']
+frida=p['configuration'].get('engine')=='frida'
+assert frida or len(raw)<=4*1024**2
 for name,e in sources.items():
  parts=PurePosixPath(name).parts
  assert len(parts)==2 and parts[0] in ('app','tests') and re.fullmatch('[A-Za-z_][A-Za-z0-9_]*[.]py',parts[1])
@@ -15,13 +18,19 @@ loader=Loader();sys.meta_path.insert(0,loader)
 from rea_lab_windows_storage import WindowsStorage
 s=WindowsStorage()
 tshark=p['configuration'].get('engine')=='tshark'
-prefix='REA-W3B-' if tshark else 'REA-W3A-'
-entry='windows_tshark_service_live.py' if tshark else 'windows_ida_service_live.py'
+prefix='REA-W3C-' if frida else 'REA-W3B-' if tshark else 'REA-W3A-'
+entry='windows_frida_service_live.py' if frida else 'windows_tshark_service_live.py' if tshark else 'windows_ida_service_live.py'
 root=s.private_directory(Path(os.environ['LOCALAPPDATA'])/(prefix+uuid.uuid4().hex));sys.meta_path.remove(loader)
 def write(path,data):
  with os.fdopen(s.open_file(path,os.O_CREAT|os.O_EXCL|os.O_WRONLY),'wb') as f:f.write(data);s.flush_file(f)
 for name,e in sources.items():
  path=root/name;s.private_directory(path.parent);write(path,base64.b64decode(e['data']))
+if frida:
+ sys.path.insert(0,str(root/'app'))
+ from rea_lab_frida import FIXTURE_SHA256,WHEEL_NAME,WHEEL_SHA256
+ for name,raw,digest in (('fixture.exe',p['fixture'],FIXTURE_SHA256),(WHEEL_NAME,p['wheel'],WHEEL_SHA256)):
+  data=base64.b64decode(raw,validate=True);assert hashlib.sha256(data).hexdigest()==digest
+  write(root/name,data)
 write(root/'config.json',json.dumps(p['configuration']).encode());write(root/'sources.json',json.dumps({k:v['sha256'] for k,v in sources.items()}).encode())
 with os.fdopen(s.open_file(root/'runner.log',os.O_CREAT|os.O_EXCL|os.O_WRONLY),'wb') as log:
  run=subprocess.run([sys.executable,'-I','-S','-B',str(root/'tests'/entry),'--work',str(root/'proof'),'--config',str(root/'config.json')],stdout=log,stderr=log,timeout=900)

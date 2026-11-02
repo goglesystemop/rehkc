@@ -119,7 +119,10 @@ class LabTools:
         if not isinstance(events,list) or len(events)>32:raise RecoveryRequired('Invalid Worker observations')
         from rea_lab_tshark import OPERATION as TSHARK_OPERATION
         tshark = document['operation'] == 'analysis.' + TSHARK_OPERATION
-        expected_kind = 'packet_capture_observation' if tshark else 'static_provider_observation'
+        from rea_lab_frida import OPERATION as FRIDA_OPERATION, KIND as FRIDA_KIND
+        frida = document['operation'] == 'analysis.' + FRIDA_OPERATION
+        expected_kind = (FRIDA_KIND if frida else 'packet_capture_observation' if tshark else
+                         'static_provider_observation')
         known=set()
         for event in events:
             if (set(event)!={'id','kind','payload','parents'} or type(event['id']) is not int or not 1<=event['id']<=32 or event['id'] in known
@@ -132,6 +135,9 @@ class LabTools:
                 raise RecoveryRequired('Native provider target mismatch')
         if r['state']=='completed' and body.get('error') is not None:raise RecoveryRequired('Contradictory completion receipt')
         providers=self.capabilities.get('providers',{})
+        if frida and r['state']=='completed':
+            from rea_lab_frida import validate_receipt
+            validate_receipt(self.capabilities,document,r,body)
         if tshark and r['state'] == 'completed':
             from rea_lab_tshark import validate_receipt
             validate_receipt(self.capabilities, document, r, body)
@@ -185,6 +191,8 @@ class LabTools:
             limitation = ('Offline capture fields only. Packet samples are bounded and timestamps belong to the capture.'
                           if isinstance(result,dict) and result.get('engine') == 'tshark'
                           else 'Static observations recovered from authenticated Worker; no functional equivalence proven.')
+            if isinstance(result,dict) and result.get('engine')=='frida':
+                limitation='Reviewed fixture export only. Runtime observations do not prove semantic equivalence.'
             ref=ctx.publish('tool_result',dict(action=action,result=result,status='observed',
                 limitations=[limitation]),[own,*parents,*provider_refs])
         refs.append(ref);saved=dict(result=result,refs=refs,reason='Verified persistent Lab Worker completion receipt')

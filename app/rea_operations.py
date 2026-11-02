@@ -33,7 +33,7 @@ class Invocation:
 class Operation:
     """Only trusted registration supplies execution, discovery and reconciliation code.
 
-    effect: read, compute, temporary, persistent, destructive, sandbox.
+    effect: read, compute, temporary, persistent, destructive, sandbox, instrumentation.
     recovery returns retry/complete/wait, with independent receipt evidence when complete.
     A read can still leave a remote session busy: safe retry is NEVER inferred from effect.
     """
@@ -65,7 +65,7 @@ class OperationRegistry:
     def register(self, operation):
         if (not re.fullmatch(r'[a-zA-Z0-9_.-]{1,100}', operation.id)
                 or not operation.version or operation.id in self.operations
-                or operation.effect not in ('read', 'compute', 'temporary', 'persistent', 'destructive', 'sandbox')
+                or operation.effect not in ('read', 'compute', 'temporary', 'persistent', 'destructive', 'sandbox', 'instrumentation')
                 or not 1 <= operation.max_attempts <= 4 or operation.discover is None):
             raise ValueError('Invalid, duplicate or undiscoverable operation')
         if not operation.implementation:

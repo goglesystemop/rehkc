@@ -97,7 +97,9 @@ def verified_configuration(manifest_path,expected,role):
     checked_raw=read_verified(manifest_path,owner,readers,max_bytes=1024*1024)
     if checked_raw!=raw:raise ValueError('SCM manifest changed during verification')
     for name,sha in manifest['files'].items():
-        data=read_verified(root/name,owner,readers)
+        data=read_verified(root/name,owner,readers, max_bytes=120*1024**2) if (
+            manifest.get('analysis_profile')=='frida-owned-v1' and Path(name).parts==
+            ('runtime','frida-site','frida','_frida.pyd')) else read_verified(root/name,owner,readers)
         if hashlib.sha256(data).hexdigest()!=sha:raise ValueError('Runtime/source hash mismatch: '+name)
     own=manifest['roles'][role]
     if process_sid()!=own['sid']:raise PermissionError('Service token does not match enrolled virtual account SID')

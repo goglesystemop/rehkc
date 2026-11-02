@@ -4,6 +4,7 @@ import threading
 import time
 from rea_analysis import StaticAnalysis, observation
 from rea_ida import IDA_OPERATIONS, validate_ida_action
+from rea_lab_frida import OPERATION as FRIDA_OPERATION
 from rea_lab_tshark import OPERATION as TSHARK_OPERATION, validate_parameters as validate_tshark_parameters
 
 OPERATIONS = ('headers', 'strings', 'functions', 'ghidra_decompile', 'radare_disassemble',
@@ -12,6 +13,9 @@ SANDBOX_OPERATIONS = ('sandbox_inspect', 'sandbox_capture')
 
 
 def validate_action(action):
+    if isinstance(action,dict) and action.get('operation')==FRIDA_OPERATION:
+        if set(action)!={'operation'}:raise ValueError('Owned Frida instrumentation takes no arguments')
+        return
     if isinstance(action, dict) and action.get('operation') == TSHARK_OPERATION:
         return validate_tshark_parameters({k: v for k, v in action.items() if k != 'operation'})
     if isinstance(action,dict) and action.get('operation') in IDA_OPERATIONS:

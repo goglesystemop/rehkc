@@ -27,6 +27,7 @@ CreateJob=api(K,'CreateJobObjectW',HANDLE,[P,w.LPCWSTR])
 SetJob=api(K,'SetInformationJobObject',w.BOOL,[HANDLE,c.c_int,P,DWORD])
 QueryJob=api(K,'QueryInformationJobObject',w.BOOL,[HANDLE,c.c_int,P,DWORD,P])
 AssignJob=api(K,'AssignProcessToJobObject',w.BOOL,[HANDLE,HANDLE])
+InJob=api(K,'IsProcessInJob',w.BOOL,[HANDLE,HANDLE,c.POINTER(w.BOOL)])
 TerminateJob=api(K,'TerminateJobObject',w.BOOL,[HANDLE,w.UINT])
 Resume=api(K,'ResumeThread',DWORD,[HANDLE])
 Duplicate=api(K,'DuplicateHandle',w.BOOL,[HANDLE,HANDLE,HANDLE,c.POINTER(HANDLE),DWORD,w.BOOL,DWORD])
@@ -84,6 +85,7 @@ class WindowsChild:
         self.owner,self.handle,self.pid,self.job=owner,pi.process,pi.pid,job
         self.stdin,self.stdout,self.stderr=streams;self.returncode=None;self.identity=birth(self.handle,self.pid)
         self.detached,self.breakaway=detached,breakaway
+        self.job_id=uuid.uuid4().hex
     def poll(self):
         if self.returncode is not None:return self.returncode
         if Wait(self.handle,0)==0:
@@ -234,7 +236,18 @@ class WindowsProcesses:
         if child is None:raise ValueError('Windows Job not owned by this executor')
         if self.identity(pid)!=child.identity:raise ValueError('Owned Windows PID generation changed')
         child.terminate()
-    def run_bounded(self,command,*,timeout=10,stdout_bytes=65536,stderr_bytes=65536,memory_bytes=128*1024**2,cpu_seconds=10,check=lambda:None,on_started=None,env=None,cwd=None,max_processes=8):
+    def require_owned(self, child):
+        with self.lock:
+            if self.owned.get(child.pid) is not child or not child.handle or not child.job or child.detached:
+                raise PermissionError('Process has no active owned Job/handle')
+            member=w.BOOL()
+            checked(InJob(child.handle,child.job,c.byref(member)))
+            if (not member.value or child.poll() is not None or birth(child.handle,child.pid)!=child.identity
+                    or not self.is_current_user(child.identity)):
+                raise PermissionError('Process Job, birth or service identity changed')
+            return child.identity
+
+    def run_bounded(self,command,*,timeout=10,stdout_bytes=65536,stderr_bytes=65536,memory_bytes=128*1024**2,cpu_seconds=10,check=lambda:None,on_started=None,env=None,cwd=None,max_processes=8,on_stdout=None):
         if not 0<timeout<=300 or not 0<stdout_bytes<=8*1024**2 or not 0<stderr_bytes<=8*1024**2:raise ValueError('Native I/O budget invalid')
         child=self._spawn(command,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.PIPE,
                           memory_bytes=memory_bytes,cpu_seconds=cpu_seconds,env=env,cwd=cwd,max_processes=max_processes)
@@ -246,7 +259,8 @@ class WindowsProcesses:
                     if not block:break
                     if len(outputs[index])+len(block)>limit:failure.set();return
                     outputs[index].extend(block)
-            except OSError as exc:errors.append(exc);failure.set()
+                    if index==0 and on_stdout is not None:on_stdout(block)
+            except Exception as exc:errors.append(exc);failure.set()
         threads=[threading.Thread(target=read,args=(i,s,n),daemon=True) for i,(s,n) in enumerate(((child.stdout,stdout_bytes),(child.stderr,stderr_bytes)))]
         for thread in threads:thread.start()
         deadline=time.monotonic()+timeout

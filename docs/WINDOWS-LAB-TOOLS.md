@@ -9,6 +9,10 @@ kalıcı servis registry'si ve diğer araçların runtime durumu değiştirilmed
 profilinde onaylı capture dosyalarını ayrıştırır ve yapılandırılmış paket
 kanıtlarını aynı receipt zincirinden aktarır.
 
+**W3-C güncellemesi** [Sahipli süreçte Frida](WINDOWS-LAB-W3C.md) ayrı SCM
+profilinde incelenmiş tek Windows fixture export’unun çağrılarını, detach
+ve hedef exit bilgisini aynı receipt zincirinden aktarır.
+
 **W1 güncellemesi:** onaylı literal candidate'lar için metadata adapter'ı artık
 mevcut; IDA/Notepad dosya metadata'sı gerçek Windows'ta alındı
 ([kanıt ve kapsam](WINDOWS-LAB-W1.md)). Aşağıdaki tablonun kurulum/runtime

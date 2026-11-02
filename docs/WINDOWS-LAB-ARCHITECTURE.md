@@ -9,8 +9,10 @@ ayrı SCM Control/Executor, Service SID/ACL, Session 0 ve gerçek restart/crash
 recovery ekledi; reboot ve interaktif logoff doğrulanmadı.
 [W3-A](WINDOWS-LAB-W3A.md), ayrı SCM test profillerinde borrowed IDA read,
 SSH relay, gerçek ajan kanıtı ve recovery ekler. [W3-B](WINDOWS-LAB-W3B.md)
-aynı zincire ayrı profilde çevrimdışı TShark ekler. Diğer Windows araçları,
-genel admin/GUI ve sonraki laboratuvar aşamaları kalan işlerdir.
+aynı zincire ayrı profilde çevrimdışı TShark ekler. [W3-C](WINDOWS-LAB-W3C.md)
+aynı Worker ile kaynak kodu bilinen sahipli Windows fixture’ında Frida trace,
+detach ve recovery ekler. Genel admin/GUI ve diğer Windows araçları sonraki
+laboratuvar aşamalarındadır.
 Aşağıdaki mevcut-mimari tablosu planın başlangıcındaki durumu anlatır;
 taşınan POSIX mekanizmalarının güncel karşılığı W2a raporundadır.
 Bu plan turuna ilişkin “bağlantı yapılmadı” ifadeleri tarihsel denetim kapsamıdır.
