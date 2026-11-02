@@ -72,15 +72,26 @@ def process_sid(process=None):
     try:return token_sid(token)
     finally:Close(token)
 def impersonated_sid():
-    token=HANDLE();checked(OpenThreadToken(CurrentThread(),8,True,c.byref(token)))
-    try:return token_sid(token)
-    finally:Close(token)
+    # Windows 8+ read-only current-thread-token pseudo handle: TOKEN_QUERY only.
+    # Works at SecurityIdentification without acquiring another user's token
+    # handle or granting the service SeImpersonatePrivilege. No CloseHandle.
+    return token_sid(HANDLE(-5))
+
+def object_owner(h):
+    owner=P();descriptor=P();error=GetSecurity(h,1,1,c.byref(owner),None,None,None,c.byref(descriptor))
+    if error:raise c.WinError(error)
+    try:return sid_text(owner)
+    finally:LocalFree(descriptor)
 
 @contextmanager
-def security(sid,*,directory=False,inherit=False):
+def security(sid,*,directory=False,inherit=False,peer_sids=()):
     # Protected DACL, no Everyone/Users/Administrators grant. SYSTEM is explicit.
     flags='OICI' if directory else ''
     descriptor=P();text='O:'+sid+'D:P(A;'+flags+';FA;;;'+sid+')(A;'+flags+';FA;;;SY)'
+    import re
+    for peer in sorted(set(peer_sids)-{sid,'S-1-5-18'}):
+        if not re.fullmatch(r'S-1-\d+(?:-\d+){1,15}',peer):raise ValueError('Invalid enrolled pipe SID')
+        text+='(A;;0x12019b;;;'+peer+')'  # No FILE_CREATE_PIPE_INSTANCE/write-DACL/owner.
     checked(SDDL(text,1,c.byref(descriptor),None));sa=SA(c.sizeof(SA),descriptor,inherit)
     try:yield c.byref(sa)
     finally:LocalFree(descriptor)

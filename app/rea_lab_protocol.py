@@ -36,10 +36,12 @@ def decode(raw):
 
 
 class LabTransport:
-    def __init__(self, endpoint, client_id, token_file, expected_worker_id, *, ca_file=None):
+    def __init__(self, endpoint, client_id, token_file, expected_worker_id, *, ca_file=None,expected_server_sid=None):
         self.endpoint,self.client_id,self.token_file=endpoint,client_id,Path(token_file)
         self.key=private_secret(self.token_file);self.expected_worker_id=expected_worker_id
         self.ca_file=ca_file
+        self.expected_server_sid=expected_server_sid
+        if expected_server_sid is not None and not endpoint.startswith('pipe:'):raise ValueError('Service SID pin requires a local named pipe')
         if endpoint.startswith('pipe:'):
             self.path=endpoint;self.url=None
             get_platform().require('local_ipc')
@@ -58,7 +60,8 @@ class LabTransport:
         wire=canonical(dict(content=content,mac=sign(self.key,content))).encode()
         if len(wire)>MAX_MESSAGE:raise ValueError('Lab request too large')
         if self.path:
-            raw=get_platform().channel.request(self.endpoint,wire,timeout,MAX_MESSAGE)
+            pin={'expected_server_sid':self.expected_server_sid} if self.expected_server_sid is not None else {}
+            raw=get_platform().channel.request(self.endpoint,wire,timeout,MAX_MESSAGE,**pin)
         else:
             connection=http.client.HTTPSConnection(self.url.hostname,self.url.port or 443,context=self.tls,timeout=timeout)
             try:

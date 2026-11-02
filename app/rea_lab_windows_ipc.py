@@ -36,7 +36,7 @@ class PipeServer:
         self.channel,self.endpoint,self.handler=channel,endpoint,handler;self.stop=threading.Event()
         self.lock=threading.RLock();self.clients={};self.threads=[];self.closed=False;self.pending=self._create(True)
     def _create(self,first=False):
-        with security(self.channel.sid) as sa:return handle(CreateNamedPipe(pipe_name(self.endpoint),3|0x40000000|(0x80000 if first else 0),8,16,65536,65536,5000,sa))
+        with security(self.channel.sid,peer_sids=self.channel.peer_sids) as sa:return handle(CreateNamedPipe(pipe_name(self.endpoint),3|0x40000000|(0x80000 if first else 0),8,16,65536,65536,5000,sa))
     def serve_forever(self):
         from rea_lab_protocol import MAX_MESSAGE
         while not self.stop.is_set():
@@ -45,11 +45,22 @@ class PipeServer:
                 ok=ConnectPipe(h,c.byref(ov));error=c.get_last_error()
                 if not ok and error not in (997,535):
                     if self.stop.is_set():return
+                    if error in (109,232,233):
+                        self.pending=self._create();DisconnectPipe(h);Close(h);continue
                     raise c.WinError(error)
                 while not ok and error==997 and Wait(ov.event,50)!=0:
                     if self.stop.is_set():
                         CancelIo(h,c.byref(ov));n=DWORD();GetOverlapped(h,c.byref(ov),c.byref(n),True);return
-                if not ok and error==997:n=DWORD();checked(GetOverlapped(h,c.byref(ov),c.byref(n),False))
+                if not ok and error==997:
+                    n=DWORD()
+                    if not GetOverlapped(h,c.byref(ov),c.byref(n),False):
+                        error=c.get_last_error()
+                        if self.stop.is_set():return
+                        if error not in (109,232,233):raise c.WinError(error)
+                        # A client can close between connection and completion.
+                        # Retain a name-owning instance before discarding it;
+                        # a disconnect must not kill the accept loop.
+                        self.pending=self._create();DisconnectPipe(h);Close(h);continue
             self.pending=self._create()  # Retain a name-owning instance before handoff.
             with self.lock:
                 if len(self.clients)>=8:DisconnectPipe(h);Close(h);continue
@@ -60,7 +71,7 @@ class PipeServer:
         try:
             wire=receive(h,5,limit);checked(Impersonate(h))
             try:
-                if impersonated_sid()!=self.channel.sid:raise PermissionError('Named-pipe peer SID outside foreground grant')
+                if impersonated_sid() not in self.channel.peer_sids:raise PermissionError('Named-pipe peer SID outside enrolled grant')
             finally:checked(Revert())
             pid=DWORD();checked(ClientPid(h,c.byref(pid)));connection=PipeConnection(h,wire,limit)
             self.handler(connection,('local',pid.value),self)
@@ -79,12 +90,14 @@ class PipeServer:
         for thread in self.threads:thread.join(timeout=6)
         Close(self.pending)
 class WindowsChannel:
-    def __init__(self,processes):self.processes=processes;self.sid=processes.sid
+    def __init__(self,processes,*,peer_sids=None,expected_servers=None):
+        self.processes=processes;self.sid=processes.sid
+        self.peer_sids=frozenset(peer_sids if peer_sids is not None else [self.sid]);self.expected_servers=expected_servers or {}
     def executor_endpoint(self,root):return 'pipe:rea-'+hashlib.sha256(str(Path(root)).casefold().encode()).hexdigest()+'-executor'
     def control_endpoint(self,root,worker_id):return 'pipe:rea-'+worker_id+'-control'
     def listen(self,endpoint,handler,mixin):
         server=PipeServer(self,endpoint,handler);return server,lambda:None
-    def request(self,endpoint,wire,timeout,max_bytes):
+    def request(self,endpoint,wire,timeout,max_bytes,*,expected_server_sid=None):
         name=pipe_name(endpoint);deadline=time.monotonic()+timeout
         while True:
             # Identification-only SQOS: peer may inspect token, never act as client.
@@ -97,8 +110,12 @@ class WindowsChannel:
             if remaining<=0:raise TimeoutError('REA pipe connection deadline')
             WaitPipe(name,max(1,min(50,int(remaining*1000))))
         try:
-            pid=DWORD();checked(ServerPid(h,c.byref(pid)));identity=self.processes.identity(pid.value)
-            if not self.processes.is_current_user(identity):raise PermissionError('Named-pipe server SID mismatch')
+            expected=expected_server_sid or self.expected_servers.get(endpoint)
+            if expected:
+                if not re.fullmatch(r'S-1-\d+(?:-\d+){1,15}',expected) or object_owner(h)!=expected:raise PermissionError('Named-pipe server owner SID mismatch')
+            else:
+                pid=DWORD();checked(ServerPid(h,c.byref(pid)));identity=self.processes.identity(pid.value)
+                if not self.processes.is_current_user(identity):raise PermissionError('Named-pipe server SID mismatch')
             send(h,wire,max(.001,deadline-time.monotonic()),max_bytes)
             response=receive(h,max(.001,deadline-time.monotonic()),max_bytes)
             write_all(h,b'\x06',max(.001,deadline-time.monotonic()));return response

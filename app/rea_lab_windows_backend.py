@@ -11,7 +11,7 @@ from rea_operations import Operation,OperationRegistry
 from rea_model_adapter import object_schema
 from rea_lab_worker import NativeOperationFailed
 def discover(master,invocation):
-    return dict(ready=get_platform().name=='windows-native-foreground' and master.path.stat().st_size<=64*1024**2,
+    return dict(ready=get_platform().name.startswith('windows-native') and master.path.stat().st_size<=64*1024**2,
         scope='approved input DATA only, 64 MiB maximum; no target execution')
 def hash_approved_input(ctx,parameters):
     helper=Path(__file__).with_name('rea_lab_windows_hash.py')

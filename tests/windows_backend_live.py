@@ -178,6 +178,39 @@ class WindowsTests(unittest.TestCase):
             resumed=RunCoordinator(target,store,registry,authority,run_id=run);resumed.execute('one',Invocation('fixture.read'));resumed.close(completed=True)
             self.assertEqual(len(calls),1);self.assertEqual(store.db.execute('PRAGMA synchronous').fetchone()[0],2)
         finally:store.close()
+    def test_real_named_pipe_early_disconnect_keeps_listener_alive(self):
+        from rea_lab_windows_ipc import pipe_name,WaitPipe
+        class Echo(socketserver.StreamRequestHandler):
+            def handle(self):self.wfile.write(self.rfile.readline(64))
+        endpoint='pipe:rea-'+uuid.uuid4().hex;server,cleanup=PLATFORM.channel.listen(endpoint,Echo,object)
+        failures=[]
+        def serve():
+            try:server.serve_forever()
+            except BaseException as exc:failures.append(repr(exc))
+        thread=threading.Thread(target=serve,daemon=True);thread.start()
+        try:
+            for _ in range(64):
+                until=time.monotonic()+2
+                while True:
+                    h=CreateFile(pipe_name(endpoint),0x12019b,0,None,3,0x40000000|0x00100000|0x00010000,None)
+                    if h not in (None,0,INVALID):break
+                    if c.get_last_error()!=231 or time.monotonic()>until:raise c.WinError(c.get_last_error())
+                    WaitPipe(pipe_name(endpoint),50)
+                Close(h)  # Deliberately no request/frame/acknowledgement.
+            self.assertEqual(PLATFORM.channel.request(endpoint,b'after disconnect',5,64),b'after disconnect')
+            self.assertTrue(thread.is_alive());self.assertEqual(failures,[])
+        finally:server.shutdown();thread.join(timeout=3);server.server_close();cleanup()
+    def test_injected_exit_during_birth_query_requires_signalled_handle(self):
+        # Fault injection on actual Windows; separate from real kernel API proof.
+        from unittest.mock import patch
+        import rea_lab_windows_process as processes
+        identity=PROC.identity();error=PermissionError('injected image query race')
+        with patch.object(processes,'birth',side_effect=error),patch.object(processes,'Wait',side_effect=[258,0]):
+            self.assertTrue(PROC.exited(identity))
+        with patch.object(processes,'birth',side_effect=error),patch.object(processes,'Wait',return_value=258):
+            with self.assertRaises(PermissionError):PROC.exited(identity)
+        with patch.object(processes,'birth',side_effect=error),patch.object(processes,'Wait',side_effect=[258,0]):
+            with self.assertRaises(FileNotFoundError):PROC.identity(identity['pid'])
     def test_worker_control_crash_receipts_duplicate_and_restart(self):
         h=Harness(self.root/'lab')
         try:
@@ -265,7 +298,8 @@ class WindowsTests(unittest.TestCase):
 def main():
     global WORK
     p=argparse.ArgumentParser();p.add_argument('--work',type=Path,required=True);a=p.parse_args();WORK=STORAGE.private_directory(a.work)
-    report=dict(schema='rea.windows-w2ba-live/1',classification='real_windows_native_no_mocks',runtime_code_identity=code_identity(),python=sys.version,
+    report=dict(schema='rea.windows-w2ba-live/1',classification='real_windows_with_explicit_boundary_injection',runtime_code_identity=code_identity(),python=sys.version,
+        native_api_tests=18,fault_injection_tests=1,
         windows_build=sys.getwindowsversion().build,
         platform=sys.platform,capabilities=PLATFORM.capabilities,durability=STORAGE.durability,source_manifest=json.loads((ROOT/'sources.json').read_text()))
     output=io.StringIO();result=unittest.TextTestRunner(stream=output,verbosity=2).run(unittest.defaultTestLoader.loadTestsFromTestCase(WindowsTests))

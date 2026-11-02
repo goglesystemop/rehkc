@@ -15,7 +15,7 @@ from rea_orchestrator import Context
 
 class LabTools:
     def __init__(self, profile):
-        if set(profile)-{'endpoint','client_id','token_file','expected_worker_id','ca_file'}:raise ValueError('Unknown Lab client configuration')
+        if set(profile)-{'endpoint','client_id','token_file','expected_worker_id','ca_file','expected_server_sid'}:raise ValueError('Unknown Lab client configuration')
         self.transport=LabTransport(**profile)
         self.capabilities=self.transport.call('capabilities',{})
         if self.capabilities['worker_id']!=profile['expected_worker_id']:raise RecoveryRequired('Wrong Lab Worker')

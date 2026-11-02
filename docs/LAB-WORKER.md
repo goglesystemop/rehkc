@@ -1,6 +1,9 @@
 # Kalıcı Lab Worker ve native receipt recovery
 
-**Güncel Windows dilimi:** [W2b-A](WINDOWS-LAB-W2BA.md) aynı Worker/journal
+**Güncel Windows dilimi:** [W2b-B](WINDOWS-LAB-W2BB.md) aynı çekirdek üzerine
+ayrı SCM servisleri, virtual-account SID/ACL ve Session 0 lifecycle ekler.
+Windows tool adapter'ları W3; reboot/logoff/güç kesintisi test edilmedi.
+[W2b-A](WINDOWS-LAB-W2BA.md) aynı Worker/journal
 çekirdeğini gerçek Windows foreground backend'e bağlar. Ürün registry'si yalnız
 approved-input SHA256 işlemidir; kalıcı SCM ve Windows analiz motoru portları
 ayrıdır. Aşağıdaki ilk Linux teslimatının sınırları tarihsel kapsamını korur.

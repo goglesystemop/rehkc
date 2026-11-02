@@ -41,7 +41,7 @@ def operation_id(worker_id, run, task, operation, target, parameters):
 
 
 class LabService:
-    def __init__(self, store, registry, targets, clients, *, workers=2,backend_identity=None,execution_identity=None,start_dispatcher=True):
+    def __init__(self, store, registry, targets, clients, *, workers=2,backend_identity=None,execution_identity=None,start_dispatcher=True,ready=True):
         if not 1<=workers<=4:raise ValueError('Lab Worker concurrency must be 1–4')
         self.store,self.registry=store,registry
         self.targets={k:Path(v).resolve(strict=True) for k,v in targets.items()}
@@ -55,6 +55,8 @@ class LabService:
         self.manifest=fingerprint(dict(registry=registry.manifest,targets={k:str(v) for k,v in self.targets.items()},
                                        authorities=public_grants,backend=backend_identity or {}))
         self.stop=threading.Event();self.wake=threading.Event();self.active={};self.nonces={};self.mutex=threading.RLock()
+        self.ready=threading.Event()
+        if ready:self.ready.set()
         self.pool=ThreadPoolExecutor(max_workers=workers,thread_name_prefix='rea-lab-native');self.workers=workers
         with store.transaction():
             stale=[r[0] for r in store.db.execute("SELECT id FROM lab_operations WHERE state='accepted'")
@@ -66,12 +68,15 @@ class LabService:
         if start_dispatcher:self.start_dispatcher()
 
     def start_dispatcher(self):self.dispatcher.start()
+    def mark_ready(self):self.ready.set();self.wake.set()
+    def mark_unready(self):self.ready.clear();self.wake.set()
 
     @property
     def identity(self):
         identity=dict(protocol='rea.lab/1',worker_id=self.store.worker_id,machine_id=self.store.machine_id,
                     manifest_sha256=self.manifest,operations=self.registry.manifest,
                     runtime=dict(session=self.store.session,pid=os.getpid()),
+                    readiness=dict(ready=self.ready.is_set(),draining=self.stop.is_set()),
                     inventory=dict(os=platform.system(),architecture=platform.machine(),cpu_count=os.cpu_count(),
                         owner_scope='trusted registered handlers only',analysis_toolchain_identity=self.backend_identity.get('analysis_toolchain_identity')))
         if hasattr(self,'execution'):identity['execution']=self.execution
@@ -111,13 +116,33 @@ class LabService:
     def command(self, client, method, args):
         grant=self.clients[client];realm=grant.get('realm',client)
         if method=='capabilities':return self.identity
+        if method=='control_audit':
+            if grant.get('control_audit') is not True or set(args)!={'phase'} or args['phase'] not in ('ready','draining','stopped'):
+                raise PermissionError('Control audit outside sealed service grant')
+            self.store.event(None,'control_service_lifecycle',dict(client=client,phase=args['phase']));return {'recorded':True}
+        if not self.ready.is_set():raise RecoveryRequired('Executor not ready; no operation admitted')
         if method=='claim':
             if not re.fullmatch('[a-f0-9]{32}',args['run']) or not re.fullmatch('[a-f0-9]{64}',args['holder']):raise ValueError('Invalid run/holder identity')
             self._authorized(client,args['target'])
             return dict(fence=self.store.claim_run(args['run'],args['target'],realm,args['holder']))
-        if method not in ('renew','release','submit','status','fetch','cancel'):raise PermissionError('Unknown Lab RPC method')
+        if method not in ('renew','release','submit','status','fetch','cancel','diagnostics'):raise PermissionError('Unknown Lab RPC method')
         run,holder,fence=args['run'],args['holder'],args['fence']
         with self.store.lock:self.store._fenced(run,realm,holder,fence)
+        if method=='diagnostics':
+            if grant.get('diagnostics') is not True:raise PermissionError('Diagnostics not granted')
+            with self.store.lock:
+                rows=self.store.db.execute('SELECT id FROM lab_operations WHERE run=? AND realm=? ORDER BY rowid LIMIT 65',(run,realm)).fetchall()
+                ids=[r[0] for r in rows[:64]];operations=[]
+                for ident in ids:
+                    row=self.store.operation(ident);self._authorized(client,row['input']['target_sha256'])
+                    events=[dict(seq=r[0],event=r[1],payload=json.loads(r[2])) for r in self.store.db.execute('SELECT seq,event,payload FROM lab_events WHERE operation=? ORDER BY seq LIMIT 128',(ident,))]
+                    observations=[json.loads(r[0]) for r in self.store.db.execute('SELECT event FROM lab_observations WHERE operation=? ORDER BY id',(ident,))]
+                    operations.append(dict(status=self._status(row),events=events,observations=observations))
+                # Never expose other runs' lease holders through service health.
+                audit=[dict(seq=r[0],event=r[1],payload=json.loads(r[2])) for r in self.store.db.execute("SELECT seq,event,payload FROM lab_events WHERE operation IS NULL AND event IN ('worker_started','service_ready','service_draining','control_service_lifecycle') ORDER BY seq DESC LIMIT 64")]
+                return dict(operations=operations,truncated=len(rows)>64,lifecycle_audit=audit,
+                    synchronous=self.store.db.execute('PRAGMA synchronous').fetchone()[0],
+                    journal_mode=self.store.db.execute('PRAGMA journal_mode').fetchone()[0])
         if method=='renew':self.store.renew(run,realm,holder,fence);return {'renewed':True}
         if method=='release':self.store.release(run,realm,holder,fence);return {'released':True}
         if method=='submit':
@@ -142,6 +167,7 @@ class LabService:
 
     def _dispatch(self):
         while not self.stop.is_set():
+            if not self.ready.is_set():self.wake.wait(.05);self.wake.clear();continue
             with self.mutex:
                 self.active={op:f for op,f in self.active.items() if not f.done()}
                 with self.store.lock:rows=self.store.db.execute("SELECT id FROM lab_operations WHERE state='accepted' ORDER BY rowid").fetchall()
@@ -228,7 +254,7 @@ def serve(service, endpoint, *, cert=None, key=None):
 
 def native_backend(config):
     get_platform().require('native_process')
-    if get_platform().name=='windows-native-foreground':
+    if get_platform().name.startswith('windows-native'):
         from rea_lab_windows_backend import windows_backend
         return windows_backend(config)
     get_platform().require('static_native_tools')

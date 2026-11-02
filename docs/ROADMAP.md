@@ -1,5 +1,13 @@
 # REA — ana hedef ve aşamalı geliştirme yol haritası
 
+**2026-11-03 güncel dilim:** [W2b-B gerçek Windows SCM servisleri](WINDOWS-LAB-W2BB.md)
+uygulandı: ayrı virtual-account Control/Executor, Session 0, private runtime,
+readiness/drain/recovery ve SSH'den bağımsız receipts doğrulandı. Reboot/gerçek
+interaktif logoff/güç kesintisi denenmedi. Sonraki W3; mevcut IDA MCP read
+adapter'ını service authority/provenance ile bağlamak, ardından gerçek Windows
+native/stdio araçlarını ayrı capability testleriyle açmaktır. Aşağıdaki aşama
+kayıtları kendi tarihsel kapsamlarını korur.
+
 2026-10-30. Kod tabanı `feat/local-orchestration-core`, `c19792e`.
 [Mevcut mimari ve kanıt sınırları](ARCHITECTURE-CURRENT.md) bu planın dayanağıdır.
 **2026-11-02 güncellemesi:** P1'in ilk yerel dilimi uygulandı:

@@ -1,0 +1,205 @@
+"""Owned REA service install/control/rollback. No system Python/LSA changes.
+
+Only new ProgramData/REA-Lab-UUID profiles and REA[-Test-*] service names.
+Uninstall removes service registrations, NEVER journals, receipts or runtime data.
+"""
+import argparse,hashlib,json,os
+from pathlib import Path
+import secrets,subprocess,sys,time,uuid
+from rea_lab_platform import get_platform
+from rea_lab_service_policy import service_names,validate_manifest,file_sha256
+from rea_lab_scm import SCM,STOPPED,RUNNING,service_sid
+from rea_lab_windows_security import privilege,apply_new_acl,read_verified,verify_acl
+from rea_win32 import *
+from rea_operations import canonical,fingerprint
+
+class PartialInstallError(RuntimeError):
+    def __init__(self,message,root):super().__init__(message);self.root=str(root)
+def write_private(path,data):
+    storage=get_platform().storage
+    with os.fdopen(storage.open_file(path,os.O_CREAT|os.O_EXCL|os.O_WRONLY),'wb') as f:f.write(data);storage.flush_file(f)
+def save_state(root,state):
+    storage=get_platform().storage;path=Path(root)/'client/install-state.json'
+    temporary,stream=storage.temporary_file(path.parent,prefix='install-')
+    try:
+        with stream:stream.write(canonical(state).encode());storage.flush_file(stream)
+        storage.atomic_replace(temporary,path)
+    finally:temporary.unlink(missing_ok=True)
+def service_binary(root,name,role,manifest_sha):
+    return subprocess.list2cmdline([str(Path(root)/'runtime/python.exe'),'-I','-S','-B',str(Path(root)/'runtime/app/rea_lab_windows_service.py'),
+        '--name',name,'--role',role,'--manifest',str(Path(root)/'manifest.json'),'--manifest-sha256',manifest_sha])
+
+def install(source,python_root,target,*,pair,automatic=False,drain_seconds=5,fail_after=None):
+    names=service_names(pair);test=pair!='REA-Lab'
+    if fail_after and not test:raise ValueError('Failure injection is isolated-test only')
+    storage=get_platform().storage;operator=process_sid();source=Path(source).resolve(strict=True);python_root=Path(python_root).resolve(strict=True)
+    data=Path(target).read_bytes()
+    if len(data)>64*1024**2:raise ValueError('Approved input maximum 64 MiB')
+    sha=hashlib.sha256(data).hexdigest();root=Path(os.environ['ProgramData'])/('REA-Lab-'+uuid.uuid4().hex)
+    state=dict(schema='rea.service-install-state/1',root=str(root),pair=pair,installer_sid=operator,created=[],binaries={},phase='staging')
+    with SCM(install=True) as scm:
+        for name in names.values():
+            try:scm.configuration(name)
+            except FileNotFoundError:pass
+            else:raise FileExistsError('Existing service refused; no takeover: '+name)
+        storage.private_directory(root);storage.private_directory(root/'client');save_state(root,state)
+        try:
+            runtime=storage.private_directory(root/'runtime');files={}
+            def copy_file(src,dst):
+                storage.private_directory(dst.parent)
+                with open(src,'rb') as stream:raw=stream.read(64*1024**2+1)
+                if len(raw)>64*1024**2:raise ValueError('Runtime file budget exceeded')
+                expected=hashlib.sha256(raw).hexdigest();write_private(dst,raw)
+                if file_sha256(dst)!=expected or file_sha256(src)!=expected:raise ValueError('Source/dependency changed while staging')
+                files[str(dst.relative_to(root))]=expected
+            for name in ('python.exe','python3.dll','python311.dll','vcruntime140.dll','vcruntime140_1.dll','LICENSE.txt'):
+                copy_file(python_root/name,runtime/name)
+            for directory in ('Lib','DLLs'):
+                for path in sorted((python_root/directory).rglob('*')):
+                    if not path.is_file() or any(x in path.parts for x in ('site-packages','__pycache__','test','tests')):continue
+                    copy_file(path,runtime/directory/path.relative_to(python_root/directory))
+            for path in sorted((source/'app').glob('*.py')):copy_file(path,runtime/'app'/path.name)
+            if test:
+                for name in ('windows_service_fixture.py','windows_service_child.py'):copy_file(source/'tests'/name,runtime/'tests'/name)
+            write_private(runtime/'python311._pth',b'Lib\nDLLs\n.\napp\n');files['runtime\\python311._pth']=file_sha256(runtime/'python311._pth')
+            for role,name in names.items():
+                binary=service_binary(root,name,role,'0'*64);state['binaries'][role]=[binary];save_state(root,state)
+                scm.create(name,binary);state['created'].append(name);save_state(root,state)
+            state['phase']='services_created';save_state(root,state)
+            if fail_after=='services':raise RuntimeError('Intentional isolated partial-install test')
+            roles={role:dict(name=name,account='NT SERVICE\\'+name,sid=service_sid(name)) for role,name in names.items()}
+            if len({x['sid'] for x in roles.values()})!=2:raise ValueError('Distinct service SIDs required')
+            for role in roles:storage.private_directory(root/role);storage.private_directory(root/role/'state')
+            probe=secrets.token_hex(32).encode();client=secrets.token_hex(32).encode()
+            for role in roles:write_private(root/role/'probe.key',probe)
+            write_private(root/'executor/operator.key',client);write_private(root/'client/operator.key',client)
+            write_private(root/'executor/input.dat',data);write_private(root/'client/input.dat',data)
+            from rea_lab_store import LabStore
+            store=LabStore(root/'executor/state');worker=store.worker_id;store.close()
+            executor_endpoint=get_platform().channel.executor_endpoint(root/'executor/state')
+            control_endpoint=get_platform().channel.control_endpoint(root/'control/state',worker)
+            operations=['lab.file.sha256']+(['lab.fixture.wait1','lab.fixture.wait2','lab.fixture.wait3','lab.fixture.delay','lab.fixture.release','lab.fixture.peer_denied','lab.fixture.acl_probe'] if test else [])
+            executor=dict(root=str(root/'executor/state'),targets={sha:str(root/'executor/input.dat')},clients={
+                'control':dict(token_file=str(root/'executor/probe.key'),realm='control',targets=[],operations=[],control_audit=True),
+                'operator':dict(token_file=str(root/'executor/operator.key'),realm='operator',targets=[sha],operations=operations,diagnostics=True)},
+                fixture_root=str(root/'executor'))
+            from rea_lab_execution import configuration_identity
+            executor_identity=configuration_identity(executor)
+            roles['executor']['configuration_sha256']=executor_identity
+            control=dict(root=str(root/'control/state'),endpoint=control_endpoint,executor_name=names['executor'],executor_sid=roles['executor']['sid'],
+                executor_configuration_sha256=executor_identity,probe=dict(endpoint=executor_endpoint,client_id='control',token_file=str(root/'control/probe.key'),
+                    expected_worker_id=worker,expected_server_sid=roles['executor']['sid']))
+            for role,config in (('executor',executor),('control',control)):
+                path=root/role/'server.json';raw=canonical(config).encode();write_private(path,raw)
+                roles[role].update(config=str(path),config_sha256=hashlib.sha256(raw).hexdigest())
+            profile=dict(endpoint=control_endpoint,client_id='operator',token_file=str(root/'client/operator.key'),expected_worker_id=worker,expected_server_sid=roles['control']['sid'])
+            write_private(root/'client/client.json',canonical(profile).encode())
+            manifest=dict(schema='rea.windows-services/1',root=str(root),pair=pair,test_profile=test,roles=roles,installer_sid=operator,client_sid=operator,
+                files=files,drain_seconds=drain_seconds,startup_delay_seconds=1 if test else 0,source_input_sha256=sha,
+                runtime_source='existing approved Python snapshot, excluding site-packages; source/dependency SHA256 verified',automatic=automatic,
+                dependency_policy='soft readiness dependency; no SCM hard dependency blocking independent executor stop')
+            validate_manifest(manifest);raw=canonical(manifest).encode();write_private(root/'manifest.json',raw);digest=hashlib.sha256(raw).hexdigest()
+            state.update(manifest_sha256=digest,roles=roles,phase='sealing');save_state(root,state)
+            # Only THIS freshly-created tree. Never modify W2b-A or other services.
+            with privilege('SeRestorePrivilege'):
+                for role in roles:
+                    paths=list((root/role).rglob('*'))+[root/role]
+                    for path in sorted(paths,key=lambda p:len(p.parts),reverse=True):
+                        if path.is_symlink() or path.stat().st_file_attributes&0x400:raise PermissionError('Reparse point in new service profile')
+                        apply_new_acl(path,roles[role]['sid'])
+                readers=[r['sid'] for r in roles.values()]
+                for path in sorted(list(runtime.rglob('*'))+[runtime,root/'manifest.json',root],key=lambda p:len(p.parts),reverse=True):
+                    apply_new_acl(path,operator,readers)
+            for role,name in names.items():
+                binary=service_binary(root,name,role,digest);state['binaries'][role].append(binary);save_state(root,state)
+                scm.configure(name,binary,automatic=automatic,control=role=='control')
+            state['phase']='installed';save_state(root,state)
+            owned=OwnedServices(root);owned.verify_runtime()
+            return dict(root=str(root),manifest_sha256=digest,roles=roles,client_profile=str(root/'client/client.json'),target=str(root/'client/input.dat'),automatic=automatic)
+        except BaseException as exc:
+            state.update(phase='partial',error=type(exc).__name__+': '+str(exc));save_state(root,state)
+            raise PartialInstallError('New REA partial install retained at '+str(root)+'; rollback removes owned service registrations only',root) from exc
+
+class OwnedServices:
+    def __init__(self,root):
+        self.root=get_platform().storage.path(root)
+        if self.root.parent!=Path(os.environ['ProgramData']) or not __import__('re').fullmatch('REA-Lab-[a-f0-9]{32}',self.root.name):raise ValueError('Owned REA ProgramData install required')
+        raw=get_platform().secrets.read_file(self.root/'client/install-state.json',1024*1024);self.state=json.loads(raw)
+        self.names=service_names(self.state['pair'])
+        if self.state['installer_sid']!=process_sid() or self.state['root']!=str(self.root):raise PermissionError('Installer identity/root mismatch')
+        self.manifest=None
+        if 'manifest_sha256' in self.state:
+            raw=Path(self.root/'manifest.json').read_bytes()
+            if hashlib.sha256(raw).hexdigest()!=self.state['manifest_sha256']:raise ValueError('Owned manifest hash mismatch')
+            self.manifest=validate_manifest(json.loads(raw))
+    def verify(self,role):
+        # Durable create intent covers a crash between CreateService success and
+        # recording its return. Exact UUID-root image/account pins still apply.
+        if role not in self.state['binaries']:raise PermissionError('Service creation was not intended by this install')
+        with SCM() as scm:cfg=scm.configuration(self.names[role])
+        if cfg['binary'] not in self.state['binaries'][role] or cfg['account']!='NT SERVICE\\'+self.names[role] or cfg['type']!=0x10:
+            raise PermissionError('Owned SCM registration changed; refusing control/delete')
+        return cfg
+    def verify_runtime(self):
+        if self.manifest is None:raise ValueError('No sealed runtime')
+        owner=self.manifest['installer_sid'];readers=[r['sid'] for r in self.manifest['roles'].values()]
+        for name,sha in self.manifest['files'].items():
+            if hashlib.sha256(read_verified(self.root/name,owner,readers)).hexdigest()!=sha:raise ValueError('Pinned runtime/source mismatch: '+name)
+        with privilege('SeBackupPrivilege'):
+            for value in self.manifest['roles'].values():
+                if hashlib.sha256(read_verified(value['config'],value['sid'],backup=True)).hexdigest()!=value['config_sha256']:raise ValueError('Pinned private role configuration mismatch')
+        return True
+    def start(self,role):
+        self.verify(role);self.verify_runtime()
+        with SCM() as scm:scm.start(self.names[role]);return scm.wait(self.names[role],RUNNING)
+    def stop(self,role):
+        self.verify(role)
+        with SCM() as scm:
+            deadline=time.monotonic()+135;transitions=[]
+            while True:
+                status=scm.status(self.names[role]);transitions.append(status)
+                if status['state']==STOPPED:return dict(status=status,transitions=transitions)
+                if status['state']==RUNNING:scm.stop(self.names[role])
+                if time.monotonic()>deadline:raise TimeoutError('Owned service did not drain/stop')
+                time.sleep(.1)
+    def restart(self,role):
+        stopped=self.stop(role);started=self.start(role);return dict(stopped=stopped,started=started)
+    def status(self):
+        with SCM() as scm:return {role:dict(configuration=self.verify(role),status=scm.status(name)) for role,name in self.names.items()}
+    def crash_for_test(self,role):
+        if self.manifest is None or not self.manifest['test_profile']:raise PermissionError('Crash injection is isolated-test only')
+        self.verify(role)
+        from rea_lab_windows_process import birth
+        with SCM() as scm:status=scm.status(self.names[role])
+        if status['state']!=RUNNING:raise ValueError('Only a running owned test service can be cut')
+        h=handle(OpenProcess(0x101001,False,status['pid']))
+        try:
+            identity=birth(h,status['pid']);expected=self.manifest['roles'][role]['sid']
+            image=hashlib.sha256(str(self.root/'runtime/python.exe').casefold().encode()).hexdigest()
+            if identity['sid']!=expected or identity['image_path_sha256']!=image:raise PermissionError('Owned service process identity mismatch')
+            terminate=api(K,'TerminateProcess',w.BOOL,[HANDLE,w.UINT]);checked(terminate(h,1067));checked(Wait(h,10000)==0)
+            return identity
+        finally:Close(h)
+    def uninstall(self):
+        result=[]
+        for role in ('control','executor'):
+            if role not in self.state['binaries']:continue
+            try:
+                self.verify(role)
+                self.stop(role)
+                with SCM() as scm:
+                    scm.delete(self.names[role])
+                result.append(self.names[role])
+            except FileNotFoundError:continue
+        return dict(removed=result,evidence_preserved=True,root=str(self.root))
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('action',choices=['install','status','start','stop','restart','uninstall','verify'])
+    p.add_argument('--root',type=Path);p.add_argument('--source',type=Path);p.add_argument('--python-root',type=Path);p.add_argument('--target',type=Path)
+    p.add_argument('--pair',default='REA-Lab');p.add_argument('--role',choices=['executor','control']);p.add_argument('--automatic',action='store_true');a=p.parse_args()
+    if a.action=='install':value=install(a.source,a.python_root,a.target,pair=a.pair,automatic=a.automatic)
+    else:
+        owned=OwnedServices(a.root)
+        value=owned.status() if a.action=='status' else owned.verify_runtime() if a.action=='verify' else owned.uninstall() if a.action=='uninstall' else getattr(owned,a.action)(a.role)
+    print(json.dumps(value,indent=2))
+if __name__=='__main__':main()

@@ -92,6 +92,16 @@ def get_platform():
     if _default is None:_default=backend_for(sys.platform)
     return _default
 
+def configure_process_backend(backend):
+    """Trusted bootstrap only, before serving requests; never selected by RPC/LLM.
+
+    A service policy must apply to native/IPC worker threads too, not just the
+    bootstrap ContextVar. SCM entry verifies sealed configuration before calling.
+    """
+    global _default
+    if not isinstance(backend,PlatformBackend):raise TypeError('PlatformBackend required')
+    _default=backend
+
 @contextmanager
 def using_backend(backend):
     """Trusted dependency injection for tests/embedding, never remote configuration."""

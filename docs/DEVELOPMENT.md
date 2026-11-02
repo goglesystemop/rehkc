@@ -54,6 +54,10 @@ W2a platform sözleşmeleri, gerçek Windows import ve POSIX native recovery:
 [PLATFORM-W2A.md](PLATFORM-W2A.md); bu rapor W2a'nın tarihsel backend sınırını açıklar.
 W2b-A gerçek Windows foreground Worker, NTFS/Job/named-pipe ve canlı doğrulama:
 [WINDOWS-LAB-W2BA.md](WINDOWS-LAB-W2BA.md). Kalıcı servis kurulumu W2b-B'dedir.
+W2b-B gerçek ayrı Windows SCM Control/Executor servisleri, özel runtime,
+kurulum/yönetim/rollback ve crash/restart sınırları:
+[WINDOWS-LAB-W2BB.md](WINDOWS-LAB-W2BB.md). Bu opt-in laboratuvar kurulumu
+normal REHKC masaüstü sürümünü güncellemez.
 
 Yerel, opt-in çok ajanlı ilk aşamanın doğrulanmış envanteri, sınırları ve çalıştırma komutları: [ORCHESTRATION-PHASE1.md](ORCHESTRATION-PHASE1.md). Normal GUI akışı değiştirilmedi.
 

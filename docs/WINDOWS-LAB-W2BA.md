@@ -1,5 +1,9 @@
 # W2b-A — Gerçek Windows-native backend ve Worker
 
+**Sonraki dilim:** [W2b-B](WINDOWS-LAB-W2BB.md) ayrı Windows SCM servislerini
+ve yeni service-private profilleri ekler. Aşağıdaki “SCM uygulanmadı” ifadeleri
+W2b-A'nın tarihsel teslimatını tanımlar; bu profillerin ACL'leri değiştirilmedi.
+
 2026-11-02. Başlangıç `7ff8fe6`, dal `feat/local-orchestration-core`, temiz ağaç.
 Önce **462 baseline testi** geçti. Sonuç: Linux'ta **469 test / 32 suite**,
 Windows VM116'da **17 gerçek native test**, ayrıca ayrı ikinci SSH oturumu testi.

@@ -1,0 +1,1017 @@
+{
+  "schema": "rea.windows-services-evidence/1",
+  "date": "2026-11-03",
+  "base_commit": "ab99e45",
+  "branch": "feat/local-orchestration-core",
+  "runtime_code_identity": "1b6e5f6b6d5610e06fe988f64717ddc9e551f5ce9f7b6247ac06bb19be07c303",
+  "scope": "W2b-B: independent SCM control/executor; no Windows analysis toolchain claim",
+  "linux": {
+    "baseline_tests": 469,
+    "baseline_suites": 32,
+    "final_tests": 482,
+    "final_suites": 33,
+    "new_tests": 13,
+    "status": "passed",
+    "classification": "Linux core/policy/regressions, not Windows API proof",
+    "suites": [
+      {
+        "suite": "tool_environment",
+        "exit_code": 0,
+        "tests": 2
+      },
+      {
+        "suite": "local_build",
+        "exit_code": 0,
+        "tests": 4
+      },
+      {
+        "suite": "system_dependencies",
+        "exit_code": 0,
+        "tests": 11
+      },
+      {
+        "suite": "managed_tools",
+        "exit_code": 0,
+        "tests": 11
+      },
+      {
+        "suite": "tool_ui",
+        "exit_code": 0,
+        "tests": 2
+      },
+      {
+        "suite": "mcp_timeouts",
+        "exit_code": 0,
+        "tests": 14
+      },
+      {
+        "suite": "staged_analysis",
+        "exit_code": 0,
+        "tests": 27
+      },
+      {
+        "suite": "static_inspection",
+        "exit_code": 0,
+        "tests": 13
+      },
+      {
+        "suite": "analysis_sessions",
+        "exit_code": 0,
+        "tests": 17
+      },
+      {
+        "suite": "analysis_progress",
+        "exit_code": 0,
+        "tests": 4
+      },
+      {
+        "suite": "code_export",
+        "exit_code": 0,
+        "tests": 14
+      },
+      {
+        "suite": "copilot_repetition",
+        "exit_code": 0,
+        "tests": 9
+      },
+      {
+        "suite": "saved_code",
+        "exit_code": 0,
+        "tests": 13
+      },
+      {
+        "suite": "function_picker",
+        "exit_code": 0,
+        "tests": 7
+      },
+      {
+        "suite": "orchestration",
+        "exit_code": 0,
+        "tests": 21
+      },
+      {
+        "suite": "llm_orchestration",
+        "exit_code": 0,
+        "tests": 13
+      },
+      {
+        "suite": "model_completion",
+        "exit_code": 0,
+        "tests": 13
+      },
+      {
+        "suite": "sandbox",
+        "exit_code": 0,
+        "tests": 31
+      },
+      {
+        "suite": "ida",
+        "exit_code": 0,
+        "tests": 31
+      },
+      {
+        "suite": "critic_followup",
+        "exit_code": 0,
+        "tests": 32
+      },
+      {
+        "suite": "durable_tasks",
+        "exit_code": 0,
+        "tests": 32
+      },
+      {
+        "suite": "durable_workflows",
+        "exit_code": 0,
+        "tests": 11
+      },
+      {
+        "suite": "durable_engine_proof",
+        "exit_code": 0,
+        "tests": 8
+      },
+      {
+        "suite": "lab_worker",
+        "exit_code": 0,
+        "tests": 31
+      },
+      {
+        "suite": "lab_recovery",
+        "exit_code": 0,
+        "tests": 10
+      },
+      {
+        "suite": "lab_execution",
+        "exit_code": 0,
+        "tests": 16
+      },
+      {
+        "suite": "lab_registry",
+        "exit_code": 0,
+        "tests": 16
+      },
+      {
+        "suite": "lab_ssh",
+        "exit_code": 0,
+        "tests": 14
+      },
+      {
+        "suite": "lab_manager",
+        "exit_code": 0,
+        "tests": 12
+      },
+      {
+        "suite": "lab_platform",
+        "exit_code": 0,
+        "tests": 21
+      },
+      {
+        "suite": "platform_imports",
+        "exit_code": 0,
+        "tests": 2
+      },
+      {
+        "suite": "windows_platform",
+        "exit_code": 0,
+        "tests": 7
+      },
+      {
+        "suite": "windows_services",
+        "exit_code": 0,
+        "tests": 13
+      }
+    ]
+  },
+  "isolated_scm": {
+    "status": "passed",
+    "classification": "real_SCM_virtual_accounts_no_mocks",
+    "run_id": "137e283de1ce495bbabda6d96f840b62",
+    "case_count": 12,
+    "cases": [
+      {
+        "case": "scm_start_ready_executor",
+        "status": "passed",
+        "early_admission_rejected": "FileNotFoundError"
+      },
+      {
+        "case": "scm_start_ready_control",
+        "status": "passed",
+        "early_admission_rejected": "FileNotFoundError"
+      },
+      {
+        "case": "hash_receipt_duplicate",
+        "status": "passed",
+        "packet": {
+          "operation_id": "43d1e36a303e80c02bd4a624baff901186e413ab165da9afd236978ef75ed282",
+          "run_id": "137e283de1ce495bbabda6d96f840b62",
+          "task_id": "hash",
+          "operation": "lab.file.sha256",
+          "state": "completed",
+          "input_sha256": "ab333a973989959c4c81602e938e2f8c0a3549263f603a5c117d6b6dfc71ba6d",
+          "receipt_sha256": "e2f1cc004adb845a88a9c680ed407b04bcf0560dbb2bfdb07c425f919f354919",
+          "artifact": {
+            "bytes": 1488,
+            "sha256": "99d3f1a8bd272729232dd21350bf871ba6148650faac6b07a567fb62e6fda230",
+            "store": "lab-artifacts/1"
+          },
+          "worker_id": "a64a6e33f6e245d0a4dd9b6bf76459c6",
+          "worker_session": "b641a25033b54b10bf0892be6002e670",
+          "observation_ids": [
+            1
+          ]
+        },
+        "operation_id": "43d1e36a303e80c02bd4a624baff901186e413ab165da9afd236978ef75ed282",
+        "operation_status": "completed",
+        "native_dispatches": 1
+      },
+      {
+        "case": "distinct_service_acl_and_peer_identity",
+        "status": "passed",
+        "acl_packet": {
+          "operation_id": "88cffd2f1f9e1a948e39c1cd1e5f92f3afa3070b6eee4ba57dc2a488674dc206",
+          "run_id": "137e283de1ce495bbabda6d96f840b62",
+          "task_id": "acl",
+          "operation": "lab.fixture.acl_probe",
+          "state": "completed",
+          "input_sha256": "24e2b63fcdb671b6b71da6426ec952546e9f83f7556d40fb1417d43ddeab3e80",
+          "receipt_sha256": "012f00cbeaf60a9bc853a6bb684542dbae66afcc6399f8790d60063af8d587e9",
+          "artifact": {
+            "bytes": 398,
+            "sha256": "0c130c75e1711d02170263886eee7c1aedd80d5c7f12c84f02e5277b93f54864",
+            "store": "lab-artifacts/1"
+          },
+          "worker_id": "a64a6e33f6e245d0a4dd9b6bf76459c6",
+          "worker_session": "b641a25033b54b10bf0892be6002e670",
+          "observation_ids": []
+        },
+        "wrong_service_packet": {
+          "operation_id": "4849ad91ab968b28f6444dec0606cbe2a2a0f077eec2b8df8f46ee4669583536",
+          "run_id": "137e283de1ce495bbabda6d96f840b62",
+          "task_id": "wrong-peer",
+          "operation": "lab.fixture.peer_denied",
+          "state": "completed",
+          "input_sha256": "fce3c37244e824a5dbc9e3671cfac1b58ab4a024cea08d0330964ff497f84488",
+          "receipt_sha256": "bd530e630aebe9b4c320b66824ae6baf2b7b116a42c4550f53a5503e9a77a304",
+          "artifact": {
+            "bytes": 231,
+            "sha256": "96dd048538e45c51835db40aafc0dcc93fb7d112f20c00d24b243fdba7ece7d4",
+            "store": "lab-artifacts/1"
+          },
+          "worker_id": "a64a6e33f6e245d0a4dd9b6bf76459c6",
+          "worker_session": "b641a25033b54b10bf0892be6002e670",
+          "observation_ids": []
+        }
+      },
+      {
+        "case": "authentication_and_fencing",
+        "status": "passed",
+        "rejections": {
+          "bad_secret": "OSError",
+          "wrong_server_sid": "PermissionError",
+          "anonymous_client": "PermissionError",
+          "operator_direct_executor": "PermissionError",
+          "stale_fence": "RecoveryRequired"
+        }
+      },
+      {
+        "case": "control_stop_native_survival",
+        "status": "passed",
+        "packet": {
+          "operation_id": "57c66f7acd88fa3c642501a48fe839f3a427334570b8eba5652865d8d76dac0c",
+          "run_id": "137e283de1ce495bbabda6d96f840b62",
+          "task_id": "wait-control-stop",
+          "operation": "lab.fixture.wait1",
+          "state": "completed",
+          "input_sha256": "a3b0c3d2d3b5d23170e99419ebd7318c22f3a5ebfc20417bb2acb2894da44b4a",
+          "receipt_sha256": "43649b1732786ca0d7412794ff8bcbedad2b92201e0f6bb8b31390fd6e1b1125",
+          "artifact": {
+            "bytes": 1170,
+            "sha256": "828008a2a73a92df623ea4a57ae346c92d82b02215f71eb87cca88769f864e2c",
+            "store": "lab-artifacts/1"
+          },
+          "worker_id": "a64a6e33f6e245d0a4dd9b6bf76459c6",
+          "worker_session": "b641a25033b54b10bf0892be6002e670",
+          "observation_ids": [
+            1
+          ]
+        },
+        "operation_id": "57c66f7acd88fa3c642501a48fe839f3a427334570b8eba5652865d8d76dac0c"
+      },
+      {
+        "case": "control_crash_result_completed_while_down",
+        "status": "passed",
+        "packet": {
+          "operation_id": "bad2c039a0bd2801443855139ca748f9ce3689fdef251833d72bd66446a92704",
+          "run_id": "137e283de1ce495bbabda6d96f840b62",
+          "task_id": "delay-control-crash",
+          "operation": "lab.fixture.delay",
+          "state": "completed",
+          "input_sha256": "7a86e17ad614b82bc6c59ebb70b2356fc71f2b535fc96532b087c713ed3446bc",
+          "receipt_sha256": "ea8ca1faf1b063a3452f3723dbadabad98e752f042a33f7f35924658c4e2db4a",
+          "artifact": {
+            "bytes": 1172,
+            "sha256": "c629bdde566fe5e2e1030c29fabd6709353ff2c67c53c899686f4bfc7290caae",
+            "store": "lab-artifacts/1"
+          },
+          "worker_id": "a64a6e33f6e245d0a4dd9b6bf76459c6",
+          "worker_session": "b641a25033b54b10bf0892be6002e670",
+          "observation_ids": [
+            1
+          ]
+        },
+        "operation_id": "bad2c039a0bd2801443855139ca748f9ce3689fdef251833d72bd66446a92704",
+        "cut_utc": 1793653704.7373757,
+        "completed_utc": 1793653706.7826679,
+        "new_control_ready_utc": 1793653719.3762183,
+        "completed_while_control_down": true
+      },
+      {
+        "case": "executor_normal_stop_pending_drain_restart_and_replay",
+        "status": "passed",
+        "handler_seconds": 0.0,
+        "control_unchanged": true,
+        "persistent_nonce_rejected_while_fresh": true,
+        "packet": {
+          "operation_id": "6ce0e244383f8288cdb39bf1ceab3a308f8c6a27adf5c537a6cd2884799a6da6",
+          "run_id": "137e283de1ce495bbabda6d96f840b62",
+          "task_id": "normal-drain",
+          "operation": "lab.fixture.delay",
+          "state": "completed",
+          "input_sha256": "0516d8a707bd9d9abb9054d302bb8c2bf98dfef82ee72723f998ecad7b1d589f",
+          "receipt_sha256": "d077d3107953649240d95e1cae4e17e863e527c1326e732be75c058f8f93247e",
+          "artifact": {
+            "bytes": 1172,
+            "sha256": "411f0f2ade139e057354c3b7615f940d3747fc37c3de54d063aa4c4237247a99",
+            "store": "lab-artifacts/1"
+          },
+          "worker_id": "a64a6e33f6e245d0a4dd9b6bf76459c6",
+          "worker_session": "b641a25033b54b10bf0892be6002e670",
+          "observation_ids": [
+            1
+          ]
+        },
+        "operation_id": "6ce0e244383f8288cdb39bf1ceab3a308f8c6a27adf5c537a6cd2884799a6da6"
+      },
+      {
+        "case": "executor_crash_unknown_no_replay",
+        "status": "passed",
+        "operation_id": "e69ab886fce82b06257bc3e22f69599bf175c5d757284691d1b70de764241e6d",
+        "operation_status": "unknown",
+        "native_dispatches": 1
+      },
+      {
+        "case": "bounded_drain_deadline_unknown_recovery",
+        "status": "passed",
+        "handler_seconds": 0.0,
+        "operation_id": "2e064276050b0ebce978e00919ddfd18b5215f07b48a9aae58f5adc348483dff",
+        "operation_status": "unknown",
+        "native_dispatches": 1
+      },
+      {
+        "case": "runtime_integrity_fail_closed_receipt_preserved",
+        "status": "passed"
+      },
+      {
+        "case": "partial_install_rollback_evidence_retained",
+        "status": "passed"
+      }
+    ],
+    "diagnostics": {
+      "synchronous": 2,
+      "journal_mode": "delete",
+      "operations": [
+        {
+          "id": "43d1e36a303e80c02bd4a624baff901186e413ab165da9afd236978ef75ed282",
+          "input_sha": "ab333a973989959c4c81602e938e2f8c0a3549263f603a5c117d6b6dfc71ba6d",
+          "receipt_sha": "e2f1cc004adb845a88a9c680ed407b04bcf0560dbb2bfdb07c425f919f354919",
+          "run": "137e283de1ce495bbabda6d96f840b62",
+          "session": "b641a25033b54b10bf0892be6002e670",
+          "state": "completed",
+          "task": "hash",
+          "native_dispatches": 1,
+          "observations": [
+            {
+              "id": 1,
+              "kind": "windows_input_hash",
+              "payload_sha256": "09fc3b645d53956fc72c35e8799aef02e93ad15ab4cb7834aceebc8abad5320d"
+            }
+          ]
+        },
+        {
+          "id": "88cffd2f1f9e1a948e39c1cd1e5f92f3afa3070b6eee4ba57dc2a488674dc206",
+          "input_sha": "24e2b63fcdb671b6b71da6426ec952546e9f83f7556d40fb1417d43ddeab3e80",
+          "receipt_sha": "012f00cbeaf60a9bc853a6bb684542dbae66afcc6399f8790d60063af8d587e9",
+          "run": "137e283de1ce495bbabda6d96f840b62",
+          "session": "b641a25033b54b10bf0892be6002e670",
+          "state": "completed",
+          "task": "acl",
+          "native_dispatches": 1,
+          "observations": []
+        },
+        {
+          "id": "4849ad91ab968b28f6444dec0606cbe2a2a0f077eec2b8df8f46ee4669583536",
+          "input_sha": "fce3c37244e824a5dbc9e3671cfac1b58ab4a024cea08d0330964ff497f84488",
+          "receipt_sha": "bd530e630aebe9b4c320b66824ae6baf2b7b116a42c4550f53a5503e9a77a304",
+          "run": "137e283de1ce495bbabda6d96f840b62",
+          "session": "b641a25033b54b10bf0892be6002e670",
+          "state": "completed",
+          "task": "wrong-peer",
+          "native_dispatches": 1,
+          "observations": []
+        },
+        {
+          "id": "57c66f7acd88fa3c642501a48fe839f3a427334570b8eba5652865d8d76dac0c",
+          "input_sha": "a3b0c3d2d3b5d23170e99419ebd7318c22f3a5ebfc20417bb2acb2894da44b4a",
+          "receipt_sha": "43649b1732786ca0d7412794ff8bcbedad2b92201e0f6bb8b31390fd6e1b1125",
+          "run": "137e283de1ce495bbabda6d96f840b62",
+          "session": "b641a25033b54b10bf0892be6002e670",
+          "state": "completed",
+          "task": "wait-control-stop",
+          "native_dispatches": 1,
+          "observations": [
+            {
+              "id": 1,
+              "kind": "native_fixture_started",
+              "payload_sha256": "a7fcf0c9afe82171e5ada28032fdc18c2dbc87c32f9ec114309d9a8a3c4e8dbb"
+            }
+          ]
+        },
+        {
+          "id": "4eefd7d6a76815ef8fda5781b5e470a50425352a9e28bd9657c0b5a98dc2188f",
+          "input_sha": "b89f9e6c7c2beeaad7a5bd3d2724a1d9fff48db317e5ef1818ff74145f9e025f",
+          "receipt_sha": "22b6e70e2873aae33d5be375d7d87dbfdac6c3b26585d2edbda9c1a7cd707d91",
+          "run": "137e283de1ce495bbabda6d96f840b62",
+          "session": "b641a25033b54b10bf0892be6002e670",
+          "state": "completed",
+          "task": "release-control-stop",
+          "native_dispatches": 1,
+          "observations": []
+        },
+        {
+          "id": "bad2c039a0bd2801443855139ca748f9ce3689fdef251833d72bd66446a92704",
+          "input_sha": "7a86e17ad614b82bc6c59ebb70b2356fc71f2b535fc96532b087c713ed3446bc",
+          "receipt_sha": "ea8ca1faf1b063a3452f3723dbadabad98e752f042a33f7f35924658c4e2db4a",
+          "run": "137e283de1ce495bbabda6d96f840b62",
+          "session": "b641a25033b54b10bf0892be6002e670",
+          "state": "completed",
+          "task": "delay-control-crash",
+          "native_dispatches": 1,
+          "observations": [
+            {
+              "id": 1,
+              "kind": "native_fixture_started",
+              "payload_sha256": "fca043ed460da64d8d67b7048ed9c6669c7f5e3a5e4a13d2c35aadfaa2bee905"
+            }
+          ]
+        },
+        {
+          "id": "6ce0e244383f8288cdb39bf1ceab3a308f8c6a27adf5c537a6cd2884799a6da6",
+          "input_sha": "0516d8a707bd9d9abb9054d302bb8c2bf98dfef82ee72723f998ecad7b1d589f",
+          "receipt_sha": "d077d3107953649240d95e1cae4e17e863e527c1326e732be75c058f8f93247e",
+          "run": "137e283de1ce495bbabda6d96f840b62",
+          "session": "b641a25033b54b10bf0892be6002e670",
+          "state": "completed",
+          "task": "normal-drain",
+          "native_dispatches": 1,
+          "observations": [
+            {
+              "id": 1,
+              "kind": "native_fixture_started",
+              "payload_sha256": "5b618836003afbcebdc101e013eb0f8f4dba5050e500444b9d77dbdfe4d111af"
+            }
+          ]
+        },
+        {
+          "id": "e69ab886fce82b06257bc3e22f69599bf175c5d757284691d1b70de764241e6d",
+          "input_sha": "4bb41757c2f2e222a5ea4e023068938e787811873fde0fe7dc8543bf7beb868d",
+          "receipt_sha": null,
+          "run": "137e283de1ce495bbabda6d96f840b62",
+          "session": "93454d61c3014bb9bb0efcfc46c0bf4d",
+          "state": "unknown",
+          "task": "executor-crash",
+          "native_dispatches": 1,
+          "observations": [
+            {
+              "id": 1,
+              "kind": "native_fixture_started",
+              "payload_sha256": "7c93a53db2f38a1ca6a8bce79e6e8d7a93131bdc0f2f87dd3e98adec260c701f"
+            }
+          ]
+        },
+        {
+          "id": "2e064276050b0ebce978e00919ddfd18b5215f07b48a9aae58f5adc348483dff",
+          "input_sha": "4f26ec5ee3d1c85febf41940bcff6029b0554b6aea08b754b1d00008291df686",
+          "receipt_sha": null,
+          "run": "137e283de1ce495bbabda6d96f840b62",
+          "session": "51adb4a480aa4833880feb81fc09dfe5",
+          "state": "unknown",
+          "task": "bounded-drain",
+          "native_dispatches": 1,
+          "observations": [
+            {
+              "id": 1,
+              "kind": "native_fixture_started",
+              "payload_sha256": "def7d30b79c66846957006d7f7cbf869af6c05e103520c639690543fac562396"
+            }
+          ]
+        }
+      ]
+    },
+    "event_log_records": 35,
+    "second_ssh": {
+      "status": "passed",
+      "same_service_processes": true,
+      "authentication_context_changed": true,
+      "interactive_logoff_tested": false,
+      "before_terminal_session": 0,
+      "after_terminal_session": 0,
+      "old_receipt": {
+        "operation_id": "43d1e36a303e80c02bd4a624baff901186e413ab165da9afd236978ef75ed282",
+        "run_id": "137e283de1ce495bbabda6d96f840b62",
+        "task_id": "hash",
+        "operation": "lab.file.sha256",
+        "state": "completed",
+        "input_sha256": "ab333a973989959c4c81602e938e2f8c0a3549263f603a5c117d6b6dfc71ba6d",
+        "receipt_sha256": "e2f1cc004adb845a88a9c680ed407b04bcf0560dbb2bfdb07c425f919f354919",
+        "artifact": {
+          "bytes": 1488,
+          "sha256": "99d3f1a8bd272729232dd21350bf871ba6148650faac6b07a567fb62e6fda230",
+          "store": "lab-artifacts/1"
+        },
+        "worker_id": "a64a6e33f6e245d0a4dd9b6bf76459c6",
+        "worker_session": "b641a25033b54b10bf0892be6002e670",
+        "observation_ids": [
+          1
+        ]
+      },
+      "new_receipt": {
+        "operation_id": "0efb461b682ac8411c56295eb4083c8b63e85ca9b69224e7d03aeca48651533e",
+        "run_id": "137e283de1ce495bbabda6d96f840b62",
+        "task_id": "after-ssh",
+        "operation": "lab.file.sha256",
+        "state": "completed",
+        "input_sha256": "3fbcd7a9749c58ddff6f6dd11650dddb8b1fe0b23c5fbf7a97bc948c10c6ab35",
+        "receipt_sha256": "cfeb9ebd3f3a7cd27ec4f23084ded50083d284d3a502cf21b22c3ffb33d810c0",
+        "artifact": {
+          "bytes": 1488,
+          "sha256": "f9eb0c2deb4a1a3af6892f766639832d6fb41e64a49f44c2ad0cb51868910cf3",
+          "store": "lab-artifacts/1"
+        },
+        "worker_id": "a64a6e33f6e245d0a4dd9b6bf76459c6",
+        "worker_session": "e8ecbce172564bf0826f0ca09f2b9994",
+        "observation_ids": [
+          1
+        ]
+      }
+    },
+    "service_records_removed": true,
+    "evidence_preserved": true
+  },
+  "foreground": {
+    "status": "passed",
+    "total_tests": 19,
+    "native_api_tests": 18,
+    "fault_injection_tests": 1,
+    "classification": "real_windows_with_explicit_boundary_injection",
+    "failures": 0,
+    "errors": 0,
+    "second_ssh_status": "passed",
+    "native_dispatches": 1,
+    "cleanup_verified": true
+  },
+  "permanent": {
+    "status": "passed",
+    "services": {
+      "executor": {
+        "name": "REA-Lab-Executor",
+        "account": "NT SERVICE\\REA-Lab-Executor",
+        "sid": "S-1-5-80-2177421980-4012575630-1678984467-1074663616-3536607603",
+        "type": "SERVICE_WIN32_OWN_PROCESS",
+        "state": "RUNNING",
+        "pid": 4680,
+        "automatic": true,
+        "delayed_auto": false,
+        "required_privileges": [
+          "SeChangeNotifyPrivilege"
+        ],
+        "sid_type": 1,
+        "recovery": {
+          "reset_seconds": 86400,
+          "actions": [
+            {
+              "type": 1,
+              "delay_ms": 1500
+            },
+            {
+              "type": 1,
+              "delay_ms": 3000
+            },
+            {
+              "type": 0,
+              "delay_ms": 0
+            }
+          ]
+        },
+        "noncrash_recovery": 1
+      },
+      "control": {
+        "name": "REA-Lab-Control",
+        "account": "NT SERVICE\\REA-Lab-Control",
+        "sid": "S-1-5-80-3392547175-3644865435-592597953-4012179683-851152893",
+        "type": "SERVICE_WIN32_OWN_PROCESS",
+        "state": "RUNNING",
+        "pid": 7052,
+        "automatic": true,
+        "delayed_auto": true,
+        "required_privileges": [
+          "SeChangeNotifyPrivilege"
+        ],
+        "sid_type": 1,
+        "recovery": {
+          "reset_seconds": 86400,
+          "actions": [
+            {
+              "type": 1,
+              "delay_ms": 1500
+            },
+            {
+              "type": 1,
+              "delay_ms": 3000
+            },
+            {
+              "type": 0,
+              "delay_ms": 0
+            }
+          ]
+        },
+        "noncrash_recovery": 1
+      }
+    },
+    "manifest_sha256": "f138be779979730e16a1187d31909189b69ddbfed878961d88560d170321e7c5",
+    "runtime": {
+      "account": "NT SERVICE\\REA-Lab-Executor",
+      "hosting": "SCM own-process",
+      "installation_manifest_sha256": "f138be779979730e16a1187d31909189b69ddbfed878961d88560d170321e7c5",
+      "isolated": true,
+      "name": "REA-Lab-Executor",
+      "privileges": [
+        {
+          "enabled": true,
+          "name": "SeChangeNotifyPrivilege"
+        }
+      ],
+      "python_version": "3.11.9",
+      "role": "executor",
+      "runtime_prefix": "%ProgramData%/REA-Lab-<UUID>/runtime",
+      "session_id": 0,
+      "sid": "S-1-5-80-2177421980-4012575630-1678984467-1074663616-3536607603",
+      "site_loaded": false
+    },
+    "operations": [
+      "lab.file.sha256"
+    ],
+    "run_id": "37e32146ab1845e68abadd14efb2d1a1",
+    "old_receipt": {
+      "operation_id": "367a8f557ff8a967632b64d7def5d597bedf09288edb2ceda6892ec48cbbac0c",
+      "run_id": "37e32146ab1845e68abadd14efb2d1a1",
+      "task_id": "initial-health",
+      "operation": "lab.file.sha256",
+      "state": "completed",
+      "input_sha256": "11c04a3ed2bb28050cc8118a566395bf0643c01327723b3b0ad42d958961ab3b",
+      "receipt_sha256": "27565a29d539aa861180c529a5a1986c7837b8bfe7355d3ae07ea12dcc97e7de",
+      "artifact": {
+        "bytes": 1488,
+        "sha256": "86e1a1ed6065977ca008cb0e9e797e588079f68791401d46a49f935b1b066d0e",
+        "store": "lab-artifacts/1"
+      },
+      "worker_id": "fd21789c1adc4e66b7c081196865da83",
+      "worker_session": "7114e489041741478be0dcb0e882c130",
+      "observation_ids": [
+        1
+      ]
+    },
+    "new_receipt": {
+      "operation_id": "b76e3c4b6f2f888d74dcabf000a29f8078d02e81b5044d6efcdcdb05567e5d58",
+      "run_id": "37e32146ab1845e68abadd14efb2d1a1",
+      "task_id": "after-ssh",
+      "operation": "lab.file.sha256",
+      "state": "completed",
+      "input_sha256": "1704934ef7437e5527f034e03c46bb01e4e92d9d84f09fa481a4f9bc07fa443e",
+      "receipt_sha256": "70151379d0b81d4b71b521f5969b8be983c7bd301a873331a53c2f1a9966df98",
+      "artifact": {
+        "bytes": 1488,
+        "sha256": "de6e5c051f8d017398363ffbaffbb6530a1b45161b0e58a3ed35fda7e5334a77",
+        "store": "lab-artifacts/1"
+      },
+      "worker_id": "fd21789c1adc4e66b7c081196865da83",
+      "worker_session": "7114e489041741478be0dcb0e882c130",
+      "observation_ids": [
+        1
+      ]
+    },
+    "diagnostics": {
+      "synchronous": 2,
+      "journal_mode": "delete",
+      "operations": [
+        {
+          "id": "367a8f557ff8a967632b64d7def5d597bedf09288edb2ceda6892ec48cbbac0c",
+          "input_sha": "11c04a3ed2bb28050cc8118a566395bf0643c01327723b3b0ad42d958961ab3b",
+          "receipt_sha": "27565a29d539aa861180c529a5a1986c7837b8bfe7355d3ae07ea12dcc97e7de",
+          "run": "37e32146ab1845e68abadd14efb2d1a1",
+          "session": "7114e489041741478be0dcb0e882c130",
+          "state": "completed",
+          "task": "initial-health",
+          "native_dispatches": 1,
+          "observations": [
+            {
+              "id": 1,
+              "kind": "windows_input_hash",
+              "payload_sha256": "f8c7f52868c42b57d6fa6629ed543dbaa4f3db7209263712ff4e63ed980f9357"
+            }
+          ]
+        },
+        {
+          "id": "b76e3c4b6f2f888d74dcabf000a29f8078d02e81b5044d6efcdcdb05567e5d58",
+          "input_sha": "1704934ef7437e5527f034e03c46bb01e4e92d9d84f09fa481a4f9bc07fa443e",
+          "receipt_sha": "70151379d0b81d4b71b521f5969b8be983c7bd301a873331a53c2f1a9966df98",
+          "run": "37e32146ab1845e68abadd14efb2d1a1",
+          "session": "7114e489041741478be0dcb0e882c130",
+          "state": "completed",
+          "task": "after-ssh",
+          "native_dispatches": 1,
+          "observations": [
+            {
+              "id": 1,
+              "kind": "windows_input_hash",
+              "payload_sha256": "be999d4458aa86015c24d546b80c7e7d53f1ff1600c15d0f58f268beaf96a6eb"
+            }
+          ]
+        }
+      ]
+    },
+    "ssh_same_service_processes": true,
+    "ssh_authentication_context_changed": true,
+    "reboot_tested": false,
+    "interactive_logoff_tested": false,
+    "initial_development_pair_replaced": true,
+    "initial_journal_runtime_receipts_retained": true
+  },
+  "posix_native": {
+    "status": "passed",
+    "run_id": "f628fb06a36f40f9b9c1fb45ebd1352f",
+    "target_sha256": "baefafd4c558e8ec66a5772b8ac8dc18d51789ccaf97be5fc66cd63a71caf75c",
+    "target_executed": false,
+    "llm_called": false,
+    "cut_signal": "SIGKILL own gateway only",
+    "same_executor": true,
+    "native_dispatches": {
+      "8efdbf406e15a5c30fe16579070c9c29e90331b39dbd08a5c6c824b3baf99668": 1,
+      "942dfc4f2871a0a69f8598648e5c6551c66612be037b45e7a1327a8dd0fe2795": 1
+    },
+    "packets": [
+      {
+        "operation_id": "8efdbf406e15a5c30fe16579070c9c29e90331b39dbd08a5c6c824b3baf99668",
+        "run_id": "f628fb06a36f40f9b9c1fb45ebd1352f",
+        "task_id": "native/ida_pseudocode",
+        "operation": "analysis.ida_pseudocode",
+        "state": "completed",
+        "input_sha256": "3ab58debb8ec7f991710230b377211a71360cca075ecb2290b0bdf8140cb0a7d",
+        "receipt_sha256": "002baf70e22a1126307270e78746fb4e674d849a0f881353b4e8b62ae2768796",
+        "artifact": {
+          "bytes": 12148,
+          "sha256": "b8f104214b2750033881d257ab82236c784f7661b1a14acf8ae93a6782d92523",
+          "store": "lab-artifacts/1"
+        },
+        "worker_id": "692630f0c83b4bea9063b554632dadbe",
+        "worker_session": "dd56cb7d5d97475dab0cf7d3a897630f",
+        "observation_ids": [
+          1
+        ]
+      },
+      {
+        "operation_id": "942dfc4f2871a0a69f8598648e5c6551c66612be037b45e7a1327a8dd0fe2795",
+        "run_id": "f628fb06a36f40f9b9c1fb45ebd1352f",
+        "task_id": "native/ghidra_decompile",
+        "operation": "analysis.ghidra_decompile",
+        "state": "completed",
+        "input_sha256": "f80bf1de318e1128f4c534e617b03338f9f165a9b3ab6641d813caf1a8ccd049",
+        "receipt_sha256": "9426f715eb98f48067d896034b5d055dadbf1e87c2afdf8d2317e0915cac993a",
+        "artifact": {
+          "bytes": 12262,
+          "sha256": "13cc8302318e72dde481e1400b6882771798956685a5334e097d465c59548b9f",
+          "store": "lab-artifacts/1"
+        },
+        "worker_id": "692630f0c83b4bea9063b554632dadbe",
+        "worker_session": "dd56cb7d5d97475dab0cf7d3a897630f",
+        "observation_ids": []
+      }
+    ],
+    "own_executor_drained": true
+  },
+  "preservation": {
+    "status": "passed",
+    "preexisting_python_ida_process_count": 3,
+    "preexisting_process_identities_preserved": true,
+    "preexisting_python_ida_pid": [
+      8044,
+      8108,
+      7536
+    ],
+    "additional_python_pids": [
+      4680,
+      7052
+    ],
+    "additional_processes_only_new_SCM_services": true,
+    "existing_ssh_metadata_observed": true,
+    "desktop_release": "0.4.0",
+    "desktop_current_unchanged": true,
+    "no_VM_network_snapshot_mutation": true,
+    "no_GitHub_push_or_release": true,
+    "private_runtime_files_verified": 963,
+    "private_runtime_has_test_scripts": false
+  },
+  "limits": [
+    "No reboot, interactive desktop logoff, power-loss or controller-failure verification",
+    "New SSH authentication LUID is not interactive user logoff",
+    "No general Windows IDA/Ghidra/RetDec/radare2/stdio MCP or GUI service adapter yet",
+    "Current production registry only lab.file.sha256; no untrusted target execution",
+    "Existing approved Python 3.11.9 copied and SHA256 checked; not a fresh vendor signature/security audit",
+    "No automatic runtime/journal upgrade migration, target transfer/enrollment, multi-user SID enrollment or new HTTPS ingress",
+    "No fresh LLM/Planning/Critic proof in native-only regression"
+  ],
+  "source_sha256": {
+    "app/rea_lab_client.py": "166bbd75e206d9bb88312cdbf1085cba3f238540b0744707df4d87bb5b5b1ca2",
+    "app/rea_lab_execution.py": "9d5ab9de1c10e45f4fd2f84ec3ec00ab804035d2c9679f0068104cc123b19ae4",
+    "app/rea_lab_platform.py": "56210b089b04ecd396f25e1ce04d9b96a9546b3db7f877196a66c595e2a92747",
+    "app/rea_lab_protocol.py": "b1abb6bcb51aa72b2666fbe501519cf03f1323417bce4feebb4e8f0ddf731772",
+    "app/rea_lab_scm.py": "c78c3f7d0e567caf37ef55062ab909aa65dad82366c4d7c78e82027e550f2a6d",
+    "app/rea_lab_service_policy.py": "766b73a500b0405457e92b5dec926c2add7035a963f61fff675300fbdd2b2d9d",
+    "app/rea_lab_windows_backend.py": "4b75402f2ba95eefa0d6a5c1df2840263663f9933b4927725d30d1de246b2b66",
+    "app/rea_lab_windows_ipc.py": "0bc911e9c41c44b3090af82b86c265353491bb5ae47e17258a73385dc02a80d0",
+    "app/rea_lab_windows_process.py": "062618894fec1563eef2b9a5fcce579197aa34f046d39a1cba1bd7ec8f008255",
+    "app/rea_lab_windows_security.py": "821a5867adfce755da9dc4e53b722ca9cfead72f422e5156bbd4a73007ffb8aa",
+    "app/rea_lab_windows_service.py": "33864510e1cb6298ce6b0b9f0f2d95c50e8b5dbbb5b796a8d8f0292292f9d7b3",
+    "app/rea_lab_windows_service_host.py": "516ea08f9ad37f201a79bc10a291c543dd0b00f6e8581161f08eda054f91ae57",
+    "app/rea_lab_windows_service_install.py": "3ece101f8ead37a15bffdfba1c65458e59841bc65eff4fb655f5e994b6121cb4",
+    "app/rea_lab_worker.py": "3de50ddb7f9bc2f6b6e3a47198ec5407501add82510991790389d1e7792d5a3f",
+    "app/rea_win32.py": "5902a8aad9f200f4b1e7010789217629262a54aa3f91b2430bf7d91607ea0a14",
+    "packaging/ci_release.py": "1158cc5d55a103dde08bd5e3fed568e958235c643f9fc1c49552c3b6c7c4b629",
+    "tests/test_windows_services.py": "9cd8f6604371e21a1f5269149d8e2832f05f175a28fe75305d0d3688a62f6dcb",
+    "tests/windows_backend_live.py": "e04ddd6a872589fd81e9a975a73d502b135bebdff5cdf9f013d777275d6402bd",
+    "tests/windows_service_child.py": "ee6be05a546667d0180382859108692687c63d708a652c8b5d0abe125be5028a",
+    "tests/windows_service_fixture.py": "1e59fc88b8a53cace5a59e0ea4f864a2e7b484fd65504f3172758a8cd8f3e562",
+    "tests/windows_services_bootstrap.py": "ffe1e8343a445f8b3f9eb4ee9c0aee30ea60d35ce5043270ac779a210b429516",
+    "tests/windows_services_deploy.py": "12ffc3a28bd19032d73e3d9865dbdc24e0ccf324564396ef985d5cf3d354ac1c",
+    "tests/windows_services_driver.py": "1577398ea64ddef475942a3fb7862f1dba9c8d8ea95b4f869a7352c8459ce547",
+    "tests/windows_services_live.py": "0f2bb073ca059c3c618ed7dcce4514c1e50816af4c8e946b11672c3974ed5647",
+    "tests/windows_services_persistence.py": "8e14721b3522ffdfe405826c102f8e99192b3e9c19015c51fb065f672a65dec7"
+  },
+  "raw_evidence": [
+    {
+      "path": "../orchestration-windows-w2bb/baseline.json",
+      "sha256": "f51e6eb2a1d7a32c71bfa785408f44b53952779c090e688eeea32bd27dbe3a88"
+    },
+    {
+      "path": "../orchestration-windows-w2bb/proof-regression.json",
+      "sha256": "3d0b55d663d1125c8ac0d108f291566818ac49983e02867f254d43b456160561"
+    },
+    {
+      "path": "../orchestration-windows-w2bb/attempt-06/report.json",
+      "sha256": "306f1477372dad489c77b3459cd05981d9f2e3e56b064ad25cb4b83df9d9d8b0"
+    },
+    {
+      "path": "../orchestration-windows-w2bb/attempt-06/ssh-persistence.json",
+      "sha256": "698b5ff8bc609ab4da96dcbc48d86786324acfcd53a64cafebfc2619e6d28274"
+    },
+    {
+      "path": "../orchestration-windows-w2bb/foreground-proof/report.json",
+      "sha256": "65e9493dbffc0ca659872e4fbf3cc64aa114902a236cef1e0210fdcc6ca59970"
+    },
+    {
+      "path": "../orchestration-windows-w2bb/foreground-proof/ssh-persistence.json",
+      "sha256": "5a10532daa2fff77d67965576d0256b96a08c8801d897a508b057b38fc1e4e82"
+    },
+    {
+      "path": "../orchestration-windows-w2bb/permanent-final/report.json",
+      "sha256": "08a9802b1db699a4cb5e2edab1c959ecb2252e536ae03da3f6655b4f5668f1a5"
+    },
+    {
+      "path": "../orchestration-windows-w2bb/permanent-final/ssh-persistence.json",
+      "sha256": "64f5e3e6fcd990addb89f46b210af57f1ad49c4440cc928f0a77bfd3b4173be7"
+    },
+    {
+      "path": "../orchestration-windows-w2bb/initial-permanent-retired.json",
+      "sha256": "6e21f5b6a14f9983db97348e3e3a11901ba4cc7d136bf99b4e0652e17e57489d"
+    },
+    {
+      "path": "../orchestration-windows-w2bb/permanent-final/runtime-seal.json",
+      "sha256": "9a214bb0ee43915b73f5310041824f145c9557cc9854307c098b42fc31643dc6"
+    },
+    {
+      "path": "../orchestration-windows-w2bb/posix-proof-live/report.json",
+      "sha256": "1fede98b3dbc11ea54fffcdbcd56024a00ad6efbe37d8e7120d391008b426123"
+    },
+    {
+      "path": "../orchestration-windows-w2bb/windows-processes-before.json",
+      "sha256": "5637d2b62bea86d48384310d666dcce0c96c5fb37c85dd77ab393fb5c02fb20e"
+    },
+    {
+      "path": "../orchestration-windows-w2bb/windows-processes-after.json",
+      "sha256": "6098dd2907d26efe1a9ea0a594dbe3085d16885de45d677f6d6b5e31fa07c234"
+    },
+    {
+      "path": "../orchestration-windows-w2bb/windows-services-after.json",
+      "sha256": "6d2ad3f8119aa94dc47c6bd36a7e62acbf08a08e00b5ad270ee5dc942bd276f6"
+    },
+    {
+      "path": "../orchestration-windows-w2bb/preservation-check.json",
+      "sha256": "8574254098cf69cf4eff19425587f7fe328964c045a88581d2986efb74c5be24"
+    },
+    {
+      "path": "../orchestration-windows-w2bb/foreground-old-cleanup.json",
+      "sha256": "db3a4d42b710969ccbc2b58eea5008caf860fc7ce2964848883245847ad29fea"
+    },
+    {
+      "path": "../orchestration-windows-w2bb/posix-final-cleanup.json",
+      "sha256": "69680159eb0df38b1767eedaa3418dabe2b9423f1104e285facc17c99f3f430b"
+    }
+  ],
+  "historical_runs": [
+    {
+      "path": "../orchestration-windows-w2bb/attempt-01/report.json",
+      "sha256": "96d35d290984cf843080d9a18460b128775db790acc375c3e010d1dd2bcb1d54",
+      "status": "passed",
+      "runtime_code_identity": "c3373f59693c2bf845db537e3bf41336d2cefffdb66fe774785080fd804e72fe",
+      "outcome_note": "earlier source or harness snapshot; retained, not final-source proof"
+    },
+    {
+      "path": "../orchestration-windows-w2bb/attempt-02/report.json",
+      "sha256": "b0f7a6eb5bc7bec70d87e5365bad6037b8e246409717c151122858ca002035ab",
+      "status": "blocked",
+      "runtime_code_identity": "2d3b352194a5e8f98e3f7d3ad18a299e85a5c4153a8f8d1cf18186aa2f20f6d4",
+      "outcome_note": "stale fence after passive installation; explicit reclaim fixed in harness"
+    },
+    {
+      "path": "../orchestration-windows-w2bb/attempt-03/report.json",
+      "sha256": "47383cb65b3688c13fb60b13acf0bac81828fcf31004daffb3842e853312afba",
+      "status": "passed",
+      "runtime_code_identity": "07b4e586263f41119a82f3cdd035e9723b6406ea76828ffd6a17cccca21d9f4c",
+      "outcome_note": "earlier source or harness snapshot; retained, not final-source proof"
+    },
+    {
+      "path": "../orchestration-windows-w2bb/attempt-04/report.json",
+      "sha256": "3a8764223edf7b3557be5fbd094f6a102e3fd81d17caec3d29c9ba183db8daae",
+      "status": "passed",
+      "runtime_code_identity": "384fe39cf111142f109474ecced7ebf1829a5eca0b12944e9230dab198ebd2d6",
+      "outcome_note": "earlier source or harness snapshot; retained, not final-source proof"
+    },
+    {
+      "path": "../orchestration-windows-w2bb/attempt-05/report.json",
+      "sha256": "78846b3e07ffbb0891399c7f6fd7e4331cc09bca1d3101ff9f58377c261ee94e",
+      "status": "passed",
+      "runtime_code_identity": "40b0d20cc28779d046db4dac5ab02f6ea87efcf23634a5ed5ee19de309bc49d5",
+      "outcome_note": "earlier source or harness snapshot; retained, not final-source proof"
+    },
+    {
+      "path": "../orchestration-windows-w2bb/permanent/report.json",
+      "sha256": "8c9ba2a006be12547521edf24bed3e65e3d1d47def75cfa0f005f5c0afb6c76a",
+      "status": "passed",
+      "runtime_code_identity": "384fe39cf111142f109474ecced7ebf1829a5eca0b12944e9230dab198ebd2d6",
+      "outcome_note": "earlier source or harness snapshot; retained, not final-source proof"
+    },
+    {
+      "path": "../orchestration-windows-w2bb/foreground-regression/report.json",
+      "sha256": "8e89013df3e6f306570434b7cb6382be3ef9bba3a52df966c4177273ebdb0f79",
+      "status": "blocked",
+      "runtime_code_identity": "384fe39cf111142f109474ecced7ebf1829a5eca0b12944e9230dab198ebd2d6",
+      "outcome_note": "17 tests passed; second-SSH cleanup hit process teardown query race"
+    },
+    {
+      "path": "../orchestration-windows-w2bb/foreground-final/report.json",
+      "sha256": "dc0d118d8bff12de7bfb7c6d7226f53910f81e3c3868c3abb5bf47f7b8a6bae9",
+      "status": "blocked",
+      "runtime_code_identity": "40b0d20cc28779d046db4dac5ab02f6ea87efcf23634a5ed5ee19de309bc49d5",
+      "outcome_note": "18 passed; remaining cleanup race fixed with bounded wait on same kernel handle"
+    },
+    {
+      "path": "../orchestration-windows-w2bb/foreground-verified/report.json",
+      "sha256": "ca82b1695347e9e8dceb9801e8c1872d81fca441798941d6d763e7d47a6f25f0",
+      "status": "passed",
+      "runtime_code_identity": "1b6e5f6b6d5610e06fe988f64717ddc9e551f5ce9f7b6247ac06bb19be07c303",
+      "outcome_note": "earlier source or harness snapshot; retained, not final-source proof"
+    },
+    {
+      "path": "../orchestration-windows-w2bb/posix-native-live/report.json",
+      "sha256": "bf520ffd886f23acfa006f1fe6c9e1cdbe0bc7a15778109dfeecee430b95c0c0",
+      "status": "passed",
+      "runtime_code_identity": "384fe39cf111142f109474ecced7ebf1829a5eca0b12944e9230dab198ebd2d6",
+      "outcome_note": "earlier source or harness snapshot; retained, not final-source proof"
+    },
+    {
+      "path": "../orchestration-windows-w2bb/posix-final-live/report.json",
+      "sha256": "e18880cecee3fedb9204b4ccf6b9a81ba8c64d5d850de76a4beba7b0f1f882a7",
+      "status": "blocked",
+      "runtime_code_identity": "40b0d20cc28779d046db4dac5ab02f6ea87efcf23634a5ed5ee19de309bc49d5",
+      "outcome_note": "native results completed; source pin changed during development, cleanup refused; exact owned PID cleaned separately"
+    }
+  ]
+}

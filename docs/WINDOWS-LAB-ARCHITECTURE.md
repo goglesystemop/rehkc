@@ -4,7 +4,9 @@
 [kod/kullanım/gerçek Windows kanıtı](WINDOWS-LAB-W1.md). W2a platform sınırları da
 [uygulandı ve doğrulandı](PLATFORM-W2A.md): gerçek Windows import smoke ve Linux
 IDA/Ghidra recovery. [W2b-A](WINDOWS-LAB-W2BA.md) Windows foreground runtime
-backend'i ve gerçek Worker recovery'sini ekledi. Kalıcı servisler W2b-B;
+backend'i ve gerçek Worker recovery'sini ekledi. [W2b-B](WINDOWS-LAB-W2BB.md)
+ayrı SCM Control/Executor, Service SID/ACL, Session 0 ve gerçek restart/crash
+recovery ekledi; reboot ve interaktif logoff doğrulanmadı.
 Windows tool smoke/admin/GUI ve W3–W5 hâlâ plandır.
 Aşağıdaki mevcut-mimari tablosu planın başlangıcındaki durumu anlatır;
 taşınan POSIX mekanizmalarının güncel karşılığı W2a raporundadır.

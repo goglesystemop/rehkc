@@ -1,5 +1,16 @@
 # REA / REHKC — güncel mimari ve hedef farkı
 
+## ab99e45 sonrası — W2b-B gerçek Windows SCM servisleri
+
+[W2b-B](WINDOWS-LAB-W2BB.md), mevcut Control/executor çekirdeğine iki bağımsız
+SCM own-process servisi ekler. Farklı virtual-account SID'leri, dar DACL/pipe,
+Session 0, source-pinned private runtime, bounded drain ve receipt/unknown
+recovery gerçek Windows'ta doğrulandı. Kalıcı REA çiftinin production registry'si
+yalnız `lab.file.sha256`; Windows analiz araçları ve stdio MCP W3 işidir.
+Reboot, gerçek interaktif logoff ve güç kaybı denenmedi. 0.4.0 değiştirilmedi.
+Güncel sonuçlar ve kaynak pin'leri [kanıt manifestindedir](WINDOWS-LAB-W2BB-EVIDENCE.json).
+Aşağıdaki bölümler tarihsel kapsamlarını korur.
+
 ## 7ff8fe6 sonrası — W2b-A gerçek Windows foreground Worker
 
 [W2b-A](WINDOWS-LAB-W2BA.md): gerçek NTFS/DACL/LockFileEx, HANDLE/boot/Job,

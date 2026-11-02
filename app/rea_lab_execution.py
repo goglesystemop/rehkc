@@ -83,6 +83,7 @@ class PosixExecutionHost:
         client,grant=next(iter(self.config['clients'].items()))
         profile=dict(endpoint=self.endpoint,client_id=client,token_file=grant['token_file'],expected_worker_id=worker)
         identity=LabTransport(**profile).call('capabilities',{},timeout=2)
+        if identity.get('readiness',{}).get('ready') is False:raise TimeoutError('Executor startup not ready')
         execution=identity.get('execution',{})
         from rea_run_coordinator import code_identity
         if (execution.get('protocol')!='rea.executor/1' or execution.get('configuration_sha256')!=self.configuration_sha256
@@ -135,8 +136,10 @@ class PosixExecutionHost:
 
 
 class ControlGateway:
-    def __init__(self, host):self.host=host
-    def rpc(self, request):return self.host.forward(request)
+    def __init__(self,host,*,ready=True):self.host=host;self.ready=ready
+    def rpc(self,request):
+        if not self.ready:raise RecoveryRequired('Control not ready')
+        return self.host.forward(request)
 
 
 class WindowsExecutionHost(PosixExecutionHost):
@@ -153,21 +156,22 @@ def execution_host(config_path,**kwargs):
     return cls(config_path,**kwargs)
 
 
-def run_gateway(config_path, *, command=None):
+def run_gateway(config_path, *, command=None,host_factory=None):
     """Control lifetime is deliberately detached from executor/native lifetime."""
     import threading
     from rea_lab_worker import serve
-    host=execution_host(config_path,command=command)
+    host=(host_factory or execution_host)(config_path,command=command)
     with private_lock(host.root/'control.lock',blocking=False):
-        identity=host.ensure();server,cleanup=serve(ControlGateway(host),host.config['endpoint'],
+        identity=host.ensure();gateway=ControlGateway(host,ready=False);server,cleanup=serve(gateway,host.config['endpoint'],
             cert=host.config.get('tls_cert'),key=host.config.get('tls_key'))
         thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
         stop=threading.Event()
         lifecycle=get_platform().lifecycle
         with lifecycle.stop_handlers(stop):
-            lifecycle.notify('ready');print(json.dumps(dict(control=process_identity(),executor=identity)),flush=True)
+            lifecycle.notify('ready');gateway.ready=not stop.is_set();print(json.dumps(dict(control=process_identity(),executor=identity)),flush=True)
             try:stop.wait()
             finally:
+                gateway.ready=False
                 lifecycle.notify('draining');server.shutdown();server.server_close();thread.join(timeout=2);cleanup();lifecycle.notify('stopped')
 
 
@@ -183,20 +187,25 @@ def run_executor(config_path, backend):
     with lifecycle.stop_handlers(stop):
         store=LabStore(config['root']);tools=None;service=None;server=None;cleanup=None;thread=None
         try:
+            if hasattr(lifecycle,'bind_store'):lifecycle.bind_store(store)
             tools,registry=backend(config)
             execution=dict(protocol='rea.executor/1',configuration_sha256=identity,code_identity=code_identity(),process=process_identity(),
                 recovery='durable executor receipt; process liveness is not completion',
                 capabilities=native_recovery_profiles())
             if hasattr(store.storage,'durability'):execution['storage_durability']=store.storage.durability
+            if hasattr(lifecycle,'execution_metadata'):execution['service']=lifecycle.execution_metadata()
             service=LabService(store,registry,config['targets'],config['clients'],backend_identity=dict(
                 configuration_for(tools) if tools is not None else {},worker_code_identity=code_identity()),execution_identity=execution,
-                start_dispatcher=False)
+                start_dispatcher=False,ready=False)
             server,cleanup=serve(service,execution_endpoint(config))
             thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start();service.start_dispatcher()
-            lifecycle.notify('ready');print(json.dumps(service.identity),flush=True);stop.wait()
+            lifecycle.notify('ready')
+            if not stop.is_set():service.mark_ready()
+            print(json.dumps(service.identity),flush=True);stop.wait()
         finally:
             # Keep stop handlers installed while native completion/receipts drain.
             # A repeated TERM is another stop request, never a forced executor kill.
+            if service is not None:service.mark_unready()
             lifecycle.notify('draining')
             if server is not None:
                 if thread is not None and thread.ident is not None:server.shutdown();thread.join(timeout=2)

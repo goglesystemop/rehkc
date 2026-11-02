@@ -113,7 +113,12 @@ class WindowsProcesses:
             raise c.WinError(error)
         try:
             if Wait(h,0)==0:raise FileNotFoundError('Windows process has exited')
-            return birth(h,pid)
+            try:return birth(h,pid)
+            except OSError:
+                # Exit may race the image/token query. Only the same opened
+                # kernel handle becoming signalled proves that generation died.
+                if Wait(h,1000)==0:raise FileNotFoundError('Windows process has exited')
+                raise
         finally:Close(h)
     def coordinator_identity(self):return dict(self.identity(),host=socket.gethostname(),nonce=uuid.uuid4().hex)
     def owner_alive(self,owner):
@@ -129,7 +134,15 @@ class WindowsProcesses:
         if not h:
             if c.get_last_error()==87:return True
             raise c.WinError(c.get_last_error())
-        try:return Wait(h,0)==0 or birth(h,identity['pid'])!=identity
+        try:
+            if Wait(h,0)==0:return True
+            try:return birth(h,identity['pid'])!=identity
+            except OSError:
+                # Teardown can revoke image/token access before the process
+                # object signals. Bound that wait; a still-live/denied handle
+                # remains an error, never a fabricated death/completion.
+                if Wait(h,1000)==0:return True
+                raise  # Access denied on a live handle is not proof of exit.
         finally:Close(h)
     def signal_identity(self,identity,force=False):
         h=handle(OpenProcess(0x101001,False,identity['pid']))
@@ -221,7 +234,7 @@ class WindowsProcesses:
         if child is None:raise ValueError('Windows Job not owned by this executor')
         if self.identity(pid)!=child.identity:raise ValueError('Owned Windows PID generation changed')
         child.terminate()
-    def run_bounded(self,command,*,timeout=10,stdout_bytes=65536,stderr_bytes=65536,memory_bytes=128*1024**2,cpu_seconds=10,check=lambda:None):
+    def run_bounded(self,command,*,timeout=10,stdout_bytes=65536,stderr_bytes=65536,memory_bytes=128*1024**2,cpu_seconds=10,check=lambda:None,on_started=None):
         if not 0<timeout<=300 or not 0<stdout_bytes<=8*1024**2 or not 0<stderr_bytes<=8*1024**2:raise ValueError('Native I/O budget invalid')
         child=self._spawn(command,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.PIPE,memory_bytes=memory_bytes,cpu_seconds=cpu_seconds)
         outputs=[bytearray(),bytearray()];failure=threading.Event();errors=[]
@@ -237,6 +250,7 @@ class WindowsProcesses:
         for thread in threads:thread.start()
         deadline=time.monotonic()+timeout
         try:
+            if on_started is not None:on_started(child.identity)
             while child.poll() is None:
                 check()
                 if failure.is_set():raise ValueError('Windows native output budget exceeded')
