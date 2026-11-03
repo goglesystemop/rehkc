@@ -25,13 +25,15 @@ def main():
     p.add_argument('--work',type=Path,required=True)
     p.add_argument('--base',required=True)
     p.add_argument('--model',required=True)
+    p.add_argument('--provider',choices=('ollama','lmstudio'),default='lmstudio')
+    p.add_argument('--engine',help='Use the W3-D hybrid fixture')
     action=p.add_mutually_exclusive_group(required=True)
     action.add_argument('--cut',action='store_true')
     action.add_argument('--resume')
     a=p.parse_args()
     real_call=LabTools._call
     def instrumented_call(client,method,**parameters):
-        if method!='submit':
+        if method!='submit' or parameters['document']['operation']!='analysis.frida_attach_trace':
             return real_call(client,method,**parameters)
         if not a.cut:
             raise AssertionError('Resume attempted to resubmit Frida instead of using durable receipt')
@@ -48,9 +50,15 @@ def main():
         while True:
             time.sleep(.1)
 
+    goal=('Assess whether the exported function has enough evidence for a bounded behavior hypothesis. '
+          'Choose useful analyses, cite evidence, and ask for another approach when a single source is insufficient. '
+          'Keep each rationale under 250 characters.') if a.engine else GOAL
     args=[str(a.target),'--state',str(a.work/'evidence.sqlite'),'--lab-config',str(a.client),
-          '--goal',GOAL,'--provider','lmstudio','--base',a.base,'--model',a.model,
-          '--context','16384','--output-tokens','1024','--timeout','600','--durable']
+          '--goal',goal,'--provider',a.provider,'--base',a.base,'--model',a.model,
+          '--context','16384','--output-tokens','768' if a.provider=='ollama' else '1024',
+          '--timeout','850' if a.provider=='ollama' else '600','--durable']
+    if a.engine:
+        args+=['--hybrid-fixture','--engine',a.engine]
     if a.resume:
         args+=['--resume',a.resume]
     out=StringIO()
@@ -60,12 +68,18 @@ def main():
     assert a.resume==raw['run_id'] and raw['durable_state']=='completed'
     doc=json.loads((a.work/'intent.json').read_text())['document']
     events=raw['evidence']
-    receipt,=[e for e in events if e['kind']=='lab_completion_receipt']
+    receipt,=[e for e in events if e['kind']=='lab_completion_receipt'
+              and e['payload']['receipt']['operation']=='analysis.frida_attach_trace']
     observation,=[e for e in events if e['kind']=='frida_trace_observation']
-    result,=[e for e in events if e['kind']=='tool_result']
+    result,=[e for e in events if e['kind']=='tool_result'
+             and e['payload']['action']['operation']=='frida_attach_trace']
     assert receipt['id'] in observation['parents'] and observation['id'] in result['parents']
     assert doc['operation_id']==receipt['payload']['receipt']['operation_id']
-    assert raw['critic_assessment'] and result['id'] in raw['critic_assessment']['evidence_refs']
+    if a.engine:
+        assert raw['semantic']['status']=='tested_equivalent'
+        assert raw['critic_assessment'] and raw['semantic']['validation_ref'] in raw['critic_assessment']['evidence_refs']
+    else:
+        assert raw['critic_assessment'] and result['id'] in raw['critic_assessment']['evidence_refs']
     save(a.work/'agent-resume-report.json',raw)
     save(a.work/'resume-report.json',dict(status='passed',run_id=a.resume,document=doc,evidence=events,
         receipt_id=receipt['id'],provider_id=observation['id'],tool_result_id=result['id']))

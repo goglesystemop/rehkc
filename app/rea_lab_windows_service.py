@@ -98,7 +98,7 @@ def verified_configuration(manifest_path,expected,role):
     if checked_raw!=raw:raise ValueError('SCM manifest changed during verification')
     for name,sha in manifest['files'].items():
         data=read_verified(root/name,owner,readers, max_bytes=120*1024**2) if (
-            manifest.get('analysis_profile')=='frida-owned-v1' and Path(name).parts==
+            manifest.get('analysis_profile') in ('frida-owned-v1','frida-semantic-v1') and Path(name).parts==
             ('runtime','frida-site','frida','_frida.pyd')) else read_verified(root/name,owner,readers)
         if hashlib.sha256(data).hexdigest()!=sha:raise ValueError('Runtime/source hash mismatch: '+name)
     own=manifest['roles'][role]

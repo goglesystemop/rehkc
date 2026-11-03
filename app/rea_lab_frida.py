@@ -9,6 +9,7 @@ from zipfile import ZipFile
 
 from rea_model_adapter import object_schema
 from rea_operations import Operation, fingerprint
+from rea_semantic_fixture import SHA256 as SEMANTIC_SHA256, HOLDOUT, HOLDOUT_KIND, verify_holdout
 from rea_trace import CATEGORIES, VERSION, validate_trace
 
 OPERATION = 'frida_attach_trace'
@@ -17,6 +18,7 @@ SCOPE = 'owned_fixture_instrumentation'
 KIND = 'frida_trace_observation'
 PRIVILEGE = 'instrument_owned_process'
 FIXTURE_SHA256 = 'ef2693d70ad7521a957721aa4864d632849342c7e03d3fcfef6c72e23c1b76a1'
+FIXTURE_HASHES = (FIXTURE_SHA256, SEMANTIC_SHA256)
 FRIDA_VERSION = '17.5.1'
 WHEEL_NAME = 'frida-17.5.1-cp37-abi3-win_amd64.whl'
 WHEEL_SHA256 = '7efdeb7e95c8e025517e203c2d1121c9eb07c9a3f33a1312ed5960c757e2fe98'
@@ -43,6 +45,27 @@ send({kind: "ready", module: image.name, symbol: "rea_fixture_eval",
       rva: hook.sub(image.base).toUInt32()});
 """
 SCRIPT_SHA256 = hashlib.sha256(SCRIPT.encode()).hexdigest()
+SCRIPT_V2 = SCRIPT.replace('rva: hook.sub(image.base).toUInt32()',
+    'base: image.base.toString(), address: hook.toString(), size: image.size, rva: hook.sub(image.base).toUInt32()')
+SCRIPT_V2_SHA256 = hashlib.sha256(SCRIPT_V2.encode()).hexdigest()
+
+
+def script_pin(digest):
+    if digest==SEMANTIC_SHA256:
+        return SCRIPT_V2, SCRIPT_V2_SHA256, '2'
+    if digest==FIXTURE_SHA256:
+        return SCRIPT, SCRIPT_SHA256, '1'
+    raise ValueError('Fixture outside Frida allowlist')
+
+
+def verify_hook_address(hook):
+    base, address = (hook[k] for k in ('base','address'))
+    if any(not isinstance(x,str) or not re.fullmatch(r'0x[0-9a-f]{1,16}',x) for x in (base,address)):
+        raise ValueError('Invalid Frida runtime address')
+    if (not 0<int(base,16)<2**63 or int(address,16)-int(base,16)!=hook['rva']
+            or type(hook['size']) is not int or not hook['rva']<hook['size']<=2**20):
+        raise ValueError('Frida address, base and RVA disagree')
+
 
 
 def stage_wheel(wheel, runtime, storage):
@@ -73,8 +96,8 @@ def stage_wheel(wheel, runtime, storage):
     return files
 
 
-def trace_document(operation, identity, calls):
-    trace = dict(version=VERSION, job_id=operation, target_sha256=FIXTURE_SHA256, guest_os='windows',
+def trace_document(operation, identity, calls, digest=FIXTURE_SHA256):
+    trace = dict(version=VERSION, job_id=operation, target_sha256=digest, guest_os='windows',
         collector='rea.frida.owned-fixture.v1', coverage={
             kind: dict(status='partial' if kind=='execution' else 'unavailable',
                        reason='One reviewed export only' if kind=='execution' else 'Outside the owned export hook')
@@ -82,14 +105,15 @@ def trace_document(operation, identity, calls):
                 dict(id=f'call-{i}',time_ns=event['time_ns'],pid=identity['pid'],kind='execution',
                      data={k: event[k] for k in ('sequence','a','b','result')})
                 for i,event in enumerate(calls,1)])
-    validate_trace(trace,job_id=operation,target_sha256=FIXTURE_SHA256,guest_os='windows')
+    validate_trace(trace,job_id=operation,target_sha256=digest,guest_os='windows')
     return trace
 
 
-def verify_result(result, operation):
+def verify_result(result, operation, digest=FIXTURE_SHA256):
+    _, script_sha, version = script_pin(digest)
     trace = result['trace']
     target = result['target']
-    validate_trace(trace,job_id=operation,target_sha256=FIXTURE_SHA256,guest_os='windows')
+    validate_trace(trace,job_id=operation,target_sha256=digest,guest_os='windows')
     if (trace['collector']!='rea.frida.owned-fixture.v1' or trace['coverage']['execution']['status']!='partial'
             or any(trace['coverage'][kind]['status']!='unavailable' for kind in CATEGORIES if kind!='execution')
             or result['trace_sha256'] != fingerprint(trace)):
@@ -104,9 +128,11 @@ def verify_result(result, operation):
             or result['post_detach_result'] != POST_DETACH):
         raise ValueError('Frida events differ from independently known fixture behavior')
     hook = result['hook']
+    if digest==SEMANTIC_SHA256:
+        verify_hook_address(hook)
     if (hook['module'].casefold() != 'input.exe' or hook['symbol'] != FUNCTION
             or type(hook['rva']) is not int or not 0<hook['rva']<65536
-            or result['script_sha256']!=SCRIPT_SHA256 or result['script_version']!='1'
+            or result['script_sha256']!=script_sha or result['script_version']!=version
             or result['frida_version']!=FRIDA_VERSION or result['coverage']!=dict(
                 events=3,dropped=0,truncated=False,timed_out=False,script_errors=0)
             or result['cleanup']!=dict(script_unloaded=True,session_detached=True,
@@ -127,7 +153,15 @@ def validate_receipt(capabilities, document, receipt, body):
         payload = event['payload']
         provenance = payload['provenance']
         value = payload['result']
-        verify_result(value, document['operation_id'])
+        digest = document['target_sha256']
+        _, script_sha, _ = script_pin(digest)
+        holdout = document['operation']=='analysis.'+HOLDOUT
+        if holdout:
+            if digest!=SEMANTIC_SHA256:
+                raise ValueError('Independent oracle unavailable for this fixture')
+            verify_holdout(value,document['operation_id'])
+        else:
+            verify_result(value,document['operation_id'],digest)
         target = value['target']
         helper = provenance['helper']['process_identity']
         # On a POSIX controller, the remote path still uses Windows separators.
@@ -135,9 +169,10 @@ def validate_receipt(capabilities, document, receipt, body):
         identity = dict(run=document['run_id'],task=document['task_id'],
                         operation_id=document['operation_id'],worker_session=receipt['worker_session'])
         if (provider['provider']!='windows-native-frida' or provider['input_scope']!=SCOPE
-                or provider['target_sha256']!=document['target_sha256'] or document['target_sha256']!=FIXTURE_SHA256
-                or document['parameters'] or provider['script_sha256']!=SCRIPT_SHA256
-                or payload['operation']!=OPERATION or payload['engine']!='frida' or event['kind']!=KIND
+                or provider['target_sha256']!=digest or document['parameters'] or provider['script_sha256']!=script_sha
+                or payload['operation']!=(HOLDOUT if holdout else OPERATION)
+                or payload['engine']!=('fixture' if holdout else 'frida')
+                or event['kind']!=(HOLDOUT_KIND if holdout else KIND)
                 or provenance['execution_host']!='windows-native-worker' or provenance['operation_identity']!=identity
                 or provenance['runtime']!=provider['frida'] or provenance['limits']!=LIMITS
                 or execution['code_identity']!=capabilities['execution']['code_identity']
@@ -163,24 +198,36 @@ def validate_receipt(capabilities, document, receipt, body):
 
 class WindowsFrida:
     def __init__(self, config, targets, root, platform):
-        if set(targets)!={FIXTURE_SHA256} or set(config)!={'runtime','frida'}:
+        if len(targets)!=1 or not set(targets)<=set(FIXTURE_HASHES) or set(config)!={'runtime','frida'}:
             raise ValueError('Frida requires the reviewed fixture and sealed runtime')
         self.runtime = Path(config['runtime'])
         self.platform = platform
         self.scratch = platform.storage.private_directory(Path(root)/'frida-private')
-        image = targets[FIXTURE_SHA256]
+        self.digest, = targets
+        image = targets[self.digest]
+        _, script_sha, _ = script_pin(self.digest)
         self.native_identity = dict(provider='windows-native-frida',input_scope=SCOPE,
-            target_sha256=FIXTURE_SHA256,script_sha256=SCRIPT_SHA256,runtime=str(self.runtime),
+            target_sha256=self.digest,script_sha256=script_sha,runtime=str(self.runtime),
             frida=config['frida'],target_image_path_sha256=hashlib.sha256(image.casefold().encode()).hexdigest())
 
     def register(self, registry):
         registry.register(Operation('analysis.'+OPERATION,'1',object_schema({}),self.execute,
             privilege=PRIVILEGE,effect='instrumentation',resource='owned-frida',
-            discover=lambda master,invocation:dict(ready=master.digest==FIXTURE_SHA256,input_scope=SCOPE),
+            discover=lambda master,invocation:dict(ready=master.digest==self.digest,input_scope=SCOPE),
             verification='Owned Job/birth identity, known export calls, detach event and exit',
             rollback='Owned Job cleanup; ambiguous detach remains unknown'))
 
-    def execute(self, ctx, parameters):
+        if self.digest==SEMANTIC_SHA256:
+            registry.register(Operation('analysis.'+HOLDOUT,'1',object_schema({}),self.holdout,
+                privilege=PRIVILEGE,effect='temporary',resource='owned-frida',
+                discover=lambda master,invocation:dict(ready=master.digest==self.digest,input_scope=SCOPE),
+                verification='Owned fixture stdin/stdout and process exit, without instrumentation',
+                rollback='Owned Job cleanup; incomplete results are unknown'))
+
+    def holdout(self, ctx, parameters):
+        return self.execute(ctx,parameters,holdout=True)
+
+    def execute(self, ctx, parameters, *, holdout=False):
         from rea_lab_worker import NativeOperationFailed
         if parameters:
             raise ValueError('Reviewed Frida operation takes no parameters')
@@ -209,7 +256,7 @@ class WindowsFrida:
         env.update(SystemRoot=str(system),WINDIR=str(system),PATH=str(system/'System32'))
         helper = self.platform.processes.run_bounded(
             [str(self.runtime/'python.exe'),'-I','-S','-B',str(self.runtime/'app/rea_lab_frida_child.py'),
-             str(ctx.path),operation],
+             str(ctx.path),operation,*(['--holdout'] if holdout else [])],
             cwd=self.scratch,env=env,check=ctx.check,on_stdout=receive,
             on_started=lambda identity:event('frida_helper_started',identity),**LIMITS)
         stdout, stderr = helper.pop('stdout'), helper.pop('stderr')
@@ -220,14 +267,18 @@ class WindowsFrida:
             if audit[-1:]==['frida_cleanup'] and value.get('process_exit_verified') is True and value.get('attach_outcome_known') is True:
                 raise NativeOperationFailed('Frida observation failed after owned cleanup: '+value['failure'])
             raise RuntimeError('Frida failure with unconfirmed cleanup')
-        if audit != ['frida_owned_target','frida_attached','frida_cleanup']:
+        expected=['frida_owned_target','frida_cleanup'] if holdout else ['frida_owned_target','frida_attached','frida_cleanup']
+        if audit != expected:
             raise ValueError('Frida lifecycle audit is incomplete')
-        verify_result(value,operation)
+        if holdout:
+            verify_holdout(value,operation)
+        else:
+            verify_result(value,operation,self.digest)
         helper.update(stdout_sha256=hashlib.sha256(stdout).hexdigest(),stderr_sha256=hashlib.sha256(stderr).hexdigest())
-        payload = dict(engine='frida',operation=OPERATION,result=value,provenance=dict(target_sha256=ctx.master.digest,
+        payload = dict(engine='fixture' if holdout else 'frida',operation=HOLDOUT if holdout else OPERATION,result=value,provenance=dict(target_sha256=ctx.master.digest,
             execution_host='windows-native-worker',service=lifecycle.execution_metadata(),operation_identity=ctx.operation_identity,
             helper=helper,runtime=self.native_identity['frida'],limits=LIMITS))
-        ref = ctx.publish(KIND,payload)
+        ref = ctx.publish(HOLDOUT_KIND if holdout else KIND,payload)
         return dict(payload,evidence_ref=ref)
 
     def close(self):

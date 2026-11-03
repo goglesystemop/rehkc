@@ -44,14 +44,15 @@ def install(source,python_root,target,*,pair,automatic=False,drain_seconds=5,fai
         validate_profile(tshark_profile)
         limit = MAX_BYTES
     if frida_wheel is not None:
-        from rea_lab_frida import FIXTURE_SHA256, FRIDA_VERSION, WHEEL_SHA256, PRIVILEGE, stage_wheel
+        from rea_lab_frida import FIXTURE_HASHES, FRIDA_VERSION, WHEEL_SHA256, PRIVILEGE, stage_wheel
+        from rea_semantic_fixture import SHA256 as SEMANTIC_SHA256, PROFILE as SEMANTIC_PROFILE, HOLDOUT
         limit=65536
     with Path(target).open('rb') as stream:
         data = stream.read(limit + 1)
     if len(data) > limit:
         raise ValueError('Approved input exceeds the profile byte budget')
     sha=hashlib.sha256(data).hexdigest();root=Path(os.environ['ProgramData'])/('REA-Lab-'+uuid.uuid4().hex)
-    if frida_wheel is not None and sha!=FIXTURE_SHA256:
+    if frida_wheel is not None and sha not in FIXTURE_HASHES:
         raise ValueError('Only the reviewed Frida fixture SHA256 is approved')
     if tshark_profile is not None:
         from rea_pcap import inspect_capture
@@ -118,6 +119,7 @@ def install(source,python_root,target,*,pair,automatic=False,drain_seconds=5,fai
             if frida is not None:
                 from rea_lab_frida import OPERATION
                 operations.append('analysis.'+OPERATION)
+                if sha==SEMANTIC_SHA256:operations.append('analysis.'+HOLDOUT)
             executor=dict(root=str(root/'executor/state'),targets={sha:str(root/'executor'/input_name)},clients={
                 'control':dict(token_file=str(root/'executor/probe.key'),realm='control',targets=[],operations=[],control_audit=True),
                 'operator':dict(token_file=str(root/'executor/operator.key'),realm='operator',targets=[sha],operations=operations,diagnostics=True)},
@@ -144,7 +146,7 @@ def install(source,python_root,target,*,pair,automatic=False,drain_seconds=5,fai
                 dependency_policy='soft readiness dependency; no SCM hard dependency blocking independent executor stop')
             if ida_profile is not None:manifest['analysis_profile']='ida-read-v1'
             if tshark_profile is not None:manifest['analysis_profile']='tshark-offline-v1'
-            if frida is not None:manifest['analysis_profile']='frida-owned-v1'
+            if frida is not None:manifest['analysis_profile']=SEMANTIC_PROFILE if sha==SEMANTIC_SHA256 else 'frida-owned-v1'
             validate_manifest(manifest);raw=canonical(manifest).encode();write_private(root/'manifest.json',raw);digest=hashlib.sha256(raw).hexdigest()
             state.update(manifest_sha256=digest,roles=roles,phase='sealing');save_state(root,state)
             # Only THIS freshly-created tree. Never modify W2b-A or other services.
@@ -191,7 +193,7 @@ class OwnedServices:
         if self.manifest is None:raise ValueError('No sealed runtime')
         owner=self.manifest['installer_sid'];readers=[r['sid'] for r in self.manifest['roles'].values()]
         for name,sha in self.manifest['files'].items():
-            limit=120*1024**2 if (self.manifest.get('analysis_profile')=='frida-owned-v1' and Path(name).parts==
+            limit=120*1024**2 if (self.manifest.get('analysis_profile') in ('frida-owned-v1','frida-semantic-v1') and Path(name).parts==
                 ('runtime','frida-site','frida','_frida.pyd')) else 64*1024**2
             if hashlib.sha256(read_verified(self.root/name,owner,readers,max_bytes=limit)).hexdigest()!=sha:
                 raise ValueError('Pinned runtime/source mismatch: '+name)

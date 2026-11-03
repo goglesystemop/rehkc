@@ -11,7 +11,8 @@ import threading
 import time
 
 from rea_lab_frida import (EXPECTED, FIXTURE_SHA256, FRIDA_VERSION, SCRIPT, SCRIPT_SHA256,
-                           POST_DETACH, trace_document)
+                           POST_DETACH, trace_document, script_pin)
+from rea_semantic_fixture import CASES, SHA256 as SEMANTIC_SHA256
 from rea_lab_platform import get_platform
 from rea_lab_tshark import pinned_read
 from rea_operations import fingerprint
@@ -52,8 +53,10 @@ def instrument(frida, target_path, operation, report=emit):
         return dict(payload,time_ns=stamp)
 
     with pinned_read(platform.storage,target_path,65536,private=True) as (path,raw):
-        if path.name.casefold()!='input.exe' or hashlib.sha256(raw).hexdigest()!=FIXTURE_SHA256:
+        digest=hashlib.sha256(raw).hexdigest()
+        if path.name.casefold()!='input.exe' or digest not in (FIXTURE_SHA256,SEMANTIC_SHA256):
             raise PermissionError('Only the sealed reviewed fixture can execute')
+        source, script_sha, version=(SCRIPT,SCRIPT_SHA256,'1') if digest==FIXTURE_SHA256 else script_pin(digest)
         child=owner.spawn([str(path)],stdin=subprocess.PIPE,stdout=subprocess.PIPE,
                           stderr=subprocess.DEVNULL,cwd=Path.cwd(),cpu_seconds=5,
                           memory_bytes=128*1024**2,max_processes=1)
@@ -78,13 +81,13 @@ def instrument(frida, target_path, operation, report=emit):
             attached_utc=time.time()
             session.on('detached',on_detached)
             owner.require_owned(child)
-            script=session.create_script(SCRIPT, name='rea-owned-fixture-v1',runtime='qjs')
+            script=session.create_script(source, name='rea-owned-fixture-v'+version,runtime='qjs')
             script.on('message',on_message)
             script.load()
             hook=get('ready')
-            hook={k:hook[k] for k in ('module','symbol','rva')}
+            hook={k:hook[k] for k in (('module','symbol','rva','base','address','size') if version=='2' else ('module','symbol','rva'))}
             report(audit='frida_attached',payload=dict(identity=identity,job_id=child.job_id,
-                         hook=hook,attach_utc=attached_utc,script_sha256=SCRIPT_SHA256))
+                         hook=hook,attach_utc=attached_utc,script_sha256=script_sha))
             time.sleep(2)
             calls=[]
             answers=[]
@@ -110,9 +113,11 @@ def instrument(frida, target_path, operation, report=emit):
             exit_code=child.wait(timeout=3)
             if not messages.empty() or overflow.is_set() or after!=POST_DETACH or exit_code!=0:
                 raise ValueError('Unexpected events, arithmetic or exit after detach')
-            trace=trace_document(operation,identity,calls)
+            # v1 still uses its original contract and test seams.
+            trace=(trace_document(operation,identity,calls,digest) if version=='2'
+                   else trace_document(operation,identity,calls))
             result=dict(trace=trace,trace_sha256=fingerprint(trace),target=identity,job_id=child.job_id,
-                hook=hook,script_sha256=SCRIPT_SHA256,script_version='1',frida_version=frida.__version__,
+                hook=hook,script_sha256=script_sha,script_version=version,frida_version=frida.__version__,
                 attach_utc=attached_utc,detach_utc=detached_utc,fixture_results=answers,post_detach_result=after,
                 coverage=dict(events=len(calls),dropped=0,truncated=False,timed_out=False,script_errors=0),
                 cleanup=dict(script_unloaded=True,session_detached=True,detached_reason=reasons[0],
@@ -147,10 +152,51 @@ def instrument(frida, target_path, operation, report=emit):
         return result
 
 
+def holdout(target_path, operation):
+    platform=get_platform()
+    owner=platform.processes
+    with pinned_read(platform.storage,target_path,65536,private=True) as (path,raw):
+        if path.name.casefold()!='input.exe' or hashlib.sha256(raw).hexdigest()!=SEMANTIC_SHA256:
+            raise PermissionError('Independent oracle requires the approved v2 fixture')
+        child=owner.spawn([str(path)],stdin=subprocess.PIPE,stdout=subprocess.PIPE,
+                          stderr=subprocess.DEVNULL,cwd=Path.cwd(),cpu_seconds=5,
+                          memory_bytes=128*1024**2,max_processes=1)
+        try:
+            identity=owner.require_owned(child)
+            if (identity['session_id']!=0 or identity['image_path_sha256']
+                    !=hashlib.sha256(str(path).casefold().encode()).hexdigest()):
+                raise PermissionError('Oracle target identity mismatch')
+            emit(audit='frida_owned_target',payload=dict(identity=identity,job_id=child.job_id))
+            rows=[]
+            for a,b in CASES:
+                owner.require_owned(child)
+                child.stdin.write(b'V'+struct.pack('<ii',a,b))
+                rows.append([a,b,struct.unpack('<i',child.stdout.read(4))[0]])
+            child.stdin.write(b'Q')
+            code=child.wait(timeout=3)
+            if code!=0 or child.stdout.read(1):
+                raise ValueError('Oracle exit or output mismatch')
+            emit(audit='frida_cleanup',payload=dict(process_exit_verified=True,process_exit_code=code))
+            return dict(schema='rea.fixture-holdout/1',target_sha256=SEMANTIC_SHA256,
+                operation_id=operation,method='owned-stdio-without-instrumentation',
+                target=identity,job_id=child.job_id,exit_code=code,cases=rows,
+                inputs_sha256=fingerprint(CASES))
+        finally:
+            if child.poll() is None:
+                child.terminate()
+                child.wait(timeout=3)
+            child.close()
+
+
 def main(argv):
-    target,operation=argv
+    target,operation,*mode=argv
+    if mode not in ([],['--holdout']):
+        raise ValueError('Unknown owned fixture mode')
     if not re.fullmatch('[0-9a-f]{64}',operation):
         raise ValueError('Immutable operation identity required')
+    if mode:
+        emit(result=holdout(Path(target),operation))
+        return
     site=Path(sys.executable).parent/'frida-site'
     sys.path.insert(0,str(site))
     import frida

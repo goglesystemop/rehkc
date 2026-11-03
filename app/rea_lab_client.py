@@ -120,8 +120,10 @@ class LabTools:
         from rea_lab_tshark import OPERATION as TSHARK_OPERATION
         tshark = document['operation'] == 'analysis.' + TSHARK_OPERATION
         from rea_lab_frida import OPERATION as FRIDA_OPERATION, KIND as FRIDA_KIND
+        from rea_semantic_fixture import HOLDOUT, HOLDOUT_KIND
+        holdout = document['operation'] == 'analysis.' + HOLDOUT
         frida = document['operation'] == 'analysis.' + FRIDA_OPERATION
-        expected_kind = (FRIDA_KIND if frida else 'packet_capture_observation' if tshark else
+        expected_kind = (HOLDOUT_KIND if holdout else FRIDA_KIND if frida else 'packet_capture_observation' if tshark else
                          'static_provider_observation')
         known=set()
         for event in events:
@@ -135,7 +137,7 @@ class LabTools:
                 raise RecoveryRequired('Native provider target mismatch')
         if r['state']=='completed' and body.get('error') is not None:raise RecoveryRequired('Contradictory completion receipt')
         providers=self.capabilities.get('providers',{})
-        if frida and r['state']=='completed':
+        if (frida or holdout) and r['state']=='completed':
             from rea_lab_frida import validate_receipt
             validate_receipt(self.capabilities,document,r,body)
         if tshark and r['state'] == 'completed':
@@ -193,6 +195,8 @@ class LabTools:
                           else 'Static observations recovered from authenticated Worker; no functional equivalence proven.')
             if isinstance(result,dict) and result.get('engine')=='frida':
                 limitation='Reviewed fixture export only. Runtime observations do not prove semantic equivalence.'
+            if action['operation']=='fixture_holdout':
+                limitation='Independent owned fixture I/O. Only the bounded holdout cases were observed.'
             ref=ctx.publish('tool_result',dict(action=action,result=result,status='observed',
                 limitations=[limitation]),[own,*parents,*provider_refs])
         refs.append(ref);saved=dict(result=result,refs=refs,reason='Verified persistent Lab Worker completion receipt')

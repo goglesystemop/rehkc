@@ -31,6 +31,10 @@ again:
     jne failed
     cmp byte ptr [rsp+68], 'Q'
     je done
+ .ifdef W3D
+    cmp byte ptr [rsp+68], 'V'
+    je validation
+ .endif
     cmp byte ptr [rsp+68], 'P'
     jne failed
     mov eax, [rsp+64]
@@ -40,8 +44,29 @@ again:
     mov ecx, [rdx+rax*8]
     mov edx, [rdx+rax*8+4]
     call rea_fixture_eval
+ .ifndef W3D
     mov [rsp+76], eax
+ .endif
     inc dword ptr [rsp+64]
+ .ifdef W3D
+    jmp output
+validation:
+    mov rcx, [rsp+48]
+    lea rdx, [rsp+80]
+    mov r8d, 8
+    lea r9, [rsp+72]
+    mov qword ptr [rsp+32], 0
+    call ReadFile
+    test eax, eax
+    jz failed
+    cmp dword ptr [rsp+72], 8
+    jne failed
+    mov ecx, [rsp+80]
+    mov edx, [rsp+84]
+    call rea_fixture_eval
+output:
+    mov [rsp+76], eax
+ .endif
     mov rcx, [rsp+56]
     lea rdx, [rsp+76]
     mov r8d, 4
@@ -63,3 +88,7 @@ failed:
 .p2align 3
 inputs:
     .long 1,4,7,3,11,2,13,6
+ .ifdef W3D
+    # A real relocation allows Windows to move the image under ASLR.
+    .quad rea_fixture_eval
+ .endif

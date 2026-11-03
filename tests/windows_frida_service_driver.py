@@ -9,7 +9,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT/'app'), str(ROOT/'tests')]
 from rea_lab_registry import load_json, validate_profile
-from rea_lab_frida import FIXTURE_SHA256, WHEEL_SHA256
+from rea_lab_frida import FIXTURE_HASHES, WHEEL_SHA256
 from rea_run_coordinator import code_identity
 from windows_worker_live import ssh
 
@@ -26,7 +26,8 @@ def main():
     profile = validate_profile(load_json(args.profile, True))
     fixture=args.fixture.read_bytes()
     wheel=args.wheel.read_bytes()
-    assert hashlib.sha256(fixture).hexdigest()==FIXTURE_SHA256 and hashlib.sha256(wheel).hexdigest()==WHEEL_SHA256
+    target_sha256=hashlib.sha256(fixture).hexdigest()
+    assert target_sha256 in FIXTURE_HASHES and hashlib.sha256(wheel).hexdigest()==WHEEL_SHA256
     (args.work/'approved.exe').write_bytes(fixture)
     names=('windows_frida_service_live.py','windows_ida_service_live.py','windows_services_live.py',
            'windows_service_fixture.py','windows_service_child.py')
@@ -34,7 +35,7 @@ def main():
     for path in [*(ROOT/'app').glob('*.py'), *(ROOT/'tests'/name for name in names)]:
         raw = path.read_bytes()
         sources[path.relative_to(ROOT).as_posix()] = dict(data=base64.b64encode(raw).decode(), sha256=hashlib.sha256(raw).hexdigest())
-    config = dict(engine='frida',wheel_sha256=WHEEL_SHA256,target_sha256=FIXTURE_SHA256)
+    config = dict(engine='frida',wheel_sha256=WHEEL_SHA256,target_sha256=target_sha256)
     report = dict(schema='rea.windows-frida-service-proof/1', runtime_code_identity=code_identity(),
                   configuration=config, source_sha256={k: v['sha256'] for k, v in sources.items()})
     try:

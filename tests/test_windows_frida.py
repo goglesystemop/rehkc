@@ -28,6 +28,7 @@ class ContractTests(unittest.TestCase):
     def test_authority_requires_separate_privilege(self):
         registry=OperationRegistry()
         worker=contract.WindowsFrida.__new__(contract.WindowsFrida)
+        worker.digest=contract.FIXTURE_SHA256
         worker.register(registry)
         inv=Invocation('analysis.'+contract.OPERATION)
         op=registry.resolve(inv)

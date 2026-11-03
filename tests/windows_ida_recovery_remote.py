@@ -16,8 +16,8 @@ from rea_task_store import RecoveryRequired
 from rea_win32 import *
 state=json.loads((root/'proof/state.json').read_text(encoding='utf-8'));installed=state['installed'];own=OwnedServices(installed['root'])
 capture=own.manifest['analysis_profile']=='tshark-offline-v1'
-frida=own.manifest['analysis_profile']=='frida-owned-v1'
-assert own.manifest['analysis_profile'] in ('ida-read-v1','tshark-offline-v1','frida-owned-v1') and own.manifest['test_profile']
+frida=own.manifest['analysis_profile'] in ('frida-owned-v1','frida-semantic-v1')
+assert own.manifest['analysis_profile'] in ('ida-read-v1','tshark-offline-v1','frida-owned-v1','frida-semantic-v1') and own.manifest['test_profile']
 assert own.state['manifest_sha256']==p['manifest_sha256']
 def cut(role):
  name=own.names[role];own.verify(role)

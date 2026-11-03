@@ -18,8 +18,12 @@ def registry_for(tools=None, model=None):
     registry = OperationRegistry()
     from rea_lab_tshark import SCOPE
     from rea_lab_frida import SCOPE as FRIDA_SCOPE
+    from rea_semantic import SCOPE as HYBRID_SCOPE
     scope=getattr(tools,'input_scope',None)
-    if scope==SCOPE:
+    if scope==HYBRID_SCOPE:
+        from rea_hybrid_analysis import bootstrap
+        workers=[('semantic_target',bootstrap)]
+    elif scope==SCOPE:
         workers=[('capture',capture_agent),('capture_validate',capture_validation_agent)]
     elif scope==FRIDA_SCOPE:
         workers=[('frida_fixture',frida_fixture_agent),('frida_validate',frida_validation_agent)]
@@ -119,10 +123,10 @@ def capture_validation_agent(ctx):
 
 
 def frida_fixture_agent(ctx):
-    from rea_lab_frida import EXPECTED, FIXTURE_SHA256, FUNCTION
-    if ctx.master.digest!=FIXTURE_SHA256:
+    from rea_lab_frida import EXPECTED, FIXTURE_HASHES, FUNCTION
+    if ctx.master.digest not in FIXTURE_HASHES:
         raise ValueError('Only the reviewed Frida fixture is authorized')
-    return ctx.publish('frida_fixture_baseline',dict(target_sha256=FIXTURE_SHA256,function=FUNCTION,
+    return ctx.publish('frida_fixture_baseline',dict(target_sha256=ctx.master.digest,function=FUNCTION,
         expected_calls=[list(x) for x in EXPECTED],source='reviewed fixture source and pinned executable'))
 
 
@@ -132,7 +136,7 @@ def frida_validation_agent(ctx):
     checks=[]
     for event in ctx.evidence(KIND):
         result=event['payload']['result']
-        verify_result(result,event['payload']['provenance']['operation_identity']['operation_id'])
+        verify_result(result,event['payload']['provenance']['operation_identity']['operation_id'],ctx.master.digest)
         checks.append(dict(observation=event['id'],fixture_and_cleanup_match=True))
     return ctx.publish('frida_trace_validation',dict(checks=checks,scope='owned fixture calls and lifecycle'),
         [baseline['id'],*(x['observation'] for x in checks)])
@@ -142,6 +146,9 @@ def configuration_for(tools=None, model=None, goal=None, rounds=2):
     config = dict(goal=goal,rounds=rounds)
     if model is not None:config['model']=model.identity
     if tools is not None:
+        if hasattr(tools,'hybrid_identity'):
+            config['hybrid']=tools.hybrid_identity
+            return config
         if hasattr(tools,'worker_identity'):
             config['lab_worker']=tools.worker_identity
             return config

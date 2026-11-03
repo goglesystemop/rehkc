@@ -27,8 +27,9 @@ for name,e in sources.items():
  path=root/name;s.private_directory(path.parent);write(path,base64.b64decode(e['data']))
 if frida:
  sys.path.insert(0,str(root/'app'))
- from rea_lab_frida import FIXTURE_SHA256,WHEEL_NAME,WHEEL_SHA256
- for name,raw,digest in (('fixture.exe',p['fixture'],FIXTURE_SHA256),(WHEEL_NAME,p['wheel'],WHEEL_SHA256)):
+ from rea_lab_frida import FIXTURE_HASHES,WHEEL_NAME,WHEEL_SHA256
+ fixture_sha=p['configuration']['target_sha256'];assert fixture_sha in FIXTURE_HASHES
+ for name,raw,digest in (('fixture.exe',p['fixture'],fixture_sha),(WHEEL_NAME,p['wheel'],WHEEL_SHA256)):
   data=base64.b64decode(raw,validate=True);assert hashlib.sha256(data).hexdigest()==digest
   write(root/name,data)
 write(root/'config.json',json.dumps(p['configuration']).encode());write(root/'sources.json',json.dumps({k:v['sha256'] for k,v in sources.items()}).encode())

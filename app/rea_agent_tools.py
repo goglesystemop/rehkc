@@ -13,6 +13,14 @@ SANDBOX_OPERATIONS = ('sandbox_inspect', 'sandbox_capture')
 
 
 def validate_action(action):
+    from rea_semantic import ACTION, CANDIDATE, STATIC
+    from rea_semantic_fixture import HOLDOUT
+    from rea_model_adapter import validate
+    if isinstance(action,dict) and action.get('operation')==CANDIDATE:
+        return validate(action,ACTION)
+    if isinstance(action,dict) and action.get('operation') in (STATIC,HOLDOUT):
+        if set(action)!={'operation'}:raise ValueError('Fixed fixture operation takes no arguments')
+        return
     if isinstance(action,dict) and action.get('operation')==FRIDA_OPERATION:
         if set(action)!={'operation'}:raise ValueError('Owned Frida instrumentation takes no arguments')
         return
