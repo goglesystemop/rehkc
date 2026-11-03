@@ -1,0 +1,510 @@
+{
+  "schema": "rea.windows-w4a-proof/1",
+  "base_commit": "3e9d250",
+  "runtime_code_identity": "558bd55dbed2bbbb032a79f20a6ba372d272559897d4a52737f9280ab8d2a17f",
+  "linux": {
+    "baseline": {
+      "suites": 37,
+      "passed": 557
+    },
+    "final": {
+      "suites": 38,
+      "passed": 561
+    }
+  },
+  "management": {
+    "run_id": "6a643f2b7f3645a6b2d01f551d11fff2",
+    "request_sha256": "02c416e3539a64aac52035b940af0daa28f99b5ad33693b4c4b47adeeb15de6c",
+    "artifact_sha256": "3154e3cfdff8f697c274f8db697dfe4821a98c4d51839e3b49664d144c4fb578",
+    "package_version": "1.0.0",
+    "artifact_bytes": 187,
+    "files": {
+      "README.txt": {
+        "acl": {
+          "entries": [
+            {
+              "flags": 0,
+              "mask": 2032127,
+              "sid": "S-1-5-80-495821763-3335971727-2767855807-3056588400-3906639742"
+            },
+            {
+              "flags": 0,
+              "mask": 2032127,
+              "sid": "S-1-5-18"
+            }
+          ],
+          "owner": "S-1-5-80-495821763-3335971727-2767855807-3056588400-3906639742",
+          "protected": true
+        },
+        "bytes": 59,
+        "created": 134381528407423380,
+        "file_id": 562949953980289,
+        "sha256": "ef2f4c7749f5c0a0aa4c78be346d5fbec106d345168bc62cb98ffcb5ad3ecde4",
+        "volume": 2530050045
+      },
+      "package.json": {
+        "acl": {
+          "entries": [
+            {
+              "flags": 0,
+              "mask": 2032127,
+              "sid": "S-1-5-80-495821763-3335971727-2767855807-3056588400-3906639742"
+            },
+            {
+              "flags": 0,
+              "mask": 2032127,
+              "sid": "S-1-5-18"
+            }
+          ],
+          "owner": "S-1-5-80-495821763-3335971727-2767855807-3056588400-3906639742",
+          "protected": true
+        },
+        "bytes": 43,
+        "created": 134381528407579644,
+        "file_id": 562949953980290,
+        "sha256": "5064e28ab4d47ced95d2665017b96cfb25df3bbeb234652cdf42cc920809c974",
+        "volume": 2530050045
+      }
+    },
+    "directory_identity": {
+      "acl": {
+        "entries": [
+          {
+            "flags": 3,
+            "mask": 2032127,
+            "sid": "S-1-5-80-495821763-3335971727-2767855807-3056588400-3906639742"
+          },
+          {
+            "flags": 3,
+            "mask": 2032127,
+            "sid": "S-1-5-18"
+          }
+        ],
+        "owner": "S-1-5-80-495821763-3335971727-2767855807-3056588400-3906639742",
+        "protected": true
+      },
+      "created": 134381528407267188,
+      "file_id": 3096224744376191,
+      "volume": 2530050045
+    },
+    "resources": {
+      "bytes": 102,
+      "elapsed_seconds": 0.047000000000025466,
+      "free_bytes_before": 61154672640
+    },
+    "receipts": {
+      "lab.package.stage": {
+        "state": "prepared",
+        "evidence_ref": 2,
+        "worker_id": "855cc49d930b4727a4318cf42cc1e277",
+        "operation_id": "14ea25c5ecd90c18bfcecf1f3452ad005ef2625e7f8991c55cb625585cc4c558",
+        "receipt_sha256": "8054a3265a07043ef5d8fb71b11db80a1a973f622eb9358c491d34892a20d23d"
+      },
+      "lab.package.verify": {
+        "state": "verified",
+        "evidence_ref": 6,
+        "worker_id": "855cc49d930b4727a4318cf42cc1e277",
+        "operation_id": "a7f3b5a34e0853a2bd870bb29eeb8b0b5b92d82fbfdff60a39bf16367b94242f",
+        "receipt_sha256": "67dafdf1a22ed270bba6bdc96392dfd43987204ef06fafbdfae3c8ebe868505b"
+      },
+      "lab.package.install_scoped": {
+        "state": "verified",
+        "evidence_ref": 13,
+        "worker_id": "855cc49d930b4727a4318cf42cc1e277",
+        "operation_id": "b426ffb5bb9cb98f9936b4e71c10e732bd8addb98abebd35bc09b0f561efa591",
+        "receipt_sha256": "dab84072cab1b06d80726348da22ff424b6c4894865fc7ecbac06b953de22fd4"
+      },
+      "lab.package.inspect": {
+        "state": "verified",
+        "evidence_ref": 17,
+        "worker_id": "855cc49d930b4727a4318cf42cc1e277",
+        "operation_id": "453d50ce0a412b1932bc23f8f3ae9cce0ea6e310b8eee860d4246aadbd9fd21e",
+        "receipt_sha256": "dec45f709ec1e48638e3d658dc65fa342f6466084510a30b197a4bf62799a098"
+      },
+      "lab.package.rollback": {
+        "state": "rolled_back",
+        "evidence_ref": 21,
+        "worker_id": "855cc49d930b4727a4318cf42cc1e277",
+        "operation_id": "cb031afc28a0cbd95fc9fe36dce283af87db8c2edb72f4f6eb660ddf66ecbdd1",
+        "receipt_sha256": "b9fbbb2eb53bb52a74084cbd7d51e36acd26d251b03a355efe7b1a0ed4ea0f41"
+      }
+    },
+    "resume": "passed",
+    "duplicate": "passed",
+    "worker_service": {
+      "account": "NT SERVICE\\REA-Test-712e5804e66f44ee9fb9d351e36f2f60-Executor",
+      "hosting": "SCM own-process",
+      "installation_manifest_sha256": "1e6055f814721f63f7308c65523ce8432b2741cdef5d8e64d20f02ba0f1d67dc",
+      "isolated": true,
+      "name": "REA-Test-712e5804e66f44ee9fb9d351e36f2f60-Executor",
+      "privileges": [
+        {
+          "enabled": true,
+          "name": "SeChangeNotifyPrivilege"
+        }
+      ],
+      "python_version": "3.11.9",
+      "role": "executor",
+      "runtime_prefix": "C:\\ProgramData\\REA-Lab-9eb8ecb2b6a749b8bd54a988d7086e34\\runtime",
+      "session_id": 0,
+      "sid": "S-1-5-80-495821763-3335971727-2767855807-3056588400-3906639742",
+      "site_loaded": false
+    },
+    "cases": [
+      {
+        "case": "rejections",
+        "run": null,
+        "status": "passed",
+        "rejected": {
+          "wrong_machine": "RecoveryRequired",
+          "unauthorized_target": "RecoveryRequired",
+          "wrong_hash": "RecoveryRequired",
+          "partial_transfer": "RecoveryRequired",
+          "stale_grant": "RecoveryRequired",
+          "unapproved_path": "RecoveryRequired",
+          "stale_fence": "RecoveryRequired"
+        },
+        "preserved_stage_receipt": "df7c7fad2bd35210f0266efc3402084c7e75abb5b7b63360cf21dd4a1b008ab6"
+      },
+      {
+        "case": "control_cut",
+        "run": "3df04bbf618e49abbf59e29105d1490c",
+        "status": "passed",
+        "same_executor": true,
+        "disconnect": "FileNotFoundError",
+        "private_acl_denied": "PermissionError",
+        "duplicate_state": "completed",
+        "install": {
+          "operation_id": "dbcf8cb611a067462ff1f221fc9777e2dbc4203054246e07beefdbddfe68025d",
+          "state": "verified",
+          "native_state": "completed",
+          "receipt_sha256": "1a139f8244b8c0d8232de84e98d29a201e0864f24140b49fd7a099dba90b6fe2",
+          "exit_code": 0
+        },
+        "inspect": {
+          "operation_id": "0620eb463014c23026fa9a7716770c03a279c0a0132de8b0263f6fa8ba2a837d",
+          "state": "verified",
+          "native_state": "completed",
+          "receipt_sha256": "abcf95ec1a6f4b89671bbccfdc049a95b99b345df270049ceffd879db3f83a67"
+        },
+        "rollback": {
+          "operation_id": "c251fe8686642773fa7655510f9f1cb82c8969dadfaf24a77e3d779315cd385d",
+          "state": "rolled_back",
+          "native_state": "completed",
+          "receipt_sha256": "b4303946c56d2bcf9b9a33b3d2e6adec4dc0d29e956c2d5bc63b46bda9bfd696"
+        },
+        "interrupted_operation_id": "dbcf8cb611a067462ff1f221fc9777e2dbc4203054246e07beefdbddfe68025d",
+        "native_dispatches": 1
+      },
+      {
+        "case": "executor_cut",
+        "run": "722909773ae84a1db38572ae5034b6f5",
+        "status": "passed",
+        "same_executor": false,
+        "disconnect": null,
+        "private_acl_denied": "PermissionError",
+        "duplicate_state": "unknown",
+        "install": null,
+        "inspect": {
+          "operation_id": "c5b1a2e899cc32cc463a1ec2fa0ae7cf15b8562010aae0d61a402a119805637f",
+          "state": "rollback_required",
+          "native_state": "completed",
+          "receipt_sha256": "137706e8f9b566cd059696bf045cd0bf1bb9f4bb276b2fe2e95ad56c61a4e75c"
+        },
+        "rollback": {
+          "operation_id": "252da306454831cb12330809657ae7b14da6a651a48b7a996d13bd7aa0e819c6",
+          "state": "rolled_back",
+          "native_state": "completed",
+          "receipt_sha256": "d939523f9abe330b321972ebd429413a07c89340015da67e2f68e0051547cda3"
+        },
+        "interrupted_operation_id": "dfe15a07e46befb8d8a6a64d5f801a023df5c93beb124563c226e6384129f7a6",
+        "native_dispatches": 1
+      },
+      {
+        "case": "partial",
+        "run": "aece37a702c34c6d88e1339bb0367ae4",
+        "status": "passed",
+        "simulated_fault": true,
+        "install": {
+          "operation_id": "9dd6c40195919e33a971c10c5da67fa356b5825b81fa1ac5691398d6b82e2a2f",
+          "state": "rollback_required",
+          "native_state": "completed",
+          "receipt_sha256": "87a7b5c946f112a6f024493f1200dd3b420fa02782aa1fdf3109e83e0f6ab3fd",
+          "reason": "OSError",
+          "exit_code": 0
+        },
+        "inspect": {
+          "operation_id": "0f0e71ee6a48beab1bb6abf7bcb0f07bdf5da127e0e99e297072c99f1add0589",
+          "state": "rollback_required",
+          "native_state": "completed",
+          "receipt_sha256": "c3ce3d24353587ffda06d5b6cbf53d9bb40e6fb3f9f3308b36596bfe20f93afd"
+        },
+        "rollback": {
+          "operation_id": "af99d63c97846cc462d63404969b07c06b2c7d32687b3d3e036eb3e867b0eaa2",
+          "state": "rolled_back",
+          "native_state": "completed",
+          "receipt_sha256": "c61c74379a0e56ccc7b7111cb2bfd1d6bf86e68f87d547543a292e1b0abf9a79"
+        }
+      },
+      {
+        "case": "wrong_postcondition",
+        "run": "f410608a4fb343e0abc1d9fd196545ff",
+        "status": "passed",
+        "simulated_fault": true,
+        "install": {
+          "operation_id": "dfdacd40bb40f47908aa3acd425e5669058e44f2a654831a247ce749eb603149",
+          "state": "rollback_required",
+          "native_state": "completed",
+          "receipt_sha256": "72f6d45b11c44a911ba5c4191db682e6a9d1ace6063ccf8b1792be7df7ca59f7",
+          "reason": "ValueError",
+          "exit_code": 0
+        },
+        "inspect": {
+          "operation_id": "63d437b1f8f946a82cebb2ecd6865cc4a45dabbd86d9c157596bf6ba89de0529",
+          "state": "rollback_required",
+          "native_state": "completed",
+          "receipt_sha256": "2743fcf75d17bded042f1271c1ea23cc6673c9244c2e01857b750bad96662dcb"
+        },
+        "rollback": {
+          "operation_id": "25cf03ef7b8d3371d6349161aedc32b12088dbee682711187a36d76b181a3e25",
+          "state": "rolled_back",
+          "native_state": "completed",
+          "receipt_sha256": "4aeec7baeaafca42aabe59cf5008f478e545d3daec253e7ded11949023c43672"
+        }
+      },
+      {
+        "case": "disk",
+        "run": "c960be90846d499dab1e2908e6388416",
+        "status": "passed",
+        "simulated_fault": true,
+        "install": {
+          "operation_id": "50b6871f1663d0c8f4e8e6df44c9711e86a21f5cd3f24c2e50bd43aea6da67c1",
+          "state": "rollback_required",
+          "native_state": "completed",
+          "receipt_sha256": "6abbde0a2d181e641b97073c10c6ae1590b581dfc9c56509ddc78c9ed8f783df",
+          "reason": "disk_budget",
+          "exit_code": null
+        }
+      },
+      {
+        "case": "denied",
+        "run": "73056dbbd56342c1a76d97f5da3b4a26",
+        "status": "passed",
+        "simulated_fault": true,
+        "install": {
+          "operation_id": "d1cf28a557f10f1e1f77e1db2fdc85aecd9e2989d6306f43ac5e44afe675a782",
+          "state": "rollback_required",
+          "native_state": "completed",
+          "receipt_sha256": "17d8384925be4a40df1b139bd97568989cf6f57964ba2f6caf4925570d042151",
+          "reason": "access_denied",
+          "exit_code": null
+        }
+      },
+      {
+        "case": "timeout",
+        "run": "68ddd371eeec4b81a1545c607935e9d2",
+        "status": "passed",
+        "simulated_fault": true,
+        "install": {
+          "operation_id": "68fa3a6482013655b61943dbbc0c139b0db6feeba649867b35246dc34c3d6b1a",
+          "state": "rollback_required",
+          "native_state": "completed",
+          "receipt_sha256": "1200729615a0d3f2747b6c70f9bb55d809688c210495001466dee9a5dfea2bd7",
+          "reason": "TimeoutError",
+          "exit_code": 0
+        },
+        "inspect": {
+          "operation_id": "ee3504fc9803f997d67799380b2f7f9187ad24d1b3222fc9f38b3fc1e80bd946",
+          "state": "rollback_required",
+          "native_state": "completed",
+          "receipt_sha256": "c01e1ba93d16eaa6341893e85ca9b53cdf0ebf9eff4e7ba620ea375b55dc2011"
+        },
+        "rollback": {
+          "operation_id": "1b1f0f423739d367fcb18db465e63e0151a65407b0c05a25c6b06268913eaffa",
+          "state": "rolled_back",
+          "native_state": "completed",
+          "receipt_sha256": "74e4570144e55347d8a8aa1fcfb7a3a60f4c3dfac1800a5219feaa72e2f981d1"
+        }
+      },
+      {
+        "case": "reboot",
+        "run": "a03761b8af1e491da04f9cb92165ea8e",
+        "status": "passed",
+        "simulated_fault": true,
+        "install": {
+          "operation_id": "f5e875037f7ac33736acdfe7d01134ec23445a0f0c13496c6439f26c4882d170",
+          "state": "rollback_required",
+          "native_state": "completed",
+          "receipt_sha256": "df3721cb461abfcdc180c366e51c7587860d42b4049e05acbc96a18fd302a1a8",
+          "reason": "reboot_required",
+          "exit_code": 3010,
+          "reboot_pending": true
+        },
+        "inspect": {
+          "operation_id": "c70b2d845bd85ce29ac42dce45fd71f0a95cb019dee27ea5fe4a9561465348b3",
+          "state": "rollback_required",
+          "native_state": "completed",
+          "receipt_sha256": "821374de07dff8295bea53fe2d32f22d145ac3ec59e2b79a7a26b8438475374a"
+        },
+        "rollback": {
+          "operation_id": "d2d427912a2e9bdd934b2a35315379e6e67b6cbaaf766cc7ca400239da7bf0ee",
+          "state": "rolled_back",
+          "native_state": "completed",
+          "receipt_sha256": "4c7e922e15c15f91226eb156bad015ae2d1d7207f91874b00fa93ef7fcfd68d7"
+        }
+      },
+      {
+        "case": "rollback_error",
+        "run": "594a5c1c5a044a0a9685d4960fa23c7c",
+        "status": "passed",
+        "simulated_fault": true,
+        "install": {
+          "operation_id": "f4366cc95c330290d2e628ffc4c34eed01af4f7f7ca709548dc83ee25c9fbe73",
+          "state": "rollback_required",
+          "native_state": "completed",
+          "receipt_sha256": "05c9d1012b9416848bd1444a7d465d6da031ebaf4dc160ceab89e8584e59ef52",
+          "reason": "OSError",
+          "exit_code": 0
+        },
+        "inspect": {
+          "operation_id": "f4090ca4a7b93e923c08039a42760ac33a1a0a74a2fade0f5ed1935c6ce57dca",
+          "state": "rollback_required",
+          "native_state": "completed",
+          "receipt_sha256": "838177a125ee9fc013d052853642d4dd85f15cc382b5d44363895f7f0378131c"
+        },
+        "rollback": {
+          "operation_id": "5ac0a20f4204aab015bafe60f08b0d4eb0853f1e3975d2c297a4bac546f10319",
+          "state": "unknown",
+          "native_state": "completed",
+          "receipt_sha256": "1eb6d1182c8fda736b1ae121d01894e7422688700b37f892c6346c7ee153bb59",
+          "reason": "reconciliation_required"
+        }
+      }
+    ],
+    "cleanup": [
+      {
+        "case": "cleanup",
+        "run": null,
+        "status": "passed",
+        "removed": [
+          "REA-Test-99aeeefea815471389757be5e85adf32-Control",
+          "REA-Test-99aeeefea815471389757be5e85adf32-Executor"
+        ],
+        "state_retained": true,
+        "permanent_unchanged": true
+      },
+      {
+        "case": "cleanup",
+        "run": null,
+        "status": "passed",
+        "removed": [
+          "REA-Test-712e5804e66f44ee9fb9d351e36f2f60-Control",
+          "REA-Test-712e5804e66f44ee9fb9d351e36f2f60-Executor"
+        ],
+        "state_retained": true,
+        "permanent_unchanged": true
+      }
+    ]
+  },
+  "analysis_regressions": {
+    "windows_tshark": {
+      "status": "passed",
+      "cleanup": "passed"
+    },
+    "windows_frida": {
+      "status": "passed",
+      "cleanup": "passed"
+    },
+    "windows_ida": {
+      "status": "passed",
+      "cleanup": "passed"
+    },
+    "posix_ida_ghidra": {
+      "status": "passed",
+      "run_id": "781ef0e0021248d6b6450a17309d2ac9",
+      "dispatches": {
+        "d0f6005c4e50dd6c3a6297eca3b46ddf50b6e8654dfb9e502ef5aed65783ee91": 1,
+        "7b76ca00ab1f439f49c323cb3677b597988a802a3531d5e43845eedb250bf97e": 1
+      },
+      "test_database_lease_closed": true
+    }
+  },
+  "raw_evidence": [
+    {
+      "path": "../orchestration-windows-w4a/linux-full.json",
+      "sha256": "0504a82e5e1b4d41b2ee848823163a302c6381de5f7c3ad22def14d853c82e74"
+    },
+    {
+      "path": "../orchestration-windows-w4a/linux-final/linux-full.json",
+      "sha256": "2471bdd744a4a7b2ecaa423c430afa4f182daf609f1c73a34d52c9395d5ffca4"
+    },
+    {
+      "path": "../orchestration-windows-w4a/first-run.json",
+      "sha256": "b2b5ed623c292b5ea6bb87951de1dd65465040667520e45c68088f7b77de0d54"
+    },
+    {
+      "path": "../orchestration-windows-w4a/cleanup-v1/report.json",
+      "sha256": "151c35331c91bbe99404c488a2a09f21fa9e013c120a5581a0f3aceb529d381b"
+    },
+    {
+      "path": "../orchestration-windows-w4a/service-final/report.json",
+      "sha256": "af0e14c3910c8105eb9a9d299aa652fb9521d6bb62a3304f9f0be1c77f184115"
+    },
+    {
+      "path": "../orchestration-windows-w4a/package.json",
+      "sha256": "f1e8afdac520b6310f0dd3c960e19760e7c0b4713fc69020b1152f09c6b95ce4"
+    },
+    {
+      "path": "../orchestration-windows-w4a/package-resume.json",
+      "sha256": "b572a6c65411c8d0f406bb391ff2b1d6ec12db2e4af2e548a3258eac86ff0f6b"
+    },
+    {
+      "path": "../orchestration-windows-w4a/package.sqlite",
+      "sha256": "968a05069c186a415b8ed89ce755a8b16a1488dafc2fba82325214a3a830164e"
+    },
+    {
+      "path": "../orchestration-windows-w4a/duplicate/report.json",
+      "sha256": "756f8a812b2fed643c5c247ee246b3e1a960868a0dcf88628f80de0dabf9fd7a"
+    },
+    {
+      "path": "../orchestration-windows-w4a/scenarios/report.json",
+      "sha256": "c87160de53e81ee0ed7058bd04b64c3f04f71c6707d24b351fbfa1663604af6c"
+    },
+    {
+      "path": "../orchestration-windows-w4a/cleanup-final/report.json",
+      "sha256": "f53a1d1dfc5f2be69fb47d5d97cb6e267ef03393c2b050d74e3280e1bc12f0ef"
+    },
+    {
+      "path": "../orchestration-windows-w4a/regression-tshark/report.json",
+      "sha256": "a76eae029e5209c43272d9e7bd0204af21e9b46e7fdeb0f4b81c24289993328e"
+    },
+    {
+      "path": "../orchestration-windows-w4a/cleanup-tshark/report.json",
+      "sha256": "139c31303e4d5910ca8566c1e40cffcd394d95495cefa4f2436f0433f5342a49"
+    },
+    {
+      "path": "../orchestration-windows-w4a/regression-frida/report.json",
+      "sha256": "c0384ad6e8ba7dbf472fdb212232e7232d002e14c613ed5e7dc2a5c2f0910af2"
+    },
+    {
+      "path": "../orchestration-windows-w4a/cleanup-frida/report.json",
+      "sha256": "dc850fbd2d85bbe1b30d1e2c246a9cdcfe7ff704f379b4e034329dc53ca0a71f"
+    },
+    {
+      "path": "../orchestration-windows-w4a/regression-ida/report.json",
+      "sha256": "00d934372f4d9f6d21abebbdbdcf08e3f3bf4f17d82221ca4b5182320cc58953"
+    },
+    {
+      "path": "../orchestration-windows-w4a/cleanup-ida/report.json",
+      "sha256": "051b38b558df1be9a02f9687f5e287e846ba5cbc7388dc792986aac66efa9bb9"
+    },
+    {
+      "path": "../orchestration-windows-w4a/ida-posix-result.json",
+      "sha256": "7db63d8a4879ceda3d6baa486ac4f08f8b1137e6074141b407fb99b104a9249a"
+    },
+    {
+      "path": "../orchestration-windows-w4a/posix/report.json",
+      "sha256": "e290b09069c662bf35026a7f3d3b7b8855e85b897b026c4a39ed0094e3e74e24"
+    }
+  ]
+}

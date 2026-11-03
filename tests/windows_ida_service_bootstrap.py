@@ -4,6 +4,7 @@ from pathlib import Path,PurePosixPath
 raw=sys.stdin.buffer.readline(64*1024**2+1);assert len(raw)<=64*1024**2
 p=json.loads(raw);assert p['schema']=='rea.windows-w3-bundle/1';sources=p['sources']
 frida=p['configuration'].get('engine')=='frida'
+package=p['configuration'].get('engine')=='package'
 assert frida or len(raw)<=4*1024**2
 for name,e in sources.items():
  parts=PurePosixPath(name).parts
@@ -18,8 +19,8 @@ loader=Loader();sys.meta_path.insert(0,loader)
 from rea_lab_windows_storage import WindowsStorage
 s=WindowsStorage()
 tshark=p['configuration'].get('engine')=='tshark'
-prefix='REA-W3C-' if frida else 'REA-W3B-' if tshark else 'REA-W3A-'
-entry='windows_frida_service_live.py' if frida else 'windows_tshark_service_live.py' if tshark else 'windows_ida_service_live.py'
+prefix='REA-W4A-' if package else 'REA-W3C-' if frida else 'REA-W3B-' if tshark else 'REA-W3A-'
+entry='windows_package_service_live.py' if package else 'windows_frida_service_live.py' if frida else 'windows_tshark_service_live.py' if tshark else 'windows_ida_service_live.py'
 root=s.private_directory(Path(os.environ['LOCALAPPDATA'])/(prefix+uuid.uuid4().hex));sys.meta_path.remove(loader)
 def write(path,data):
  with os.fdopen(s.open_file(path,os.O_CREAT|os.O_EXCL|os.O_WRONLY),'wb') as f:f.write(data);s.flush_file(f)

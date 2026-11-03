@@ -1,5 +1,9 @@
 # Windows araç keşfi ve entegrasyon öncelik matrisi
 
+**W4-A güncellemesi:** [Özel paket hazırlama](WINDOWS-LAB-W4A.md) onaylı
+veri paketi için ayrı SCM profili, postcondition ve rollback sağlar.
+Paket hazırlama kanıtı ile araç runtime doğrulaması ayrı değerlendirilir.
+
 **W3-A güncellemesi:** [IDA read operasyonları](WINDOWS-LAB-W3A.md) ayrı
 Windows SCM `ida-read-v1` profillerinde doğrulandı. Bu kanıt mevcut borrowed
 database, onaylı SHA ve dört dar işlemle sınırlıdır. W1 metadata kayıtları,

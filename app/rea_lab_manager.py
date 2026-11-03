@@ -22,6 +22,12 @@ class LabManager:
                 discover=self.discover,recover=self.recover,max_attempts=profile['budgets']['attempts'],
                 verification='fixed metadata template, pinned SSH identity, strict JSON; no native tool/runtime verification'))
         self.registry.register(Operation(OPERATIONS[-1],'1',object_schema({}),self.evaluate,effect='compute',discover=self.discover,recover=self.recover))
+    def assess_preparation(self, tool, observation, *, package_worker=None, authorized=False, now=None):
+        from rea_lab_registry import assess_tool_preparation
+        if tool not in {entry['id'] for entry in self.profile['catalog']['tools']}:
+            raise ValueError('Tool outside this Lab Registry catalog')
+        return assess_tool_preparation(tool,observation,ttl=self.profile['budgets']['ttl_seconds'],
+            package_worker=package_worker,authorized=authorized,now=now)
     def discover(self,master,invocation):
         master.check()
         return dict(ready=invocation.machine==self.machine,machine=self.machine,scope='metadata_only',profile_sha256=fingerprint(self.profile))

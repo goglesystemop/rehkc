@@ -100,6 +100,7 @@ def main():
         run(stage/'runtime/python/bin/python3', ROOT/'tests/test_windows_tshark.py')
         run(stage/'runtime/python/bin/python3', ROOT/'tests/test_windows_frida.py')
         run(stage/'runtime/python/bin/python3', ROOT/'tests/test_semantic_hybrid.py')
+        run(stage/'runtime/python/bin/python3', ROOT/'tests/test_windows_package.py')
         run(sys.executable, 'tests/test_distribution.py', '--package', stage)
         run(sys.executable, 'tests/test_managed_engines_live.py', '--package', stage, '--report', work/'managed-engines.json')
         run(stage/'run', '--smoke-test', '--report', work/'smoke.json',

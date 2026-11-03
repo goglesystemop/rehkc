@@ -107,6 +107,9 @@ def verified_configuration(manifest_path,expected,role):
     if hashlib.sha256(raw_config).hexdigest()!=own['config_sha256']:raise ValueError('Role configuration hash mismatch')
     config=json.loads(raw_config)
     if role=='executor':
+        from rea_lab_windows_admin import PROFILE as PACKAGE_PROFILE
+        if (manifest.get('analysis_profile')==PACKAGE_PROFILE) != ('package' in config):
+            raise ValueError('Management profile/configuration mismatch')
         from rea_lab_execution import configuration_identity
         if configuration_identity(config)!=own.get('configuration_sha256'):raise ValueError('Executor configuration/secret content pin mismatch')
     return manifest,config

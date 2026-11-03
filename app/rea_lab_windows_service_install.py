@@ -29,10 +29,15 @@ def service_binary(root,name,role,manifest_sha):
     return subprocess.list2cmdline([str(Path(root)/'runtime/python.exe'),'-I','-S','-B',str(Path(root)/'runtime/app/rea_lab_windows_service.py'),
         '--name',name,'--role',role,'--manifest',str(Path(root)/'manifest.json'),'--manifest-sha256',manifest_sha])
 
-def install(source,python_root,target,*,pair,automatic=False,drain_seconds=5,fail_after=None,ida_profile=None,tshark_profile=None,frida_wheel=None):
+def install(source,python_root,target,*,pair,automatic=False,drain_seconds=5,fail_after=None,ida_profile=None,tshark_profile=None,frida_wheel=None,package_test=None):
     names=service_names(pair);test=pair!='REA-Lab'
-    if sum(x is not None for x in (ida_profile,tshark_profile,frida_wheel))>1 or (frida_wheel is not None and not test):
-        raise ValueError('Frida requires a separate isolated service profile')
+    if sum(x is not None for x in (ida_profile,tshark_profile,frida_wheel,package_test))>1 or (not test and (frida_wheel is not None or package_test is not None)):
+        raise ValueError('Each experimental backend requires a separate isolated service profile')
+    if package_test is not None:
+        from rea_lab_windows_admin import PROFILE as PACKAGE_PROFILE, OPERATIONS as PACKAGE_OPERATIONS, PRIVILEGE as PACKAGE_PRIVILEGE, request_for, test_faults
+        test_faults(package_test)
+        if automatic or Path(target).read_bytes()!=b'REA W4-A enrollment placeholder':
+            raise ValueError('Only a fresh manual W4-A test enrollment is allowed')
     if fail_after and not test:raise ValueError('Failure injection is isolated-test only')
     storage=get_platform().storage;operator=process_sid();source=Path(source).resolve(strict=True);python_root=Path(python_root).resolve(strict=True)
     limit = 64 * 1024**2
@@ -104,9 +109,12 @@ def install(source,python_root,target,*,pair,automatic=False,drain_seconds=5,fai
             for role in roles:write_private(root/role/'probe.key',probe)
             write_private(root/'executor/operator.key',client);write_private(root/'client/operator.key',client)
             input_name='input.exe' if frida is not None else 'input.dat'
-            write_private(root/'executor'/input_name,data);write_private(root/'client'/input_name,data)
             from rea_lab_store import LabStore
-            store=LabStore(root/'executor/state');worker=store.worker_id;store.close()
+            store=LabStore(root/'executor/state');worker=store.worker_id;machine=store.machine_id;store.close()
+            if package_test is not None:
+                request=request_for(machine)
+                data=canonical(request).encode();sha=hashlib.sha256(data).hexdigest()
+            write_private(root/'executor'/input_name,data);write_private(root/'client'/input_name,data)
             executor_endpoint=get_platform().channel.executor_endpoint(root/'executor/state')
             control_endpoint=get_platform().channel.control_endpoint(root/'control/state',worker)
             operations=['lab.file.sha256']+(['lab.fixture.wait1','lab.fixture.wait2','lab.fixture.wait3','lab.fixture.delay','lab.fixture.release','lab.fixture.peer_denied','lab.fixture.acl_probe'] if test and ida_profile is None and tshark_profile is None and frida is None else [])
@@ -120,10 +128,14 @@ def install(source,python_root,target,*,pair,automatic=False,drain_seconds=5,fai
                 from rea_lab_frida import OPERATION
                 operations.append('analysis.'+OPERATION)
                 if sha==SEMANTIC_SHA256:operations.append('analysis.'+HOLDOUT)
+            if package_test is not None:operations=list(PACKAGE_OPERATIONS)
             executor=dict(root=str(root/'executor/state'),targets={sha:str(root/'executor'/input_name)},clients={
                 'control':dict(token_file=str(root/'executor/probe.key'),realm='control',targets=[],operations=[],control_audit=True),
                 'operator':dict(token_file=str(root/'executor/operator.key'),realm='operator',targets=[sha],operations=operations,diagnostics=True)},
                 fixture_root=str(root/'executor'))
+            if package_test is not None:
+                executor['package']=dict(request=request,test_faults=package_test)
+                executor['clients']['operator']['privileges']=[PACKAGE_PRIVILEGE]
             if ida_profile is not None:executor['ida']=ida_profile
             if tshark_profile is not None:executor['tshark']=tshark_profile
             if frida is not None:
@@ -147,6 +159,7 @@ def install(source,python_root,target,*,pair,automatic=False,drain_seconds=5,fai
             if ida_profile is not None:manifest['analysis_profile']='ida-read-v1'
             if tshark_profile is not None:manifest['analysis_profile']='tshark-offline-v1'
             if frida is not None:manifest['analysis_profile']=SEMANTIC_PROFILE if sha==SEMANTIC_SHA256 else 'frida-owned-v1'
+            if package_test is not None:manifest['analysis_profile']=PACKAGE_PROFILE
             validate_manifest(manifest);raw=canonical(manifest).encode();write_private(root/'manifest.json',raw);digest=hashlib.sha256(raw).hexdigest()
             state.update(manifest_sha256=digest,roles=roles,phase='sealing');save_state(root,state)
             # Only THIS freshly-created tree. Never modify W2b-A or other services.

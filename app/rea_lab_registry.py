@@ -123,3 +123,40 @@ def assess(request,snapshots,profile,now=None):
     return dict(status='indeterminate' if blockers else 'missing' if missing else 'metadata_suitable',
         scope='metadata_only',runtime_verified=False,blockers=blockers,missing=missing,
         freshness={s['section']:freshness(s,profile['budgets']['ttl_seconds'],now) for s in snapshots})
+
+
+def assess_tool_preparation(tool, observation, *, ttl, package_worker=None, authorized=False, now=None):
+    """Deterministic decision over current authenticated observations.
+
+    The caller supplies Worker capabilities from its pinned enrollment and passes
+    runtime verification as a separate observation, never as a package receipt.
+    """
+    from rea_lab_windows_admin import CATALOG, OPERATIONS as PACKAGE_OPS, SCOPE, request_for
+    if not isinstance(tool,str) or not re.fullmatch(ID['pattern'],tool):
+        raise ValueError('Tool identifier must come from the operator catalog')
+    level='unknown'
+    if observation and observation.get('tool_id')==tool and freshness(observation,ttl,now)['fresh']:
+        level=observation.get('state','unknown')
+        if level not in (*STATES,'probe_verified','operation_verified'):
+            level='unknown'
+        if level in ('probe_verified','operation_verified') and (
+                observation.get('evidence_type')!='runtime' or type(observation.get('evidence_ref')) is not int
+                or observation['evidence_ref']<=0):
+            level='unknown'
+    status=({'unavailable':'missing','probe_verified':'ready_verified','operation_verified':'ready_verified'}
+            .get(level,level))
+    preparation='not_needed' if status=='ready_verified' else 'blocked'
+    package=None
+    if status=='missing' and tool==CATALOG['id'] and isinstance(package_worker,dict):
+        provider=package_worker.get('providers',{})
+        try:
+            request=request_for(package_worker['machine_id'])
+        except (KeyError,TypeError,ValueError):
+            request=None
+        if (request and provider.get('input_scope')==SCOPE and provider.get('request')==request
+                and provider.get('request_sha256')==fingerprint(request)
+                and set(package_worker.get('operations',{}))==set(PACKAGE_OPS)):
+            package=CATALOG['id']
+            preparation='available' if authorized is True else 'authorization_required'
+    return dict(tool_id=tool,status=status,evidence_level=level,preparation=preparation,package_id=package,
+                runtime_verified=status=='ready_verified')

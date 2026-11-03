@@ -109,6 +109,61 @@ class WindowsStorage:
     def publish_object(self,source,destination):return self._move(source,destination,False)
     def atomic_replace(self,source,destination):return self._move(source,destination,True)
 
+    def _package_identity(self,h,*,directory):
+        from rea_lab_windows_security import verify_acl
+        info=file_info(h)
+        if info.attributes&0x400 or bool(info.attributes&0x10)!=directory or (not directory and info.links!=1):
+            raise PermissionError('Unexpected NTFS package object type or link count')
+        return dict(volume=info.volume,file_id=(info.index_hi<<32)|info.index_lo,
+                    created=(info.created.high<<32)|info.created.low,acl=verify_acl(h,self.sid))
+
+    def package_file(self,value,budget):
+        path=self.path(value)
+        # Deny write and delete sharing while validating the same handle's data.
+        with self.parents(path):
+            h=handle(CreateFile(str(path),0x80020000,1,None,3,0x00200000,None))
+            try:
+                identity=self._package_identity(h,directory=False)
+                fd=msvcrt.open_osfhandle(h,os.O_RDONLY|os.O_BINARY);h=None
+                with os.fdopen(fd,'rb') as stream:data=stream.read(budget+1)
+                if len(data)>budget:raise ValueError('NTFS package file budget exceeded')
+                return data,identity
+            finally:
+                if h is not None:Close(h)
+
+    def package_directory(self,value):
+        path=self.path(value)
+        with self.parents(path):
+            h=handle(CreateFile(str(path),0x20000,3,None,3,0x02200000,None))
+            try:return self._package_identity(h,directory=True)
+            finally:Close(h)
+
+    def create_package_directory(self,value):
+        path=self.path(value);self.private_directory(path.parent)
+        with self.parents(path),security(self.sid,directory=True) as sa:
+            checked(CreateDirectory(str(path),sa))  # Existing directories never become owned.
+            return self.package_directory(path)
+
+    def quarantine_package_directory(self,value,destination,identity):
+        source=self.path(value);target=self.path(destination)
+        if source.parent!=target.parent or source.name!='active' or target.name!='quarantine':
+            raise ValueError('Only a sibling private package quarantine is permitted')
+        self.private_directory(source.parent)
+        class Rename(c.Structure):
+            _fields_=[('replace',c.c_ubyte),('root',HANDLE),('length',DWORD),('name',w.WCHAR*1)]
+        name=str(target).encode('utf-16-le')
+        size=max(c.sizeof(Rename),Rename.name.offset+len(name)+2)
+        raw=c.create_string_buffer(size);info=Rename.from_buffer(raw);info.length=len(name)
+        c.memmove(c.addressof(raw)+Rename.name.offset,name,len(name))
+        rename=api(K,'SetFileInformationByHandle',w.BOOL,[HANDLE,c.c_int,P,DWORD])
+        with self.parents(source):
+            h=handle(CreateFile(str(source),0x30000,3,None,3,0x02200000,None))
+            try:
+                if self._package_identity(h,directory=True)!=identity:
+                    raise PermissionError('Package directory changed before rollback')
+                checked(rename(h,3,raw,size))  # FileRenameInfo, ReplaceIfExists remains false.
+            finally:Close(h)
+
 class WindowsSecrets:
     def __init__(self,storage):self.storage=storage
     def read_file(self,path,max_bytes):

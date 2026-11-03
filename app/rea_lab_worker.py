@@ -153,6 +153,11 @@ class LabService:
                 raise ValueError('Worker input identity/manifest mismatch')
             if not isinstance(doc['task_id'],str) or len(doc['task_id'])>160:raise ValueError('Invalid task ID')
             self._authorized(client,doc['target_sha256'],doc['operation'],doc['parameters'])
+            if doc['operation'].startswith('lab.package.'):
+                from rea_lab_windows_admin import validate_submission
+                if doc['task_id']!=doc['operation']:
+                    raise ValueError('Package task identity must match its operation')
+                validate_submission(doc['operation'],doc['parameters'])
             if doc['operation_id']!=operation_id(self.store.worker_id,run,doc['task_id'],doc['operation'],doc['target_sha256'],doc['parameters']):
                 raise ValueError('Invalid operation ID')
             row=self.store.submit(doc,realm,holder,fence,principal=client);self.wake.set();return self._status(row)
@@ -178,6 +183,10 @@ class LabService:
                     if doc['manifest_sha256']!=self.manifest:continue
                     op=self.registry.operations[doc['operation']]
                     resources=[self.store.machine_id+'/'+op.resource] if op.resource else []
+                    # W4-A scratch names are scoped to the immutable run. An unknown
+                    # install reserves only that run, with a distinct reconciliation lane.
+                    if op.id.startswith('lab.package.'):
+                        resources=[resource+'/'+doc['run_id'] for resource in resources]
                     if self.store.start(ident,resources):self.active[ident]=self.pool.submit(self._execute,ident,op)
             self.wake.wait(.05);self.wake.clear()
 
