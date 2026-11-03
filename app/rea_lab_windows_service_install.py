@@ -5,13 +5,43 @@ Uninstall removes service registrations, NEVER journals, receipts or runtime dat
 """
 import argparse,hashlib,json,os
 from pathlib import Path
-import secrets,subprocess,sys,time,uuid
+import secrets,shutil,subprocess,sys,time,uuid
 from rea_lab_platform import get_platform
 from rea_lab_service_policy import service_names,validate_manifest,file_sha256
 from rea_lab_scm import SCM,STOPPED,RUNNING,service_sid
 from rea_lab_windows_security import privilege,apply_new_acl,read_verified,verify_acl
 from rea_win32 import *
 from rea_operations import canonical,fingerprint
+
+from rea_lab_management_policy import DELEGATED, PROVISIONER, PRIVILEGES as MANAGEMENT_PRIVILEGES, operations as management_ops
+from rea_lab_service_broker_policy import FIXTURE_EXE, SYSTEM, virtual_sid
+
+PTH = b'Lib\nDLLs\n.\napp\n'
+
+
+def runtime_sources(source, python_root, *, test, broker):
+    for name in ('python.exe','python3.dll','python311.dll','vcruntime140.dll','vcruntime140_1.dll','LICENSE.txt'):
+        yield python_root/name, Path(name)
+    if broker:
+        yield python_root/'python.exe', Path(FIXTURE_EXE)
+    for directory in ('Lib','DLLs'):
+        for path in sorted((python_root/directory).rglob('*')):
+            if path.is_file() and not any(x in path.parts for x in ('site-packages','__pycache__','test','tests')):
+                yield path, path.relative_to(python_root)
+    for path in sorted((source/'app').glob('*.py')):
+        yield path, Path('app')/path.name
+    if test:
+        for name in ('windows_service_fixture.py','windows_service_child.py'):
+            yield source/'tests'/name, Path('tests')/name
+
+
+def management_runtime_pin(source, python_root):
+    """Operator-side inventory for a reviewed offline package. Approval pins this digest."""
+    files = {str(Path('runtime')/relative): file_sha256(path)
+             for path, relative in runtime_sources(Path(source), Path(python_root), test=True, broker=True)}
+    files['runtime\\python311._pth'] = hashlib.sha256(PTH).hexdigest()
+    return fingerprint(files)
+
 
 class PartialInstallError(RuntimeError):
     def __init__(self,message,root):super().__init__(message);self.root=str(root)
@@ -29,13 +59,24 @@ def service_binary(root,name,role,manifest_sha):
     return subprocess.list2cmdline([str(Path(root)/'runtime/python.exe'),'-I','-S','-B',str(Path(root)/'runtime/app/rea_lab_windows_service.py'),
         '--name',name,'--role',role,'--manifest',str(Path(root)/'manifest.json'),'--manifest-sha256',manifest_sha])
 
-def install(source,python_root,target,*,pair,automatic=False,drain_seconds=5,fail_after=None,ida_profile=None,tshark_profile=None,frida_wheel=None,package_test=None,broker_test=None):
-    broker=broker_test is not None
+def install(source,python_root,target,*,pair,automatic=False,drain_seconds=5,fail_after=None,ida_profile=None,tshark_profile=None,frida_wheel=None,package_test=None,broker_test=None,management=None):
+    management_profile = management['profile'] if management is not None else None
+    provision = management_profile == PROVISIONER
+    broker=broker_test is not None or provision
     names=service_names(pair,broker=broker);test=pair!='REA-Lab'
-    if sum(x is not None for x in (ida_profile,tshark_profile,frida_wheel,package_test,broker_test))>1 or (not test and (frida_wheel is not None or package_test is not None)):
+    if sum(x is not None for x in (ida_profile,tshark_profile,frida_wheel,package_test,broker_test,management))>1 or (not test and (frida_wheel is not None or package_test is not None)):
         raise ValueError('Each experimental backend requires a separate isolated service profile')
-    if broker:
-        from rea_lab_service_broker_policy import PROFILE as BROKER_PROFILE, OPERATIONS as BROKER_OPS, PRIVILEGE as BROKER_PRIV, FIXTURE_EXE, SYSTEM, request_for as service_request, virtual_sid
+    if management is not None and (not test or automatic or not management_ops(management_profile)
+            or Path(target).read_bytes() != b'REA W4-C enrollment placeholder'):
+        raise ValueError('Explicit isolated W4-C enrollment required')
+    if provision:
+        from rea_lab_management_policy import validate_enrollment
+        grant = management['grant']
+        validate_enrollment(management['machine_id'], pair, grant, management['recipe'], management['delegated_pair'])
+        if not grant['not_before'] <= time.time() < grant['expires']:
+            raise PermissionError('Management grant not active for enrollment')
+    if broker_test is not None:
+        from rea_lab_service_broker_policy import PROFILE as BROKER_PROFILE, OPERATIONS as BROKER_OPS, PRIVILEGE as BROKER_PRIV, request_for as service_request
         if automatic or broker_test not in ('normal','cut_create') or Path(target).read_bytes()!=b'REA W4-B enrollment placeholder':
             raise ValueError('Explicit manual broker test enrollment required')
     if package_test is not None:
@@ -88,22 +129,23 @@ def install(source,python_root,target,*,pair,automatic=False,drain_seconds=5,fai
                 expected=hashlib.sha256(raw).hexdigest();write_private(dst,raw)
                 if file_sha256(dst)!=expected or file_sha256(src)!=expected:raise ValueError('Source/dependency changed while staging')
                 files[str(dst.relative_to(root))]=expected
-            for name in ('python.exe','python3.dll','python311.dll','vcruntime140.dll','vcruntime140_1.dll','LICENSE.txt'):
-                copy_file(python_root/name,runtime/name)
-            if broker:copy_file(python_root/'python.exe',runtime/FIXTURE_EXE)
-            for directory in ('Lib','DLLs'):
-                for path in sorted((python_root/directory).rglob('*')):
-                    if not path.is_file() or any(x in path.parts for x in ('site-packages','__pycache__','test','tests')):continue
-                    copy_file(path,runtime/directory/path.relative_to(python_root/directory))
-            for path in sorted((source/'app').glob('*.py')):copy_file(path,runtime/'app'/path.name)
+            total_bytes = 0
+            for src, relative in runtime_sources(source, python_root, test=test, broker=broker):
+                if provision:
+                    total_bytes += src.stat().st_size
+                    budget = management['grant']['budget']
+                    if (total_bytes + len(PTH) > budget['max_staged_bytes']
+                            or shutil.disk_usage(root).free - src.stat().st_size < budget['min_free_bytes']):
+                        raise ValueError('Approved runtime staging exceeds disk budget')
+                copy_file(src,runtime/relative)
             frida=None
             if frida_wheel is not None:
                 staged=stage_wheel(Path(frida_wheel),runtime,storage)
                 files.update(staged)
                 frida=dict(runtime=str(runtime),frida=dict(version=FRIDA_VERSION,wheel_sha256=WHEEL_SHA256,files=staged))
-            if test:
-                for name in ('windows_service_fixture.py','windows_service_child.py'):copy_file(source/'tests'/name,runtime/'tests'/name)
-            write_private(runtime/'python311._pth',b'Lib\nDLLs\n.\napp\n');files['runtime\\python311._pth']=file_sha256(runtime/'python311._pth')
+            write_private(runtime/'python311._pth',PTH);files['runtime\\python311._pth']=file_sha256(runtime/'python311._pth')
+            if provision and fingerprint(files) != management['recipe']['runtime_sha256']:
+                raise PermissionError('Staged runtime differs from operator-approved package closure')
             for role,name in names.items():
                 binary=service_binary(root,name,role,'0'*64);state['binaries'][role]=[binary];save_state(root,state)
                 scm.create(name,binary,system=broker and role=='executor');state['created'].append(name);save_state(root,state)
@@ -123,12 +165,29 @@ def install(source,python_root,target,*,pair,automatic=False,drain_seconds=5,fai
             write_private(root/'executor/operator.key',client);write_private(root/'client/operator.key',client)
             input_name='input.exe' if frida is not None else 'input.dat'
             from rea_lab_store import LabStore
-            store=LabStore(root/'executor/state');worker=store.worker_id;machine=store.machine_id;store.close()
+            enrolled_machine = management['machine_id'] if management is not None else None
+            store=LabStore(root/'executor/state',machine_id=enrolled_machine);worker=store.worker_id;machine=store.machine_id;store.close()
             if package_test is not None:
                 request=request_for(machine)
                 data=canonical(request).encode();sha=hashlib.sha256(data).hexdigest()
-            if broker:
+            if broker_test is not None:
                 request=service_request(machine,pair,root,files,int(time.time())+1800)
+                data=canonical(request).encode();sha=hashlib.sha256(data).hexdigest()
+            if provision:
+                from rea_lab_management_policy import request_for
+                request=request_for(machine,pair,root,files,management['grant'],management['recipe'],management['delegated_pair'])
+                delegate_sid=request['catalog']['manager_sid']
+                management=dict(profile=management_profile,request=request,active_identity=active_identity,owner=operator,
+                                runtime_readers=[roles['control']['sid'],fixture_sid,delegate_sid],test=management['test'])
+                shared=storage.private_directory(root/'handoff')
+                write_private(shared/'runtime.json',canonical(files).encode())
+                write_private(shared/'gate',b'')
+            if management_profile == DELEGATED:
+                request=management['request']
+                if roles['executor']['sid']!=request['catalog']['manager_sid'] or pair!=request['delegated_pair']:
+                    raise PermissionError('Delegated service account differs from management enrollment')
+                management={key:value for key,value in management.items() if key!='machine_id'}
+            if management is not None:
                 data=canonical(request).encode();sha=hashlib.sha256(data).hexdigest()
             write_private(root/'executor'/input_name,data);write_private(root/'client'/input_name,data)
             executor_endpoint=get_platform().channel.executor_endpoint(root/'executor/state')
@@ -145,7 +204,8 @@ def install(source,python_root,target,*,pair,automatic=False,drain_seconds=5,fai
                 operations.append('analysis.'+OPERATION)
                 if sha==SEMANTIC_SHA256:operations.append('analysis.'+HOLDOUT)
             if package_test is not None:operations=list(PACKAGE_OPERATIONS)
-            if broker:operations=list(BROKER_OPS)
+            if broker_test is not None:operations=list(BROKER_OPS)
+            if management is not None:operations=list(management_ops(management_profile))
             executor=dict(root=str(root/'executor/state'),targets={sha:str(root/'executor'/input_name)},clients={
                 'control':dict(token_file=str(root/'executor/probe.key'),realm='control',targets=[],operations=[],control_audit=True),
                 'operator':dict(token_file=str(root/'executor/operator.key'),realm='operator',targets=[sha],operations=operations,diagnostics=True)},
@@ -153,10 +213,14 @@ def install(source,python_root,target,*,pair,automatic=False,drain_seconds=5,fai
             if package_test is not None:
                 executor['package']=dict(request=request,test_faults=package_test)
                 executor['clients']['operator']['privileges']=[PACKAGE_PRIVILEGE]
-            if broker:
+            if broker_test is not None:
                 executor['broker']=dict(request=request,active_identity=active_identity,owner=operator,
                                         runtime_readers=[roles['control']['sid'],fixture_sid],test=broker_test)
                 executor['clients']['operator']['privileges']=[BROKER_PRIV]
+                executor['clients']['operator']['schema']='rea.service-management-grant/1'
+            if management is not None:
+                executor['management']=management
+                executor['clients']['operator']['privileges']=[MANAGEMENT_PRIVILEGES[management_profile]]
                 executor['clients']['operator']['schema']='rea.service-management-grant/1'
             if ida_profile is not None:executor['ida']=ida_profile
             if tshark_profile is not None:executor['tshark']=tshark_profile
@@ -182,9 +246,10 @@ def install(source,python_root,target,*,pair,automatic=False,drain_seconds=5,fai
             if tshark_profile is not None:manifest['analysis_profile']='tshark-offline-v1'
             if frida is not None:manifest['analysis_profile']=SEMANTIC_PROFILE if sha==SEMANTIC_SHA256 else 'frida-owned-v1'
             if package_test is not None:manifest['analysis_profile']=PACKAGE_PROFILE
-            if broker:
-                manifest['analysis_profile']=BROKER_PROFILE
-                manifest['fixture_sid']=fixture_sid
+            if broker_test is not None:manifest['analysis_profile']=BROKER_PROFILE
+            if broker:manifest['fixture_sid']=fixture_sid
+            if management is not None:manifest['analysis_profile']=management_profile
+            if provision:manifest['delegate_sid']=delegate_sid
             validate_manifest(manifest);raw=canonical(manifest).encode();write_private(root/'manifest.json',raw);digest=hashlib.sha256(raw).hexdigest()
             state.update(manifest_sha256=digest,roles=roles,phase='sealing');save_state(root,state)
             # Only THIS freshly-created tree. Never modify W2b-A or other services.
@@ -197,15 +262,23 @@ def install(source,python_root,target,*,pair,automatic=False,drain_seconds=5,fai
                 readers=[r['sid'] for r in roles.values()]
                 if broker:
                     readers.append(fixture_sid)
-                    apply_new_acl(active,fixture_sid)
+                    apply_new_acl(active,fixture_sid,[delegate_sid] if provision else [])
+                if provision:
+                    readers.append(delegate_sid)
+                    for path in (shared/'gate', shared/'runtime.json', shared):
+                        apply_new_acl(path,operator,[delegate_sid])
                 for path in sorted(list(runtime.rglob('*'))+[runtime,root/'manifest.json',root],key=lambda p:len(p.parts),reverse=True):
                     apply_new_acl(path,operator,readers)
             for role,name in names.items():
                 binary=service_binary(root,name,role,digest);state['binaries'][role].append(binary);save_state(root,state)
-                scm.configure(name,binary,automatic=automatic,control=role=='control')
+                scm.configure(name,binary,automatic=automatic,control=role=='control',recovery=not (provision and role=='executor'))
             state['phase']='installed';save_state(root,state)
             owned=OwnedServices(root);owned.verify_runtime()
-            return dict(root=str(root),manifest_sha256=digest,roles=roles,client_profile=str(root/'client/client.json'),target=str(root/'client'/input_name),automatic=automatic)
+            installed = dict(root=str(root),manifest_sha256=digest,roles=roles,client_profile=str(root/'client/client.json'),
+                             target=str(root/'client'/input_name),automatic=automatic)
+            if provision:
+                installed['delegate_enrollment'] = dict(management, profile=DELEGATED, machine_id=machine)
+            return installed
         except BaseException as exc:
             state.update(phase='partial',error=type(exc).__name__+': '+str(exc));save_state(root,state)
             raise PartialInstallError('New REA partial install retained at '+str(root)+'; rollback removes owned service registrations only',root) from exc
@@ -235,6 +308,7 @@ class OwnedServices:
         if self.manifest is None:raise ValueError('No sealed runtime')
         owner=self.manifest['installer_sid'];readers=[r['sid'] for r in self.manifest['roles'].values()]
         if self.state.get('broker'):readers.append(self.manifest['fixture_sid'])
+        if 'delegate_sid' in self.manifest:readers.append(self.manifest['delegate_sid'])
         for name,sha in self.manifest['files'].items():
             limit=120*1024**2 if (self.manifest.get('analysis_profile') in ('frida-owned-v1','frida-semantic-v1') and Path(name).parts==
                 ('runtime','frida-site','frida','_frida.pyd')) else 64*1024**2
@@ -304,4 +378,34 @@ def main():
         owned=OwnedServices(a.root)
         value=owned.status() if a.action=='status' else owned.verify_runtime() if a.action=='verify' else owned.uninstall() if a.action=='uninstall' else getattr(owned,a.action)(a.role)
     print(json.dumps(value,indent=2))
+
+
+def enroll_management(source, python_root, target, machine, grant, recipe, *, test='normal'):
+    """Install matching stopped SCM roles for one package under an operator grant."""
+    from rea_lab_management_policy import validate_grant, validate_recipe
+    validate_grant(grant)
+    validate_recipe(recipe)
+    scope = grant['machines'].get(machine)
+    if not scope:
+        raise PermissionError('Machine outside operator management grant')
+    prefix = scope['service_prefix']
+    pair = prefix + uuid.uuid4().hex[8:]
+    delegated_pair = 'REA-Test-' + uuid.uuid4().hex
+    high = None
+    try:
+        high = install(source, python_root, target, pair=pair, drain_seconds=20,
+                       management=dict(profile=PROVISIONER, machine_id=machine, grant=grant, recipe=recipe,
+                                       delegated_pair=delegated_pair, test=test))
+        low = install(source, python_root, target, pair=delegated_pair, drain_seconds=20,
+                      management=high['delegate_enrollment'])
+    except PartialInstallError as exc:
+        try:
+            OwnedServices(exc.root).uninstall()
+        finally:
+            if high is not None:
+                OwnedServices(high['root']).uninstall()
+        raise
+    return high, low
+
+
 if __name__=='__main__':main()

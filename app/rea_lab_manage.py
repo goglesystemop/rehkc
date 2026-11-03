@@ -69,9 +69,67 @@ def service(argv):
     print(json.dumps(report,indent=2,ensure_ascii=False))
     return 0 if report['status'] in ('completed','reconciled') else 2
 
+def enroll_service(argv):
+    import sys
+    from rea_lab_platform import get_platform
+    from rea_lab_windows_service_install import enroll_management, OwnedServices, write_private
+    parser = argparse.ArgumentParser(description='Enroll operator-approved service preparation and delegation')
+    parser.add_argument('--machine-id', required=True, help='Machine ID from the Lab Registry and operator grant')
+    parser.add_argument('--grant', type=Path, required=True)
+    parser.add_argument('--recipe', type=Path, required=True)
+    parser.add_argument('--work', type=Path, required=True)
+    args = parser.parse_args(argv)
+    grant = load_json(args.grant, private=True)
+    recipe = load_json(args.recipe, private=True)
+    root = get_platform().storage.private_directory(args.work)
+    target = root/'enrollment.dat'
+    write_private(target, b'REA W4-C enrollment placeholder')
+    high, low = enroll_management(Path(__file__).resolve().parents[1], Path(sys.executable).parent, target,
+                                  args.machine_id, grant, recipe)
+    delegate = OwnedServices(low['root'])
+    # Retain the enrollment references even if subsequent low-role startup fails.
+    result = dict(provisioner_root=high['root'], delegate_root=low['root'], tool=recipe['id'],
+                  delegate_manifest_sha256=low['manifest_sha256'], provisioner_manifest_sha256=high['manifest_sha256'])
+    write_private(root/'management-enrollment.json', json.dumps(result).encode())
+    delegate.start('executor')
+    delegate.start('control')
+    print(json.dumps(result, indent=2))
+    return 0
+
+
+def prepare_service(argv):
+    from rea_lab_management_manager import ManagementWorkflow, native_workflow
+    parser = argparse.ArgumentParser(description='Prepare a catalog-enrolled Windows Lab service')
+    parser.add_argument('--provisioner-root', type=Path, required=True)
+    parser.add_argument('--delegate-root', type=Path, required=True)
+    parser.add_argument('--tool', required=True)
+    parser.add_argument('--state', type=Path, required=True)
+    parser.add_argument('--resume')
+    parser.add_argument('--cleanup', action='store_true')
+    parser.add_argument('--reconcile', action='store_true')
+    args = parser.parse_args(argv)
+    if any(args.state.resolve().is_relative_to(root.resolve())
+           for root in (args.provisioner_root, args.delegate_root)):
+        parser.error('Evidence state must be outside the protected service profiles')
+    delegate, provisioner, pin = native_workflow(args.provisioner_root, args.delegate_root)
+    with delegate as lab:
+        store = EvidenceStore(args.state)
+        try:
+            report = ManagementWorkflow(lab, provisioner, pin).run(args.tool, args.state, store, resume=args.resume,
+                                                                 cleanup=args.cleanup, reconcile=args.reconcile)
+        finally:
+            store.close()
+    print(json.dumps(report, indent=2, ensure_ascii=False))
+    return 0 if report['status'] in ('ready','completed','reconciled') else 2
+
+
 def main(argv=None):
     import sys
     argv=sys.argv[1:] if argv is None else argv
+    if argv[:1]==['enroll-service']:
+        return enroll_service(argv[1:])
+    if argv[:1]==['prepare-service']:
+        return prepare_service(argv[1:])
     if argv[:1]==['service']:
         return service(argv[1:])
     if argv[:1]==['package']:

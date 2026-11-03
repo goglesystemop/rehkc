@@ -47,6 +47,8 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--name', required=True)
     parser.add_argument('--state', type=Path, required=True)
+    parser.add_argument('--manager')
+    parser.add_argument('--package-version')
     args = parser.parse_args()
     if (not re.fullmatch(r'REA-Test-[a-f0-9]{32}-Fixture',args.name)
             or args.state.name!='active' or not re.fullmatch(r'REA-Lab-[a-f0-9]{32}',args.state.parent.name)):
@@ -55,15 +57,29 @@ def main():
     platform = get_platform()
     broker_sid=virtual_sid(args.name.removesuffix('-Fixture')+'-Broker')
 
+    if bool(args.manager) != bool(args.package_version) or (args.manager and (
+            not re.fullmatch(r'REA-Test-[a-f0-9]{32}-Executor', args.manager)
+            or not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+', args.package_version))):
+        raise ValueError('Only sealed management metadata may accompany the fixture')
+    manager_sid = virtual_sid(args.manager) if args.manager else None
+
     def publish(phase, identity):
+        value = dict(schema='rea.service-fixture-health/1', phase=phase,
+                     generation=args.name.split('-')[2], process=identity,
+                     broker_process_acl=dict(sid=broker_sid,mask=0x101000))
+        if manager_sid:
+            from rea_lab_windows_security import publish_readable
+            value.update(manager_process_acl=dict(sid=manager_sid,mask=0x101000), version=args.package_version)
+            publish_readable(args.state/'health.json', json.dumps(value,sort_keys=True).encode(),
+                             owner=identity['sid'], readers=[manager_sid], replace=True)
+            return
+
         storage=platform.storage
         directory=storage.private_directory(args.state)
         temporary,stream=storage.temporary_file(directory)
         try:
             with stream:
-                stream.write(json.dumps(dict(schema='rea.service-fixture-health/1', phase=phase,
-                    generation=args.name.split('-')[2], process=identity,
-                    broker_process_acl=dict(sid=broker_sid,mask=0x101000)),sort_keys=True).encode())
+                stream.write(json.dumps(value,sort_keys=True).encode())
                 storage.flush_file(stream)
             storage.atomic_replace(temporary,directory/'health.json')
         finally:
@@ -79,6 +95,8 @@ def main():
             if identity['sid']!=virtual_sid(args.name) or identity['session_id']!=0:
                 raise PermissionError('Fixture must have its private virtual account in Session 0')
             allow_broker_process_query(broker_sid)
+            if manager_sid:
+                allow_broker_process_query(manager_sid)
             with runtime.stop_handlers(stop):
                 publish('ready',identity)
                 runtime.notify('ready')

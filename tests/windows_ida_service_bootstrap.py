@@ -6,6 +6,7 @@ p=json.loads(raw);assert p['schema']=='rea.windows-w3-bundle/1';sources=p['sourc
 frida=p['configuration'].get('engine')=='frida'
 package=p['configuration'].get('engine')=='package'
 broker=p['configuration'].get('engine')=='broker'
+management=p['configuration'].get('engine')=='management'
 assert frida or len(raw)<=4*1024**2
 for name,e in sources.items():
  parts=PurePosixPath(name).parts
@@ -20,8 +21,8 @@ loader=Loader();sys.meta_path.insert(0,loader)
 from rea_lab_windows_storage import WindowsStorage
 s=WindowsStorage()
 tshark=p['configuration'].get('engine')=='tshark'
-prefix='REA-W4B-' if broker else 'REA-W4A-' if package else 'REA-W3C-' if frida else 'REA-W3B-' if tshark else 'REA-W3A-'
-entry='windows_broker_service_live.py' if broker else 'windows_package_service_live.py' if package else 'windows_frida_service_live.py' if frida else 'windows_tshark_service_live.py' if tshark else 'windows_ida_service_live.py'
+prefix='REA-W4C-' if management else 'REA-W4B-' if broker else 'REA-W4A-' if package else 'REA-W3C-' if frida else 'REA-W3B-' if tshark else 'REA-W3A-'
+entry='windows_management_live.py' if management else 'windows_broker_service_live.py' if broker else 'windows_package_service_live.py' if package else 'windows_frida_service_live.py' if frida else 'windows_tshark_service_live.py' if tshark else 'windows_ida_service_live.py'
 root=s.private_directory(Path(os.environ['LOCALAPPDATA'])/(prefix+uuid.uuid4().hex));sys.meta_path.remove(loader)
 def write(path,data):
  with os.fdopen(s.open_file(path,os.O_CREAT|os.O_EXCL|os.O_WRONLY),'wb') as f:f.write(data);s.flush_file(f)

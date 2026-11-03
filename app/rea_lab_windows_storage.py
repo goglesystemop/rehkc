@@ -72,7 +72,9 @@ class WindowsStorage:
             finally:
                 if h is not None:Close(h)
     def acquire_lock(self,path,blocking=True):
-        fd=self.open_file(path,os.O_CREAT|os.O_RDWR);ov=OVERLAPPED()
+        fd=self.open_file(path,os.O_CREAT|os.O_RDWR);return self._lock_handle(fd,blocking)
+    def _lock_handle(self,fd,blocking):
+        ov=OVERLAPPED()
         try:
             if not LockFile(msvcrt.get_osfhandle(fd),2|(0 if blocking else 1),0,1,0,c.byref(ov)):
                 error=c.get_last_error()
@@ -109,13 +111,13 @@ class WindowsStorage:
     def publish_object(self,source,destination):return self._move(source,destination,False)
     def atomic_replace(self,source,destination):return self._move(source,destination,True)
 
-    def _package_identity(self,h,*,directory,owner=None):
+    def _package_identity(self,h,*,directory,owner=None,readers=()):
         from rea_lab_windows_security import verify_acl
         info=file_info(h)
         if info.attributes&0x400 or bool(info.attributes&0x10)!=directory or (not directory and info.links!=1):
             raise PermissionError('Unexpected NTFS package object type or link count')
         return dict(volume=info.volume,file_id=(info.index_hi<<32)|info.index_lo,
-                    created=(info.created.high<<32)|info.created.low,acl=verify_acl(h,owner or self.sid))
+                    created=(info.created.high<<32)|info.created.low,acl=verify_acl(h,owner or self.sid,readers))
 
     def package_file(self,value,budget):
         path=self.path(value)
@@ -131,11 +133,11 @@ class WindowsStorage:
             finally:
                 if h is not None:Close(h)
 
-    def package_directory(self,value,*,owner=None):
+    def package_directory(self,value,*,owner=None,readers=()):
         path=self.path(value)
         with self.parents(path):
             h=handle(CreateFile(str(path),0x20000,3,None,3,0x02200000,None))
-            try:return self._package_identity(h,directory=True,owner=owner)
+            try:return self._package_identity(h,directory=True,owner=owner,readers=readers)
             finally:Close(h)
 
     def create_package_directory(self,value):
@@ -144,7 +146,7 @@ class WindowsStorage:
             checked(CreateDirectory(str(path),sa))  # Existing directories never become owned.
             return self.package_directory(path)
 
-    def quarantine_package_directory(self,value,destination,identity,*,owner=None):
+    def quarantine_package_directory(self,value,destination,identity,*,owner=None,readers=()):
         source=self.path(value);target=self.path(destination)
         if source.parent!=target.parent or source.name!='active' or target.name!='quarantine':
             raise ValueError('Only a sibling private package quarantine is permitted')
@@ -159,7 +161,7 @@ class WindowsStorage:
         with self.parents(source):
             h=handle(CreateFile(str(source),0x30000,3,None,3,0x02200000,None))
             try:
-                if self._package_identity(h,directory=True,owner=owner)!=identity:
+                if self._package_identity(h,directory=True,owner=owner,readers=readers)!=identity:
                     raise PermissionError('Package directory changed before rollback')
                 checked(rename(h,3,raw,size))  # FileRenameInfo, ReplaceIfExists remains false.
             finally:Close(h)

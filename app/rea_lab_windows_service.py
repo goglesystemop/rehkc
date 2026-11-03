@@ -28,7 +28,7 @@ class ServiceRuntime:
         self.state=START_PENDING;self.checkpoint=0;self.stop_started=None;self.lock=threading.RLock();self.log_lock=threading.RLock();self.log=None
         self.event_handle=handle(RegisterEvent(None,name));self.exit_code=0;self.audit=None;self.manifest_sha256=None
         self.handler_callback=Handler(self.handler)
-        self.account='NT SERVICE\\'+name;self.service_sid=None
+        self.account='NT SERVICE\\'+name;self.service_sid=None;self.activation_seconds=None
     def event(self,phase,**data):
         value=dict(schema='rea.scm-event/1',service=self.name,role=self.role,event=phase,utc=time.time(),pid=os.getpid(),**data)
         text=json.dumps(value,ensure_ascii=True,sort_keys=True)[:30000];strings=(w.LPCWSTR*1)(text)
@@ -76,6 +76,11 @@ class ServiceRuntime:
         if state not in ('ready','draining','stopped'):raise ValueError('Invalid SCM lifecycle state')
         if state=='ready':
             if self.requested.is_set():return
+            if self.activation_seconds is not None:
+                def expire_activation():
+                    if not self.done.wait(self.activation_seconds) and not self.requested.is_set():
+                        self.handler(1,0,None,None)
+                threading.Thread(target=expire_activation,daemon=True).start()
             if self.store is not None:self.store.event(None,'service_ready',dict(self.execution_metadata(),worker_session=self.store.session))
             self.event('ready',identity=self.execution_metadata());self.report(RUNNING)
         elif state=='draining':
@@ -94,8 +99,10 @@ def verified_configuration(manifest_path,expected,role):
     if hashlib.sha256(raw).hexdigest()!=expected:raise ValueError('SCM manifest hash mismatch')
     manifest=validate_manifest(json.loads(raw));root=Path(manifest['root'])
     if Path(manifest_path)!=root/'manifest.json':raise ValueError('Manifest location outside owned install')
+    from rea_lab_management_policy import PROFILES, PROVISIONER
     readers=[r['sid'] for r in manifest['roles'].values()];owner=manifest['installer_sid']
-    if manifest.get('analysis_profile')=='service-broker-test-v1':readers.append(manifest['fixture_sid'])
+    if 'fixture_sid' in manifest:readers.append(manifest['fixture_sid'])
+    if manifest.get('analysis_profile') == PROVISIONER:readers.append(manifest['delegate_sid'])
     checked_raw=read_verified(manifest_path,owner,readers,max_bytes=1024*1024)
     if checked_raw!=raw:raise ValueError('SCM manifest changed during verification')
     for name,sha in manifest['files'].items():
@@ -115,7 +122,11 @@ def verified_configuration(manifest_path,expected,role):
             raise ValueError('Management profile/configuration mismatch')
         if (manifest.get('analysis_profile')==BROKER_PROFILE) != ('broker' in config):
             raise ValueError('Broker profile/configuration mismatch')
-        if manifest.get('analysis_profile')==BROKER_PROFILE:
+        if (manifest.get('analysis_profile') in PROFILES) != ('management' in config):
+            raise ValueError('Management profile/configuration mismatch')
+        if 'management' in config and config['management']['profile'] != manifest['analysis_profile']:
+            raise ValueError('Management role profile mismatch')
+        if manifest.get('analysis_profile') in (BROKER_PROFILE, PROVISIONER):
             from rea_lab_windows_security import token_has_sid
             if not token_has_sid(own['service_sid']):
                 raise PermissionError('Broker token lacks its pinned service SID')
@@ -134,6 +145,9 @@ def run_role(runtime,manifest,config):
     channel=WindowsChannel(base.processes,peer_sids=peer,expected_servers={config['probe']['endpoint']:roles['executor']['sid']} if role=='control' else {})
     configure_process_backend(replace(base,name='windows-native-service',capabilities=dict(base.capabilities,scm_service=True),channel=channel,lifecycle=runtime))
     runtime.drain_seconds=manifest['drain_seconds']
+    from rea_lab_management_policy import PROVISIONER
+    if role=='executor' and manifest.get('analysis_profile')==PROVISIONER:
+        runtime.activation_seconds=config['management']['request']['grant']['budget']['max_seconds']
     if role=='control':
         if manifest.get('analysis_profile')=='service-broker-test-v1':
             from rea_lab_service_broker import scm_rights

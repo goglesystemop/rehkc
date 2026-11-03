@@ -120,17 +120,23 @@ class ServiceBroker:
                 return dict(state='marked_for_delete',winerror=1072)
             raise
 
+    def service_aces(self):
+        return EXPECTED_ACES
+
+    def service_dacl(self):
+        return SERVICE_DACL
+
     def dacl(self, scm):
         with scm.service(self.name,0x20000) as handle:
             value=acl_snapshot(handle,object_type=2)
-        if ({(x['sid'],x['mask']) for x in value['entries']}!=EXPECTED_ACES
-                or len(value['entries'])!=2 or any(x['flags'] for x in value['entries'])):
+        if ({(x['sid'],x['mask']) for x in value['entries']}!=self.service_aces()
+                or len(value['entries'])!=len(self.service_aces()) or any(x['flags'] for x in value['entries'])):
             raise PermissionError('Fixture service DACL changed')
         return value
 
     def seal_dacl(self, scm):
         sd=P()
-        checked(SDDL(SERVICE_DACL,1,c.byref(sd),None))
+        checked(SDDL(self.service_dacl(),1,c.byref(sd),None))
         try:
             with scm.service(self.name,0x40000) as handle:
                 checked(SET_SERVICE_SECURITY(handle,4,sd))
@@ -170,13 +176,17 @@ class ServiceBroker:
             raise PermissionError('Fixture readiness generation mismatch')
         return value
 
+    def process_query_attestation(self, health):
+        return health.get('broker_process_acl'), self.metadata['service_sid']
+
     def process(self, snapshot):
         # The fixture first checks its own SID, then writes its full birth
         # identity to a handle-verified owner/SYSTEM-only readiness file.
         health=self.health()
         expected=health['process']
         pid=snapshot['status']['pid']
-        if health.get('broker_process_acl')!=dict(sid=self.metadata['service_sid'],mask=0x101000):
+        process_acl, query_sid = self.process_query_attestation(health)
+        if process_acl!=dict(sid=query_sid,mask=0x101000):
             raise PermissionError('Fixture process-query DACL attestation mismatch')
         if health['phase']!='ready' or expected['pid']!=pid:
             raise FileNotFoundError('Current fixture readiness record not published')
@@ -232,11 +242,17 @@ class ServiceBroker:
             time.sleep(.05)
         raise TimeoutError('Bounded SCM fixture postcondition expired')
 
+    def operation_lock(self):
+        return self.storage.lock(Path(self.store.root)/'broker-operation.lock')
+
+    def authorize(self, operation, task, params):
+        admit(self.request,operation,task,params)
+
     def execute(self, ctx, operation, params):
-        admit(self.request,operation,ctx.operation_identity['task'],params)
+        self.authorize(operation,ctx.operation_identity['task'],params)
         # Different registry resources allow inspect/rollback after an unknown
         # mutation, but the private lock prevents concurrent native effects.
-        with self.storage.lock(Path(self.store.root)/'broker-operation.lock'):
+        with self.operation_lock():
             ctx.check()
             try:
                 return self.apply(ctx,operation)
@@ -244,6 +260,22 @@ class ServiceBroker:
                 return self.publish(ctx,'reconciliation_required',scm_call=operation,
                     winerror=getattr(exc,'winerror',None),
                     failure_site=[frame.name for frame in traceback.extract_tb(exc.__traceback__)[-5:]],reason=type(exc).__name__+': '+str(exc)[:500])
+
+    def registration_created(self, ctx, scm):
+        pass
+
+    def publish_ownership(self, ctx, snapshot):
+        self.publish(ctx,'ownership_established',scm=snapshot,scm_call='CreateServiceW',winerror=0)
+
+    def quarantine_state(self, identity):
+        self.storage.quarantine_package_directory(self.active,self.quarantine,identity,owner=self.catalog['sid'])
+
+    def after_start(self, ctx):
+        if self.test == 'normal':
+            deadline = time.monotonic()+6
+            while time.monotonic() < deadline:
+                ctx.check()
+                time.sleep(.05)
 
     def apply(self, ctx, operation):
         with SCM(install=operation==CREATE) as scm:
@@ -258,12 +290,13 @@ class ServiceBroker:
                     raise RecoveryRequired('Service name already exists or is pending deletion; no takeover')
                 self.publish(ctx,'create_intent',scm_call='OpenServiceW',winerror=1060,package=package)
                 scm.create(self.name,self.catalog['image_path'])
+                self.registration_created(ctx,scm)
                 scm.configure(self.name,self.catalog['image_path'],recovery=False)
                 self.seal_dacl(scm)
                 snapshot=self.observed(scm)
                 if snapshot['status']['state']!=STOPPED:
                     raise RecoveryRequired('Unexpected service state after create')
-                self.publish(ctx,'ownership_established',scm=snapshot,scm_call='CreateServiceW',winerror=0)
+                self.publish_ownership(ctx,snapshot)
                 if self.test=='cut_create':
                     deadline=time.monotonic()+7
                     while time.monotonic()<deadline:
@@ -293,11 +326,7 @@ class ServiceBroker:
                 self.state_identity(self.active)
                 scm.start(self.name)
                 self.publish(ctx,'start_applied',scm_call='StartServiceW',winerror=0)
-                if self.test=='normal':
-                    deadline=time.monotonic()+6
-                    while time.monotonic()<deadline:
-                        ctx.check()
-                        time.sleep(.05)
+                self.after_start(ctx)
                 snapshot,(identity,sid_source)=self.await_status(ctx,scm,RUNNING,pin)
                 return self.publish(ctx,'ready',scm=snapshot,scm_call='StartServiceW',winerror=0,
                                     process=identity,ready=True,sid_source=sid_source,package=package,
@@ -327,7 +356,7 @@ class ServiceBroker:
                 identity=self.state_identity(self.active)
                 if {p.name for p in self.active.iterdir()}-{'health.json'}:
                     raise RecoveryRequired('Foreign fixture state refused')
-                self.storage.quarantine_package_directory(self.active,self.quarantine,identity,owner=self.catalog['sid'])
+                self.quarantine_state(identity)
             identity=self.state_identity(self.quarantine)
             if self.active.exists():
                 raise RecoveryRequired('Private state quarantine postcondition failed')

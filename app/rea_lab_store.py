@@ -7,6 +7,7 @@ from contextlib import contextmanager
 import io
 import json
 import os
+import re
 import stat
 from pathlib import Path
 import threading
@@ -20,7 +21,9 @@ from rea_lab_platform import get_platform
 
 
 class LabStore:
-    def __init__(self, root, *, platform=None):
+    def __init__(self, root, *, platform=None, machine_id=None):
+        if machine_id is not None and not re.fullmatch(r"[a-f0-9]{32}", machine_id):
+            raise ValueError("Invalid enrolled machine identity")
         self.platform=platform or get_platform();self.storage=self.platform.storage
         self.root=self.storage.private_directory(root)
         self.artifacts=ArtifactStore(self.root/'results',per_object=8*1024**2,storage=self.storage)
@@ -47,9 +50,14 @@ class LabStore:
             PRIMARY KEY(client,nonce));
         ''')
         self.db.commit()
+        if machine_id is not None:
+            existing = self.db.execute("SELECT value FROM lab_meta WHERE key='machine_id'").fetchone()
+            if existing is not None and existing[0] != machine_id:
+                self.close()
+                raise PermissionError('LabStore machine enrollment is immutable')
         with self.transaction():
-            for key in ('worker_id','machine_id'):
-                self.db.execute('INSERT OR IGNORE INTO lab_meta VALUES(?,?)',(key,uuid.uuid4().hex))
+            self.db.execute('INSERT OR IGNORE INTO lab_meta VALUES(?,?)', ('worker_id', uuid.uuid4().hex))
+            self.db.execute('INSERT OR IGNORE INTO lab_meta VALUES(?,?)', ('machine_id', machine_id or uuid.uuid4().hex))
             self.worker_id=self.db.execute("SELECT value FROM lab_meta WHERE key='worker_id'").fetchone()[0]
             self.machine_id=self.db.execute("SELECT value FROM lab_meta WHERE key='machine_id'").fetchone()[0]
             self.session=uuid.uuid4().hex

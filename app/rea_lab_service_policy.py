@@ -10,17 +10,22 @@ def service_names(pair,*,broker=False):
 
 def validate_manifest(value):
     if value.get('schema')!='rea.windows-services/1':raise ValueError('Unknown REA service manifest')
-    broker=value.get('analysis_profile')=='service-broker-test-v1'
+    from rea_lab_management_policy import PROFILES, PROVISIONER
+    profile = value.get('analysis_profile')
+    broker=profile in ('service-broker-test-v1', PROVISIONER)
     names=service_names(value['pair'],broker=broker);root=PureWindowsPath(value['root'])
     if not root.is_absolute() or not re.fullmatch('[A-Za-z]:',root.drive) or '..' in root.parts or not re.fullmatch('REA-Lab-[a-f0-9]{32}',root.name):raise ValueError('New private REA service root required')
     if type(value['test_profile']) is not bool or value['test_profile']!=(value['pair']!='REA-Lab'):raise ValueError('Test registry requires an isolated test pair')
-    if value.get('analysis_profile') not in (None,'ida-read-v1','tshark-offline-v1','frida-owned-v1','frida-semantic-v1','package-private-v1','service-broker-test-v1') or value.get('analysis_profile') and not value['test_profile']:
+    if value.get('analysis_profile') not in (None,'ida-read-v1','tshark-offline-v1','frida-owned-v1','frida-semantic-v1','package-private-v1','service-broker-test-v1',*PROFILES) or value.get('analysis_profile') and not value['test_profile']:
         raise ValueError('Versioned analysis rollout requires an isolated service profile')
     if type(value['drain_seconds']) is not int or not 2<=value['drain_seconds']<=120:raise ValueError('Bounded drain must be 2..120 seconds')
     if broker:
         from rea_lab_service_broker_policy import virtual_sid
         if value.get('automatic') is not False or value.get('fixture_sid')!=virtual_sid(value['pair']+'-Fixture'):
             raise ValueError('Broker enrollment must be manual with a pinned fixture SID')
+    if profile in PROFILES and (value.get('automatic') is not False
+            or (profile == PROVISIONER and not re.fullmatch(r'S-1-5-80(?:-\d+){5}', value.get('delegate_sid','')))):
+        raise ValueError('Management profiles require manual demand-start and enrolled delegate')
     sids=[]
     for role,name in names.items():
         data=value['roles'][role]

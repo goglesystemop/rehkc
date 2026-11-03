@@ -144,7 +144,11 @@ class LabTools:
         if r['state']=='completed' and body.get('error') is not None:raise RecoveryRequired('Contradictory completion receipt')
         providers=self.capabilities.get('providers',{})
         if broker and r['state']=='completed':
-            from rea_lab_service_broker_policy import validate_receipt
+            from rea_lab_management_policy import SCOPE
+            if providers.get('input_scope') == SCOPE:
+                from rea_lab_management_policy import validate_receipt
+            else:
+                from rea_lab_service_broker_policy import validate_receipt
             validate_receipt(self.capabilities,document,r,body)
         if management and r['state']=='completed':
             from rea_lab_windows_admin import validate_receipt
@@ -243,7 +247,10 @@ class LabTools:
     def execute_management(self, ctx, invocation):
         from rea_lab_windows_admin import OPERATIONS as PACKAGE_OPS, SCOPE as PACKAGE_SCOPE
         from rea_lab_service_broker_policy import OPERATIONS as SERVICE_OPS, SCOPE as SERVICE_SCOPE
+        from rea_lab_management_policy import SCOPE, operations
         allowed={PACKAGE_SCOPE:PACKAGE_OPS,SERVICE_SCOPE:SERVICE_OPS}
+        if self.input_scope == SCOPE:
+            allowed[SCOPE] = operations(self.capabilities['providers']['management']['profile'])
         if invocation.operation not in allowed.get(self.input_scope,()):
             raise ValueError('Management operation outside sealed package profile')
         self.bind(ctx.master)

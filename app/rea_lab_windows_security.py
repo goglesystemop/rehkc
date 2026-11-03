@@ -107,3 +107,59 @@ def token_has_sid(sid):
         return bool(present.value)
     finally:
         LocalFree(value)
+
+
+def publish_readable(path, raw, *, owner, readers, replace=False):
+    """Publish a protected witness/health record with read-only peer access."""
+    import secrets
+    from rea_lab_windows_storage import WindowsStorage
+    storage = WindowsStorage()
+    path = storage.path(path)
+    temporary = path.with_name('pending-' + secrets.token_hex(16))
+    try:
+        with os.fdopen(storage.open_file(temporary, os.O_CREAT | os.O_EXCL | os.O_WRONLY, private=False), 'wb') as stream:
+            stream.write(raw)
+            storage.flush_file(stream)
+        apply_new_acl(temporary, owner, readers)
+        if read_verified(temporary, owner, readers, max_bytes=len(raw)) != raw:
+            raise PermissionError('Shared observation changed during publication')
+        with storage.parents(path):
+            checked(MoveFile(str(temporary), str(path), 8 | int(replace)))
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+@contextmanager
+def observation_lock(path, *, owner, readers, timeout=10):
+    """Lock one enrolled gate across privilege roles without granting file writes."""
+    import msvcrt
+    import time
+    from rea_lab_windows_storage import WindowsStorage
+    storage = WindowsStorage()
+    path = storage.path(path)
+    deadline = time.monotonic() + timeout
+    while True:
+        with storage.parents(path):
+            h = handle(CreateFile(str(path), 0x80020000, 3, None, 3, 0x00200000, None))
+        try:
+            info = file_info(h)
+            if info.attributes & (0x400 | 0x10) or info.links != 1:
+                raise PermissionError('Protected management lock must be an unlinked regular file')
+            verify_acl(h, owner, readers)
+            fd = msvcrt.open_osfhandle(h, os.O_RDONLY | os.O_BINARY)
+            h = None
+        finally:
+            if h:
+                Close(h)
+        try:
+            storage._lock_handle(fd, blocking=False)
+        except BlockingIOError:
+            if time.monotonic() >= deadline:
+                raise TimeoutError('Management lock deadline expired')
+            time.sleep(.05)
+        else:
+            break
+    try:
+        yield
+    finally:
+        storage.release_lock(fd)
