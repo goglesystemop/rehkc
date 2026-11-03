@@ -70,7 +70,9 @@ def main():
   assert c.call('diagnostics')['operations']==[]
   return dict(status='passed',rejections=errors)
  if action=='diagnostics':
-  wait(c.ready);c.run=p['run'];c.holder=p['holder'];c.claim();return dict(status='passed',diagnostics=c.call('diagnostics'))
+  wait(c.ready);c.run=p['run'];c.holder=p['holder'];c.claim()
+  try:return dict(status='passed',diagnostics=c.call('diagnostics'))
+  finally:c.call('release')
  if action=='target-exit':
   assert frida
   wait(c.ready);c.claim()

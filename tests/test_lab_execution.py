@@ -58,11 +58,12 @@ class ExecutionTests(unittest.TestCase):
             if time.monotonic()>until:self.fail('fixture condition deadline')
             time.sleep(.02)
 
-    def start(self):
+    def start(self, *, pause_ready=False):
         out=(self.root/('control-'+str(len(self.controls))+'.log')).open('wb')
-        child=subprocess.Popen([sys.executable,str(FIXTURE),'serve','--config',str(self.path)],stdout=out,stderr=out,
+        child=subprocess.Popen([sys.executable,str(FIXTURE),'serve','--config',str(self.path),
+                                *(['--pause-ready'] if pause_ready else [])],stdout=out,stderr=out,
                                env=dict(os.environ,PYTHONDONTWRITEBYTECODE='1'));out.close();self.controls.append(child)
-        self.identity=self.wait(lambda:self.transport.call('capabilities',{}))
+        if not pause_ready:self.identity=self.wait(lambda:self.transport.call('capabilities',{}))
         return child
 
     def claim(self,holder=None):
@@ -84,6 +85,16 @@ class ExecutionTests(unittest.TestCase):
         (self.root/(d['task_id']+'.release')).touch()
         self.wait(lambda:self.call('status',operation_id=d['operation_id'])['state'] in ('completed','failed'))
         return self.call('fetch',operation_id=d['operation_id'])
+
+    def test_first_control_request_during_ready_notification(self):
+        self.start(pause_ready=True)
+        try:
+            self.wait((self.root/'control-notifying').exists)
+            identity=self.transport.call('capabilities',{})
+            self.assertEqual(identity['worker_id'],self.worker)
+            self.assertTrue(identity['readiness']['ready'])
+        finally:
+            (self.root/'control-notified').touch()
 
     def test_control_killed_before_submission_does_not_dispatch(self):
         c=self.start();identity=self.identity;c.kill();c.wait();self.start()

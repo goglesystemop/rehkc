@@ -182,5 +182,52 @@ class ModelViewTests(unittest.TestCase):
                          {STATIC,'frida_attach_trace'})
 
 
+class ResumeProofTests(unittest.TestCase):
+    def test_completed_local_receipts_survive_two_resumes_without_new_work(self):
+        import tempfile
+        from hybrid_resume_proof import snapshot
+        from rea_durable_analysis import registry_for, local_authority
+        from rea_orchestrator import EvidenceStore
+        from rea_operations import Invocation
+        from rea_run_coordinator import RunCoordinator
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory);target=root/'inert';target.write_bytes(b'known inert bytes')
+            db=root/'evidence.sqlite';store=EvidenceStore(db);registry=registry_for()
+            authority=local_authority(registry)
+            try:
+                with RunCoordinator(target,store,registry,authority) as run:
+                    run_id=run.run_id
+                    result=run.execute('headers',Invocation('core.headers'),
+                        handler=lambda ctx,params:ctx.publish('fixture_observation',{'inert':True}))
+                before=snapshot(db,run_id)
+                for _ in range(2):
+                    with RunCoordinator(target,store,registry,authority,run_id=run_id) as resumed:
+                        actual=resumed.execute('headers',Invocation('core.headers'),
+                            handler=lambda *args:self.fail('Completed work repeated'))
+                        self.assertEqual(actual,result)
+                    self.assertEqual(before,snapshot(db,run_id))
+                # New observation is detected even when existing task receipts are intact.
+                store.append(run_id,run.master.digest,'test','unexpected',{})
+                self.assertNotEqual(before,snapshot(db,run_id))
+            finally:store.close()
+
+    def test_native_proof_rejects_replay_truncation_and_missing_completion(self):
+        from hybrid_resume_proof import native_snapshot
+        value=dict(truncated=False,operations=[
+            dict(status=dict(id='frida',state='completed'),observations=[{}],
+                 events=[dict(event='native_dispatch'),dict(event='frida_attached')]),
+            dict(status=dict(id='holdout',state='completed'),observations=[{}],
+                 events=[dict(event='native_dispatch')])])
+        self.assertEqual(native_snapshot(value)['attaches'],1)
+        for change in ('dispatch','attach','truncated','state','missing'):
+            bad=copy.deepcopy(value)
+            if change in ('dispatch','attach'):
+                bad['operations'][0]['events'].append(dict(event='native_dispatch' if change=='dispatch' else 'frida_attached'))
+            elif change=='truncated':bad['truncated']=True
+            elif change=='state':bad['operations'][0]['status']['state']='unknown'
+            else:bad['operations'].pop()
+            with self.subTest(change=change),self.assertRaises(AssertionError):native_snapshot(bad)
+
+
 if __name__=='__main__':
     unittest.main()

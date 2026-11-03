@@ -29,13 +29,18 @@ def main():
     mode.add_argument('--cut',action='store_true')
     mode.add_argument('--resume')
     parser.add_argument('--repeat',action='store_true')
+    parser.add_argument('--repeat-index',type=int,choices=range(2,10))
     args=parser.parse_args()
+    if (args.repeat and not args.resume) or (args.repeat_index is not None and not args.repeat):
+        parser.error('--repeat requires --resume; --repeat-index requires --repeat')
     args.work.mkdir(mode=0o700,parents=True,exist_ok=bool(args.cut or args.resume))
     store=EvidenceStore(args.work/'evidence.sqlite')
     tools=HybridTools(args.engine,LabTools.from_config(args.client))
     registry=registry_for(tools)
     real_call=LabTools._call
     def instrumented_call(client, method, **parameters):
+        if args.repeat and method=='submit':
+            raise AssertionError('Completed resume attempted a native submission')
         if method!='submit' or parameters['document']['operation']!='analysis.'+FRIDA:
             return real_call(client,method,**parameters)
         if args.resume:
@@ -64,6 +69,8 @@ def main():
             for operation in (STATIC,FRIDA):
                 action={'operation':operation}
                 def work(ctx,params):
+                    if args.resume and operation==STATIC:
+                        raise AssertionError('Completed Ghidra analysis was replayed')
                     return tools.record_result(ctx,action,tools.execute(ctx,action),ref,())
                 run.execute('hybrid/'+operation,Invocation('analysis.'+operation,evidence_refs=(ref,)),handler=work)
             link=collect_correlation(SimpleNamespace(master=run.master,coordinator=run))
@@ -81,7 +88,13 @@ def main():
                 provider,=[e for e in evidence if e['kind']=='frida_trace_observation']
                 outcome,=[e for e in evidence if e['kind']=='tool_result' and e['payload']['action']['operation']==FRIDA]
                 report.update(document=doc,receipt_id=receipt['id'],provider_id=provider['id'],tool_result_id=outcome['id'])
-            save(args.work/('repeat-report.json' if args.repeat else 'resume-report.json' if args.resume else 'report.json'),report)
+            if args.repeat_index is not None:
+                name=f'repeat-{args.repeat_index}-report.json'
+            elif args.repeat:
+                name='repeat-report.json'
+            else:
+                name='resume-report.json' if args.resume else 'report.json'
+            save(args.work/name,report)
             print(json.dumps(dict(status='passed',run_id=run.run_id,semantic=result)))
     finally:
         tools.close()

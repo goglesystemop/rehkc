@@ -177,3 +177,5 @@ Riskli yürütme mevcut sandbox politikalarının ayrı bir konusu olarak kalır
   yan etkileri doğrulamaya yardımcı olur.
 
 [Kanıt manifesti](WINDOWS-LAB-W3D-EVIDENCE.json).
+
+[Son doğrulama ve stabilizasyon](WINDOWS-LAB-W3D-STABILIZATION.md).

@@ -10,7 +10,7 @@ from lab_native_live_probe import rows
 
 def main():
  p=argparse.ArgumentParser();p.add_argument('--proof',type=Path,required=True);p.add_argument('--python',required=True)
- p.add_argument('--hybrid-engine');p.add_argument('--hybrid-provider',choices=('ollama','lmstudio'),default='lmstudio');p.add_argument('--worker-source',type=Path);p.add_argument('--model-recovery',nargs=2,metavar=('BASE','MODEL'));p.add_argument('--target',type=Path);p.add_argument('--work',type=Path,required=True);p.add_argument('--run');p.add_argument('action',choices=('control','executor','negative','cleanup','diagnostics','target-exit'));a=p.parse_args()
+ p.add_argument('--repeat-resumes',type=int,choices=(0,2),default=0);p.add_argument('--hybrid-engine');p.add_argument('--hybrid-provider',choices=('ollama','lmstudio'),default='lmstudio');p.add_argument('--worker-source',type=Path);p.add_argument('--model-recovery',nargs=2,metavar=('BASE','MODEL'));p.add_argument('--target',type=Path);p.add_argument('--work',type=Path,required=True);p.add_argument('--run');p.add_argument('action',choices=('control','executor','negative','cleanup','diagnostics','target-exit'));a=p.parse_args()
  base=json.loads(a.proof.read_text());assert base['status']=='passed'
  if a.worker_source:
   assert a.hybrid_engine
@@ -25,14 +25,16 @@ def main():
  capture=base['configuration'].get('engine')=='tshark'
  frida=base['configuration'].get('engine')=='frida'
  if a.hybrid_engine and (not frida or a.action not in ('control','cleanup','diagnostics')):p.error('--hybrid-engine requires a Frida Control cut')
+ if a.repeat_resumes and (not a.hybrid_engine or a.model_recovery or a.action!='control'):p.error('--repeat-resumes requires deterministic hybrid Control recovery')
  if a.model_recovery and (not frida or a.action!='control'):p.error('Model recovery requires a Frida Control cut')
  harness_sha=hashlib.sha256(script.encode()).hexdigest()
  packed=base64.b64encode(zlib.compress(script.encode())).decode()
  script='import base64,zlib;exec(zlib.decompress(base64.b64decode('+repr(packed)+')))'
- def call(action,**kw):
+ def call(action,*,log_label=None,**kw):
   payload=dict(root=remote['root'],source_sha256=base['source_sha256'],manifest_sha256=installed['manifest_sha256'],action=action,**kw)
   rc,out,err=ssh(profile,a.python,script,payload,timeout=200)
-  (a.work/(action+'-stdout.json')).write_bytes(out);(a.work/(action+'-stderr.log')).write_bytes(err)
+  label=log_label or action
+  (a.work/(label+'-stdout.json')).write_bytes(out);(a.work/(label+'-stderr.log')).write_bytes(err)
   if rc:raise RuntimeError('Fixed W3 operator SSH exit '+str(rc))
   return json.loads(out.decode('utf-8-sig'))
  def marker(name,child):
@@ -91,6 +93,26 @@ def main():
     assert report['remote_cut']['completed_after_control_exit']
     receipt=next(e for e in result['evidence'] if e['kind']=='lab_completion_receipt' and e['payload']['receipt']['operation_id']==doc['operation_id'])
     assert receipt['payload']['receipt_sha256']==report['remote_cut']['packet']['receipt_sha256']
+    if a.repeat_resumes:
+     from hybrid_resume_proof import snapshot,native_snapshot
+     baseline=snapshot(a.work/'evidence.sqlite',doc['run_id'])
+     native_before=call('diagnostics',log_label='diagnostics-before',run=doc['run_id'],holder=uuid.uuid4().hex*2)
+     native=native_snapshot(native_before['diagnostics'])
+     report['repeated_resume']=dict(before=baseline,native_before=native,resumes=[])
+     for index in range(2,2+a.repeat_resumes):
+      with (a.work/f'resume-{index}.stdout').open('wb') as out,(a.work/f'resume-{index}.stderr').open('wb') as err:
+       again=subprocess.run(command+['--resume',doc['run_id'],'--repeat','--repeat-index',str(index)],stdout=out,stderr=err,timeout=180)
+      assert again.returncode==0,'Repeated resume failed'
+      repeated=json.loads((a.work/f'repeat-{index}-report.json').read_text())
+      (a.work/f'resume-{index}-report.json').write_text(json.dumps(repeated,indent=2))
+      assert repeated['run_id']==doc['run_id'] and repeated['document']==doc
+      assert repeated['semantic']==result['semantic'] and repeated['evidence']==result['evidence']
+      current=snapshot(a.work/'evidence.sqlite',doc['run_id'])
+      assert current==baseline,'Completed tasks, evidence, imports or budgets changed'
+      checked=native_snapshot(call('diagnostics',log_label=f'diagnostics-after-{index}',run=doc['run_id'],holder=uuid.uuid4().hex*2)['diagnostics'])
+      assert checked==native,'Native operation or observation changed'
+      report['repeated_resume']['resumes'].append(dict(resume=index,local=current,native=checked,status='passed'))
+     report['repeated_resume']['status']='passed'
     report['status']='passed'
    else:
     assert resumed.returncode==2 and result['status']=='blocked' and 'unknown' in result['error']

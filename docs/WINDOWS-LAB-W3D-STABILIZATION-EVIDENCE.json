@@ -1,0 +1,323 @@
+{
+  "schema": "rea.w3d-stabilization/1",
+  "base_commit": "b03f261d14434d08a9d5613797c4806c492c1450",
+  "runtime_code_identity": "1840a96f40db02ad19beefd2f9be2f6052d550b4709d1d60f2f487f3b783f37b",
+  "linux": {
+    "suites": 37,
+    "passed": 557,
+    "initial_pass": 554,
+    "reproduced_failed_suite": "lab_execution",
+    "reproduced_error": "EOF on first Control capabilities RPC"
+  },
+  "ida": {
+    "server": {
+      "name": "ida",
+      "version": "20261028.0.3"
+    },
+    "protocol": "2025-03-26",
+    "procedure": "0x14000ad5c",
+    "input_sha256": "baefafd4c558e8ec66a5772b8ac8dc18d51789ccaf97be5fc66cd63a71caf75c",
+    "fixture_instance": "f07b8cbdb175",
+    "original_instance_present": false,
+    "direct_validation": {
+      "database_input_hash_matches": true,
+      "database_path_matches": true,
+      "instance_pin_matches": false,
+      "untrusted_tool_output": true,
+      "functional_equivalence_verified": false
+    },
+    "test_lease_closed": true,
+    "posix_pinned_validation": {
+      "database_input_hash_matches": true,
+      "database_path_matches": true,
+      "functional_equivalence_verified": false,
+      "instance_pin_matches": true,
+      "untrusted_tool_output": true
+    }
+  },
+  "posix": {
+    "run_id": "a3e5bf24293546ecbe8fb3e2fa60191b",
+    "native_dispatches": {
+      "a9863310a5beaa3450d77b2243591dac0d689094532d104b666c2aee87c414b5": 1,
+      "0f375577c496131dd73cda6e701691d75805076a23efce47e730ab1381bd76b7": 1
+    },
+    "same_executor": true,
+    "control_exit": -9,
+    "own_executor_drained": true,
+    "receipts": [
+      {
+        "operation": "analysis.ida_pseudocode",
+        "operation_id": "a9863310a5beaa3450d77b2243591dac0d689094532d104b666c2aee87c414b5",
+        "sha256": "598eb4a4ac228a0a1b9491ba389491de332c4a4b460c9c590bdbd331ad046b42"
+      },
+      {
+        "operation": "analysis.ghidra_decompile",
+        "operation_id": "0f375577c496131dd73cda6e701691d75805076a23efce47e730ab1381bd76b7",
+        "sha256": "cd35d09c5466140728058b7e6c8634a26e97a83e8490295adb961d0eb02e37b9"
+      }
+    ],
+    "states_at_cut": {
+      "native/ida_pseudocode": "completed",
+      "native/ghidra_decompile": "running"
+    }
+  },
+  "windows": {
+    "run_id": "a951c52265a84155b27a9892d238ce65",
+    "operation_id": "2c01ddf64b5508361f6fb53f9a93ddec04e2fdf6db46100fe9a03378b8db64f0",
+    "ghidra_result_ref": 3,
+    "frida_observation_ref": 6,
+    "receipts": {
+      "analysis.frida_attach_trace": {
+        "id": 5,
+        "operation_id": "2c01ddf64b5508361f6fb53f9a93ddec04e2fdf6db46100fe9a03378b8db64f0",
+        "receipt_sha256": "523c14cbc9a860bef7b05a7587860a2515f524fc7abd8f797e63cef3a840acc6"
+      },
+      "analysis.fixture_holdout": {
+        "id": 13,
+        "operation_id": "a6cfbf70769f3345cc2083c7be0dd3a55a572f5a57e4c907d25487fdc44210f4",
+        "receipt_sha256": "ef1d9bfed9448d9e94842c7cac798324ea0f81c70fd2cdc7895c23bc9b5e48b6"
+      }
+    },
+    "semantic": {
+      "status": "tested_equivalent",
+      "correlation_ref": 9,
+      "candidate_ref": 11,
+      "validation_ref": 17,
+      "holdout_receipt_ref": 13
+    },
+    "tested": 12,
+    "counterexamples": 7,
+    "repeated_resume": {
+      "before": {
+        "run_id": "a951c52265a84155b27a9892d238ce65",
+        "target": "b83449300a01f5b770fa494246c6d3958de92392882ad7eef5ca50396e2a977f",
+        "config": "ae42db6b5c839fa3ec0e7ef8e1fe5e7fbd38c521957cc8ad0e20cfeb8aebde0f",
+        "state": "completed",
+        "consumed": "{\"active_ms\":600000,\"attempts\":7,\"cost_micros\":0,\"model_calls\":0,\"tokens\":0}",
+        "tables": {
+          "evidence": {
+            "count": 18,
+            "sha256": "da2d1ae63713edc5174458137c2008844e882d2b8ab0e34d1460a685adeb5f68"
+          },
+          "durable_tasks": {
+            "count": 7,
+            "sha256": "acd89113360f5c72691a022c4a1265e18ffcb36524358897bcf2acc1a4466820"
+          },
+          "durable_attempts": {
+            "count": 7,
+            "sha256": "e208d6d17708b44730a5ea4c4b7afd60724f5ab9e5d47cf7a0a8534d95f638fd"
+          },
+          "durable_checkpoints": {
+            "count": 0,
+            "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+          },
+          "durable_imports": {
+            "count": 2,
+            "sha256": "ec71da53cf040017ed98a4c1d6b4c19ac8646266e2c0500a78bcbdfb596a7482"
+          }
+        }
+      },
+      "native_before": {
+        "sha256": "91e6a5a8ef01e58c5ed1955bfa1acf3d8c62d2ca4088641f6113f26e74a4ffe4",
+        "dispatches": {
+          "2c01ddf64b5508361f6fb53f9a93ddec04e2fdf6db46100fe9a03378b8db64f0": 1,
+          "a6cfbf70769f3345cc2083c7be0dd3a55a572f5a57e4c907d25487fdc44210f4": 1
+        },
+        "attaches": 1,
+        "observations": 2
+      },
+      "resumes": [
+        {
+          "resume": 2,
+          "local": {
+            "run_id": "a951c52265a84155b27a9892d238ce65",
+            "target": "b83449300a01f5b770fa494246c6d3958de92392882ad7eef5ca50396e2a977f",
+            "config": "ae42db6b5c839fa3ec0e7ef8e1fe5e7fbd38c521957cc8ad0e20cfeb8aebde0f",
+            "state": "completed",
+            "consumed": "{\"active_ms\":600000,\"attempts\":7,\"cost_micros\":0,\"model_calls\":0,\"tokens\":0}",
+            "tables": {
+              "evidence": {
+                "count": 18,
+                "sha256": "da2d1ae63713edc5174458137c2008844e882d2b8ab0e34d1460a685adeb5f68"
+              },
+              "durable_tasks": {
+                "count": 7,
+                "sha256": "acd89113360f5c72691a022c4a1265e18ffcb36524358897bcf2acc1a4466820"
+              },
+              "durable_attempts": {
+                "count": 7,
+                "sha256": "e208d6d17708b44730a5ea4c4b7afd60724f5ab9e5d47cf7a0a8534d95f638fd"
+              },
+              "durable_checkpoints": {
+                "count": 0,
+                "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+              },
+              "durable_imports": {
+                "count": 2,
+                "sha256": "ec71da53cf040017ed98a4c1d6b4c19ac8646266e2c0500a78bcbdfb596a7482"
+              }
+            }
+          },
+          "native": {
+            "sha256": "91e6a5a8ef01e58c5ed1955bfa1acf3d8c62d2ca4088641f6113f26e74a4ffe4",
+            "dispatches": {
+              "2c01ddf64b5508361f6fb53f9a93ddec04e2fdf6db46100fe9a03378b8db64f0": 1,
+              "a6cfbf70769f3345cc2083c7be0dd3a55a572f5a57e4c907d25487fdc44210f4": 1
+            },
+            "attaches": 1,
+            "observations": 2
+          },
+          "status": "passed"
+        },
+        {
+          "resume": 3,
+          "local": {
+            "run_id": "a951c52265a84155b27a9892d238ce65",
+            "target": "b83449300a01f5b770fa494246c6d3958de92392882ad7eef5ca50396e2a977f",
+            "config": "ae42db6b5c839fa3ec0e7ef8e1fe5e7fbd38c521957cc8ad0e20cfeb8aebde0f",
+            "state": "completed",
+            "consumed": "{\"active_ms\":600000,\"attempts\":7,\"cost_micros\":0,\"model_calls\":0,\"tokens\":0}",
+            "tables": {
+              "evidence": {
+                "count": 18,
+                "sha256": "da2d1ae63713edc5174458137c2008844e882d2b8ab0e34d1460a685adeb5f68"
+              },
+              "durable_tasks": {
+                "count": 7,
+                "sha256": "acd89113360f5c72691a022c4a1265e18ffcb36524358897bcf2acc1a4466820"
+              },
+              "durable_attempts": {
+                "count": 7,
+                "sha256": "e208d6d17708b44730a5ea4c4b7afd60724f5ab9e5d47cf7a0a8534d95f638fd"
+              },
+              "durable_checkpoints": {
+                "count": 0,
+                "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+              },
+              "durable_imports": {
+                "count": 2,
+                "sha256": "ec71da53cf040017ed98a4c1d6b4c19ac8646266e2c0500a78bcbdfb596a7482"
+              }
+            }
+          },
+          "native": {
+            "sha256": "91e6a5a8ef01e58c5ed1955bfa1acf3d8c62d2ca4088641f6113f26e74a4ffe4",
+            "dispatches": {
+              "2c01ddf64b5508361f6fb53f9a93ddec04e2fdf6db46100fe9a03378b8db64f0": 1,
+              "a6cfbf70769f3345cc2083c7be0dd3a55a572f5a57e4c907d25487fdc44210f4": 1
+            },
+            "attaches": 1,
+            "observations": 2
+          },
+          "status": "passed"
+        }
+      ],
+      "status": "passed"
+    },
+    "foreground": "passed",
+    "scm": "passed",
+    "cleanup": "passed"
+  },
+  "raw_evidence": [
+    {
+      "path": "../orchestration-windows-w3d-stabilization/linux-full.json",
+      "sha256": "a900b3eb639935fa58e785fcc1eb6dbabe53b870b5e68affbb2a04760fddd0e0"
+    },
+    {
+      "path": "../orchestration-windows-w3d-stabilization/linux-final/linux-full.json",
+      "sha256": "01c513c4c84851b8f04c947d58f6cb29a91d2582aae015bbb6c098194fbd52a2"
+    },
+    {
+      "path": "../orchestration-windows-w3d-stabilization/linux-final/linux-lab_execution.log",
+      "sha256": "b327f09e214b6e01e93d703d5c606083b63a612f1e659f3075bd2c6038bc1f1f"
+    },
+    {
+      "path": "../orchestration-windows-w3d-stabilization/linux-fixed/linux-full.json",
+      "sha256": "905b94f7935d6ef19286ee3d880c10b39f44941f8469a5f2c4f8ae7954401d3a"
+    },
+    {
+      "path": "../orchestration-windows-w3d-stabilization/linux-fixed/linux-lab_execution.log",
+      "sha256": "a245cf0d8dd0525651ab53f4cd133249745511df5d9029f3ff9d12c19130c568"
+    },
+    {
+      "path": "../orchestration-windows-w3d-stabilization/ida-tunnel.json",
+      "sha256": "a33cb6d852e5945bf5a4f7dfd21ce316faa34a02c284ac62247647056bbd63a8"
+    },
+    {
+      "path": "../orchestration-windows-w3d-stabilization/ida-windows.json",
+      "sha256": "aec6d9047a06a8907b12ca4f20fa38338a5caf2a2ec4b48221fb1c2599fc5723"
+    },
+    {
+      "path": "../orchestration-windows-w3d-stabilization/ida-task-result.json",
+      "sha256": "9c312607580a381dc0c38801800e128e854c75a5587da89e7515ed1c2a96f0e2"
+    },
+    {
+      "path": "../orchestration-windows-w3d-stabilization/ida-interactive.json",
+      "sha256": "a255ad3118fa283a8fae77144f6e091c185cbba484ea2c5ea576664d3629dcfe"
+    },
+    {
+      "path": "../orchestration-windows-w3d-stabilization/ida-windows-after-login.json",
+      "sha256": "1f1aada1c5d5d9c0c7bcf5af8ff63dfcf8dced8d9d673a06428582c39064aa70"
+    },
+    {
+      "path": "../orchestration-windows-w3d-stabilization/ida-tunnel-after-login.json",
+      "sha256": "3e322c2750dfc6ea35effd29dcec2875d96aee948c7c5b683a1e4ee82d7a0e2f"
+    },
+    {
+      "path": "../orchestration-windows-w3d-stabilization/ida-posix-result.json",
+      "sha256": "6f7bade116bbfd3791e581b33a6b73015ce0117540c819fc9c2a0014d1363f37"
+    },
+    {
+      "path": "../orchestration-windows-w3d-stabilization/posix/report.json",
+      "sha256": "f10fe594a536dbe3ff492b8474c9b6e8db4244af009b9c776978a6d45525e9ff"
+    },
+    {
+      "path": "../orchestration-windows-w3d-stabilization/posix-lab/state/worker.sqlite",
+      "sha256": "23e3e1e214a44f4f4f590a17614bf1031a6211549b8e4dc035594afb20ca7ddf"
+    },
+    {
+      "path": "../orchestration-windows-w3d-stabilization/control-v1/report.json",
+      "sha256": "12b7d219b50d822333e77abc808a59ae20444ea4c231e6bac0d0e2314d2c9f12"
+    },
+    {
+      "path": "../orchestration-windows-w3d-stabilization/repeat-verified.json",
+      "sha256": "553b8fe1e18a861d6f14aaf21d0aca73e34e838efda53e886048623364580e9d"
+    },
+    {
+      "path": "../orchestration-windows-w3d-stabilization/cleanup-v1/report.json",
+      "sha256": "ac91009d0596ee99813cf31a5e97dbb1af887f5b6ea6f4994d94156594261aa9"
+    },
+    {
+      "path": "../orchestration-windows-w3d-stabilization/foreground-fixed/report.json",
+      "sha256": "ed6b507abe29c04a38eb75dc73d39d07f924c2bc6358a64f598d3f2552f80f38"
+    },
+    {
+      "path": "../orchestration-windows-w3d-stabilization/service-fixed/report.json",
+      "sha256": "656ac2bd8ae9a6bfa22033303a27a4d7663d63d1f6862955ba139f55808c2a76"
+    },
+    {
+      "path": "../orchestration-windows-w3d-stabilization/control-fixed/report.json",
+      "sha256": "f8843deac8b34968e5f2b759ca74ff7c734024039970eec5de13ee941f1eafc7"
+    },
+    {
+      "path": "../orchestration-windows-w3d-stabilization/control-fixed/evidence.sqlite",
+      "sha256": "70ec4f639401ffa5757daf3025c6dee7737ec250dc9fcda9527bfeed8521feec"
+    },
+    {
+      "path": "../orchestration-windows-w3d-stabilization/control-fixed/diagnostics-before-stdout.json",
+      "sha256": "c8147c4339938eb004740f2828df5b083e35e4c3a8f0de790ff02b96627f9b52"
+    },
+    {
+      "path": "../orchestration-windows-w3d-stabilization/control-fixed/diagnostics-after-2-stdout.json",
+      "sha256": "c8147c4339938eb004740f2828df5b083e35e4c3a8f0de790ff02b96627f9b52"
+    },
+    {
+      "path": "../orchestration-windows-w3d-stabilization/control-fixed/diagnostics-after-3-stdout.json",
+      "sha256": "c8147c4339938eb004740f2828df5b083e35e4c3a8f0de790ff02b96627f9b52"
+    },
+    {
+      "path": "../orchestration-windows-w3d-stabilization/cleanup-fixed/report.json",
+      "sha256": "3e20c9da82a79a46c02f10841146699d6059d5c3a9bdd6fde69ce42afa2adc7b"
+    }
+  ]
+}

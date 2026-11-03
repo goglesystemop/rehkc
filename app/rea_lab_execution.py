@@ -164,12 +164,17 @@ def run_gateway(config_path, *, command=None,host_factory=None):
     with private_lock(host.root/'control.lock',blocking=False):
         identity=host.ensure();gateway=ControlGateway(host,ready=False);server,cleanup=serve(gateway,host.config['endpoint'],
             cert=host.config.get('tls_cert'),key=host.config.get('tls_key'))
-        thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
+        thread=threading.Thread(target=server.serve_forever,daemon=True)
         stop=threading.Event()
         lifecycle=get_platform().lifecycle
         with lifecycle.stop_handlers(stop):
-            lifecycle.notify('ready');gateway.ready=not stop.is_set();print(json.dumps(dict(control=process_identity(),executor=identity)),flush=True)
-            try:stop.wait()
+            # Arm the gateway before the first request can reach its handler.
+            gateway.ready=not stop.is_set()
+            thread.start()
+            try:
+                lifecycle.notify('ready')
+                print(json.dumps(dict(control=process_identity(),executor=identity)),flush=True)
+                stop.wait()
             finally:
                 gateway.ready=False
                 lifecycle.notify('draining');server.shutdown();server.server_close();thread.join(timeout=2);cleanup();lifecycle.notify('stopped')

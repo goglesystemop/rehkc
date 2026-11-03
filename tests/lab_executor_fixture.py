@@ -44,8 +44,23 @@ def backend(config):
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('command',choices=['serve','executor','native']);p.add_argument('--config',type=Path)
-    p.add_argument('--directory',type=Path);p.add_argument('--task');a=p.parse_args()
+    p.add_argument('--directory',type=Path);p.add_argument('--task')
+    p.add_argument('--pause-ready',action='store_true');a=p.parse_args()
     if a.command=='serve':
+        if a.pause_ready:
+            from rea_lab_platform import get_platform
+            lifecycle=get_platform().lifecycle
+            original_notify=lifecycle.notify
+            def notify(state):
+                if state=='ready':
+                    (a.config.parent/'control-notifying').touch()
+                    deadline=time.monotonic()+8
+                    while not (a.config.parent/'control-notified').exists():
+                        if time.monotonic()>=deadline:
+                            raise TimeoutError('Control readiness test was not released')
+                        time.sleep(.01)
+                original_notify(state)
+            lifecycle.notify=notify
         return run_gateway(a.config,command=[sys.executable,str(Path(__file__).resolve()),'executor','--config',str(a.config.resolve())])
     if a.command=='executor':return run_executor(a.config,backend)
     with (a.directory/'dispatches.jsonl').open('a') as f:
