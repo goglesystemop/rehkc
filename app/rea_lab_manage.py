@@ -41,9 +41,39 @@ def package(argv):
     return 0 if report['status'] in ('completed','reconciled') else 2
 
 
+def service(argv):
+    from rea_lab_client import LabTools
+    from rea_lab_broker_manager import BrokerManager
+    parser=argparse.ArgumentParser(description='Run the sealed test-service lifecycle and remove the service')
+    parser.add_argument('--profile',type=Path,required=True)
+    parser.add_argument('--state',type=Path,required=True)
+    parser.add_argument('--resume')
+    parser.add_argument('--reconcile',action='store_true')
+    args=parser.parse_args(argv)
+    profile=load_json(args.profile,private=True)
+    if profile.get('schema')!='rea.lab-ssh-client/1':
+        parser.error('Sealed pinned SSH enrollment required')
+    registry=Path(profile['registry_profile'])
+    protected={args.profile.resolve(),registry.resolve()}
+    transport=load_json(registry,private=True)['transport']
+    protected.update(Path(transport[key]).resolve() for key in ('known_hosts_file','identity_file') if key in transport)
+    if any(Path(str(args.state)+suffix).resolve() in protected for suffix in ('','-journal','-wal','-shm')):
+        raise ValueError('State/input collision')
+    lab=LabTools(profile)
+    try:
+        manager=BrokerManager(lab)
+        store=EvidenceStore(args.state)
+        try:report=manager.run(args.state,store,resume=args.resume,reconcile=args.reconcile)
+        finally:store.close()
+    finally:lab.close()
+    print(json.dumps(report,indent=2,ensure_ascii=False))
+    return 0 if report['status'] in ('completed','reconciled') else 2
+
 def main(argv=None):
     import sys
     argv=sys.argv[1:] if argv is None else argv
+    if argv[:1]==['service']:
+        return service(argv[1:])
     if argv[:1]==['package']:
         return package(argv[1:])
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('command',choices=['inventory'])

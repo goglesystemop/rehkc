@@ -3,22 +3,33 @@ import hashlib
 from pathlib import PureWindowsPath
 import re
 
-def service_names(pair):
+def service_names(pair,*,broker=False):
     if pair!='REA-Lab' and not re.fullmatch(r'REA-Test-[a-f0-9]{16,32}',pair):raise ValueError('Only new REA service pairs are allowed')
-    return {role:pair+'-'+role.title() for role in ('executor','control')}
+    if broker and not re.fullmatch(r'REA-Test-[a-f0-9]{32}',pair):raise ValueError('Broker requires a fresh test pair')
+    return {'executor':pair+('-Broker' if broker else '-Executor'),'control':pair+'-Control'}
 
 def validate_manifest(value):
     if value.get('schema')!='rea.windows-services/1':raise ValueError('Unknown REA service manifest')
-    names=service_names(value['pair']);root=PureWindowsPath(value['root'])
+    broker=value.get('analysis_profile')=='service-broker-test-v1'
+    names=service_names(value['pair'],broker=broker);root=PureWindowsPath(value['root'])
     if not root.is_absolute() or not re.fullmatch('[A-Za-z]:',root.drive) or '..' in root.parts or not re.fullmatch('REA-Lab-[a-f0-9]{32}',root.name):raise ValueError('New private REA service root required')
     if type(value['test_profile']) is not bool or value['test_profile']!=(value['pair']!='REA-Lab'):raise ValueError('Test registry requires an isolated test pair')
-    if value.get('analysis_profile') not in (None,'ida-read-v1','tshark-offline-v1','frida-owned-v1','frida-semantic-v1','package-private-v1') or value.get('analysis_profile') and not value['test_profile']:
+    if value.get('analysis_profile') not in (None,'ida-read-v1','tshark-offline-v1','frida-owned-v1','frida-semantic-v1','package-private-v1','service-broker-test-v1') or value.get('analysis_profile') and not value['test_profile']:
         raise ValueError('Versioned analysis rollout requires an isolated service profile')
     if type(value['drain_seconds']) is not int or not 2<=value['drain_seconds']<=120:raise ValueError('Bounded drain must be 2..120 seconds')
+    if broker:
+        from rea_lab_service_broker_policy import virtual_sid
+        if value.get('automatic') is not False or value.get('fixture_sid')!=virtual_sid(value['pair']+'-Fixture'):
+            raise ValueError('Broker enrollment must be manual with a pinned fixture SID')
     sids=[]
     for role,name in names.items():
         data=value['roles'][role]
-        if data['name']!=name or data['account']!='NT SERVICE\\'+name or not re.fullmatch(r'S-1-5-80(?:-\d+){5}',data['sid']):raise ValueError('Virtual account/SID pin invalid')
+        if broker and role=='executor':
+            from rea_lab_service_broker_policy import SYSTEM,virtual_sid
+            if (data['name'],data['account'],data['sid'],data.get('service_sid'))!=(name,'LocalSystem',SYSTEM,virtual_sid(name)):
+                raise ValueError('Dedicated broker account and service SID pin required')
+        elif data['name']!=name or data['account']!='NT SERVICE\\'+name or not re.fullmatch(r'S-1-5-80(?:-\d+){5}',data['sid']):
+            raise ValueError('Virtual account/SID pin invalid')
         sids.append(data['sid'])
         if not re.fullmatch('[a-f0-9]{64}',data['config_sha256']):raise ValueError('Role config hash required')
         path=PureWindowsPath(data['config'])

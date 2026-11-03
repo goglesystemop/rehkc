@@ -28,6 +28,7 @@ class ServiceRuntime:
         self.state=START_PENDING;self.checkpoint=0;self.stop_started=None;self.lock=threading.RLock();self.log_lock=threading.RLock();self.log=None
         self.event_handle=handle(RegisterEvent(None,name));self.exit_code=0;self.audit=None;self.manifest_sha256=None
         self.handler_callback=Handler(self.handler)
+        self.account='NT SERVICE\\'+name;self.service_sid=None
     def event(self,phase,**data):
         value=dict(schema='rea.scm-event/1',service=self.name,role=self.role,event=phase,utc=time.time(),pid=os.getpid(),**data)
         text=json.dumps(value,ensure_ascii=True,sort_keys=True)[:30000];strings=(w.LPCWSTR*1)(text)
@@ -68,7 +69,7 @@ class ServiceRuntime:
         from rea_lab_windows_security import token_privileges
         identity=get_platform().processes.identity()
         return dict(name=self.name,role=self.role,sid=identity['sid'],session_id=identity['session_id'],
-            account='NT SERVICE\\'+self.name,privileges=token_privileges(),hosting='SCM own-process',
+            account=self.account,**({'service_sid':self.service_sid} if self.service_sid else {}),privileges=token_privileges(),hosting='SCM own-process',
             runtime_prefix=sys.prefix,python_version=sys.version.split()[0],isolated=bool(sys.flags.isolated),site_loaded='site' in sys.modules,
             installation_manifest_sha256=self.manifest_sha256)
     def notify(self,state):
@@ -94,6 +95,7 @@ def verified_configuration(manifest_path,expected,role):
     manifest=validate_manifest(json.loads(raw));root=Path(manifest['root'])
     if Path(manifest_path)!=root/'manifest.json':raise ValueError('Manifest location outside owned install')
     readers=[r['sid'] for r in manifest['roles'].values()];owner=manifest['installer_sid']
+    if manifest.get('analysis_profile')=='service-broker-test-v1':readers.append(manifest['fixture_sid'])
     checked_raw=read_verified(manifest_path,owner,readers,max_bytes=1024*1024)
     if checked_raw!=raw:raise ValueError('SCM manifest changed during verification')
     for name,sha in manifest['files'].items():
@@ -107,9 +109,16 @@ def verified_configuration(manifest_path,expected,role):
     if hashlib.sha256(raw_config).hexdigest()!=own['config_sha256']:raise ValueError('Role configuration hash mismatch')
     config=json.loads(raw_config)
     if role=='executor':
+        from rea_lab_service_broker_policy import PROFILE as BROKER_PROFILE
         from rea_lab_windows_admin import PROFILE as PACKAGE_PROFILE
         if (manifest.get('analysis_profile')==PACKAGE_PROFILE) != ('package' in config):
             raise ValueError('Management profile/configuration mismatch')
+        if (manifest.get('analysis_profile')==BROKER_PROFILE) != ('broker' in config):
+            raise ValueError('Broker profile/configuration mismatch')
+        if manifest.get('analysis_profile')==BROKER_PROFILE:
+            from rea_lab_windows_security import token_has_sid
+            if not token_has_sid(own['service_sid']):
+                raise PermissionError('Broker token lacks its pinned service SID')
         from rea_lab_execution import configuration_identity
         if configuration_identity(config)!=own.get('configuration_sha256'):raise ValueError('Executor configuration/secret content pin mismatch')
     return manifest,config
@@ -126,6 +135,9 @@ def run_role(runtime,manifest,config):
     configure_process_backend(replace(base,name='windows-native-service',capabilities=dict(base.capabilities,scm_service=True),channel=channel,lifecycle=runtime))
     runtime.drain_seconds=manifest['drain_seconds']
     if role=='control':
+        if manifest.get('analysis_profile')=='service-broker-test-v1':
+            from rea_lab_service_broker import scm_rights
+            runtime.event('broker_peer_rights',rights=scm_rights(),identity=runtime.execution_metadata())
         from rea_lab_protocol import LabTransport
         runtime.audit=lambda phase:LabTransport(**config['probe']).call('control_audit',dict(phase=phase),timeout=1)
     if role=='executor' and manifest['test_profile'] and manifest.get('analysis_profile') is None:
@@ -141,7 +153,9 @@ def main():
     p=argparse.ArgumentParser();p.add_argument('--name',required=True);p.add_argument('--role',choices=['executor','control'],required=True)
     p.add_argument('--manifest',type=Path,required=True);p.add_argument('--manifest-sha256',required=True);a=p.parse_args()
     from rea_lab_service_policy import service_names
-    if service_names(a.name.removesuffix('-'+a.role.title()))[a.role]!=a.name:raise ValueError('Only an owned REA service role may enter SCM')
+    broker=a.role=='executor' and a.name.endswith('-Broker')
+    suffix='-Broker' if broker else '-'+a.role.title()
+    if service_names(a.name.removesuffix(suffix),broker=broker)[a.role]!=a.name:raise ValueError('Only an owned REA service role may enter SCM')
     runtime=ServiceRuntime(a.name,a.role)
     @ServiceMain
     def service_main(count,argv):
@@ -150,6 +164,8 @@ def main():
         try:
             manifest,config=verified_configuration(a.manifest,a.manifest_sha256,a.role)
             runtime.manifest_sha256=a.manifest_sha256
+            runtime.account=manifest['roles'][a.role]['account']
+            runtime.service_sid=manifest['roles'][a.role].get('service_sid')
             if manifest['roles'][a.role]['name']!=a.name:raise ValueError('SCM role/name mismatch')
             from rea_lab_windows_storage import WindowsStorage
             storage=WindowsStorage();fd=storage.open_file(Path(config['root'])/'service.log',os.O_CREAT|os.O_APPEND|os.O_WRONLY)

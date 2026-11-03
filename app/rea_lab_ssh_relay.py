@@ -7,6 +7,7 @@ from rea_lab_windows_security import read_verified
 
 def relay_request(root,manifest,request):
     owner=manifest['installer_sid'];readers=[v['sid'] for v in manifest['roles'].values()]
+    if manifest.get('analysis_profile')=='service-broker-test-v1':readers.append(manifest['fixture_sid'])
     raw=read_verified(root/'manifest.json',owner,readers,max_bytes=1024*1024)
     if hashlib.sha256(raw).hexdigest()!=request['manifest_sha256']:raise ValueError('Relay installation manifest changed')
     raw=read_verified(root/'client/client.json',owner,max_bytes=65536)

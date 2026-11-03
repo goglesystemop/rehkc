@@ -1,0 +1,917 @@
+{
+  "schema": "rea.windows-w4b-proof/1",
+  "base_commit": "e8fdcf6",
+  "runtime_code_identity": "fb74fecae879d3da00f60fee88de45f481ffec2a648a63fcb5446c5554ee6e06",
+  "linux": {
+    "baseline": {
+      "suites": 38,
+      "passed": 561
+    },
+    "final": {
+      "suites": 39,
+      "passed": 566
+    }
+  },
+  "enrollment": {
+    "broker": {
+      "account": "LocalSystem",
+      "hosting": "SCM own-process",
+      "installation_manifest_sha256": "c3bb76f63f9f515b626e232e586ab7aea7243fc8296191b966cc4d7c58759feb",
+      "isolated": true,
+      "name": "REA-Test-6e7fc25bc4dd40aa8f14e60061726303-Broker",
+      "privileges": [
+        {
+          "enabled": true,
+          "name": "SeChangeNotifyPrivilege"
+        }
+      ],
+      "python_version": "3.11.9",
+      "role": "executor",
+      "runtime_prefix": "C:\\ProgramData\\REA-Lab-d4f574855b6b4e3dbef82643041d2765\\runtime",
+      "service_sid": "S-1-5-80-2612923577-3205105251-2139728385-4228105400-4081064265",
+      "session_id": 0,
+      "sid": "S-1-5-18",
+      "site_loaded": false
+    },
+    "broker_rights": {
+      "create_service": {
+        "granted": true,
+        "winerror": 0
+      },
+      "existing_change_config": {
+        "granted": true,
+        "winerror": 0
+      },
+      "existing_delete": {
+        "granted": true,
+        "winerror": 0
+      },
+      "existing_query": {
+        "granted": true,
+        "winerror": 0
+      },
+      "global_write_dacl": {
+        "granted": true,
+        "winerror": 0
+      }
+    },
+    "control": {
+      "account": "NT SERVICE\\REA-Test-6e7fc25bc4dd40aa8f14e60061726303-Control",
+      "hosting": "SCM own-process",
+      "installation_manifest_sha256": "c3bb76f63f9f515b626e232e586ab7aea7243fc8296191b966cc4d7c58759feb",
+      "isolated": true,
+      "name": "REA-Test-6e7fc25bc4dd40aa8f14e60061726303-Control",
+      "privileges": [
+        {
+          "enabled": true,
+          "name": "SeChangeNotifyPrivilege"
+        }
+      ],
+      "python_version": "3.11.9",
+      "role": "control",
+      "runtime_prefix": "C:\\ProgramData\\REA-Lab-d4f574855b6b4e3dbef82643041d2765\\runtime",
+      "session_id": 0,
+      "sid": "S-1-5-80-3865601371-893572806-780012642-4097242209-1883425482",
+      "site_loaded": false
+    },
+    "control_rights": {
+      "create_service": {
+        "granted": false,
+        "winerror": 5
+      },
+      "existing_change_config": {
+        "granted": false,
+        "winerror": 5
+      },
+      "existing_delete": {
+        "granted": false,
+        "winerror": 5
+      },
+      "existing_query": {
+        "granted": true,
+        "winerror": 0
+      },
+      "global_write_dacl": {
+        "granted": false,
+        "winerror": 5
+      }
+    },
+    "package": {
+      "account": "NT SERVICE\\REA-Test-6e7fc25bc4dd40aa8f14e60061726303-Fixture",
+      "budget": {
+        "delete_seconds": 3,
+        "fixture_lifetime_seconds": 90,
+        "max_objects": 1,
+        "read_tasks": 8,
+        "readiness_bytes": 4096,
+        "wait_seconds": 15
+      },
+      "dependencies": [],
+      "files": {
+        "runtime\\app\\rea_lab_service_fixture_native.py": "4fce9b83e8541d996d2bbaf49bbf3151a827ac26c0e71dbea3071802585d94eb",
+        "runtime\\fixture-python.exe": "5f7b89a612c9b8af1d6456cdfcd1dbe5ca630849e79aebced9bee9a6694952ec"
+      },
+      "generation": "6e7fc25bc4dd40aa8f14e60061726303",
+      "id": "rea-w4b-benign-service",
+      "image_path": "C:\\ProgramData\\REA-Lab-d4f574855b6b4e3dbef82643041d2765\\runtime\\fixture-python.exe -I -S -B C:\\ProgramData\\REA-Lab-d4f574855b6b4e3dbef82643041d2765\\runtime\\app\\rea_lab_service_fixture_native.py --name REA-Test-6e7fc25bc4dd40aa8f14e60061726303-Fixture --state C:\\ProgramData\\REA-Lab-d4f574855b6b4e3dbef82643041d2765\\active",
+      "privileges": [
+        "SeChangeNotifyPrivilege"
+      ],
+      "profile": "service-broker-test-v1",
+      "service_name": "REA-Test-6e7fc25bc4dd40aa8f14e60061726303-Fixture",
+      "sid": "S-1-5-80-1567038241-3145090510-2373885281-1140736885-1982773579",
+      "start": 3,
+      "type": 16,
+      "version": "1"
+    },
+    "grant_sha256": "b582cd8b41a840a5f8c766849ac837fe95ef2aea93b70826cef7ad241fe10976",
+    "worker_id": "bb09897ff4f54cddbebe7be74d903914",
+    "machine_id": "fc0d8b3beb224d4bb4ba0a2276add12c"
+  },
+  "live": {
+    "normal": {
+      "run_id": "7926d13ba3ac44389586771a58136fed",
+      "negative": {
+        "wrong_machine": "RecoveryRequired: Lab rejected operation: ValueError: Worker input identity/manifest mismatch",
+        "expired_grant": "RecoveryRequired: Lab rejected operation: PermissionError: Expired immutable service grant",
+        "wrong_generation": "RecoveryRequired: Lab rejected operation: ValueError: Model value does not match schema",
+        "free_command": "RecoveryRequired: Lab rejected operation: ValueError: Unexpected model fields",
+        "wrong_image": "RecoveryRequired: Lab rejected operation: ValueError: Unexpected model fields",
+        "wrong_account": "RecoveryRequired: Lab rejected operation: ValueError: Unexpected model fields",
+        "REA-Lab-Executor": "RecoveryRequired: Lab rejected operation: ValueError: Unexpected model fields",
+        "REA-Lab-Control": "RecoveryRequired: Lab rejected operation: ValueError: Unexpected model fields",
+        "sshd": "RecoveryRequired: Lab rejected operation: ValueError: Unexpected model fields",
+        "REA-IDA-MCP": "RecoveryRequired: Lab rejected operation: ValueError: Unexpected model fields",
+        "ForbiddenService": "RecoveryRequired: Lab rejected operation: ValueError: Unexpected model fields",
+        "stale_fence": "RecoveryRequired: Lab rejected operation: OwnershipLost: Expired/stale Lab Worker fence",
+        "wrong_broker_pin": "PermissionError: Named-pipe server owner SID mismatch",
+        "direct_operator_peer": "PermissionError: [WinError 5] Erişim engellendi.",
+        "nonce_replay": "OSError: [WinError 233] Borunun diğer ucunda işlem yok.",
+        "config_change_access": "PermissionError: [WinError 5] Erişim engellendi.",
+        "modified_receipt": "RecoveryRequired: Lab completion receipt/input/result integrity mismatch"
+      },
+      "modified_binary": {
+        "operation_id": "a6498cc7b7c1eacb3508f2dfb8e16b23e0c6d9a96b215de6b4098ed5d47fef78",
+        "native_state": "completed",
+        "result_state": "reconciliation_required",
+        "result_sha256": "bc2d272ca8233cfb7020538e6467632e620534b34bb6df6afb7c98d3ce02e62d",
+        "receipt_sha256": "53c61729b71cdf2a9e41b8523a0f22bd361097407c3afeecf9783ad84535ec86",
+        "scm_call": "lab.service.inspect",
+        "winerror": null
+      },
+      "duplicate_create_dispatches": 1,
+      "control_cut": {
+        "killed": {
+          "schema": "rea.windows-process/1",
+          "pid": 7316,
+          "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+          "created_filetime": 134381542373478296,
+          "sid": "S-1-5-80-3865601371-893572806-780012642-4097242209-1883425482",
+          "session_id": 0,
+          "image_path_sha256": "c8fec737e0dff6c6287fdc714085a1fe892b6487c345cfb41b01b441985fb2ab"
+        },
+        "exited_utc": 1793680654.5163794,
+        "disconnected": "FileNotFoundError: REA named pipe not listening",
+        "same_broker": true,
+        "dispatches": 1
+      },
+      "receipts": {
+        "created": {
+          "operation_id": "59a4c545fa797a289799e68b123a24000dc66c70bcec62daa6f87a12b9f7fcde",
+          "native_state": "completed",
+          "result_state": "created",
+          "result_sha256": "1984d1effd9ebd647532a27eedf7d5795bec9412ab656800acf9bc85b6d62edf",
+          "receipt_sha256": "e074034567c20c8127dc0d490a95c91d63ea27deb4102980a4c65df0cada4d2c",
+          "scm_call": "CreateServiceW",
+          "winerror": 0,
+          "scm": {
+            "config": {
+              "account": "NT SERVICE\\REA-Test-6e7fc25bc4dd40aa8f14e60061726303-Fixture",
+              "binary": "C:\\ProgramData\\REA-Lab-d4f574855b6b4e3dbef82643041d2765\\runtime\\fixture-python.exe -I -S -B C:\\ProgramData\\REA-Lab-d4f574855b6b4e3dbef82643041d2765\\runtime\\app\\rea_lab_service_fixture_native.py --name REA-Test-6e7fc25bc4dd40aa8f14e60061726303-Fixture --state C:\\ProgramData\\REA-Lab-d4f574855b6b4e3dbef82643041d2765\\active",
+              "dependencies": "",
+              "display": "REA-Test-6e7fc25bc4dd40aa8f14e60061726303-Fixture",
+              "error": 1,
+              "group": "",
+              "noncrash_recovery": 0,
+              "recovery": {
+                "actions": [],
+                "command": "",
+                "reboot": "",
+                "reset_seconds": 0
+              },
+              "required_privileges": [
+                "SeChangeNotifyPrivilege"
+              ],
+              "sid_type": 1,
+              "start": 3,
+              "type": 16
+            },
+            "dacl": {
+              "entries": [
+                {
+                  "flags": 0,
+                  "mask": 983551,
+                  "sid": "S-1-5-18"
+                },
+                {
+                  "flags": 0,
+                  "mask": 131077,
+                  "sid": "S-1-5-32-544"
+                }
+              ],
+              "owner": "S-1-5-18",
+              "protected": true
+            },
+            "fingerprint": "109cfb0d19403ab1ddb77be012e25caa23f730a783266f53743bed82ed8e9d52",
+            "state": "present",
+            "status": {
+              "accepted": 0,
+              "checkpoint": 0,
+              "exit": 1077,
+              "flags": 0,
+              "pid": 0,
+              "specific": 0,
+              "state": 1,
+              "type": 16,
+              "wait_hint": 0
+            }
+          }
+        },
+        "inspect": {
+          "operation_id": "c4bab6d49e19fcfa0683edc7d4974ad3251e59a54cd4f1ff2cb1d5c5e19c06da",
+          "native_state": "completed",
+          "result_state": "inspected",
+          "result_sha256": "3bb3329d1542d1f7e3529c94b7c3967dd58bfae87a94710bc964c65b3983e08f",
+          "receipt_sha256": "f53a0d93ba8a908eabf2b1a196405566aab40a32de4b8783819ac77fe6ad7a6c",
+          "scm_call": "QueryServiceStatusEx",
+          "winerror": 0,
+          "scm": {
+            "config": {
+              "account": "NT SERVICE\\REA-Test-6e7fc25bc4dd40aa8f14e60061726303-Fixture",
+              "binary": "C:\\ProgramData\\REA-Lab-d4f574855b6b4e3dbef82643041d2765\\runtime\\fixture-python.exe -I -S -B C:\\ProgramData\\REA-Lab-d4f574855b6b4e3dbef82643041d2765\\runtime\\app\\rea_lab_service_fixture_native.py --name REA-Test-6e7fc25bc4dd40aa8f14e60061726303-Fixture --state C:\\ProgramData\\REA-Lab-d4f574855b6b4e3dbef82643041d2765\\active",
+              "dependencies": "",
+              "display": "REA-Test-6e7fc25bc4dd40aa8f14e60061726303-Fixture",
+              "error": 1,
+              "group": "",
+              "noncrash_recovery": 0,
+              "recovery": {
+                "actions": [],
+                "command": "",
+                "reboot": "",
+                "reset_seconds": 0
+              },
+              "required_privileges": [
+                "SeChangeNotifyPrivilege"
+              ],
+              "sid_type": 1,
+              "start": 3,
+              "type": 16
+            },
+            "dacl": {
+              "entries": [
+                {
+                  "flags": 0,
+                  "mask": 983551,
+                  "sid": "S-1-5-18"
+                },
+                {
+                  "flags": 0,
+                  "mask": 131077,
+                  "sid": "S-1-5-32-544"
+                }
+              ],
+              "owner": "S-1-5-18",
+              "protected": true
+            },
+            "fingerprint": "109cfb0d19403ab1ddb77be012e25caa23f730a783266f53743bed82ed8e9d52",
+            "state": "present",
+            "status": {
+              "accepted": 0,
+              "checkpoint": 0,
+              "exit": 1077,
+              "flags": 0,
+              "pid": 0,
+              "specific": 0,
+              "state": 1,
+              "type": 16,
+              "wait_hint": 0
+            }
+          },
+          "process": null,
+          "sid_source": null
+        },
+        "ready": {
+          "operation_id": "ebb24cf5f4a116cfd9aaa18b2980e06a9d895d4d81b7b5216395ea232e43f18e",
+          "native_state": "completed",
+          "result_state": "ready",
+          "result_sha256": "aae97b0618466f6169389c9e2b30de2925ea9c8ee418b6a64b694d2a468bc32d",
+          "receipt_sha256": "2ecfa73b8d6f3fb005e534579566a850b4e333b39f6e71ff8435e2414d7bba78",
+          "scm_call": "StartServiceW",
+          "winerror": 0,
+          "scm": {
+            "config": {
+              "account": "NT SERVICE\\REA-Test-6e7fc25bc4dd40aa8f14e60061726303-Fixture",
+              "binary": "C:\\ProgramData\\REA-Lab-d4f574855b6b4e3dbef82643041d2765\\runtime\\fixture-python.exe -I -S -B C:\\ProgramData\\REA-Lab-d4f574855b6b4e3dbef82643041d2765\\runtime\\app\\rea_lab_service_fixture_native.py --name REA-Test-6e7fc25bc4dd40aa8f14e60061726303-Fixture --state C:\\ProgramData\\REA-Lab-d4f574855b6b4e3dbef82643041d2765\\active",
+              "dependencies": "",
+              "display": "REA-Test-6e7fc25bc4dd40aa8f14e60061726303-Fixture",
+              "error": 1,
+              "group": "",
+              "noncrash_recovery": 0,
+              "recovery": {
+                "actions": [],
+                "command": "",
+                "reboot": "",
+                "reset_seconds": 0
+              },
+              "required_privileges": [
+                "SeChangeNotifyPrivilege"
+              ],
+              "sid_type": 1,
+              "start": 3,
+              "type": 16
+            },
+            "dacl": {
+              "entries": [
+                {
+                  "flags": 0,
+                  "mask": 983551,
+                  "sid": "S-1-5-18"
+                },
+                {
+                  "flags": 0,
+                  "mask": 131077,
+                  "sid": "S-1-5-32-544"
+                }
+              ],
+              "owner": "S-1-5-18",
+              "protected": true
+            },
+            "fingerprint": "109cfb0d19403ab1ddb77be012e25caa23f730a783266f53743bed82ed8e9d52",
+            "state": "present",
+            "status": {
+              "accepted": 5,
+              "checkpoint": 0,
+              "exit": 0,
+              "flags": 0,
+              "pid": 948,
+              "specific": 0,
+              "state": 4,
+              "type": 16,
+              "wait_hint": 0
+            }
+          },
+          "process": {
+            "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+            "created_filetime": 134381542540028275,
+            "image_path_sha256": "8358671b93b7477d593f9ec4a4aff620a7dffd15c80ea9cc24de5dbd6a49ff66",
+            "pid": 948,
+            "schema": "rea.windows-process/1",
+            "session_id": 0,
+            "sid": "S-1-5-80-1567038241-3145090510-2373885281-1140736885-1982773579"
+          },
+          "sid_source": "live token query and protected fixture self-check",
+          "process_query_mask": 1052672
+        },
+        "stopped": {
+          "operation_id": "be89008b48376ef954b33befc2ba1f8d7598578c81c41afb5dc669eeffe5cbe3",
+          "native_state": "completed",
+          "result_state": "stopped",
+          "result_sha256": "2c1badddbf0ac66cd3d3558a1103dba3c1d1354b052dbca2ec1d2e2af9e4d345",
+          "receipt_sha256": "8a18bc4bc0ae9ba678f674b7a376f02e5a396e0b62d4c13b450547a6c388027a",
+          "scm_call": "ControlService",
+          "winerror": 0,
+          "scm": {
+            "config": {
+              "account": "NT SERVICE\\REA-Test-6e7fc25bc4dd40aa8f14e60061726303-Fixture",
+              "binary": "C:\\ProgramData\\REA-Lab-d4f574855b6b4e3dbef82643041d2765\\runtime\\fixture-python.exe -I -S -B C:\\ProgramData\\REA-Lab-d4f574855b6b4e3dbef82643041d2765\\runtime\\app\\rea_lab_service_fixture_native.py --name REA-Test-6e7fc25bc4dd40aa8f14e60061726303-Fixture --state C:\\ProgramData\\REA-Lab-d4f574855b6b4e3dbef82643041d2765\\active",
+              "dependencies": "",
+              "display": "REA-Test-6e7fc25bc4dd40aa8f14e60061726303-Fixture",
+              "error": 1,
+              "group": "",
+              "noncrash_recovery": 0,
+              "recovery": {
+                "actions": [],
+                "command": "",
+                "reboot": "",
+                "reset_seconds": 0
+              },
+              "required_privileges": [
+                "SeChangeNotifyPrivilege"
+              ],
+              "sid_type": 1,
+              "start": 3,
+              "type": 16
+            },
+            "dacl": {
+              "entries": [
+                {
+                  "flags": 0,
+                  "mask": 983551,
+                  "sid": "S-1-5-18"
+                },
+                {
+                  "flags": 0,
+                  "mask": 131077,
+                  "sid": "S-1-5-32-544"
+                }
+              ],
+              "owner": "S-1-5-18",
+              "protected": true
+            },
+            "fingerprint": "109cfb0d19403ab1ddb77be012e25caa23f730a783266f53743bed82ed8e9d52",
+            "state": "present",
+            "status": {
+              "accepted": 0,
+              "checkpoint": 0,
+              "exit": 0,
+              "flags": 0,
+              "pid": 0,
+              "specific": 0,
+              "state": 1,
+              "type": 16,
+              "wait_hint": 0
+            }
+          },
+          "process": {
+            "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+            "created_filetime": 134381542540028275,
+            "image_path_sha256": "8358671b93b7477d593f9ec4a4aff620a7dffd15c80ea9cc24de5dbd6a49ff66",
+            "pid": 948,
+            "schema": "rea.windows-process/1",
+            "session_id": 0,
+            "sid": "S-1-5-80-1567038241-3145090510-2373885281-1140736885-1982773579"
+          },
+          "sid_source": "live token query and protected fixture self-check",
+          "process_exit_verified": true
+        },
+        "marked": {
+          "operation_id": "4550ab47d92f01fbc648005999153b293b87af366d34c8c64a13d8a61e7ba8c5",
+          "native_state": "completed",
+          "result_state": "marked_for_delete",
+          "result_sha256": "f3c954c6eab885fc0f21d2f2c4fc3c032bcceb2b6262ef9bc9cea6dd3d0f5cdb",
+          "receipt_sha256": "d3814d3d63792a8c54453fa85b7db1174cde913dc48d90fb5e0e59ca37b6c339",
+          "scm_call": "DeleteService",
+          "winerror": 0,
+          "scm": {
+            "config": {
+              "account": "NT SERVICE\\REA-Test-6e7fc25bc4dd40aa8f14e60061726303-Fixture",
+              "binary": "C:\\ProgramData\\REA-Lab-d4f574855b6b4e3dbef82643041d2765\\runtime\\fixture-python.exe -I -S -B C:\\ProgramData\\REA-Lab-d4f574855b6b4e3dbef82643041d2765\\runtime\\app\\rea_lab_service_fixture_native.py --name REA-Test-6e7fc25bc4dd40aa8f14e60061726303-Fixture --state C:\\ProgramData\\REA-Lab-d4f574855b6b4e3dbef82643041d2765\\active",
+              "dependencies": "",
+              "display": "REA-Test-6e7fc25bc4dd40aa8f14e60061726303-Fixture",
+              "error": 1,
+              "group": "",
+              "noncrash_recovery": 0,
+              "recovery": {
+                "actions": [],
+                "command": "",
+                "reboot": "",
+                "reset_seconds": 0
+              },
+              "required_privileges": [
+                "SeChangeNotifyPrivilege"
+              ],
+              "sid_type": 1,
+              "start": 4,
+              "type": 16
+            },
+            "state": "present",
+            "status": {
+              "accepted": 0,
+              "checkpoint": 0,
+              "exit": 0,
+              "flags": 0,
+              "pid": 0,
+              "specific": 0,
+              "state": 1,
+              "type": 16,
+              "wait_hint": 0
+            }
+          },
+          "quarantined_state": {
+            "acl": {
+              "entries": [
+                {
+                  "flags": 3,
+                  "mask": 2032127,
+                  "sid": "S-1-5-80-1567038241-3145090510-2373885281-1140736885-1982773579"
+                },
+                {
+                  "flags": 3,
+                  "mask": 2032127,
+                  "sid": "S-1-5-18"
+                }
+              ],
+              "owner": "S-1-5-80-1567038241-3145090510-2373885281-1140736885-1982773579",
+              "protected": true
+            },
+            "created": 134381541807741591,
+            "file_id": 1125899907430332,
+            "volume": 2530050045
+          }
+        },
+        "deleted": {
+          "operation_id": "0f9ccd698d59817d3e7f1b1a6ab16417a45078594d4460690246cc89fd623f8c",
+          "native_state": "completed",
+          "result_state": "deleted",
+          "result_sha256": "f4b587b6e76c3543da94266a32fa2fded18b9f2e22887dbebae25b7956f752fb",
+          "receipt_sha256": "f3daff852bf18c526e7555d5db7c0a19aeb4d17f5871be289101d0303df8bf2c",
+          "scm_call": "OpenServiceW",
+          "winerror": 1060,
+          "scm": {
+            "state": "absent",
+            "winerror": 1060
+          },
+          "quarantined_state": {
+            "acl": {
+              "entries": [
+                {
+                  "flags": 3,
+                  "mask": 2032127,
+                  "sid": "S-1-5-80-1567038241-3145090510-2373885281-1140736885-1982773579"
+                },
+                {
+                  "flags": 3,
+                  "mask": 2032127,
+                  "sid": "S-1-5-18"
+                }
+              ],
+              "owner": "S-1-5-80-1567038241-3145090510-2373885281-1140736885-1982773579",
+              "protected": true
+            },
+            "created": 134381541807741591,
+            "file_id": 1125899907430332,
+            "volume": 2530050045
+          }
+        }
+      }
+    },
+    "broker_cut": {
+      "run_id": "a6bd6a58f77a49cbb8ee448fa1f651af",
+      "operation_id": "bb739a98d13004b6038c95ed4d6c6277e77090e5b56d9307fa95b1323c426d0e",
+      "native_state": "unknown",
+      "completion_receipt": false,
+      "native_dispatches": 1,
+      "inspect": {
+        "operation_id": "393b36fa8406e256a62c26c0c17814e498be0eaf3c1bc14335e122b7591f3bca",
+        "native_state": "completed",
+        "result_state": "inspected",
+        "result_sha256": "16d1dabec01d24648774b90ce9be4bdd597da1905bb44ccdd2a257dc52a814e5",
+        "receipt_sha256": "a2e53e1e9c11b1d302a7bd14064b85d7182139b0dcbe24e9176b8ece03f13435",
+        "scm_call": "QueryServiceStatusEx",
+        "winerror": 0,
+        "scm": {
+          "config": {
+            "account": "NT SERVICE\\REA-Test-147a26da34114b6e93df1cfe50c63150-Fixture",
+            "binary": "C:\\ProgramData\\REA-Lab-b20a4029d41b427689a692d875c67013\\runtime\\fixture-python.exe -I -S -B C:\\ProgramData\\REA-Lab-b20a4029d41b427689a692d875c67013\\runtime\\app\\rea_lab_service_fixture_native.py --name REA-Test-147a26da34114b6e93df1cfe50c63150-Fixture --state C:\\ProgramData\\REA-Lab-b20a4029d41b427689a692d875c67013\\active",
+            "dependencies": "",
+            "display": "REA-Test-147a26da34114b6e93df1cfe50c63150-Fixture",
+            "error": 1,
+            "group": "",
+            "noncrash_recovery": 0,
+            "recovery": {
+              "actions": [],
+              "command": "",
+              "reboot": "",
+              "reset_seconds": 0
+            },
+            "required_privileges": [
+              "SeChangeNotifyPrivilege"
+            ],
+            "sid_type": 1,
+            "start": 3,
+            "type": 16
+          },
+          "dacl": {
+            "entries": [
+              {
+                "flags": 0,
+                "mask": 983551,
+                "sid": "S-1-5-18"
+              },
+              {
+                "flags": 0,
+                "mask": 131077,
+                "sid": "S-1-5-32-544"
+              }
+            ],
+            "owner": "S-1-5-18",
+            "protected": true
+          },
+          "fingerprint": "ad80abcb2882df5d50fda2e1da122ece72b92048f22eb32e3ac4d5658889442f",
+          "state": "present",
+          "status": {
+            "accepted": 0,
+            "checkpoint": 0,
+            "exit": 1077,
+            "flags": 0,
+            "pid": 0,
+            "specific": 0,
+            "state": 1,
+            "type": 16,
+            "wait_hint": 0
+          }
+        },
+        "process": null,
+        "sid_source": null
+      },
+      "rollback": {
+        "operation_id": "b911c010a680b3777a82492709a079c352d0406bf6972e7922eaf516c6f9b02f",
+        "native_state": "completed",
+        "result_state": "deleted",
+        "result_sha256": "bc956d6f7276c975101304e2078eafb275a0cadcbb862cd5bf9a0abdd2d34719",
+        "receipt_sha256": "73d7a0ba3a87701ebaa92fc139bd355101d2fbf3576ac1dace34e58b832f94d4",
+        "scm_call": "DeleteService",
+        "winerror": 0,
+        "scm": {
+          "state": "absent",
+          "winerror": 1060
+        },
+        "quarantined_state": {
+          "acl": {
+            "entries": [
+              {
+                "flags": 3,
+                "mask": 2032127,
+                "sid": "S-1-5-80-1584632567-2461418084-98418765-449035998-3978278062"
+              },
+              {
+                "flags": 3,
+                "mask": 2032127,
+                "sid": "S-1-5-18"
+              }
+            ],
+            "owner": "S-1-5-80-1584632567-2461418084-98418765-449035998-3978278062",
+            "protected": true
+          },
+          "created": 134381541784048085,
+          "file_id": 1125899907430114,
+          "volume": 2530050045
+        }
+      }
+    },
+    "cli": {
+      "run_id": "d8b234c441e04e10941b885584f6e923",
+      "resume": "identical",
+      "receipts": [
+        {
+          "id": 1,
+          "operation": "lab.service.create_scoped",
+          "sha256": "3578ec90e6616c61f7cfbef31d84130ca54e45e142aabb643a030290aff27ba0"
+        },
+        {
+          "id": 7,
+          "operation": "lab.service.inspect",
+          "sha256": "fe03a3fb5a749cdba4ff276f667162034fd62a361d46de84e416b4835c52752f"
+        },
+        {
+          "id": 11,
+          "operation": "lab.service.start_scoped",
+          "sha256": "19af3dbb83905bdca3878809a73811aecccd2c44eb10cb427ed746321b2d776d"
+        },
+        {
+          "id": 16,
+          "operation": "lab.service.stop_scoped",
+          "sha256": "785bcef51057d6f1fbf385bc36ddea0b66838450bc54ef8152104d0c78581c84"
+        },
+        {
+          "id": 20,
+          "operation": "lab.service.delete_scoped",
+          "sha256": "d9a414bcf5c1a5ecc8ea18ed346a7c824a0a786b92d617c07bbba46f300a82c6"
+        }
+      ],
+      "runtime_code_identity": "228b74bdaa842a468960c2a9d53445b8cb9475678efe0e931e3e81835ba5402a"
+    }
+  },
+  "regression": {
+    "windows_ida": {
+      "status": "passed",
+      "cleanup": "passed",
+      "runtime_code_identity": "228b74bdaa842a468960c2a9d53445b8cb9475678efe0e931e3e81835ba5402a"
+    },
+    "windows_tshark": {
+      "status": "passed",
+      "cleanup": "passed",
+      "runtime_code_identity": "20d4caca96de783cbf2f90d6e21d280d51ed0871aa576de6e36a5ba36024630c"
+    },
+    "windows_frida": {
+      "status": "passed",
+      "cleanup": "passed",
+      "runtime_code_identity": "20d4caca96de783cbf2f90d6e21d280d51ed0871aa576de6e36a5ba36024630c"
+    },
+    "posix_ida_ghidra": {
+      "native_receipts": "passed",
+      "run_id": "85020003e15b45e396bc49048d8f1b6a",
+      "dispatches": {
+        "e8e84b167d32e8a555d7000e02e720345593b5dcbe89b6184202c81c8172cc53": 1,
+        "d8bbc813d8b7f5f8cae307a02e2f92b86538ab8f604039d7940f58effc2362b3": 1
+      },
+      "old_executor_drained_with_original_pin": true,
+      "final_retry": "blocked",
+      "final_retry_reason": "TimeoutError: timed out"
+    }
+  },
+  "postflight": {
+    "services": {
+      "REA-Test-0f3c227d637944f798b4c1f4b9033698-Broker": 1060,
+      "REA-Test-0f3c227d637944f798b4c1f4b9033698-Control": 1060,
+      "REA-Test-0f3c227d637944f798b4c1f4b9033698-Fixture": 1060,
+      "REA-Test-147a26da34114b6e93df1cfe50c63150-Broker": 1060,
+      "REA-Test-147a26da34114b6e93df1cfe50c63150-Control": 1060,
+      "REA-Test-147a26da34114b6e93df1cfe50c63150-Fixture": 1060,
+      "REA-Test-40b8ed81ffa846f99b4f5854125cf060-Broker": 1060,
+      "REA-Test-40b8ed81ffa846f99b4f5854125cf060-Control": 1060,
+      "REA-Test-40b8ed81ffa846f99b4f5854125cf060-Fixture": 1060,
+      "REA-Test-450b17d2236640068edd54d41707b55d-Broker": 1060,
+      "REA-Test-450b17d2236640068edd54d41707b55d-Control": 1060,
+      "REA-Test-471ef3b99bc7444085df95ca7d5d57a0-Broker": 1060,
+      "REA-Test-471ef3b99bc7444085df95ca7d5d57a0-Control": 1060,
+      "REA-Test-471ef3b99bc7444085df95ca7d5d57a0-Fixture": 1060,
+      "REA-Test-549ed864b3bb4e5ba211fe3a87c48706-Broker": 1060,
+      "REA-Test-549ed864b3bb4e5ba211fe3a87c48706-Control": 1060,
+      "REA-Test-6e7fc25bc4dd40aa8f14e60061726303-Broker": 1060,
+      "REA-Test-6e7fc25bc4dd40aa8f14e60061726303-Control": 1060,
+      "REA-Test-6e7fc25bc4dd40aa8f14e60061726303-Fixture": 1060,
+      "REA-Test-81b63a10b87a4816adf34fce7552e5eb-Control": 1060,
+      "REA-Test-81b63a10b87a4816adf34fce7552e5eb-Executor": 1060,
+      "REA-Test-839c55dd7c244919956246bdfb6a72ee-Broker": 1060,
+      "REA-Test-839c55dd7c244919956246bdfb6a72ee-Control": 1060,
+      "REA-Test-839c55dd7c244919956246bdfb6a72ee-Fixture": 1060,
+      "REA-Test-87522596efbf4a79b55dbbff4ec4dd89-Broker": 1060,
+      "REA-Test-87522596efbf4a79b55dbbff4ec4dd89-Control": 1060,
+      "REA-Test-87522596efbf4a79b55dbbff4ec4dd89-Fixture": 1060,
+      "REA-Test-8e1a3527e60048e1908b8967f0be934d-Broker": 1060,
+      "REA-Test-8e1a3527e60048e1908b8967f0be934d-Control": 1060,
+      "REA-Test-8e1a3527e60048e1908b8967f0be934d-Fixture": 1060,
+      "REA-Test-906643e89afa42e4bbd68d6b4599c76c-Control": 1060,
+      "REA-Test-906643e89afa42e4bbd68d6b4599c76c-Executor": 1060,
+      "REA-Test-9195ad83e3404ce0b9230d7ca11f7d26-Broker": 1060,
+      "REA-Test-9195ad83e3404ce0b9230d7ca11f7d26-Control": 1060,
+      "REA-Test-9195ad83e3404ce0b9230d7ca11f7d26-Fixture": 1060,
+      "REA-Test-a776b89fd07d4c80ab8463d3b7b3a7c4-Broker": 1060,
+      "REA-Test-a776b89fd07d4c80ab8463d3b7b3a7c4-Control": 1060,
+      "REA-Test-a776b89fd07d4c80ab8463d3b7b3a7c4-Fixture": 1060,
+      "REA-Test-a8097a7c23784b098fd32dd4dbcd9e0b-Control": 1060,
+      "REA-Test-a8097a7c23784b098fd32dd4dbcd9e0b-Executor": 1060,
+      "REA-Test-a870b9433c4e4b7bb3d575a32ad95dc3-Broker": 1060,
+      "REA-Test-a870b9433c4e4b7bb3d575a32ad95dc3-Control": 1060,
+      "REA-Test-a870b9433c4e4b7bb3d575a32ad95dc3-Fixture": 1060,
+      "REA-Test-a93be6d5435f4de6b2e8a9e536a17b29-Broker": 1060,
+      "REA-Test-a93be6d5435f4de6b2e8a9e536a17b29-Control": 1060,
+      "REA-Test-a93be6d5435f4de6b2e8a9e536a17b29-Fixture": 1060,
+      "REA-Test-aff4694d05f548bfa7a893f8d0ea83f6-Broker": 1060,
+      "REA-Test-aff4694d05f548bfa7a893f8d0ea83f6-Control": 1060,
+      "REA-Test-aff4694d05f548bfa7a893f8d0ea83f6-Fixture": 1060,
+      "REA-Test-b35f32f5f12a45e3a3cadbf9907171fe-Broker": 1060,
+      "REA-Test-b35f32f5f12a45e3a3cadbf9907171fe-Control": 1060,
+      "REA-Test-b35f32f5f12a45e3a3cadbf9907171fe-Fixture": 1060,
+      "REA-Test-eca9d31e27bc4b3d837f35fadd06b875-Broker": 1060,
+      "REA-Test-eca9d31e27bc4b3d837f35fadd06b875-Control": 1060,
+      "REA-Test-eca9d31e27bc4b3d837f35fadd06b875-Fixture": 1060
+    },
+    "acl": {
+      "scmanager": "\r\nD:(A;;CC;;;AU)(A;;CCLCRPRC;;;IU)(A;;CCLCRPRC;;;SU)(A;;CCLCRPWPRC;;;SY)(A;;KA;;;BA)(A;;CC;;;AC)(A;;CC;;;S-1-15-3-1024-528118966-3876874398-709513571-1907873084-3598227634-3698730060-278077788-3990600205)S:(AU;FA;KA;;;WD)(AU;OIIOFA;GA;;;WD)\r\n",
+      "REA-Lab-Executor": "\r\nD:(A;;CCLCSWRPWPDTLOCRRC;;;SY)(A;;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;BA)(A;;CCLCSWLOCRRC;;;IU)(A;;CCLCSWLOCRRC;;;SU)S:(AU;FA;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;WD)\r\n",
+      "REA-Lab-Control": "\r\nD:(A;;CCLCSWRPWPDTLOCRRC;;;SY)(A;;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;BA)(A;;CCLCSWLOCRRC;;;IU)(A;;CCLCSWLOCRRC;;;SU)S:(AU;FA;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;WD)\r\n"
+    },
+    "unchanged_scm_acl": true,
+    "all_owned_absent": true
+  },
+  "raw_evidence": [
+    {
+      "path": "orchestration-windows-w4b/preflight.json",
+      "sha256": "a4da10172c712a65a07e9dd8dbade156d39255d68ad2f3892bec900a523cd750"
+    },
+    {
+      "path": "orchestration-windows-w4b/postflight.json",
+      "sha256": "32719a8acd665e7274e5d2f87ec6b23ad098edd47bdf4166c09d78e4379dcd1f"
+    },
+    {
+      "path": "orchestration-windows-w4b/linux-full.json",
+      "sha256": "4620919f01e1dc0fac0695d830c012dde0b4c235b7e5afa55f179bc3cb41080c"
+    },
+    {
+      "path": "orchestration-windows-w4b/linux-release/linux-ida.log",
+      "sha256": "39cd0dbdf49e1b28c5c9b90f7bcb10affab0b7fdbfd5e5c830621b0b84df75db"
+    },
+    {
+      "path": "orchestration-windows-w4b/linux-complete/linux-full.json",
+      "sha256": "1a32b1478b324e86b0ad6e05c0717cbcc28a77b23d28e4e8ec307f34a553098a"
+    },
+    {
+      "path": "orchestration-windows-w4b/normal-v1/report.json",
+      "sha256": "ca0206d295af7debd2e067b84cb4417a7443aa106f7eb2a078609a9ac03159e8"
+    },
+    {
+      "path": "orchestration-windows-w4b/cut_create-v1/report.json",
+      "sha256": "37f1cc1c86bdfa20dd5f6725d0900c5a1f3dae8cbd94284577637db5b0f1d2ef"
+    },
+    {
+      "path": "orchestration-windows-w4b/proof-normal-v2/report.json",
+      "sha256": "5e4676735e46754c49ed9ea597f7a74c8925d6266968601ddd29b88f302aa1c6"
+    },
+    {
+      "path": "orchestration-windows-w4b/normal-v2-reconciled.json",
+      "sha256": "55b45b8c554a477b9f9a161e4b3a486811e8a6863f9225422e9a8dc1f8ba0aad"
+    },
+    {
+      "path": "orchestration-windows-w4b/proof-cut_create-v2/report.json",
+      "sha256": "a3b7c69554a6d0a08ac341ceebad9df46d776ac9ea3087e156db77c0b675dcc1"
+    },
+    {
+      "path": "orchestration-windows-w4b/proof-normal-v4/report.json",
+      "sha256": "59314ff8d1d9fc494f6155d744e53fd6739501df610c0227025fd13722b62e9e"
+    },
+    {
+      "path": "orchestration-windows-w4b/normal-v4-reconciled.json",
+      "sha256": "f4d6ba04c8a9489de213132193efd5e0a63dd33585247c056e273cf9f685b07b"
+    },
+    {
+      "path": "orchestration-windows-w4b/cli-v4-reconciled.json",
+      "sha256": "b0f443cd1d8f64f2cbf54adef561736620f3fbc5d004c970f9862f0864135f75"
+    },
+    {
+      "path": "orchestration-windows-w4b/proof-normal-v6/report.json",
+      "sha256": "41bb937cf0eff5a9b7d58bc8a16ae32a11f9c9ba40c99636fc3fff9d333d64dd"
+    },
+    {
+      "path": "orchestration-windows-w4b/normal-v7/report.json",
+      "sha256": "9efd915be425b520384cc706244244578a595930a46356ffa3ee2768348c450e"
+    },
+    {
+      "path": "orchestration-windows-w4b/cut_create-v7/report.json",
+      "sha256": "454f4b593cafc367e5f66502daf20579531e566e5c2892fa03019005b9854072"
+    },
+    {
+      "path": "orchestration-windows-w4b/proof-normal-v7/report.json",
+      "sha256": "a2777c614c5a1db4d68fcf9a773b25c35768368fba6c9277081f47861acbcf45"
+    },
+    {
+      "path": "orchestration-windows-w4b/proof-cut_create-v7/report.json",
+      "sha256": "c9b4d4a325cb08d8c7699c10b89816246fdf7be90d03ce23d7572f86c0ac55db"
+    },
+    {
+      "path": "orchestration-windows-w4b/cleanup-normal-v7/report.json",
+      "sha256": "64ee51eb69f3ef21c54f9ea99561e4f918a4ac8978612e149738a6504ad230d5"
+    },
+    {
+      "path": "orchestration-windows-w4b/cleanup-cut_create-v7/report.json",
+      "sha256": "a6be50a234a9c15d29a2e74f27fb82c36b56bd59378f955ebbd87d9f55671629"
+    },
+    {
+      "path": "orchestration-windows-w4b/cli-v6-run.json",
+      "sha256": "7c8a2fd0be9925541b7e069faf50ae25b41aaa3b50c4f2f0ae423f0f3c04af57"
+    },
+    {
+      "path": "orchestration-windows-w4b/cli-v6-resume.json",
+      "sha256": "413750cb8edd0a7f5510c3353b8b67c92a48085c94194f03bf298a3fb389a248"
+    },
+    {
+      "path": "orchestration-windows-w4b/cli-v6.sqlite",
+      "sha256": "5e24806523cfe73629b1259e58c41d72d57cb4e0187de0b555ec028a2ebfe341"
+    },
+    {
+      "path": "orchestration-windows-w4b/cleanup-cli-v6/report.json",
+      "sha256": "8b1c4067cdaf161adbcf510f8a578936c26fd1263cf9821a756d0580f070ab30"
+    },
+    {
+      "path": "orchestration-windows-w4b/posix/report.json",
+      "sha256": "978bc29139d1584c584b6192180d25aad6abb0f85c20d2d4e96284905c7d7ec4"
+    },
+    {
+      "path": "orchestration-windows-w4b/posix-archived-drain.json",
+      "sha256": "89989a1d67d3dd5c63c350f344fef4d75cdbf563dfc44013edfbd147dd0573cf"
+    },
+    {
+      "path": "orchestration-windows-w4b/ida-endpoint-after-timeout.json",
+      "sha256": "d4980fe9986b3a96e9070dbebeed663caa44562915ad7290492ece589244cbdd"
+    },
+    {
+      "path": "orchestration-windows-w4b-posix-final/ida-posix-result.json",
+      "sha256": "7343371dfd47dc05e939c4fe5b356d9bebf23e38737405373571671d6829c339"
+    },
+    {
+      "path": "orchestration-windows-w4b/regression-ida/report.json",
+      "sha256": "28b78fd0d46b2a7cf65652cb5ca1cc72d99d7b873370bbd174d404952d03ca28"
+    },
+    {
+      "path": "orchestration-windows-w4b/cleanup-ida/report.json",
+      "sha256": "959f1132b52c579fad59e9cf5e59fe38333c6c28ef19df51f72d5c68c419dc9c"
+    },
+    {
+      "path": "orchestration-windows-w4b/regression-tshark/report.json",
+      "sha256": "a1bf9c4948e561de6f250af447deed7664e0c4af7a75bc1016e7698d33ea3188"
+    },
+    {
+      "path": "orchestration-windows-w4b/cleanup-tshark/report.json",
+      "sha256": "2fed4954fbac43dfd831bc29b4a11523522ee00c9c3788daa70d705bf8bee000"
+    },
+    {
+      "path": "orchestration-windows-w4b/regression-frida/report.json",
+      "sha256": "997a23396b54dc9838048ef0e53ee70163fc3235b8dd1910855288d6743bfc10"
+    },
+    {
+      "path": "orchestration-windows-w4b/cleanup-frida/report.json",
+      "sha256": "ccdda278f689c15d16862445abe54da6d60a7e2e023dcfc22ec45e907204e671"
+    }
+  ]
+}

@@ -308,6 +308,12 @@ class ProviderTests(unittest.TestCase):
         model=LocalModelAdapter('ollama','http://127.0.0.1','mock-model')
         def complete(messages,schema,**kw):
             inp=json.loads(messages[-1]['content']);role=inp['role'];refs=[e['id'] for e in inp['evidence']]
+            if role=='critic':
+                # Parallel evidence and a comparison may change the tail order.
+                # The simulated critic explicitly cites a tool result it saw.
+                results=[e['id'] for e in inp['evidence'] if e['kind']=='tool_result']
+                self.assertTrue(results)
+                refs=list(dict.fromkeys([*refs[-1:],results[-1]]))
             d={'rationale':'mock contract decision','evidence_refs':refs[-2:],'hypotheses':[],
                'actions':[{'operation':'ida_functions','procedure':''}] if role in ('planner','analyst') else [],'assessment':'sufficient' if role=='critic' else 'insufficient'}
             return {'value':d,'model':'mock-model','transport':'mock','usage':{}}

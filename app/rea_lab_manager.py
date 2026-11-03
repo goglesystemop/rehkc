@@ -28,6 +28,9 @@ class LabManager:
             raise ValueError('Tool outside this Lab Registry catalog')
         return assess_tool_preparation(tool,observation,ttl=self.profile['budgets']['ttl_seconds'],
             package_worker=package_worker,authorized=authorized,now=now)
+    def assess_service_preparation(self, broker_worker, *, authorized=False, package_verified=False):
+        from rea_lab_broker_manager import assess_service_preparation
+        return assess_service_preparation(broker_worker,authorized=authorized,package_verified=package_verified)
     def discover(self,master,invocation):
         master.check()
         return dict(ready=invocation.machine==self.machine,machine=self.machine,scope='metadata_only',profile_sha256=fingerprint(self.profile))

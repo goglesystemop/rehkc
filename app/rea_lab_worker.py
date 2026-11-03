@@ -158,6 +158,9 @@ class LabService:
                 if doc['task_id']!=doc['operation']:
                     raise ValueError('Package task identity must match its operation')
                 validate_submission(doc['operation'],doc['parameters'])
+            if doc['operation'].startswith('lab.service.'):
+                from rea_lab_service_broker_policy import admit
+                admit(self.backend_identity['native_backend']['request'],doc['operation'],doc['task_id'],doc['parameters'])
             if doc['operation_id']!=operation_id(self.store.worker_id,run,doc['task_id'],doc['operation'],doc['target_sha256'],doc['parameters']):
                 raise ValueError('Invalid operation ID')
             row=self.store.submit(doc,realm,holder,fence,principal=client);self.wake.set();return self._status(row)

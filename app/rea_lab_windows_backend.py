@@ -69,6 +69,11 @@ def hash_approved_input(ctx,parameters):
     return dict(engine='windows-input-hash',result=value,process=result,target_executed=False)
 def windows_backend(config):
     registry=OperationRegistry()
+    if config.get('broker') is not None:
+        from rea_lab_service_broker import ServiceBroker
+        tools=ServiceBroker(config,get_platform())
+        tools.register(registry)
+        return tools,registry
     if config.get('package') is not None:
         from rea_lab_windows_admin import WindowsPackage
         tools=WindowsPackage(config,get_platform())

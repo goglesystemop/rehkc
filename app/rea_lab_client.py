@@ -124,9 +124,12 @@ class LabTools:
         holdout = document['operation'] == 'analysis.' + HOLDOUT
         frida = document['operation'] == 'analysis.' + FRIDA_OPERATION
         management = document['operation'].startswith('lab.package.')
+        broker = document['operation'].startswith('lab.service.')
+        if broker:
+            from rea_lab_service_broker_policy import KIND as SERVICE_KIND
         if management:
             from rea_lab_windows_admin import KIND as PACKAGE_KIND
-        expected_kind = (PACKAGE_KIND if management else HOLDOUT_KIND if holdout else FRIDA_KIND if frida else 'packet_capture_observation' if tshark else
+        expected_kind = (SERVICE_KIND if broker else PACKAGE_KIND if management else HOLDOUT_KIND if holdout else FRIDA_KIND if frida else 'packet_capture_observation' if tshark else
                          'static_provider_observation')
         known=set()
         for event in events:
@@ -140,6 +143,9 @@ class LabTools:
                 raise RecoveryRequired('Native provider target mismatch')
         if r['state']=='completed' and body.get('error') is not None:raise RecoveryRequired('Contradictory completion receipt')
         providers=self.capabilities.get('providers',{})
+        if broker and r['state']=='completed':
+            from rea_lab_service_broker_policy import validate_receipt
+            validate_receipt(self.capabilities,document,r,body)
         if management and r['state']=='completed':
             from rea_lab_windows_admin import validate_receipt
             validate_receipt(self.capabilities,document,r,body)
@@ -201,7 +207,7 @@ class LabTools:
                           else 'Static observations recovered from authenticated Worker; no functional equivalence proven.')
             if isinstance(result,dict) and result.get('engine')=='frida':
                 limitation='Reviewed fixture export only. Runtime observations do not prove semantic equivalence.'
-            if action['operation'].startswith('lab.package.'):
+            if action['operation'].startswith(('lab.package.','lab.service.')):
                 limitation='Package state is scoped to the sealed private target; tool runtime health requires separate evidence.'
             if action['operation']=='fixture_holdout':
                 limitation='Independent owned fixture I/O. Only the bounded holdout cases were observed.'
@@ -222,7 +228,7 @@ class LabTools:
         self.bind(master);document=self.document(master,row['id'],invocation)
         # Query only. A missing operation/receipt is never resubmitted from unknown state.
         packet=self.wait(master,document)
-        management=invocation.operation.startswith('lab.package.')
+        management=invocation.operation.startswith(('lab.package.','lab.service.'))
         action=(dict(operation=invocation.operation) if management else
                 dict(operation=invocation.operation.removeprefix('analysis.'),**invocation.parameters))
         def importer():
@@ -232,8 +238,13 @@ class LabTools:
         return dict(state='import',importer=importer)
 
     def execute_package(self, ctx, invocation):
-        from rea_lab_windows_admin import OPERATIONS, SCOPE
-        if self.input_scope!=SCOPE or invocation.operation not in OPERATIONS:
+        return self.execute_management(ctx,invocation)
+
+    def execute_management(self, ctx, invocation):
+        from rea_lab_windows_admin import OPERATIONS as PACKAGE_OPS, SCOPE as PACKAGE_SCOPE
+        from rea_lab_service_broker_policy import OPERATIONS as SERVICE_OPS, SCOPE as SERVICE_SCOPE
+        allowed={PACKAGE_SCOPE:PACKAGE_OPS,SERVICE_SCOPE:SERVICE_OPS}
+        if invocation.operation not in allowed.get(self.input_scope,()):
             raise ValueError('Management operation outside sealed package profile')
         self.bind(ctx.master)
         document=self.document(ctx.master,ctx.operation_identity['task'],invocation)
@@ -243,7 +254,7 @@ class LabTools:
             return self._import(ctx,dict(operation=invocation.operation),packet,invocation.evidence_refs)['result']
 
     def register_durable_operations(self, registry, *, prefix='analysis.'):
-        if prefix not in ('analysis.','lab.package.'):
+        if prefix not in ('analysis.','lab.package.','lab.service.'):
             raise ValueError('Unknown Lab operation family')
         for name,doc in self.capabilities['operations'].items():
             if not name.startswith(prefix):continue

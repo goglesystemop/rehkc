@@ -70,13 +70,13 @@ def boot_identity():
         _boot_guid=buffer.raw[:16].hex()
     return _boot_guid
 
-def birth(h,pid):
+def birth(h,pid,*,include_sid=True):
     created=FILETIME();exit=FILETIME();kernel=FILETIME();user=FILETIME()
     checked(GetTimes(h,c.byref(created),c.byref(exit),c.byref(kernel),c.byref(user)))
     image=c.create_unicode_buffer(32768);length=DWORD(len(image));checked(GetImage(h,0,image,c.byref(length)))
     session=DWORD();checked(GetSession(pid,c.byref(session)))
     return dict(schema='rea.windows-process/1',pid=pid,boot_guid=boot_identity(),created_filetime=(created.high<<32)|created.low,
-        sid=process_sid(h),session_id=session.value,image_path_sha256=hashlib.sha256(image.value.casefold().encode('utf-8')).hexdigest())
+        sid=process_sid(h) if include_sid else None,session_id=session.value,image_path_sha256=hashlib.sha256(image.value.casefold().encode('utf-8')).hexdigest())
 
 def stop_event_name(identity):return 'Local\\REA-stop-'+hashlib.sha256(json.dumps(identity,sort_keys=True).encode()).hexdigest()
 

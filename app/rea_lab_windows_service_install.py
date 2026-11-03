@@ -29,10 +29,15 @@ def service_binary(root,name,role,manifest_sha):
     return subprocess.list2cmdline([str(Path(root)/'runtime/python.exe'),'-I','-S','-B',str(Path(root)/'runtime/app/rea_lab_windows_service.py'),
         '--name',name,'--role',role,'--manifest',str(Path(root)/'manifest.json'),'--manifest-sha256',manifest_sha])
 
-def install(source,python_root,target,*,pair,automatic=False,drain_seconds=5,fail_after=None,ida_profile=None,tshark_profile=None,frida_wheel=None,package_test=None):
-    names=service_names(pair);test=pair!='REA-Lab'
-    if sum(x is not None for x in (ida_profile,tshark_profile,frida_wheel,package_test))>1 or (not test and (frida_wheel is not None or package_test is not None)):
+def install(source,python_root,target,*,pair,automatic=False,drain_seconds=5,fail_after=None,ida_profile=None,tshark_profile=None,frida_wheel=None,package_test=None,broker_test=None):
+    broker=broker_test is not None
+    names=service_names(pair,broker=broker);test=pair!='REA-Lab'
+    if sum(x is not None for x in (ida_profile,tshark_profile,frida_wheel,package_test,broker_test))>1 or (not test and (frida_wheel is not None or package_test is not None)):
         raise ValueError('Each experimental backend requires a separate isolated service profile')
+    if broker:
+        from rea_lab_service_broker_policy import PROFILE as BROKER_PROFILE, OPERATIONS as BROKER_OPS, PRIVILEGE as BROKER_PRIV, FIXTURE_EXE, SYSTEM, request_for as service_request, virtual_sid
+        if automatic or broker_test not in ('normal','cut_create') or Path(target).read_bytes()!=b'REA W4-B enrollment placeholder':
+            raise ValueError('Explicit manual broker test enrollment required')
     if package_test is not None:
         from rea_lab_windows_admin import PROFILE as PACKAGE_PROFILE, OPERATIONS as PACKAGE_OPERATIONS, PRIVILEGE as PACKAGE_PRIVILEGE, request_for, test_faults
         test_faults(package_test)
@@ -67,6 +72,7 @@ def install(source,python_root,target,*,pair,automatic=False,drain_seconds=5,fai
         from rea_lab_windows_backend import validate_ida_profile
         validate_ida_profile(ida_profile,{sha:str(target)})
     state=dict(schema='rea.service-install-state/1',root=str(root),pair=pair,installer_sid=operator,created=[],binaries={},phase='staging')
+    if broker:state['broker']=True
     with SCM(install=True) as scm:
         for name in names.values():
             try:scm.configuration(name)
@@ -84,6 +90,7 @@ def install(source,python_root,target,*,pair,automatic=False,drain_seconds=5,fai
                 files[str(dst.relative_to(root))]=expected
             for name in ('python.exe','python3.dll','python311.dll','vcruntime140.dll','vcruntime140_1.dll','LICENSE.txt'):
                 copy_file(python_root/name,runtime/name)
+            if broker:copy_file(python_root/'python.exe',runtime/FIXTURE_EXE)
             for directory in ('Lib','DLLs'):
                 for path in sorted((python_root/directory).rglob('*')):
                     if not path.is_file() or any(x in path.parts for x in ('site-packages','__pycache__','test','tests')):continue
@@ -99,10 +106,16 @@ def install(source,python_root,target,*,pair,automatic=False,drain_seconds=5,fai
             write_private(runtime/'python311._pth',b'Lib\nDLLs\n.\napp\n');files['runtime\\python311._pth']=file_sha256(runtime/'python311._pth')
             for role,name in names.items():
                 binary=service_binary(root,name,role,'0'*64);state['binaries'][role]=[binary];save_state(root,state)
-                scm.create(name,binary);state['created'].append(name);save_state(root,state)
+                scm.create(name,binary,system=broker and role=='executor');state['created'].append(name);save_state(root,state)
             state['phase']='services_created';save_state(root,state)
             if fail_after=='services':raise RuntimeError('Intentional isolated partial-install test')
-            roles={role:dict(name=name,account='NT SERVICE\\'+name,sid=service_sid(name)) for role,name in names.items()}
+            roles={role:dict(name=name,account='NT SERVICE\\'+name,sid=virtual_sid(name) if broker and role=='executor' else service_sid(name)) for role,name in names.items()}
+            if broker:
+                fixture_sid=virtual_sid(pair+'-Fixture')
+                roles['executor'].update(account='LocalSystem',sid=SYSTEM,service_sid=virtual_sid(names['executor']))
+                active=storage.private_directory(root/'active')
+                active_identity=storage.package_directory(active)
+                active_identity.pop('acl')
             if len({x['sid'] for x in roles.values()})!=2:raise ValueError('Distinct service SIDs required')
             for role in roles:storage.private_directory(root/role);storage.private_directory(root/role/'state')
             probe=secrets.token_hex(32).encode();client=secrets.token_hex(32).encode()
@@ -113,6 +126,9 @@ def install(source,python_root,target,*,pair,automatic=False,drain_seconds=5,fai
             store=LabStore(root/'executor/state');worker=store.worker_id;machine=store.machine_id;store.close()
             if package_test is not None:
                 request=request_for(machine)
+                data=canonical(request).encode();sha=hashlib.sha256(data).hexdigest()
+            if broker:
+                request=service_request(machine,pair,root,files,int(time.time())+1800)
                 data=canonical(request).encode();sha=hashlib.sha256(data).hexdigest()
             write_private(root/'executor'/input_name,data);write_private(root/'client'/input_name,data)
             executor_endpoint=get_platform().channel.executor_endpoint(root/'executor/state')
@@ -129,6 +145,7 @@ def install(source,python_root,target,*,pair,automatic=False,drain_seconds=5,fai
                 operations.append('analysis.'+OPERATION)
                 if sha==SEMANTIC_SHA256:operations.append('analysis.'+HOLDOUT)
             if package_test is not None:operations=list(PACKAGE_OPERATIONS)
+            if broker:operations=list(BROKER_OPS)
             executor=dict(root=str(root/'executor/state'),targets={sha:str(root/'executor'/input_name)},clients={
                 'control':dict(token_file=str(root/'executor/probe.key'),realm='control',targets=[],operations=[],control_audit=True),
                 'operator':dict(token_file=str(root/'executor/operator.key'),realm='operator',targets=[sha],operations=operations,diagnostics=True)},
@@ -136,6 +153,11 @@ def install(source,python_root,target,*,pair,automatic=False,drain_seconds=5,fai
             if package_test is not None:
                 executor['package']=dict(request=request,test_faults=package_test)
                 executor['clients']['operator']['privileges']=[PACKAGE_PRIVILEGE]
+            if broker:
+                executor['broker']=dict(request=request,active_identity=active_identity,owner=operator,
+                                        runtime_readers=[roles['control']['sid'],fixture_sid],test=broker_test)
+                executor['clients']['operator']['privileges']=[BROKER_PRIV]
+                executor['clients']['operator']['schema']='rea.service-management-grant/1'
             if ida_profile is not None:executor['ida']=ida_profile
             if tshark_profile is not None:executor['tshark']=tshark_profile
             if frida is not None:
@@ -160,6 +182,9 @@ def install(source,python_root,target,*,pair,automatic=False,drain_seconds=5,fai
             if tshark_profile is not None:manifest['analysis_profile']='tshark-offline-v1'
             if frida is not None:manifest['analysis_profile']=SEMANTIC_PROFILE if sha==SEMANTIC_SHA256 else 'frida-owned-v1'
             if package_test is not None:manifest['analysis_profile']=PACKAGE_PROFILE
+            if broker:
+                manifest['analysis_profile']=BROKER_PROFILE
+                manifest['fixture_sid']=fixture_sid
             validate_manifest(manifest);raw=canonical(manifest).encode();write_private(root/'manifest.json',raw);digest=hashlib.sha256(raw).hexdigest()
             state.update(manifest_sha256=digest,roles=roles,phase='sealing');save_state(root,state)
             # Only THIS freshly-created tree. Never modify W2b-A or other services.
@@ -170,6 +195,9 @@ def install(source,python_root,target,*,pair,automatic=False,drain_seconds=5,fai
                         if path.is_symlink() or path.stat().st_file_attributes&0x400:raise PermissionError('Reparse point in new service profile')
                         apply_new_acl(path,roles[role]['sid'])
                 readers=[r['sid'] for r in roles.values()]
+                if broker:
+                    readers.append(fixture_sid)
+                    apply_new_acl(active,fixture_sid)
                 for path in sorted(list(runtime.rglob('*'))+[runtime,root/'manifest.json',root],key=lambda p:len(p.parts),reverse=True):
                     apply_new_acl(path,operator,readers)
             for role,name in names.items():
@@ -187,7 +215,7 @@ class OwnedServices:
         self.root=get_platform().storage.path(root)
         if self.root.parent!=Path(os.environ['ProgramData']) or not __import__('re').fullmatch('REA-Lab-[a-f0-9]{32}',self.root.name):raise ValueError('Owned REA ProgramData install required')
         raw=get_platform().secrets.read_file(self.root/'client/install-state.json',1024*1024);self.state=json.loads(raw)
-        self.names=service_names(self.state['pair'])
+        self.names=service_names(self.state['pair'],broker=self.state.get('broker') is True)
         if self.state['installer_sid']!=process_sid() or self.state['root']!=str(self.root):raise PermissionError('Installer identity/root mismatch')
         self.manifest=None
         if 'manifest_sha256' in self.state:
@@ -199,12 +227,14 @@ class OwnedServices:
         # recording its return. Exact UUID-root image/account pins still apply.
         if role not in self.state['binaries']:raise PermissionError('Service creation was not intended by this install')
         with SCM() as scm:cfg=scm.configuration(self.names[role])
-        if cfg['binary'] not in self.state['binaries'][role] or cfg['account']!='NT SERVICE\\'+self.names[role] or cfg['type']!=0x10:
+        account='LocalSystem' if self.state.get('broker') and role=='executor' else 'NT SERVICE\\'+self.names[role]
+        if cfg['binary'] not in self.state['binaries'][role] or cfg['account']!=account or cfg['type']!=0x10:
             raise PermissionError('Owned SCM registration changed; refusing control/delete')
         return cfg
     def verify_runtime(self):
         if self.manifest is None:raise ValueError('No sealed runtime')
         owner=self.manifest['installer_sid'];readers=[r['sid'] for r in self.manifest['roles'].values()]
+        if self.state.get('broker'):readers.append(self.manifest['fixture_sid'])
         for name,sha in self.manifest['files'].items():
             limit=120*1024**2 if (self.manifest.get('analysis_profile') in ('frida-owned-v1','frida-semantic-v1') and Path(name).parts==
                 ('runtime','frida-site','frida','_frida.pyd')) else 64*1024**2

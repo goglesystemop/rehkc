@@ -52,8 +52,8 @@ def apply_new_acl(path,owner,readers=()):
         if result:raise c.WinError(result)
     finally:LocalFree(sd)
 
-def acl_snapshot(h):
-    owner=P();acl=P();sd=P();error=GetSecurity(h,1,5,c.byref(owner),None,c.byref(acl),None,c.byref(sd))
+def acl_snapshot(h,*,object_type=1):
+    owner=P();acl=P();sd=P();error=GetSecurity(h,object_type,5,c.byref(owner),None,c.byref(acl),None,c.byref(sd))
     if error:raise c.WinError(error)
     try:
         if not acl:raise PermissionError('Null DACL refused')
@@ -70,7 +70,7 @@ def acl_snapshot(h):
     finally:LocalFree(sd)
 
 def verify_acl(h,owner,readers=()):
-    snapshot=acl_snapshot(h);allowed={owner:0x1f01ff,'S-1-5-18':0x1f01ff,**{sid:0x1200a9 for sid in readers}}
+    snapshot=acl_snapshot(h);allowed={owner:0x1f01ff,'S-1-5-18':0x1f01ff,**{sid:0x1200a9 for sid in readers if sid not in (owner,'S-1-5-18')}}
     if snapshot['owner']!=owner or not snapshot['protected']:raise PermissionError('Pinned owner/protected DACL mismatch')
     seen=set()
     for entry in snapshot['entries']:
@@ -94,3 +94,16 @@ def read_verified(path,owner,readers=(),*,max_bytes=64*1024**2,backup=False):
         return data
     finally:
         if h:Close(h)
+
+
+def token_has_sid(sid):
+    from_text=api(A,'ConvertStringSidToSidW',w.BOOL,[w.LPCWSTR,c.POINTER(P)])
+    member=api(A,'CheckTokenMembership',w.BOOL,[HANDLE,P,c.POINTER(w.BOOL)])
+    value=P()
+    checked(from_text(sid,c.byref(value)))
+    try:
+        present=w.BOOL()
+        checked(member(None,value,c.byref(present)))
+        return bool(present.value)
+    finally:
+        LocalFree(value)

@@ -49,16 +49,17 @@ class SCM:
             raise c.WinError(c.get_last_error())
         try:yield h
         finally:CloseService(h)
-    def create(self,name,binary):
-        h=handle(CreateService(self.handle,name,name,0xf01ff,0x10,3,1,binary,None,None,None,'NT SERVICE\\'+name,None))
+    def create(self,name,binary,*,system=False):
+        h=handle(CreateService(self.handle,name,name,0xf01ff,0x10,3,1,binary,None,None,None,None if system else 'NT SERVICE\\'+name,None))
         CloseService(h)
-    def configure(self,name,binary,*,automatic=False,control=False):
+    def configure(self,name,binary,*,automatic=False,control=False,recovery=True):
         with self.service(name,0xf01ff) as h:
             checked(ChangeService(h,0xffffffff,2 if automatic else 3,0xffffffff,binary,None,None,'',None,None,None))
             sid=SIDTYPE(1);checked(Config2(h,5,c.byref(sid)))
             # Identification-only pipe SID query does not require impersonation,
             # debug, backup, restore, account or machine administration privileges.
             privileges=c.create_unicode_buffer('SeChangeNotifyPrivilege\0\0');p=PRIVILEGES(c.cast(privileges,w.LPWSTR));checked(Config2(h,6,c.byref(p)))
+            if not recovery:return
             actions=(ACTION*3)(ACTION(1,1500),ACTION(1,3000),ACTION(0,0))
             failure=FAILURE(86400,None,None,3,actions);checked(Config2(h,2,c.byref(failure)))
             noncrash=FLAG(True);checked(Config2(h,4,c.byref(noncrash)))
@@ -68,19 +69,33 @@ class SCM:
         with self.service(name) as h:
             value=STATUS();needed=DWORD();checked(QueryStatus(h,0,c.byref(value),c.sizeof(value),c.byref(needed)))
             return {k:getattr(value,k) for k,_ in STATUS._fields_}
-    def configuration(self,name):
+    def configuration(self,name,*,extended=False):
         with self.service(name,1|4) as h:
             size=DWORD();QueryConfig(h,None,0,c.byref(size));buf=c.create_string_buffer(size.value);checked(QueryConfig(h,buf,len(buf),c.byref(size)))
             cfg=c.cast(buf,c.POINTER(CONFIG)).contents
             result=dict(type=cfg.type,start=cfg.start,binary=cfg.binary,account=cfg.account,display=cfg.display)
+            if extended:result.update(dependencies=cfg.dependencies or '',group=cfg.group or '',error=cfg.error)
             for label,level,cls in [('sid_type',5,SIDTYPE),('noncrash_recovery',4,FLAG)]:
                 value=cls();checked(QueryConfig2(h,level,c.byref(value),c.sizeof(value),c.byref(size)));result[label]=int(c.cast(c.byref(value),c.POINTER(DWORD))[0])
             QueryConfig2(h,2,None,0,c.byref(size));data=c.create_string_buffer(size.value);checked(QueryConfig2(h,2,data,len(data),c.byref(size)))
             failure=c.cast(data,c.POINTER(FAILURE)).contents
             result['recovery']=dict(reset_seconds=failure.reset,actions=[dict(type=failure.actions[i].type,delay_ms=failure.actions[i].delay) for i in range(failure.count)])
+            if extended:result['recovery'].update(command=failure.command or '',reboot=failure.reboot or '')
             QueryConfig2(h,6,None,0,c.byref(size));data=c.create_string_buffer(size.value);checked(QueryConfig2(h,6,data,len(data),c.byref(size)))
             required=c.cast(data,c.POINTER(PRIVILEGES)).contents
             result['required_privileges']=[required.names] if required.names else []
+            if extended:
+                result['required_privileges']=[]
+                address=c.cast(data,c.POINTER(P)).contents.value
+                if address:
+                    size_w=c.sizeof(w.WCHAR)
+                    end=c.addressof(data)+len(data)
+                    if not c.addressof(data)<=address<end:
+                        raise ValueError('SCM required privilege buffer pointer outside response')
+                    text=c.wstring_at(address,(end-address)//size_w)
+                    if '\0\0' not in text:
+                        raise ValueError('SCM required privilege MULTI_SZ lacks terminator')
+                    result['required_privileges']=[x for x in text.split('\0\0',1)[0].split('\0') if x]
             if cfg.start==2:
                 delayed=FLAG();checked(QueryConfig2(h,3,c.byref(delayed),c.sizeof(delayed),c.byref(size)));result['delayed_auto']=bool(delayed.enabled)
             return result
