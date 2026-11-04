@@ -20,6 +20,7 @@ def main():
     parser.add_argument('--python', required=True)
     parser.add_argument('--wheel', type=Path, required=True)
     parser.add_argument('--fixture', type=Path, required=True)
+    parser.add_argument('--debugger-archive', type=Path)
     parser.add_argument('--work', type=Path, required=True)
     args = parser.parse_args()
     args.work.mkdir(mode=0o700, parents=True, exist_ok=False)
@@ -36,13 +37,19 @@ def main():
         raw = path.read_bytes()
         sources[path.relative_to(ROOT).as_posix()] = dict(data=base64.b64encode(raw).decode(), sha256=hashlib.sha256(raw).hexdigest())
     config = dict(engine='frida',wheel_sha256=WHEEL_SHA256,target_sha256=target_sha256)
+    payload = dict(schema='rea.windows-w3-bundle/1',sources=sources,configuration=config,
+                   fixture=base64.b64encode(fixture).decode(),wheel=base64.b64encode(wheel).decode())
+    if args.debugger_archive:
+        from rea_x64dbg import ARCHIVE_SHA256, FIXTURE_SHA256
+        raw = args.debugger_archive.read_bytes()
+        assert target_sha256==FIXTURE_SHA256 and hashlib.sha256(raw).hexdigest()==ARCHIVE_SHA256
+        config['debugger']=True
+        payload['debugger_archive']=base64.b64encode(raw).decode()
     report = dict(schema='rea.windows-frida-service-proof/1', runtime_code_identity=code_identity(),
                   configuration=config, source_sha256={k: v['sha256'] for k, v in sources.items()})
     try:
         script = (ROOT/'tests/windows_ida_service_bootstrap.py').read_text()
-        rc, out, err = ssh(profile, args.python, script,
-                           dict(schema='rea.windows-w3-bundle/1', sources=sources, configuration=config,
-                                fixture=base64.b64encode(fixture).decode(), wheel=base64.b64encode(wheel).decode()), timeout=930)
+        rc, out, err = ssh(profile, args.python, script, payload, timeout=930)
         (args.work/'stdout.json').write_bytes(out)
         (args.work/'stderr.log').write_bytes(err)
         if rc:

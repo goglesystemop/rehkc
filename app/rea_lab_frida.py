@@ -11,6 +11,7 @@ from rea_model_adapter import object_schema
 from rea_operations import Operation, fingerprint
 from rea_semantic_fixture import SHA256 as SEMANTIC_SHA256, HOLDOUT, HOLDOUT_KIND, verify_holdout
 from rea_trace import CATEGORIES, VERSION, validate_trace
+from rea_x64dbg import CASES as BRANCH_CASES, FIXTURE_SHA256 as BRANCH_SHA256, expected as branch_expected
 
 OPERATION = 'frida_attach_trace'
 PROFILE = 'frida-owned-v1'
@@ -18,7 +19,7 @@ SCOPE = 'owned_fixture_instrumentation'
 KIND = 'frida_trace_observation'
 PRIVILEGE = 'instrument_owned_process'
 FIXTURE_SHA256 = 'ef2693d70ad7521a957721aa4864d632849342c7e03d3fcfef6c72e23c1b76a1'
-FIXTURE_HASHES = (FIXTURE_SHA256, SEMANTIC_SHA256)
+FIXTURE_HASHES = (FIXTURE_SHA256, SEMANTIC_SHA256, BRANCH_SHA256)
 FRIDA_VERSION = '17.5.1'
 WHEEL_NAME = 'frida-17.5.1-cp37-abi3-win_amd64.whl'
 WHEEL_SHA256 = '7efdeb7e95c8e025517e203c2d1121c9eb07c9a3f33a1312ed5960c757e2fe98'
@@ -51,11 +52,17 @@ SCRIPT_V2_SHA256 = hashlib.sha256(SCRIPT_V2.encode()).hexdigest()
 
 
 def script_pin(digest):
+    if digest==BRANCH_SHA256:
+        return SCRIPT_V2, SCRIPT_V2_SHA256, '3'
     if digest==SEMANTIC_SHA256:
         return SCRIPT_V2, SCRIPT_V2_SHA256, '2'
     if digest==FIXTURE_SHA256:
         return SCRIPT, SCRIPT_SHA256, '1'
     raise ValueError('Fixture outside Frida allowlist')
+
+
+def fixture_cases(digest):
+    return tuple((a,b,branch_expected(a,b)) for a,b in BRANCH_CASES) if digest==BRANCH_SHA256 else EXPECTED
 
 
 def verify_hook_address(hook):
@@ -120,15 +127,16 @@ def verify_result(result, operation, digest=FIXTURE_SHA256):
         raise ValueError('Frida trace digest mismatch')
     events = trace['events']
     observed = tuple((e['data']['a'],e['data']['b'],e['data']['result']) for e in events)
-    if (observed != EXPECTED or [e['data']['sequence'] for e in events] != [1,2,3]
+    expected=fixture_cases(digest)
+    if (observed != expected or [e['data']['sequence'] for e in events] != [1,2,3]
             or any(e['kind']!='execution' or e['pid']!=target['pid']
                    or set(e['data'])!={'sequence','a','b','result'}
                    or any(type(value) is not int for value in e['data'].values()) for e in events)
-            or result['fixture_results'] != [x[2] for x in EXPECTED]
+            or result['fixture_results'] != [x[2] for x in expected]
             or result['post_detach_result'] != POST_DETACH):
         raise ValueError('Frida events differ from independently known fixture behavior')
     hook = result['hook']
-    if digest==SEMANTIC_SHA256:
+    if digest in (SEMANTIC_SHA256,BRANCH_SHA256):
         verify_hook_address(hook)
     if (hook['module'].casefold() != 'input.exe' or hook['symbol'] != FUNCTION
             or type(hook['rva']) is not int or not 0<hook['rva']<65536

@@ -123,11 +123,11 @@ def capture_validation_agent(ctx):
 
 
 def frida_fixture_agent(ctx):
-    from rea_lab_frida import EXPECTED, FIXTURE_HASHES, FUNCTION
+    from rea_lab_frida import FIXTURE_HASHES, FUNCTION, fixture_cases
     if ctx.master.digest not in FIXTURE_HASHES:
         raise ValueError('Only the reviewed Frida fixture is authorized')
     return ctx.publish('frida_fixture_baseline',dict(target_sha256=ctx.master.digest,function=FUNCTION,
-        expected_calls=[list(x) for x in EXPECTED],source='reviewed fixture source and pinned executable'))
+        expected_calls=[list(x) for x in fixture_cases(ctx.master.digest)],source='reviewed fixture source and pinned executable'))
 
 
 def frida_validation_agent(ctx):

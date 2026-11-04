@@ -28,7 +28,7 @@ raw=sys.stdin.buffer.readline(1073153);assert len(raw)<1073153
 p=json.loads(raw);root=Path(p['root'])
 assert root.parent==Path(os.environ['ProgramData']) and re.fullmatch('REA-Lab-[a-f0-9]{32}',root.name)
 raw=(root/'manifest.json').read_bytes();assert hashlib.sha256(raw).hexdigest()==p['manifest_sha256']
-m=json.loads(raw);assert m['root']==str(root) and m.get('analysis_profile') in ('ida-read-v1','tshark-offline-v1','frida-owned-v1','frida-semantic-v1','package-private-v1','service-broker-test-v1','service-provisioner-v1','service-delegation-v1','portable-cli-v1')
+m=json.loads(raw);assert m['root']==str(root) and m.get('analysis_profile') in ('ida-read-v1','tshark-offline-v1','frida-owned-v1','frida-semantic-v1','package-private-v1','service-broker-test-v1','service-provisioner-v1','service-delegation-v1','portable-cli-v1','x64dbg-owned-v1')
 for name,digest in m['files'].items():
  path=root/name
  if path.suffix=='.py':

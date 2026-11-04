@@ -59,13 +59,15 @@ def service_binary(root,name,role,manifest_sha):
     return subprocess.list2cmdline([str(Path(root)/'runtime/python.exe'),'-I','-S','-B',str(Path(root)/'runtime/app/rea_lab_windows_service.py'),
         '--name',name,'--role',role,'--manifest',str(Path(root)/'manifest.json'),'--manifest-sha256',manifest_sha])
 
-def install(source,python_root,target,*,pair,automatic=False,drain_seconds=5,fail_after=None,ida_profile=None,tshark_profile=None,frida_wheel=None,package_test=None,broker_test=None,management=None,portable=None):
+def install(source,python_root,target,*,pair,automatic=False,drain_seconds=5,fail_after=None,ida_profile=None,tshark_profile=None,frida_wheel=None,package_test=None,broker_test=None,management=None,portable=None,debugger_archive=None):
     management_profile = management['profile'] if management is not None else None
     provision = management_profile == PROVISIONER
     broker=broker_test is not None or provision
     names=service_names(pair,broker=broker);test=pair!='REA-Lab'
     if sum(x is not None for x in (ida_profile,tshark_profile,frida_wheel,package_test,broker_test,management,portable))>1 or (not test and (frida_wheel is not None or package_test is not None)):
         raise ValueError('Each experimental backend requires a separate isolated service profile')
+    if debugger_archive is not None and (not test or automatic or frida_wheel is None):
+        raise ValueError('W5-A requires a fresh isolated debugger and Frida enrollment')
     if management is not None and (not test or automatic or not management_ops(management_profile)
             or Path(target).read_bytes() != b'REA W4-C enrollment placeholder'):
         raise ValueError('Explicit isolated W4-C enrollment required')
@@ -116,6 +118,9 @@ def install(source,python_root,target,*,pair,automatic=False,drain_seconds=5,fai
     sha=hashlib.sha256(data).hexdigest();root=Path(os.environ['ProgramData'])/('REA-Lab-'+uuid.uuid4().hex)
     if frida_wheel is not None and sha not in FIXTURE_HASHES:
         raise ValueError('Only the reviewed Frida fixture SHA256 is approved')
+    from rea_x64dbg import FIXTURE_SHA256 as BRANCH_SHA256, OPERATION as DEBUG_OP, PROFILE as DEBUG_PROFILE, stage as stage_debugger
+    if frida_wheel is not None and (sha==BRANCH_SHA256) != (debugger_archive is not None):
+        raise ValueError('W5-A fixture and debugger runtime must be enrolled together')
     if tshark_profile is not None:
         from rea_pcap import inspect_capture
         inspect_capture(data)
@@ -154,6 +159,10 @@ def install(source,python_root,target,*,pair,automatic=False,drain_seconds=5,fai
                 staged=stage_wheel(Path(frida_wheel),runtime,storage)
                 files.update(staged)
                 frida=dict(runtime=str(runtime),frida=dict(version=FRIDA_VERSION,wheel_sha256=WHEEL_SHA256,files=staged))
+            if debugger_archive is not None:
+                debug_root=runtime/'x64dbg'
+                debug_files=stage_debugger(Path(debugger_archive),debug_root,storage)
+                files.update({str((debug_root/name).relative_to(root)):digest for name,digest in debug_files.items()})
             write_private(runtime/'python311._pth',PTH);files['runtime\\python311._pth']=file_sha256(runtime/'python311._pth')
             if provision and fingerprint(files) != management['recipe']['runtime_sha256']:
                 raise PermissionError('Staged runtime differs from operator-approved package closure')
@@ -214,6 +223,7 @@ def install(source,python_root,target,*,pair,automatic=False,drain_seconds=5,fai
                 from rea_lab_frida import OPERATION
                 operations.append('analysis.'+OPERATION)
                 if sha==SEMANTIC_SHA256:operations.append('analysis.'+HOLDOUT)
+                if debugger_archive is not None:operations.append('analysis.'+DEBUG_OP)
             if package_test is not None:operations=list(PACKAGE_OPERATIONS)
             if broker_test is not None:operations=list(BROKER_OPS)
             if management is not None:operations=list(management_ops(management_profile))
@@ -242,6 +252,8 @@ def install(source,python_root,target,*,pair,automatic=False,drain_seconds=5,fai
             if frida is not None:
                 executor['frida']=frida
                 executor['clients']['operator']['privileges']=['user',PRIVILEGE]
+            if debugger_archive is not None:
+                executor['debugger']=dict(runtime=str(debug_root),files=debug_files)
             from rea_lab_execution import configuration_identity
             executor_identity=configuration_identity(executor)
             roles['executor']['configuration_sha256']=executor_identity
@@ -260,6 +272,7 @@ def install(source,python_root,target,*,pair,automatic=False,drain_seconds=5,fai
             if ida_profile is not None:manifest['analysis_profile']='ida-read-v1'
             if tshark_profile is not None:manifest['analysis_profile']='tshark-offline-v1'
             if frida is not None:manifest['analysis_profile']=SEMANTIC_PROFILE if sha==SEMANTIC_SHA256 else 'frida-owned-v1'
+            if debugger_archive is not None:manifest['analysis_profile']=DEBUG_PROFILE
             if package_test is not None:manifest['analysis_profile']=PACKAGE_PROFILE
             if portable is not None:manifest['analysis_profile']=PORTABLE_PROFILE
             if broker_test is not None:manifest['analysis_profile']=BROKER_PROFILE
@@ -326,7 +339,7 @@ class OwnedServices:
         if self.state.get('broker'):readers.append(self.manifest['fixture_sid'])
         if 'delegate_sid' in self.manifest:readers.append(self.manifest['delegate_sid'])
         for name,sha in self.manifest['files'].items():
-            limit=120*1024**2 if (self.manifest.get('analysis_profile') in ('frida-owned-v1','frida-semantic-v1') and Path(name).parts==
+            limit=120*1024**2 if (self.manifest.get('analysis_profile') in ('frida-owned-v1','frida-semantic-v1','x64dbg-owned-v1') and Path(name).parts==
                 ('runtime','frida-site','frida','_frida.pyd')) else 64*1024**2
             if hashlib.sha256(read_verified(self.root/name,owner,readers,max_bytes=limit)).hexdigest()!=sha:
                 raise ValueError('Pinned runtime/source mismatch: '+name)

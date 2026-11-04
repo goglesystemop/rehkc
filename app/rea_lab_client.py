@@ -120,6 +120,8 @@ class LabTools:
         from rea_lab_tshark import OPERATION as TSHARK_OPERATION
         tshark = document['operation'] == 'analysis.' + TSHARK_OPERATION
         from rea_lab_frida import OPERATION as FRIDA_OPERATION, KIND as FRIDA_KIND
+        from rea_x64dbg import OPERATION as DEBUG_OPERATION, KIND as DEBUG_KIND
+        debugger = document['operation'] == 'analysis.' + DEBUG_OPERATION
         from rea_semantic_fixture import HOLDOUT, HOLDOUT_KIND
         holdout = document['operation'] == 'analysis.' + HOLDOUT
         frida = document['operation'] == 'analysis.' + FRIDA_OPERATION
@@ -131,7 +133,7 @@ class LabTools:
             from rea_lab_service_broker_policy import KIND as SERVICE_KIND
         if management:
             from rea_lab_windows_admin import KIND as PACKAGE_KIND
-        expected_kind = ((PORTABLE_KIND if document['operation']==PORTABLE_ANALYSIS else PORTABLE_PACKAGE_KIND) if portable else SERVICE_KIND if broker else PACKAGE_KIND if management else HOLDOUT_KIND if holdout else FRIDA_KIND if frida else 'packet_capture_observation' if tshark else
+        expected_kind = ((PORTABLE_KIND if document['operation']==PORTABLE_ANALYSIS else PORTABLE_PACKAGE_KIND) if portable else SERVICE_KIND if broker else PACKAGE_KIND if management else HOLDOUT_KIND if holdout else FRIDA_KIND if frida else DEBUG_KIND if debugger else 'packet_capture_observation' if tshark else
                          'static_provider_observation')
         known=set()
         for event in events:
@@ -160,6 +162,9 @@ class LabTools:
             validate_receipt(self.capabilities,document,r,body)
         if (frida or holdout) and r['state']=='completed':
             from rea_lab_frida import validate_receipt
+            validate_receipt(self.capabilities,document,r,body)
+        if debugger and r['state']=='completed':
+            from rea_x64dbg import validate_receipt
             validate_receipt(self.capabilities,document,r,body)
         if tshark and r['state'] == 'completed':
             from rea_lab_tshark import validate_receipt

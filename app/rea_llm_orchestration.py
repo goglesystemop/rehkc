@@ -19,6 +19,7 @@ from rea_semantic import ACTION as CANDIDATE_ACTION, STATIC as HYBRID_STATIC, SC
 from rea_semantic_fixture import HOLDOUT
 from rea_lab_frida import KIND as FRIDA_KIND, OPERATION as FRIDA_OPERATION, SCOPE as FRIDA_SCOPE
 from rea_lab_tshark import OPERATION as TSHARK_OPERATION, PARAMETERS as TSHARK_PARAMETERS, SCOPE as CAPTURE_SCOPE
+from rea_x64dbg import OPERATION as DEBUG_OPERATION, KIND as DEBUG_KIND, SCOPE as DEBUG_SCOPE
 
 ACTION_SCHEMA = {'anyOf':[
     object_schema({'operation':{'type':'string','enum':['headers','strings','functions']},
@@ -107,6 +108,7 @@ class LlmAnalysis:
         self.capture_enabled = getattr(tools, 'input_scope', None) == CAPTURE_SCOPE
         self.frida_enabled = getattr(tools, 'input_scope', None) == FRIDA_SCOPE
         self.hybrid_enabled = getattr(tools, 'input_scope', None) == HYBRID_SCOPE
+        self.debug_enabled = getattr(tools, 'input_scope', None) == DEBUG_SCOPE
         self.schema=decision_schema(self.sandbox_profiles,self.ida_enabled)
         from rea_lab_portable_policy import SCOPE as PORTABLE_SCOPE, ACTION as PORTABLE_ACTION
         self.portable_enabled = getattr(tools,'input_scope',None)==PORTABLE_SCOPE
@@ -118,12 +120,15 @@ class LlmAnalysis:
                 'operation': {'type': 'string', 'enum': [TSHARK_OPERATION]},
                 **copy.deepcopy(TSHARK_PARAMETERS['properties']),
             }))
-        if self.frida_enabled or self.hybrid_enabled:
+        if self.frida_enabled or self.hybrid_enabled or self.debug_enabled:
             self.schema['properties']['actions']['items']['anyOf'].append(object_schema({
                 'operation':{'type':'string','enum':[FRIDA_OPERATION]}}))
-        if self.hybrid_enabled:
+        if self.hybrid_enabled or self.debug_enabled:
             self.schema['properties']['actions']['items']['anyOf'].append(object_schema({
                 'operation':{'type':'string','enum':[HYBRID_STATIC]}}))
+        if self.debug_enabled:
+            self.schema['properties']['actions']['items']['anyOf'].append(object_schema({
+                'operation':{'type':'string','enum':[DEBUG_OPERATION]}}))
         if hasattr(tools,'capabilities'):
             allowed={n.removeprefix('analysis.') for n in tools.capabilities['operations'] if n.startswith('analysis.')}
             branches=self.schema['properties']['actions']['items']['anyOf'];filtered=[]
@@ -134,6 +139,13 @@ class LlmAnalysis:
             if filtered:self.schema['properties']['actions']['items']['anyOf']=filtered
             else:self.schema['properties']['actions']['maxItems']=0
         self.policy=POLICY
+        if self.debug_enabled:
+            self.policy = ('Analyze the approved W5-A Win64 branch fixture. Start with ghidra_fixture. '
+                           'Use x64dbg_owned_debug for breakpoint, register, memory and real instruction evidence, '
+                           'and frida_attach_trace to independently check inputs and outputs. These three actions '
+                           'take no arguments. Cite observations and debug_function_correlation. Both dynamic '
+                           'tools run only the operator-approved owned fixture. Compare module SHA256 and RVA '
+                           'across separate process generations. Judge only the tested branch and inputs.')
         if self.portable_enabled:
             self.policy += ('Use manalyze_pe for static preflight of the approved PE. It accepts no arguments. '
                             'Report machine and sections and cite the portable tool evidence. '
@@ -209,6 +221,8 @@ class LlmAnalysis:
         if self.hybrid_enabled:
             kinds.update(('semantic_target','function_correlation','semantic_differential'))
             entries=[e for e in entries if not (e['kind']=='tool_result' and e['payload']['action']['operation']==HOLDOUT)]
+        if self.debug_enabled:
+            kinds.update((DEBUG_KIND,FRIDA_KIND,'debug_function_correlation','debug_counterexample'))
         selected = [e for e in entries if e['kind'] in kinds][-10:]
         selected = sorted({e['id']:e for e in [*selected,*[e for e in entries
             if e['id'] in required_refs and e['kind'] in kinds]]}.values(),key=lambda e:e['id'])
@@ -235,6 +249,11 @@ class LlmAnalysis:
             if e['kind']==FRIDA_KIND:
                 result=payload['result']
                 payload=dict(engine='frida',hook=result['hook'],trace_sha256=result['trace_sha256'])
+            if e['kind']==DEBUG_KIND:
+                result=payload['result']
+                payload=dict(engine='x64dbg',module=result['module'],cases=[
+                    {k:row[k] for k in ('input','result','branch_taken','rvas')} for row in result['cases']],
+                    cleanup=result['cleanup'])
             if e['kind'] == 'tool_result':
                 result = payload['result']
                 data = result.get('result', result) if isinstance(result, dict) else result
@@ -245,6 +264,10 @@ class LlmAnalysis:
                 if payload['action']['operation']==FRIDA_OPERATION:
                     data=dict(hook=data['hook'],calls=[e['data'] for e in data['trace']['events']],
                               cleanup=data['cleanup'],coverage=data['coverage'])
+                if payload['action']['operation']==DEBUG_OPERATION:
+                    data=dict(module=data['module'],cases=[
+                        {k:row[k] for k in ('input','result','branch_taken','rvas')} for row in data['cases']],
+                        cleanup=data['cleanup'],coverage=data['coverage'])
                 if payload['action']['operation'] == TSHARK_OPERATION:
                     excerpt, truncated = packet_prompt_excerpt(data)
                     summaries.append(dict(id=e['id'], agent=e['agent'], kind=e['kind'],
@@ -409,7 +432,7 @@ class LlmAnalysis:
                     invocation=Invocation('analysis.'+action['operation'],{k:v for k,v in action.items() if k!='operation'},evidence_refs=(parent,*source_refs)),replay=replay)
 
     def followup_candidates(self, critique, critic_id, previous_critic_id=0):
-        """Grant one static probe only after cited new observations, not repeated failure."""
+        """Grant one evidence-gated probe after progress, without native retries."""
         if self.followup_used:return [],'already_consumed'
         if not critique or critique['assessment']!='insufficient':return [],'no_insufficient_review'
         rows=self.master.store.read(self.master.run_id,self.master.digest)
@@ -422,6 +445,8 @@ class LlmAnalysis:
         for action in critique['actions']:
             validate_action(action)
             eligible = (*OPERATIONS, *IDA_OPERATIONS, TSHARK_OPERATION) if self.capture_enabled else (*OPERATIONS, *IDA_OPERATIONS)
+            if self.debug_enabled:
+                eligible=(*eligible,DEBUG_OPERATION,FRIDA_OPERATION)
             if (action['operation'] in eligible
                     and (not action['operation'].startswith('ida_') or self.ida_enabled)
                     and action_key(action) not in self.attempted
@@ -443,8 +468,9 @@ class LlmAnalysis:
             'deadline_extended':False},[critic_id])
         if not candidates:return critique
         self.followup_used=True
+        probe_kind='owned debugger or Frida' if self.debug_enabled else 'static'
         plan,plan_id=self.decide('planner',
-            f'Replan from critic evidence {critic_id}. Choose at most ONE novel suggested static action, or decline. '
+            f'Replan from critic evidence {critic_id}. Choose at most ONE novel suggested {probe_kind} action, or decline. '
             'Explain what missing evidence it acquires; cite every required_evidence_ref.',
             allowed_actions=candidates,required_refs=(critic_id,))
         if not plan or not plan['actions']:
@@ -463,6 +489,9 @@ class LlmAnalysis:
             'reason':plan['rationale']},[critic_id,admission,plan_id,selection_id])
         result=m.run([task])
         if result['status']=='aborted':m.check()
+        if self.debug_enabled:
+            from rea_debug_analysis import collect
+            collect(self)
         new_results=[e['id'] for e in m.store.read(m.run_id,m.digest,'tool_result') if selection_id in e['parents']]
         comparisons=[self.compare()] if self.ida_enabled else []
         # Review failures too, then stop. A followup failure never grants another retry.
@@ -527,13 +556,14 @@ class LlmAnalysis:
         previous_critic_id = 0
         for turn in range(self.rounds):
             admitted=None
-            if self.hybrid_enabled:
+            if self.hybrid_enabled or self.debug_enabled:
                 static_ready=(HYBRID_STATIC,None) in self.attempted and any(
                     e['payload']['action']['operation']==HYBRID_STATIC
                     for e in m.store.read(m.run_id,m.digest,'tool_result'))
                 admitted=[{'operation':HYBRID_STATIC}]
                 if static_ready:
                     admitted.append({'operation':FRIDA_OPERATION})
+                    if self.debug_enabled:admitted.append({'operation':DEBUG_OPERATION})
             plan, plan_id = self.decide('planner', 'Create a plan to satisfy the goal.' if turn == 0 else
                 'Replan using critic and observed failures/limitations. Choose a different useful strategy; no unchanged retries. Cite every required_evidence_ref.',
                 allowed_actions=admitted,required_refs=(last_critic_id,) if last_critique else ())
@@ -564,6 +594,9 @@ class LlmAnalysis:
             if result['status']=='aborted': return result
             if self.hybrid_enabled and (FRIDA_OPERATION,None) in self.attempted:
                 correlation_ref=collect_correlation(self)
+            if self.debug_enabled:
+                from rea_debug_analysis import collect
+                collect(self)
             if self.ida_enabled:
                 self.compare()
             decisions = {}
@@ -606,8 +639,8 @@ class LlmAnalysis:
                     'followup_used':self.followup_used,'followup_state':self.followup_state,
                     'stop_reason':self.stop_reason,'deadline_extended':False},
             limitations=['LLM assessments remain unverified interpretations; byte validation is scope-limited.',
-                         'At most two normal rounds/four tools plus one evidence-gated static critic followup/three model calls. Original deadline and adapter token budgets apply.',
-                         'Target execution only in operator-approved disposable profiles.' if self.sandbox_profiles else 'Only the approved owned fixture executed.' if self.frida_enabled or self.hybrid_enabled else 'No target execution.'])
+                         'At most two normal rounds/four tools plus one evidence-gated critic followup/three model calls. Original deadline and adapter token budgets apply.',
+                         'Target execution only in operator-approved disposable profiles.' if self.sandbox_profiles else 'Only the approved owned fixture executed.' if self.frida_enabled or self.hybrid_enabled or self.debug_enabled else 'No target execution.'])
         final['status'] = 'aborted' if final['status']=='aborted' else 'partial'
         self.record('master','llm_run_finished',{k:v for k,v in final.items() if k!='evidence'})
         final['evidence'] = m.store.read(m.run_id,m.digest)
@@ -621,6 +654,7 @@ def main(argv=None):
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('target',type=Path);p.add_argument('--state',type=Path,required=True)
     p.add_argument('--hybrid-fixture',action='store_true',help='Opt in to the reviewed Ghidra/Frida W3-D fixture')
+    p.add_argument('--debug-fixture',action='store_true',help='Opt in to the W5-A branch fixture and three-engine evidence')
     p.add_argument('--engine');p.add_argument('--goal',required=True)
     p.add_argument('--lab-config',type=Path,help='Authenticated persistent Lab Worker client profile; requires durable mode')
     p.add_argument('--provider',choices=['ollama','lmstudio'],default='ollama')
@@ -639,15 +673,20 @@ def main(argv=None):
         candidate=Path(str(a.state)+suffix)
         if candidate.exists() and os.path.samefile(target,candidate):raise ValueError('Target/state collision')
     from rea_ida import IdaProvider
-    if a.hybrid_fixture and (not a.lab_config or not a.engine or a.allow_cloud or a.ida_config):
+    if a.hybrid_fixture and a.debug_fixture:
+        p.error('Choose one fixture workflow')
+    if (a.hybrid_fixture or a.debug_fixture) and (not a.lab_config or not a.engine or a.allow_cloud or a.ida_config):
         p.error('Hybrid fixture requires --engine and --lab-config with local-only inference')
     if a.lab_config:
-        if not (a.durable or a.resume) or a.ida_config or (a.engine and not a.hybrid_fixture):raise ValueError('Lab profile requires durable/resume and owns engine/IDA configuration')
+        if not (a.durable or a.resume) or a.ida_config or (a.engine and not (a.hybrid_fixture or a.debug_fixture)):raise ValueError('Lab profile requires durable/resume and owns engine/IDA configuration')
         from rea_lab_client import LabTools
         tools=LabTools.from_config(a.lab_config)
         if a.hybrid_fixture:
             from rea_hybrid_analysis import HybridTools
             tools=HybridTools(a.engine,tools)
+        if a.debug_fixture:
+            from rea_debug_analysis import DebugTools
+            tools=DebugTools(a.engine,tools)
     else:
         if not a.engine:raise ValueError('--engine required without --lab-config')
         ida = IdaProvider.from_config(a.ida_config) if a.ida_config else None

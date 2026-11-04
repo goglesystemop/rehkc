@@ -22,7 +22,8 @@ def setup(work, config):
     owned=None
     try:
         installed=install(ROOT,Path(sys.executable).parent,ROOT/'fixture.exe',pair='REA-Test-'+uuid.uuid4().hex,
-                          frida_wheel=ROOT/WHEEL_NAME,drain_seconds=25)
+                          frida_wheel=ROOT/WHEEL_NAME,drain_seconds=25,
+                          debugger_archive=ROOT/'x64dbg.zip' if config.get('debugger') else None)
         owned=OwnedServices(installed['root'])
         owned.start('executor')
         owned.start('control')

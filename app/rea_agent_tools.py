@@ -6,6 +6,7 @@ from rea_analysis import StaticAnalysis, observation
 from rea_ida import IDA_OPERATIONS, validate_ida_action
 from rea_lab_frida import OPERATION as FRIDA_OPERATION
 from rea_lab_tshark import OPERATION as TSHARK_OPERATION, validate_parameters as validate_tshark_parameters
+from rea_x64dbg import OPERATION as DEBUG_OPERATION
 
 OPERATIONS = ('headers', 'strings', 'functions', 'ghidra_decompile', 'radare_disassemble',
               'radare_decompile', 'retdec_decompile')
@@ -22,7 +23,7 @@ def validate_action(action):
         return
     if isinstance(action,dict) and action.get('operation')==CANDIDATE:
         return validate(action,ACTION)
-    if isinstance(action,dict) and action.get('operation') in (STATIC,HOLDOUT):
+    if isinstance(action,dict) and action.get('operation') in (STATIC,HOLDOUT,DEBUG_OPERATION):
         if set(action)!={'operation'}:raise ValueError('Fixed fixture operation takes no arguments')
         return
     if isinstance(action,dict) and action.get('operation')==FRIDA_OPERATION:

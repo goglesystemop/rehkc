@@ -1,0 +1,3948 @@
+{
+  "schema": "rea.w5a-evidence/1",
+  "baseline_commit": "2ff035825d397e8945b67e7b03e4874b25b4fa88",
+  "final_controller_code_identity": "ea92b47c8db7e88f708480501f59cc2f64fffd5851376f6c6d20a6dd179b8db7",
+  "linux": {
+    "baseline": {
+      "tests": 585,
+      "failures": [],
+      "raw_sha256": "96c6addacfe320a01dcd8c0b4c7a074d8ea0d58f63ddee902330cc672ca8d4ca"
+    },
+    "regression": {
+      "tests": 592,
+      "failures": [],
+      "raw_sha256": "ba8c2daf8cb619264a950bc586240294cc1cc4229907d19df6bf8c545876dac8"
+    },
+    "final": {
+      "tests": 594,
+      "failures": [],
+      "raw_sha256": "21fb04f5713d64464ac4faf3e32226a2287a0ea40477e2c7d2497ded0b1230ca"
+    },
+    "final-verified": {
+      "tests": 595,
+      "failures": [],
+      "raw_sha256": "a92e90d79b1852242110c68e7ab97d5367ccf810ff691f33951766da9cb0bbb2"
+    },
+    "release-regression": {
+      "tests": 595,
+      "failures": [],
+      "raw_sha256": "403207ddbceafec59f64b3a468e10f6c4ff6ae5fffa3cf1ef861492632e2d3dc"
+    },
+    "commit-regression": {
+      "tests": 595,
+      "failures": [],
+      "raw_sha256": "6e5b597779aa4706b77ddf5a4369b3a5a4832c7a0eebdb8d1ac4f4c037d5f798"
+    }
+  },
+  "windows": {
+    "control": {
+      "status": "passed",
+      "run_id": "69521253e6664c97a38d61896786803d",
+      "operation_id": "33d6fff3d51e35362319c64cee04b8e4be7be9fa93b1a2652e60368b190b7f8a",
+      "raw_sha256": "fff9a39b71b86d77036a8a1013c6dd7608037671bcca86ffef4764b8021cc9ed",
+      "native_status": {
+        "ended": 1793759492.2637074,
+        "error": null,
+        "id": "33d6fff3d51e35362319c64cee04b8e4be7be9fa93b1a2652e60368b190b7f8a",
+        "input_sha": "8c98df8ac3f4e8d600f68e333d7bbcc48c5490708b35f8a837be6af4e027f104",
+        "receipt_sha": "f4f6f10ffe3635ccb9849266c0f419e32cf2ca7afec2d94b66dacfe76e422fdb",
+        "run": "69521253e6664c97a38d61896786803d",
+        "session": "3847184567f74fab8541acd1b4762945",
+        "started": 1793759486.07852,
+        "state": "completed",
+        "task": "debug"
+      },
+      "attempts": 1,
+      "dispatches": 1,
+      "debugger_launches": 1,
+      "target_launches": 1,
+      "cut_role": "control",
+      "killed": {
+        "schema": "rea.windows-process/1",
+        "pid": 3892,
+        "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+        "created_filetime": 134382329872395298,
+        "sid": "S-1-5-80-3184867527-58090032-2966330508-1361173761-2875423254",
+        "session_id": 0,
+        "image_path_sha256": "6290f0ba8a5c34c43a2462378ea67a15550a7e89df62c7c9b3d7b2fbf376f8f8"
+      },
+      "processes_after": {
+        "x64dbg_target_started": {
+          "identity": {
+            "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+            "created_filetime": 134382330861472509,
+            "image_path_sha256": "6e487606b611bce8402ea520d91945cf6b1bc3f93a4065b375805570a63a42d5",
+            "pid": 4796,
+            "schema": "rea.windows-process/1",
+            "session_id": 0,
+            "sid": "S-1-5-80-4162047615-2955891414-3189222901-1358632615-3245200320"
+          },
+          "exited": true
+        },
+        "x64dbg_debugger_started": {
+          "identity": {
+            "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+            "created_filetime": 134382330861535065,
+            "image_path_sha256": "17af2720a0dba1749e2cba7344e9891b50ab7cc72bbb3f1cedb743c7b07b867a",
+            "pid": 4804,
+            "schema": "rea.windows-process/1",
+            "session_id": 0,
+            "sid": "S-1-5-80-4162047615-2955891414-3189222901-1358632615-3245200320"
+          },
+          "exited": true
+        }
+      },
+      "sqlite": {
+        "controller_code_identity": "47204b2f83949126af9103f81e3531329b913cf4203dd2a1f63130863eb999fb",
+        "configuration_sha256": "16e5d9320d694570e6f4a52a8fcb04d873e58043b865b932c9c89a747884d20f",
+        "quick_check": "ok",
+        "evidence": [
+          {
+            "id": 1,
+            "kind": "validation",
+            "payload_sha256": "7513330521976f4aca8277a0f6f320dc4ef501c0844fff70cc0c6f581e2ea3e6"
+          },
+          {
+            "id": 2,
+            "kind": "tool_result",
+            "payload_sha256": "3940eb0f9c3aad362af236d058f6fb198661edba7440a3332c92c15ace09782d"
+          },
+          {
+            "id": 3,
+            "kind": "operation_receipt",
+            "payload_sha256": "4ecc18254f5d101145327f9df6aa91e786ee4e3fd15adcb0460a62b12d24519c"
+          },
+          {
+            "id": 4,
+            "kind": "validation",
+            "payload_sha256": "c590059f8b6352872619ee7bca2e1398c9541fa2e2be4ca25ba38ace7b8a3851"
+          },
+          {
+            "id": 5,
+            "kind": "lab_completion_receipt",
+            "payload_sha256": "b213fa5fa5c445d3ab41fe6b43757648eb76d5b4ee2391f51f1ee44aa4ce30bc"
+          },
+          {
+            "id": 6,
+            "kind": "frida_trace_observation",
+            "payload_sha256": "dac5df41f6e79dfb1944c43a89c0647d58c82dc2f4318de3d311b913ba515616"
+          },
+          {
+            "id": 7,
+            "kind": "tool_result",
+            "payload_sha256": "eaeacbd401fe73627d0b5b2890642eb99a5c50a240223396bc2e9de5812a7332"
+          },
+          {
+            "id": 8,
+            "kind": "operation_receipt",
+            "payload_sha256": "b2cb5cc2e2f5d039ea06239771b3e63f9133599ca146047fcd90c4c048ebc722"
+          },
+          {
+            "id": 9,
+            "kind": "validation",
+            "payload_sha256": "e9dde6ef206a4b5089ef2c7716178a3bcf0dc6f1f6e1c13bef9f9e1d140b13e7"
+          },
+          {
+            "id": 10,
+            "kind": "lab_completion_receipt",
+            "payload_sha256": "fa74136a9562989e5ccc62b856e191bc8f0fd54951a40ac023cd1319cfe01d03"
+          },
+          {
+            "id": 11,
+            "kind": "x64dbg_instruction_observation",
+            "payload_sha256": "55d5f493d18dd66df167e7c32a72685588605d79b9ae0d83523eee31faf9b648"
+          },
+          {
+            "id": 12,
+            "kind": "tool_result",
+            "payload_sha256": "4159b39e5ae4f7b84c8acf16ea823a6c6cd740fa916e804ebdfa085d2f89f24b"
+          },
+          {
+            "id": 13,
+            "kind": "operation_receipt",
+            "payload_sha256": "84fa8f03abd2cd3f8f93d80a5e69682f1e0cd32d31dd70640865ce486e7c724d"
+          },
+          {
+            "id": 14,
+            "kind": "debug_function_correlation",
+            "payload_sha256": "ce68a629adb763143cb116a6400deb77e6e70b20d760274bc3b5710b8dea6786"
+          },
+          {
+            "id": 15,
+            "kind": "operation_receipt",
+            "payload_sha256": "e83c67be896da88659901e32ff26f3743db1732d7ce2eda2ca5670d15e29f0e8"
+          }
+        ],
+        "imports": [
+          {
+            "task": "debug",
+            "receipt_sha256": "f4f6f10ffe3635ccb9849266c0f419e32cf2ca7afec2d94b66dacfe76e422fdb"
+          },
+          {
+            "task": "frida",
+            "receipt_sha256": "e4cdf06675cd0304d246fafbd87e7fd77c36b14d2ab7f8c686da76e23f62950c"
+          }
+        ],
+        "state": "completed"
+      },
+      "receipts": [
+        {
+          "operation": "analysis.frida_attach_trace",
+          "operation_id": "144badac04b56f03531ceeda71766577e283af9f1e4506b6793450d62eec6142",
+          "run_id": "69521253e6664c97a38d61896786803d",
+          "worker": "4b5956265e19444088c23cd93c7c4514",
+          "worker_session": "3847184567f74fab8541acd1b4762945",
+          "receipt_sha256": "e4cdf06675cd0304d246fafbd87e7fd77c36b14d2ab7f8c686da76e23f62950c",
+          "artifact_sha256": "916db47b8e813d6e0427201b9587329f2b75c7d14b2e421bee2b98cea63c62a4",
+          "code_identity": "47204b2f83949126af9103f81e3531329b913cf4203dd2a1f63130863eb999fb",
+          "target_sha256": "63fd8f2dffbc3e4f6aec633cb78ac92b3ad76caed845c60ab9deeaf855b663b9",
+          "state": "completed"
+        },
+        {
+          "operation": "analysis.x64dbg_owned_debug",
+          "operation_id": "33d6fff3d51e35362319c64cee04b8e4be7be9fa93b1a2652e60368b190b7f8a",
+          "run_id": "69521253e6664c97a38d61896786803d",
+          "worker": "4b5956265e19444088c23cd93c7c4514",
+          "worker_session": "3847184567f74fab8541acd1b4762945",
+          "receipt_sha256": "f4f6f10ffe3635ccb9849266c0f419e32cf2ca7afec2d94b66dacfe76e422fdb",
+          "artifact_sha256": "dead5cb15c596bd18180ee326834aaa3cc0dc46a3d0e2f22dadecf0ed30d7079",
+          "code_identity": "47204b2f83949126af9103f81e3531329b913cf4203dd2a1f63130863eb999fb",
+          "target_sha256": "63fd8f2dffbc3e4f6aec633cb78ac92b3ad76caed845c60ab9deeaf855b663b9",
+          "state": "completed"
+        }
+      ],
+      "debugger_evidence_id": 11,
+      "debugger_result": {
+        "cases": [
+          {
+            "branch_flags": 663,
+            "branch_rva": 4099,
+            "branch_taken": true,
+            "hit_count": 1,
+            "input": [
+              1,
+              4
+            ],
+            "instruction_addresses": [
+              140695409528832,
+              140695409528835,
+              140695409528843
+            ],
+            "memory": {
+              "address": 856602704104,
+              "bytes": 8,
+              "failed_reads": 0,
+              "page": 856602701824,
+              "protect": 4,
+              "region_base": 856602701824,
+              "region_end": 856602705920,
+              "value": 140695409529021
+            },
+            "registers": {
+              "flags": 917,
+              "rax": 0,
+              "rcx": 1,
+              "rdx": 4,
+              "rip": 140695409528832,
+              "rsp": 856602704104
+            },
+            "result": -1,
+            "rvas": [
+              4096,
+              4099,
+              4107
+            ],
+            "tid": 4680
+          },
+          {
+            "branch_flags": 582,
+            "branch_rva": 4099,
+            "branch_taken": false,
+            "hit_count": 1,
+            "input": [
+              7,
+              3
+            ],
+            "instruction_addresses": [
+              140695409528832,
+              140695409528835,
+              140695409528837
+            ],
+            "memory": {
+              "address": 856602704104,
+              "bytes": 8,
+              "failed_reads": 0,
+              "page": 856602701824,
+              "protect": 4,
+              "region_base": 856602701824,
+              "region_end": 856602705920,
+              "value": 140695409529021
+            },
+            "registers": {
+              "flags": 913,
+              "rax": 1,
+              "rcx": 7,
+              "rdx": 3,
+              "rip": 140695409528832,
+              "rsp": 856602704104
+            },
+            "result": 24,
+            "rvas": [
+              4096,
+              4099,
+              4101
+            ],
+            "tid": 4680
+          }
+        ],
+        "cleanup": {
+          "debugger_exit": 0,
+          "debugger_exit_verified": true,
+          "target_exit": 0,
+          "target_exit_verified": true
+        },
+        "coverage": {
+          "steps": 4,
+          "timed_out": false,
+          "truncated": false
+        },
+        "debugger": {
+          "identity": {
+            "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+            "created_filetime": 134382330861535065,
+            "image_path_sha256": "17af2720a0dba1749e2cba7344e9891b50ab7cc72bbb3f1cedb743c7b07b867a",
+            "pid": 4804,
+            "schema": "rea.windows-process/1",
+            "session_id": 0,
+            "sid": "S-1-5-80-4162047615-2955891414-3189222901-1358632615-3245200320"
+          },
+          "job_id": "52e95e810aef45b6b6225cce35d896e8"
+        },
+        "limits": {
+          "cpu_seconds": 12,
+          "max_processes": 1,
+          "max_steps": 4,
+          "memory_bytes": 536870912,
+          "memory_read_bytes": 8,
+          "output_bytes": 131072,
+          "wall_seconds": 36
+        },
+        "module": {
+          "base": 140695409524736,
+          "name": "input.exe",
+          "rva": 4096
+        },
+        "operation_id": "33d6fff3d51e35362319c64cee04b8e4be7be9fa93b1a2652e60368b190b7f8a",
+        "runtime": {
+          "archive_sha256": "985561ea9fbd5e3cc557c9b5868ec608fcf450bfc88f0ac4a7279ded2a9ce7ec",
+          "backend": "x64dbg-headless",
+          "debugger_sha256": "d3ddb8c28e597004049103ddbfefc7cf407b47a873c2929d0ae972c106c84b7c",
+          "files_sha256": "fad11bfbf85d095ddc56974cb0e78c149da2e8cd26b8d6b70feafc74d5952754",
+          "plugins": [],
+          "release": "2026.04.20"
+        },
+        "schema": "rea.x64dbg-owned-debug/1",
+        "stdout_sha256": "e58a5f4b682412e42b58a90e5cb75a726111a448bdb99f8e29400bfa3ae997be",
+        "target": {
+          "identity": {
+            "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+            "created_filetime": 134382330861472509,
+            "image_path_sha256": "6e487606b611bce8402ea520d91945cf6b1bc3f93a4065b375805570a63a42d5",
+            "pid": 4796,
+            "schema": "rea.windows-process/1",
+            "session_id": 0,
+            "sid": "S-1-5-80-4162047615-2955891414-3189222901-1358632615-3245200320"
+          },
+          "job_id": "15058efce7744499a002d8280a2311ca"
+        },
+        "target_sha256": "63fd8f2dffbc3e4f6aec633cb78ac92b3ad76caed845c60ab9deeaf855b663b9"
+      },
+      "correlation": [
+        {
+          "id": 14,
+          "payload": {
+            "branch_rva": 4099,
+            "conflicts": [],
+            "coverage": "One reviewed export, two branch paths and bounded memory. No general executable equivalence.",
+            "covered_inputs": [
+              [
+                1,
+                4
+              ],
+              [
+                7,
+                3
+              ]
+            ],
+            "debuggee_generation": {
+              "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+              "created_filetime": 134382330861472509,
+              "image_path_sha256": "6e487606b611bce8402ea520d91945cf6b1bc3f93a4065b375805570a63a42d5",
+              "pid": 4796,
+              "schema": "rea.windows-process/1",
+              "session_id": 0,
+              "sid": "S-1-5-80-4162047615-2955891414-3189222901-1358632615-3245200320"
+            },
+            "debugger_generation": {
+              "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+              "created_filetime": 134382330861535065,
+              "image_path_sha256": "17af2720a0dba1749e2cba7344e9891b50ab7cc72bbb3f1cedb743c7b07b867a",
+              "pid": 4804,
+              "schema": "rea.windows-process/1",
+              "session_id": 0,
+              "sid": "S-1-5-80-4162047615-2955891414-3189222901-1358632615-3245200320"
+            },
+            "frida_generation": {
+              "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+              "created_filetime": 134382330808423946,
+              "image_path_sha256": "6e487606b611bce8402ea520d91945cf6b1bc3f93a4065b375805570a63a42d5",
+              "pid": 1636,
+              "schema": "rea.windows-process/1",
+              "session_id": 0,
+              "sid": "S-1-5-80-4162047615-2955891414-3189222901-1358632615-3245200320"
+            },
+            "rva": 4096,
+            "schema": "rea.debug-correlation/1",
+            "static_generation": {
+              "inventory_evidence": "ev_5e8e5871cc1ab1a3d14346b8c278b026fbf1c4301d23e4d9a743ed3edab9619d",
+              "mcp_pid": 40769
+            },
+            "status": "consistent",
+            "target_sha256": "63fd8f2dffbc3e4f6aec633cb78ac92b3ad76caed845c60ab9deeaf855b663b9"
+          }
+        }
+      ],
+      "repeated_resume": {
+        "count": 2,
+        "raw_sha256": "e67ad5aca34eac784371534f7c511c2d4ff1ef27d391b3e53ab4620409f2db33",
+        "stable_tables": {
+          "evidence": {
+            "count": 15,
+            "sha256": "8097418aad8b889f041ff54f6d1752b5bafa9a345d14e22b2da7ab7f795301ab"
+          },
+          "durable_tasks": {
+            "count": 4,
+            "sha256": "fc7ab9c95778613d45be8ee2298b55d2a02d7abbcf3e48cd8bcfd44e04263191"
+          },
+          "durable_attempts": {
+            "count": 4,
+            "sha256": "3e6eca45fba3290a82ce55809bdb64a0357b4ae9db30642134ec88eae576c569"
+          },
+          "durable_checkpoints": {
+            "count": 0,
+            "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+          },
+          "durable_imports": {
+            "count": 2,
+            "sha256": "a39ed141b5bcf9d07ba008c0ffdab0789d8afb27b1f9d361df0d31eaa8d90dbd"
+          }
+        },
+        "native_checks": [
+          {
+            "native_sha256": "0e1c26ea23990f03f0aea8ebcf1bb84ac3f4f3496239a4c835869be445666a11",
+            "receipt_sha256": "f4f6f10ffe3635ccb9849266c0f419e32cf2ca7afec2d94b66dacfe76e422fdb",
+            "state": "completed"
+          },
+          {
+            "native_sha256": "0e1c26ea23990f03f0aea8ebcf1bb84ac3f4f3496239a4c835869be445666a11",
+            "receipt_sha256": "f4f6f10ffe3635ccb9849266c0f419e32cf2ca7afec2d94b66dacfe76e422fdb",
+            "state": "completed"
+          }
+        ]
+      }
+    },
+    "control_final": {
+      "status": "passed",
+      "run_id": "3072f523040d48279f3ecf5c3365c21d",
+      "operation_id": "1aff195247cddd736453f74d9d08d59d489a5610ac507867564a855c72315e5c",
+      "raw_sha256": "14cdf9bbcd2832bd8aae9f4ec5c8a9492195ce17d5eba32fa9927b7d55408f1e",
+      "native_status": {
+        "ended": 1793760986.958071,
+        "error": null,
+        "id": "1aff195247cddd736453f74d9d08d59d489a5610ac507867564a855c72315e5c",
+        "input_sha": "997400b1b715da298c415ebcd91084f5ae8e1fc2b10411be0953ddaee643f2b3",
+        "receipt_sha": "e547783fb813febb9ae2c7197ed01a6db5b1d83e894cbd91ba5246bb0eb16a8a",
+        "run": "3072f523040d48279f3ecf5c3365c21d",
+        "session": "d26cc3671ab14fb3bb9be3656e670241",
+        "started": 1793760980.789929,
+        "state": "completed",
+        "task": "debug"
+      },
+      "attempts": 1,
+      "dispatches": 1,
+      "debugger_launches": 1,
+      "target_launches": 1,
+      "cut_role": "control_final",
+      "killed": {
+        "schema": "rea.windows-process/1",
+        "pid": 4776,
+        "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+        "created_filetime": 134382343903687979,
+        "sid": "S-1-5-80-4177064712-3624165868-131260308-991041544-2632658839",
+        "session_id": 0,
+        "image_path_sha256": "06dbeb0425d445c1aa9d9483e5fce9e5052b64e6a7bef49275fa69909c20258d"
+      },
+      "processes_after": {
+        "x64dbg_target_started": {
+          "identity": {
+            "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+            "created_filetime": 134382345808477274,
+            "image_path_sha256": "7459e3abae735e5a6d802994910c1b3c8e3dafc3cdf7a5fb444054e623d6db5b",
+            "pid": 4656,
+            "schema": "rea.windows-process/1",
+            "session_id": 0,
+            "sid": "S-1-5-80-283061607-2057980819-3644157711-1757576238-3245436731"
+          },
+          "exited": true
+        },
+        "x64dbg_debugger_started": {
+          "identity": {
+            "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+            "created_filetime": 134382345808543719,
+            "image_path_sha256": "441d5492dcf7104d1eeab1b585f6801305628878bd85ef953c3262a9570440c4",
+            "pid": 1916,
+            "schema": "rea.windows-process/1",
+            "session_id": 0,
+            "sid": "S-1-5-80-283061607-2057980819-3644157711-1757576238-3245436731"
+          },
+          "exited": true
+        }
+      },
+      "sqlite": {
+        "controller_code_identity": "ea92b47c8db7e88f708480501f59cc2f64fffd5851376f6c6d20a6dd179b8db7",
+        "configuration_sha256": "29cd8476c7bd5f9a8b3b978af58f0b1d161528c7f36f51fa598b012fd297c5e7",
+        "quick_check": "ok",
+        "evidence": [
+          {
+            "id": 1,
+            "kind": "validation",
+            "payload_sha256": "7513330521976f4aca8277a0f6f320dc4ef501c0844fff70cc0c6f581e2ea3e6"
+          },
+          {
+            "id": 2,
+            "kind": "tool_result",
+            "payload_sha256": "dcb5b0e7f4e1f31a41960c3dde1fb49144b3e5ca6f28409c4c4914e46d1a327d"
+          },
+          {
+            "id": 3,
+            "kind": "operation_receipt",
+            "payload_sha256": "3d61169adb0d1523a599290306bed5c81ed0bcca2ce0893c7e00ca072e1cf80b"
+          },
+          {
+            "id": 4,
+            "kind": "validation",
+            "payload_sha256": "c590059f8b6352872619ee7bca2e1398c9541fa2e2be4ca25ba38ace7b8a3851"
+          },
+          {
+            "id": 5,
+            "kind": "lab_completion_receipt",
+            "payload_sha256": "91b305b7df28e5ef7e089dc5a3f40e6211d67daf77097cb1f6d1ba57f88b537e"
+          },
+          {
+            "id": 6,
+            "kind": "frida_trace_observation",
+            "payload_sha256": "f0302525291d04ccf1870d7a54990eec94cf620304d1093957ac33e38a02ac53"
+          },
+          {
+            "id": 7,
+            "kind": "tool_result",
+            "payload_sha256": "11ab772c620153d17ce17266adc83c0e94b649aca345746e3d1d7a25e370c8ac"
+          },
+          {
+            "id": 8,
+            "kind": "operation_receipt",
+            "payload_sha256": "16e81358369b152c1b2ba9b41f8fe1f81f2b1c433413bd3042ee77acec5e994e"
+          },
+          {
+            "id": 9,
+            "kind": "validation",
+            "payload_sha256": "e9dde6ef206a4b5089ef2c7716178a3bcf0dc6f1f6e1c13bef9f9e1d140b13e7"
+          },
+          {
+            "id": 10,
+            "kind": "lab_completion_receipt",
+            "payload_sha256": "41f255eac976885dde1783a467e22b2c32579180f67d133309990153c5cb8490"
+          },
+          {
+            "id": 11,
+            "kind": "x64dbg_instruction_observation",
+            "payload_sha256": "6ad2ff5de53d1eae283fbb026e21cd2ad80d721e2d70cb5296b7cd5b037cd904"
+          },
+          {
+            "id": 12,
+            "kind": "tool_result",
+            "payload_sha256": "a88c4783f93a654619a365dfa8c1d9558d698a25359d5e678f1090ef5e456165"
+          },
+          {
+            "id": 13,
+            "kind": "operation_receipt",
+            "payload_sha256": "88eb9bf357b7364b180f62dfa4900ccf0f2b1e01ca02ff8bfffa61e1f32a9530"
+          },
+          {
+            "id": 14,
+            "kind": "debug_function_correlation",
+            "payload_sha256": "dda1dae611248e1dfeced123ab37381c0fdfbddb3448914415c6c51cf67f66b9"
+          },
+          {
+            "id": 15,
+            "kind": "debug_counterexample",
+            "payload_sha256": "055013091474584de52980f6b54876f8ac7136fbbaf3663c91de66785a6e81fb"
+          },
+          {
+            "id": 16,
+            "kind": "operation_receipt",
+            "payload_sha256": "ec7b9ba9a26780c534cb9fe126ef59018cd92d211584cf9b289a93f5bd18d3a9"
+          }
+        ],
+        "imports": [
+          {
+            "task": "debug",
+            "receipt_sha256": "e547783fb813febb9ae2c7197ed01a6db5b1d83e894cbd91ba5246bb0eb16a8a"
+          },
+          {
+            "task": "frida",
+            "receipt_sha256": "d63dd075bec3445bb70b8b0b991c6725d3ecada0184864294b70c7887d365649"
+          }
+        ],
+        "state": "completed"
+      },
+      "receipts": [
+        {
+          "operation": "analysis.frida_attach_trace",
+          "operation_id": "cbbfaf4d05521492e6b468deb9e61e80257e0646d8921af9cde7dad961b33dc5",
+          "run_id": "3072f523040d48279f3ecf5c3365c21d",
+          "worker": "3ae7b81302f642f184d9c125640b6ff8",
+          "worker_session": "d26cc3671ab14fb3bb9be3656e670241",
+          "receipt_sha256": "d63dd075bec3445bb70b8b0b991c6725d3ecada0184864294b70c7887d365649",
+          "artifact_sha256": "8f3138e93d06a18f04a47aa53b2d53e63ec5f360a53dc8fee6de03b508fae9e4",
+          "code_identity": "ea92b47c8db7e88f708480501f59cc2f64fffd5851376f6c6d20a6dd179b8db7",
+          "target_sha256": "63fd8f2dffbc3e4f6aec633cb78ac92b3ad76caed845c60ab9deeaf855b663b9",
+          "state": "completed"
+        },
+        {
+          "operation": "analysis.x64dbg_owned_debug",
+          "operation_id": "1aff195247cddd736453f74d9d08d59d489a5610ac507867564a855c72315e5c",
+          "run_id": "3072f523040d48279f3ecf5c3365c21d",
+          "worker": "3ae7b81302f642f184d9c125640b6ff8",
+          "worker_session": "d26cc3671ab14fb3bb9be3656e670241",
+          "receipt_sha256": "e547783fb813febb9ae2c7197ed01a6db5b1d83e894cbd91ba5246bb0eb16a8a",
+          "artifact_sha256": "7720b66d54a6fd4ce76a11ee7d0b8cc046724a833085d5344a04be578db8f8de",
+          "code_identity": "ea92b47c8db7e88f708480501f59cc2f64fffd5851376f6c6d20a6dd179b8db7",
+          "target_sha256": "63fd8f2dffbc3e4f6aec633cb78ac92b3ad76caed845c60ab9deeaf855b663b9",
+          "state": "completed"
+        }
+      ],
+      "debugger_evidence_id": 11,
+      "debugger_result": {
+        "cases": [
+          {
+            "branch_flags": 663,
+            "branch_rva": 4099,
+            "branch_taken": true,
+            "hit_count": 1,
+            "input": [
+              1,
+              4
+            ],
+            "instruction_addresses": [
+              140694724415488,
+              140694724415491,
+              140694724415499
+            ],
+            "memory": {
+              "address": 829027252392,
+              "bytes": 8,
+              "failed_reads": 0,
+              "page": 829027250176,
+              "protect": 4,
+              "region_base": 829027250176,
+              "region_end": 829027254272,
+              "value": 140694724415677
+            },
+            "registers": {
+              "flags": 917,
+              "rax": 0,
+              "rcx": 1,
+              "rdx": 4,
+              "rip": 140694724415488,
+              "rsp": 829027252392
+            },
+            "result": -1,
+            "rvas": [
+              4096,
+              4099,
+              4107
+            ],
+            "tid": 4908
+          },
+          {
+            "branch_flags": 582,
+            "branch_rva": 4099,
+            "branch_taken": false,
+            "hit_count": 1,
+            "input": [
+              7,
+              3
+            ],
+            "instruction_addresses": [
+              140694724415488,
+              140694724415491,
+              140694724415493
+            ],
+            "memory": {
+              "address": 829027252392,
+              "bytes": 8,
+              "failed_reads": 0,
+              "page": 829027250176,
+              "protect": 4,
+              "region_base": 829027250176,
+              "region_end": 829027254272,
+              "value": 140694724415677
+            },
+            "registers": {
+              "flags": 913,
+              "rax": 1,
+              "rcx": 7,
+              "rdx": 3,
+              "rip": 140694724415488,
+              "rsp": 829027252392
+            },
+            "result": 24,
+            "rvas": [
+              4096,
+              4099,
+              4101
+            ],
+            "tid": 4908
+          }
+        ],
+        "cleanup": {
+          "debugger_exit": 0,
+          "debugger_exit_verified": true,
+          "target_exit": 0,
+          "target_exit_verified": true
+        },
+        "coverage": {
+          "steps": 4,
+          "timed_out": false,
+          "truncated": false
+        },
+        "debugger": {
+          "identity": {
+            "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+            "created_filetime": 134382345808543719,
+            "image_path_sha256": "441d5492dcf7104d1eeab1b585f6801305628878bd85ef953c3262a9570440c4",
+            "pid": 1916,
+            "schema": "rea.windows-process/1",
+            "session_id": 0,
+            "sid": "S-1-5-80-283061607-2057980819-3644157711-1757576238-3245436731"
+          },
+          "job_id": "71b77574d2e24cc6b52543d0c463af22"
+        },
+        "limits": {
+          "cpu_seconds": 12,
+          "max_processes": 1,
+          "max_steps": 4,
+          "memory_bytes": 536870912,
+          "memory_read_bytes": 8,
+          "output_bytes": 131072,
+          "wall_seconds": 36
+        },
+        "module": {
+          "base": 140694724411392,
+          "name": "input.exe",
+          "rva": 4096
+        },
+        "operation_id": "1aff195247cddd736453f74d9d08d59d489a5610ac507867564a855c72315e5c",
+        "runtime": {
+          "archive_sha256": "985561ea9fbd5e3cc557c9b5868ec608fcf450bfc88f0ac4a7279ded2a9ce7ec",
+          "backend": "x64dbg-headless",
+          "debugger_sha256": "d3ddb8c28e597004049103ddbfefc7cf407b47a873c2929d0ae972c106c84b7c",
+          "files_sha256": "fad11bfbf85d095ddc56974cb0e78c149da2e8cd26b8d6b70feafc74d5952754",
+          "plugins": [],
+          "release": "2026.04.20"
+        },
+        "schema": "rea.x64dbg-owned-debug/1",
+        "stdout_sha256": "26b2fdd4153baacaac8ce07f1ca44d66167291d3725f043fbc8527baea9decf6",
+        "target": {
+          "identity": {
+            "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+            "created_filetime": 134382345808477274,
+            "image_path_sha256": "7459e3abae735e5a6d802994910c1b3c8e3dafc3cdf7a5fb444054e623d6db5b",
+            "pid": 4656,
+            "schema": "rea.windows-process/1",
+            "session_id": 0,
+            "sid": "S-1-5-80-283061607-2057980819-3644157711-1757576238-3245436731"
+          },
+          "job_id": "909da8d096a84220bd5d4e078a0719c4"
+        },
+        "target_sha256": "63fd8f2dffbc3e4f6aec633cb78ac92b3ad76caed845c60ab9deeaf855b663b9"
+      },
+      "correlation": [
+        {
+          "id": 14,
+          "payload": {
+            "branch_rva": 4099,
+            "conflicts": [],
+            "coverage": "One reviewed export, two branch paths and bounded memory. No general executable equivalence.",
+            "covered_inputs": [
+              [
+                1,
+                4
+              ],
+              [
+                7,
+                3
+              ]
+            ],
+            "debuggee_generation": {
+              "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+              "created_filetime": 134382345808477274,
+              "image_path_sha256": "7459e3abae735e5a6d802994910c1b3c8e3dafc3cdf7a5fb444054e623d6db5b",
+              "pid": 4656,
+              "schema": "rea.windows-process/1",
+              "session_id": 0,
+              "sid": "S-1-5-80-283061607-2057980819-3644157711-1757576238-3245436731"
+            },
+            "debugger_generation": {
+              "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+              "created_filetime": 134382345808543719,
+              "image_path_sha256": "441d5492dcf7104d1eeab1b585f6801305628878bd85ef953c3262a9570440c4",
+              "pid": 1916,
+              "schema": "rea.windows-process/1",
+              "session_id": 0,
+              "sid": "S-1-5-80-283061607-2057980819-3644157711-1757576238-3245436731"
+            },
+            "frida_generation": {
+              "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+              "created_filetime": 134382345756155172,
+              "image_path_sha256": "7459e3abae735e5a6d802994910c1b3c8e3dafc3cdf7a5fb444054e623d6db5b",
+              "pid": 2168,
+              "schema": "rea.windows-process/1",
+              "session_id": 0,
+              "sid": "S-1-5-80-283061607-2057980819-3644157711-1757576238-3245436731"
+            },
+            "rva": 4096,
+            "schema": "rea.debug-correlation/1",
+            "static_generation": {
+              "inventory_evidence": "ev_5e8e5871cc1ab1a3d14346b8c278b026fbf1c4301d23e4d9a743ed3edab9619d",
+              "mcp_pid": 62491
+            },
+            "status": "consistent",
+            "target_sha256": "63fd8f2dffbc3e4f6aec633cb78ac92b3ad76caed845c60ab9deeaf855b663b9"
+          }
+        }
+      ],
+      "repeated_resume": {
+        "count": 2,
+        "raw_sha256": "4f419dbbe673f456b1a9ec111aea3f09e842743222cacdf9380cc00653f59bea",
+        "stable_tables": {
+          "evidence": {
+            "count": 16,
+            "sha256": "e7bd570203c958257b28b04af3353d5eb7950bd87944a75f4307c07e396c3f0d"
+          },
+          "durable_tasks": {
+            "count": 4,
+            "sha256": "1f1f09a7b497ae16686977f4e77062413fe09b058804fc1e2ee9b0a96cbc5f90"
+          },
+          "durable_attempts": {
+            "count": 4,
+            "sha256": "a8e3da65c630ddca29944d2ec8d443211694bf6a2f0d842da4e793320a90afc8"
+          },
+          "durable_checkpoints": {
+            "count": 0,
+            "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+          },
+          "durable_imports": {
+            "count": 2,
+            "sha256": "442d9519ba1933b648cd3d8dedf3abdf2ed6010bf4deb7a8fdcc3db7390bf978"
+          }
+        },
+        "native_checks": [
+          "d9a182b1ec69613edc03deb4a207c55e5371b136902186f04d19006dcbd78450",
+          "d9a182b1ec69613edc03deb4a207c55e5371b136902186f04d19006dcbd78450"
+        ]
+      }
+    },
+    "executor": {
+      "status": "passed",
+      "run_id": "2284e14e9c454f2f9288b8a75b8c15d0",
+      "operation_id": "6dd8140d0cb499a8452ead512016baf7ec6af21d2302087562d13638acca59b7",
+      "raw_sha256": "384356f80742b5116454ccb250a2f5614d0b365d5accc06542f6d7e50cb1e3d8",
+      "native_status": {
+        "ended": null,
+        "error": "Worker interrupted; native outcome unconfirmed",
+        "id": "6dd8140d0cb499a8452ead512016baf7ec6af21d2302087562d13638acca59b7",
+        "input_sha": "23073f69603ae9d3aee10283b7abbde0766a808a1645a783f52275a18e8a9b84",
+        "receipt_sha": null,
+        "run": "2284e14e9c454f2f9288b8a75b8c15d0",
+        "session": "e8a4bd6446d24527a18615478d412522",
+        "started": 1793759909.2067971,
+        "state": "unknown",
+        "task": "debug"
+      },
+      "attempts": 1,
+      "dispatches": 1,
+      "debugger_launches": 1,
+      "target_launches": 1,
+      "cut_role": "executor",
+      "killed": {
+        "schema": "rea.windows-process/1",
+        "pid": 4000,
+        "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+        "created_filetime": 134382334522653918,
+        "sid": "S-1-5-80-368221170-145516023-3074724084-4124293642-3562571280",
+        "session_id": 0,
+        "image_path_sha256": "d546fcfa86281999132e0066ef6e1fdfebfcac0251b1bcca935f32513658da78"
+      },
+      "processes_after": {
+        "x64dbg_target_started": {
+          "identity": {
+            "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+            "created_filetime": 134382335092705090,
+            "image_path_sha256": "b209ff490869199765ba3c77cbbd5241e1b6d31ec2898aa8543a4274f4620498",
+            "pid": 4564,
+            "schema": "rea.windows-process/1",
+            "session_id": 0,
+            "sid": "S-1-5-80-368221170-145516023-3074724084-4124293642-3562571280"
+          },
+          "exited": true
+        },
+        "x64dbg_debugger_started": {
+          "identity": {
+            "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+            "created_filetime": 134382335092856400,
+            "image_path_sha256": "4d12b804c6320949b6bef144372e960cc8bce24d0cfb54bab1717bf4a23455e1",
+            "pid": 2676,
+            "schema": "rea.windows-process/1",
+            "session_id": 0,
+            "sid": "S-1-5-80-368221170-145516023-3074724084-4124293642-3562571280"
+          },
+          "exited": true
+        }
+      },
+      "sqlite": {
+        "controller_code_identity": "47204b2f83949126af9103f81e3531329b913cf4203dd2a1f63130863eb999fb",
+        "configuration_sha256": "1fd9a9e0ea7005b42f16c089d35130625b705c00151974d490a7b8bf7c7d189c",
+        "quick_check": "ok",
+        "evidence": [
+          {
+            "id": 1,
+            "kind": "validation",
+            "payload_sha256": "e9dde6ef206a4b5089ef2c7716178a3bcf0dc6f1f6e1c13bef9f9e1d140b13e7"
+          }
+        ],
+        "imports": [],
+        "state": "approval_required"
+      },
+      "resume_error": "Worker requires reconciliation: unknown Worker interrupted; native outcome unconfirmed"
+    },
+    "debugger": {
+      "status": "passed",
+      "run_id": "47023a373bce4b25805377ed227fef31",
+      "operation_id": "2661dd3cc9b361c23f54d6b3e726d521d5368c7c7931b236b6032835bdaa6bab",
+      "raw_sha256": "5aebac4fbeaecec620c099fbc6c21eadb1f50aa945ddc8637be03a362fec31b8",
+      "native_status": {
+        "ended": null,
+        "error": "OSError: [Errno 22] Invalid argument",
+        "id": "2661dd3cc9b361c23f54d6b3e726d521d5368c7c7931b236b6032835bdaa6bab",
+        "input_sha": "114ec9910cbfb966a8b649ef3a99dab4af48a3c7e78a76f63b2e3e5b91ba171b",
+        "receipt_sha": null,
+        "run": "47023a373bce4b25805377ed227fef31",
+        "session": "7e5486b4306c419d8f53a623e40d0f2d",
+        "started": 1793760285.2181,
+        "state": "unknown",
+        "task": "debug"
+      },
+      "attempts": 1,
+      "dispatches": 1,
+      "debugger_launches": 1,
+      "target_launches": 1,
+      "cut_role": "debugger",
+      "killed": {
+        "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+        "created_filetime": 134382338852869522,
+        "image_path_sha256": "4cb0a3de4c17bb41a6470715ad038f5509c3ec846d376d48bb1d94adbb63b4f5",
+        "pid": 1956,
+        "schema": "rea.windows-process/1",
+        "session_id": 0,
+        "sid": "S-1-5-80-4184228539-2998881098-2449686866-3757612148-3782529071"
+      },
+      "processes_after": {
+        "x64dbg_target_started": {
+          "identity": {
+            "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+            "created_filetime": 134382338852801989,
+            "image_path_sha256": "f4aa4494a1f53ff5a2ce02d5698edb97251421a5e500af570df154ae856758e3",
+            "pid": 4640,
+            "schema": "rea.windows-process/1",
+            "session_id": 0,
+            "sid": "S-1-5-80-4184228539-2998881098-2449686866-3757612148-3782529071"
+          },
+          "exited": true
+        },
+        "x64dbg_debugger_started": {
+          "identity": {
+            "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+            "created_filetime": 134382338852869522,
+            "image_path_sha256": "4cb0a3de4c17bb41a6470715ad038f5509c3ec846d376d48bb1d94adbb63b4f5",
+            "pid": 1956,
+            "schema": "rea.windows-process/1",
+            "session_id": 0,
+            "sid": "S-1-5-80-4184228539-2998881098-2449686866-3757612148-3782529071"
+          },
+          "exited": true
+        }
+      },
+      "sqlite": {
+        "controller_code_identity": "f8078221ac89fcd94668da5e589d956af82230263a0f9337d162307ecbfa252e",
+        "configuration_sha256": "96d9fbff8f28a7a17c8048dc483eadf7c96b9588afde6b0e1e005eb6cc444a2e",
+        "quick_check": "ok",
+        "evidence": [
+          {
+            "id": 1,
+            "kind": "validation",
+            "payload_sha256": "e9dde6ef206a4b5089ef2c7716178a3bcf0dc6f1f6e1c13bef9f9e1d140b13e7"
+          }
+        ],
+        "imports": [],
+        "state": "approval_required"
+      },
+      "resume_error": "Worker requires reconciliation: unknown OSError: [Errno 22] Invalid argument"
+    },
+    "tshark": {
+      "status": "passed",
+      "raw_sha256": "32da1bb09347a78ecb5fe1530c3104c9b23371c9af9dcaf3f190f4025f7e0a87",
+      "receipt": {
+        "operation": "analysis.tshark_packets",
+        "operation_id": "44729365516719555f542437a7e3ee89c15c75c80b3b959c68098925aa2b182e",
+        "run_id": "55602d7f6b9c4c90a901e101a9b44d9a",
+        "worker": "e7a3896ddd774ecb9eea58817ca506c7",
+        "worker_session": "6b66c029ab8a4ac2bdc6d861ce141c2b",
+        "receipt_sha256": "02d0484c3dca731c234805020297f62c06c149127cce95ec509510931e95bdfa",
+        "artifact_sha256": "05e0c9d0f9efe8b07b9986db772b9c8b24d6ac0105e594bd1433c7d97c1295e3",
+        "code_identity": "47204b2f83949126af9103f81e3531329b913cf4203dd2a1f63130863eb999fb",
+        "target_sha256": "cd5fc1615cb67c5e90ce223539ea084e6e71f7fe120ef2c7f9c33aee278c57c9",
+        "state": "completed"
+      }
+    },
+    "frida_v2": {
+      "status": "passed",
+      "raw_sha256": "affa690ace4067713c62b27afc12daee10afe10ab435a981c46a6d83ab91b057",
+      "receipt": {
+        "operation": "analysis.frida_attach_trace",
+        "operation_id": "7b784518329c1195c291c5acafaba20c1d7b5f3d3a9b149129ba284cda89e56c",
+        "run_id": "0ee95ec595b14708a0300c3e4029d217",
+        "worker": "f6d16e5f43604bc3896b037f8a2988ba",
+        "worker_session": "f030f0fa776047eca3b6ba53f0152240",
+        "receipt_sha256": "35c29f0a0a05f330183207d858163330ba0d76778058522847788c61b8c3657d",
+        "artifact_sha256": "48768903b5f80c5bb2d0084837cc20454c5fd211e11d3fbac151b0b98ea4cabf",
+        "code_identity": "f8078221ac89fcd94668da5e589d956af82230263a0f9337d162307ecbfa252e",
+        "target_sha256": "b83449300a01f5b770fa494246c6d3958de92392882ad7eef5ca50396e2a977f",
+        "state": "completed"
+      }
+    },
+    "ida.json": {
+      "listener": false,
+      "interactive_session": false,
+      "task": {
+        "state": "Ready",
+        "logon": "Interactive"
+      },
+      "status": "blocked",
+      "reason": "RemoteDisconnected: Remote end closed connection without response",
+      "raw_sha256": "a4a1d6fede5c0c7933e9db94d83766271de637308d0a23f9f0b02e0e3ce6a1d1"
+    },
+    "postflight.json": {
+      "status": "passed",
+      "services": {
+        "REA-Test-137aaf7381194e448eff7aabc21f6a85-Control": 1060,
+        "REA-Test-137aaf7381194e448eff7aabc21f6a85-Executor": 1060,
+        "REA-Test-59a623ef3c4244e8b86dcfd0da7323e8-Control": 1060,
+        "REA-Test-59a623ef3c4244e8b86dcfd0da7323e8-Executor": 1060,
+        "REA-Test-5a857b87c4c84029a60c520163a248d3-Control": 1060,
+        "REA-Test-5a857b87c4c84029a60c520163a248d3-Executor": 1060,
+        "REA-Test-6f048b01c6264766bdddd2188c7e161a-Control": 1060,
+        "REA-Test-6f048b01c6264766bdddd2188c7e161a-Executor": 1060,
+        "REA-Test-7e6dd7c9c16448208ceed56c3566d5cc-Control": 1060,
+        "REA-Test-7e6dd7c9c16448208ceed56c3566d5cc-Executor": 1060,
+        "REA-Test-b41eefdd97f84222b38f2c736594b29f-Control": 1060,
+        "REA-Test-b41eefdd97f84222b38f2c736594b29f-Executor": 1060,
+        "REA-Test-bd9ff759cc7c430eb4f107685abff9e0-Control": 1060,
+        "REA-Test-bd9ff759cc7c430eb4f107685abff9e0-Executor": 1060,
+        "REA-Test-fa710efa2ef14785b24ea79e4d815fa6-Control": 1060,
+        "REA-Test-fa710efa2ef14785b24ea79e4d815fa6-Executor": 1060
+      },
+      "permanent_unchanged": true,
+      "manalyze_matches": true,
+      "original_x64dbg_unchanged": true,
+      "verified_original_x64dbg_files": 36,
+      "native_sha256": "16e6eb985dd9afef353877cc23b2e92d6cae2f4343c6035e774dccb0a071e838",
+      "raw_sha256": "63ae8be205d19b0f0113eef49dd2a302137c5070fd57aed2038cb99e3a9b043e"
+    }
+  },
+  "models": {
+    "gemma": {
+      "status": "partial",
+      "run_id": "8c15399bbf2e4d7dba014b2b983187aa",
+      "raw_sha256": "f3e12714890bda9803fa49019d4353a0e3940bb24262014fbc02a48f275565ad",
+      "goal_verified": false,
+      "decisions": [
+        {
+          "id": 24,
+          "role": "planner",
+          "model": "gemma4-12b",
+          "transport": {
+            "authentication": "local_no_credentials",
+            "input_context_budget": 8192,
+            "model": "gemma4-12b",
+            "origin": "http://127.0.0.1:1234",
+            "output_token_limit": 700,
+            "provider": "lmstudio",
+            "reasoning_requested": "off",
+            "transport": "/v1/chat/completions"
+          },
+          "assessment": "insufficient",
+          "actions": [
+            {
+              "operation": "ghidra_fixture"
+            }
+          ],
+          "evidence_refs": [
+            6
+          ],
+          "rationale": "The objective is to analyze the `rea_fixture_eval` branch of the W5-A Win64 fixture. I will first use Ghidra to identify the logic and conditional branches within the target function. Subsequently, I will use Frida to capture independent input/output pairs for specific test cases. Finally, I will use x64dbg to observe real-time register states, memory values, and instruction execution at the branch points to correlate the dynamic behavior with the static analysis. This multi-tool approach ensures that the hypothesis of a simple 3*a+b return value is rigorously tested against actual execution_r"
+        },
+        {
+          "id": 27,
+          "role": "analyst",
+          "model": "gemma4-12b",
+          "transport": {
+            "authentication": "local_no_credentials",
+            "input_context_budget": 8192,
+            "model": "gemma4-12b",
+            "origin": "http://127.0.0.1:1234",
+            "output_token_limit": 700,
+            "provider": "lmstudio",
+            "reasoning_requested": "off",
+            "transport": "/v1/chat/completions"
+          },
+          "assessment": "insufficient",
+          "actions": [
+            {
+              "operation": "ghidra_fixture"
+            }
+          ],
+          "evidence_refs": [
+            24
+          ],
+          "rationale": "The initial analysis of the W5-A Win64 branch fixture requires a systematic transition from static to dynamic analysis. Based on the planner's decision (ref: 24), I will first perform a static inspection using Ghidra to map the control flow and identify the specific conditional branches within `rea_fixture_eval`. This will establish the baseline for the subsequent dynamic verification steps, where Frida and x64dbg will be used to validate the behavior of both taken and untaken paths. The goal is to provide empirical evidence that contradicts a simple linear calculation (3*a+b) by observing non"
+        },
+        {
+          "id": 44,
+          "role": "analyst-review",
+          "model": "gemma4-12b",
+          "transport": {
+            "authentication": "local_no_credentials",
+            "input_context_budget": 8192,
+            "model": "gemma4-12b",
+            "origin": "http://127.0.0.1:1234",
+            "output_token_limit": 700,
+            "provider": "lmstudio",
+            "reasoning_requested": "off",
+            "transport": "/v1/chat/completions"
+          },
+          "assessment": "insufficient",
+          "actions": [
+            {
+              "operation": "ghidra_fixture"
+            }
+          ],
+          "evidence_refs": [
+            6,
+            24,
+            27,
+            32
+          ],
+          "rationale": "The initial attempt to use `ghidra_fixture` failed because it could not verify the list of procedures. To proceed with the analysis of the `rea_fixture_eval` branch, I must first successfully execute the static analysis to map the control flow and identify the conditional logic that deviates from a linear 3*a+b calculation."
+        },
+        {
+          "id": 46,
+          "role": "critic",
+          "model": "gemma4-12b",
+          "transport": {
+            "authentication": "local_no_credentials",
+            "input_context_budget": 8192,
+            "model": "gemma4-12b",
+            "origin": "http://127.0.0.1:1234",
+            "output_token_limit": 700,
+            "provider": "lmstudio",
+            "reasoning_requested": "off",
+            "transport": "/v1/chat/completions"
+          },
+          "assessment": "insufficient",
+          "actions": [
+            {
+              "operation": "ghidra_fixture"
+            },
+            {
+              "operation": "frida_attach_trace"
+            }
+          ],
+          "evidence_refs": [
+            6,
+            24,
+            27,
+            32
+          ],
+          "rationale": "The analysis of the `rea_fixture_eval` branch is currently stalled at the static inspection phase. The tool execution for `ghidra_fixture` failed to return verified evidence for `list_procedures`, preventing the identification of the target function's control flow and conditional logic."
+        },
+        {
+          "id": 56,
+          "role": "planner",
+          "model": "gemma4-12b",
+          "transport": {
+            "authentication": "local_no_credentials",
+            "input_context_budget": 8192,
+            "model": "gemma4-12b",
+            "origin": "http://127.0.0.1:1234",
+            "output_token_limit": 700,
+            "provider": "lmstudio",
+            "reasoning_requested": "off",
+            "transport": "/v1/chat/completions"
+          },
+          "assessment": "insufficient",
+          "actions": [
+            {
+              "operation": "ghidra_fixture"
+            }
+          ],
+          "evidence_refs": [
+            46
+          ],
+          "rationale": "The previous attempt to use `ghidra_fixture` failed because it could not verify the list of procedures (ref: 32), stalling the static analysis required to identify the conditional logic in `rea_fixture_eval`. Since the critic (ref: 46) identifies this as a blocker, and I must analyze only the approved branch, I will re-attempt the `ghidra_fixture` operation. If it fails again due to procedure listing, I will pivot to identifying the function via its known RVA/offset if available in the fixture metadata, but for now, the primary goal is to successfully execute the static inspection to map the 3"
+        },
+        {
+          "id": 59,
+          "role": "analyst",
+          "model": "gemma4-12b",
+          "transport": {
+            "authentication": "local_no_credentials",
+            "input_context_budget": 8192,
+            "model": "gemma4-12b",
+            "origin": "http://127.0.0.1:1234",
+            "output_token_limit": 700,
+            "provider": "lmstudio",
+            "reasoning_requested": "off",
+            "transport": "/v1/chat/completions"
+          },
+          "assessment": "insufficient",
+          "actions": [
+            {
+              "operation": "ghidra_fixture"
+            }
+          ],
+          "evidence_refs": [
+            27,
+            32,
+            44,
+            46,
+            56
+          ],
+          "rationale": "The analysis of the W5-A Win64 branch fixture is currently stalled at the static inspection phase. Previous attempts to execute `ghidra_fixture` failed because the tool could not verify the list of procedures (ref: 32, 44, 46). To proceed with evaluating the `rea_fixture_eval` branch and testing the hypothesis that it contains conditional logic deviating from a linear 3*a+b calculation, I must first successfully obtain the static control flow map. Per the planner's decision (ref: 56), I will re-attempt the `ghidra_fixture` operation to establish this baseline before proceeding to dynamic trace"
+        }
+      ],
+      "model_failures": 0,
+      "budget": {
+        "normal_rounds_limit": 2,
+        "normal_rounds_completed": 1,
+        "tool_calls": 1,
+        "max_tool_calls": 5,
+        "followup_used": false,
+        "followup_state": "not_needed",
+        "stop_reason": "no_new_actions",
+        "deadline_extended": false
+      },
+      "critic_assessment": {
+        "rationale": "The analysis of the `rea_fixture_eval` branch is currently stalled at the static inspection phase. The tool execution for `ghidra_fixture` failed to return verified evidence for `list_procedures`, preventing the identification of the target function's control flow and conditional logic.",
+        "evidence_refs": [
+          6,
+          24,
+          27,
+          32
+        ],
+        "hypotheses": [
+          "The function `rea_fixture_eval` contains conditional logic that deviates from a linear 3*a+b calculation based on specific input ranges.",
+          "Dynamic analysis via Frida and x64dbg will reveal different return values or internal state changes for the untaken branch compared to the taken branch."
+        ],
+        "actions": [
+          {
+            "operation": "ghidra_fixture"
+          },
+          {
+            "operation": "frida_attach_trace"
+          }
+        ],
+        "assessment": "insufficient"
+      },
+      "receipts": [],
+      "correlation": [],
+      "counterexamples": [],
+      "failures": [
+        {
+          "id": 32,
+          "payload": {
+            "action": {
+              "operation": "ghidra_fixture"
+            },
+            "reason": "Ghidra returned no verified evidence for list_procedures"
+          }
+        }
+      ]
+    },
+    "gemma-final": {
+      "status": "partial",
+      "run_id": "4846750ffd7045fb82691e98bb899a74",
+      "raw_sha256": "19b008e0adc2e6472df41c53328ca5e4dba686cd5b7dfa5b675cfafedb077edf",
+      "goal_verified": false,
+      "decisions": [
+        {
+          "id": 24,
+          "role": "planner",
+          "model": "gemma4-12b",
+          "transport": {
+            "authentication": "local_no_credentials",
+            "input_context_budget": 8192,
+            "model": "gemma4-12b",
+            "origin": "http://127.0.0.1:1234",
+            "output_token_limit": 700,
+            "provider": "lmstudio",
+            "reasoning_requested": "off",
+            "transport": "/v1/chat/completions"
+          },
+          "assessment": "insufficient",
+          "actions": [
+            {
+              "operation": "ghidra_fixture"
+            }
+          ],
+          "evidence_refs": [
+            6
+          ],
+          "rationale": "The plan follows the required sequence: first, static analysis of the `rea_fixture_eval` export using Ghidra to identify the logic structure. Second, dynamic analysis via Frida and x64dbg will be performed on the approved fixture to capture real-time register states, memory values, and execution paths. Finally, I will correlate these findings to verify if the mathematical expression 3*a+b holds true for all tested inputs."
+        },
+        {
+          "id": 27,
+          "role": "analyst",
+          "model": "gemma4-12b",
+          "transport": {
+            "authentication": "local_no_credentials",
+            "input_context_budget": 8192,
+            "model": "gemma4-12b",
+            "origin": "http://127.0.0.1:1234",
+            "output_token_limit": 700,
+            "provider": "lmstudio",
+            "reasoning_requested": "off",
+            "transport": "/v1/chat/completions"
+          },
+          "assessment": "insufficient",
+          "actions": [
+            {
+              "operation": "ghidra_fixture"
+            }
+          ],
+          "evidence_refs": [
+            6,
+            24
+          ],
+          "rationale": "The current plan is to initiate the analysis of the `rea_fixture_eval` export. Following the required sequence, I will first perform static analysis using `ghidra_fixture` to map out the function's logic and identify potential branch points or arithmetic operations. This will be followed by dynamic execution using both `frida_attach_trace` and `x64dbg_owned_debug` on the approved fixture to capture real-time register states, memory values, and actual conditional branches. I will then correlate these independent traces to verify if the transformation follows the hypothesized 3*a+b formula."
+        },
+        {
+          "id": 44,
+          "role": "critic",
+          "model": "gemma4-12b",
+          "transport": {
+            "authentication": "local_no_credentials",
+            "input_context_budget": 8192,
+            "model": "gemma4-12b",
+            "origin": "http://127.0.0.1:1234",
+            "output_token_limit": 700,
+            "provider": "lmstudio",
+            "reasoning_requested": "off",
+            "transport": "/v1/chat/completions"
+          },
+          "assessment": "insufficient",
+          "actions": [
+            {
+              "operation": "frida_attach_trace"
+            },
+            {
+              "operation": "x64dbg_owned_debug"
+            }
+          ],
+          "evidence_refs": [
+            32
+          ],
+          "rationale": "The analysis of the `rea_fixture_eval` export is currently in the initial static phase. While Ghidra has successfully mapped the function's logic, the goal requires independent dynamic verification to confirm the behavior across different inputs and validate the mathematical expression."
+        },
+        {
+          "id": 49,
+          "role": "analyst-review",
+          "model": "gemma4-12b",
+          "transport": {
+            "authentication": "local_no_credentials",
+            "input_context_budget": 8192,
+            "model": "gemma4-12b",
+            "origin": "http://127.0.0.1:1234",
+            "output_token_limit": 700,
+            "provider": "lmstudio",
+            "reasoning_requested": "off",
+            "transport": "/v1/chat/completions"
+          },
+          "assessment": "insufficient",
+          "actions": [
+            {
+              "operation": "frida_attach_trace"
+            },
+            {
+              "operation": "x64dbg_owned_debug"
+            }
+          ],
+          "evidence_refs": [
+            32
+          ],
+          "rationale": "The analysis of the `rea_fixture_eval` export was initiated with static analysis via `ghidra_fixture`. The pseudocode and assembly reveal a conditional branch based on whether `param_1` (RCX) is greater than 6. If true, it performs `3*a + b`; if false, it performs `3*a - b`. To verify this logic against the actual execution flow and register states, both `frida_attach_trace` and `x64dbg_owned_debug` must be executed on the approved fixture."
+        },
+        {
+          "id": 56,
+          "role": "planner",
+          "model": "gemma4-12b",
+          "transport": {
+            "authentication": "local_no_credentials",
+            "input_context_budget": 8192,
+            "model": "gemma4-12b",
+            "origin": "http://127.0.0.1:1234",
+            "output_token_limit": 700,
+            "provider": "lmstudio",
+            "reasoning_requested": "off",
+            "transport": "/v1/chat/completions"
+          },
+          "assessment": "insufficient",
+          "actions": [
+            {
+              "operation": "frida_attach_trace"
+            }
+          ],
+          "evidence_refs": [
+            32,
+            44
+          ],
+          "rationale": "The static analysis from `ghidra_fixture` (Ref: 32) identified the logic for `rea_fixture_eval`: it performs `param_1 * 3 + param_2` if `param_1 > 6`, and `param_1 * 3 - param_2` otherwise. To fulfill the requirement of independent verification, I will now execute both dynamic tools to capture real-time register states (RCX/EDX) and confirm the branch behavior at 0x140001003. This will allow for a direct correlation between the two traces to validate if `3*a+b` is always correct or conditional."
+        },
+        {
+          "id": 59,
+          "role": "analyst",
+          "model": "gemma4-12b",
+          "transport": {
+            "authentication": "local_no_credentials",
+            "input_context_budget": 8192,
+            "model": "gemma4-12b",
+            "origin": "http://127.0.0.1:1234",
+            "output_token_limit": 700,
+            "provider": "lmstudio",
+            "reasoning_requested": "off",
+            "transport": "/v1/chat/completions"
+          },
+          "assessment": "insufficient",
+          "actions": [
+            {
+              "operation": "frida_attach_trace"
+            }
+          ],
+          "evidence_refs": [
+            32,
+            44,
+            56
+          ],
+          "rationale": "The static analysis from ghidra_fixture (Ref: 32) identified the logic for rea_fixture_eval: it performs param_1 * 3 + param_2 if param_1 > 6, and param_1 * 3 - param_2 otherwise. To fulfill the requirement of independent verification, I will now execute both dynamic tools to capture real-time register states (RCX/EDX) and confirm the branch behavior at 0x140001003. This will allow for a direct correlation between the static pseudocode and actual execution paths."
+        },
+        {
+          "id": 79,
+          "role": "critic",
+          "model": "gemma4-12b",
+          "transport": {
+            "authentication": "local_no_credentials",
+            "input_context_budget": 8192,
+            "model": "gemma4-12b",
+            "origin": "http://127.0.0.1:1234",
+            "output_token_limit": 700,
+            "provider": "lmstudio",
+            "reasoning_requested": "off",
+            "transport": "/v1/chat/completions"
+          },
+          "assessment": "insufficient",
+          "actions": [
+            {
+              "operation": "x64dbg_owned_debug"
+            }
+          ],
+          "evidence_refs": [
+            67
+          ],
+          "rationale": "The analysis of the `rea_fixture_eval` export is incomplete based on the provided evidence. While `frida_attach_trace` (Ref: 67) provides dynamic input/output pairs, the required independent verification via `x64dbg_owned_debug` was not executed. The goal explicitly requires both tools to be run to obtain register and memory evidence for the conditional branch at 0x140001003. Currently, we have only one side of the correlation."
+        },
+        {
+          "id": 84,
+          "role": "analyst-review",
+          "model": "gemma4-12b",
+          "transport": {
+            "authentication": "local_no_credentials",
+            "input_context_budget": 8192,
+            "model": "gemma4-12b",
+            "origin": "http://127.0.0.1:1234",
+            "output_token_limit": 700,
+            "provider": "lmstudio",
+            "reasoning_requested": "off",
+            "transport": "/v1/chat/completions"
+          },
+          "assessment": "insufficient",
+          "actions": [
+            {
+              "operation": "ghidra_fixture"
+            },
+            {
+              "operation": "frida_attach_trace"
+            }
+          ],
+          "evidence_refs": [
+            56,
+            61,
+            67
+          ],
+          "rationale": "The analysis of the `rea_fixture_eval` export in the W5-A Win64 branch (SHA256: 63fd8f2dffbc3e4f6aec633cb78ac92b3ad76caed845c60ab9deeaf855b663b9) was conducted by correlating static analysis from `ghidra_fixture` with dynamic traces from `frida_attach_trace`. \n\nStatic analysis (Ref: 32, 56) identified a conditional logic structure at the branch point 0x140001003. The code evaluates whether parameter 'a' (RCX) is greater than 6. If true, it performs `3*a + b`; otherwise, it performs `3*a - b`. \n\nDynamic verification via `frida_attach_trace` (Ref: 67) confirms this conditional behavior across a "
+        }
+      ],
+      "model_failures": 0,
+      "budget": {
+        "normal_rounds_limit": 2,
+        "normal_rounds_completed": 2,
+        "tool_calls": 2,
+        "max_tool_calls": 5,
+        "followup_used": false,
+        "followup_state": "no_novel_static_action",
+        "stop_reason": "bounded_critic_followup_closed",
+        "deadline_extended": false
+      },
+      "critic_assessment": {
+        "rationale": "The analysis of the `rea_fixture_eval` export is incomplete based on the provided evidence. While `frida_attach_trace` (Ref: 67) provides dynamic input/output pairs, the required independent verification via `x64dbg_owned_debug` was not executed. The goal explicitly requires both tools to be run to obtain register and memory evidence for the conditional branch at 0x140001003. Currently, we have only one side of the correlation.",
+        "evidence_refs": [
+          67
+        ],
+        "hypotheses": [
+          "The function implements a conditional logic: (a > 6) ? (3*a + b) : (3*a - b).",
+          "Frida trace results for inputs (1,4)->-1 and (7,3)->24 support this hypothesis, but x64dbg evidence is missing to confirm the specific branch taken at 0x140001003."
+        ],
+        "actions": [
+          {
+            "operation": "x64dbg_owned_debug"
+          }
+        ],
+        "assessment": "insufficient"
+      },
+      "receipts": [
+        {
+          "operation": "analysis.frida_attach_trace",
+          "operation_id": "f44f317b532987018cd9b57c1589d28ba2456815cd2f5738c058d854c7d685b6",
+          "run_id": "4846750ffd7045fb82691e98bb899a74",
+          "worker": "d877eac15c9a444bb58ea805848b499c",
+          "worker_session": "7e5486b4306c419d8f53a623e40d0f2d",
+          "receipt_sha256": "d457160f2fcec436ad99e7ae433fd4f7bf76bf4f0442457e530a186b3455506b",
+          "artifact_sha256": "0ddecd6ddf95fae023e066c60e7f806910ccca3c2359afae8670823b39c7ecaa",
+          "code_identity": "47204b2f83949126af9103f81e3531329b913cf4203dd2a1f63130863eb999fb",
+          "target_sha256": "63fd8f2dffbc3e4f6aec633cb78ac92b3ad76caed845c60ab9deeaf855b663b9",
+          "state": "completed"
+        }
+      ],
+      "correlation": [],
+      "counterexamples": [],
+      "failures": []
+    },
+    "gemma-followup": {
+      "status": "partial",
+      "run_id": "7eb25b28dea943cb944d29270c51bf2c",
+      "raw_sha256": "e1d084012a60c1dfbe2ddad0187390bf26944503d66f436326036332e39e33cf",
+      "goal_verified": false,
+      "decisions": [
+        {
+          "id": 24,
+          "role": "planner",
+          "model": "gemma4-12b",
+          "transport": {
+            "authentication": "local_no_credentials",
+            "input_context_budget": 8192,
+            "model": "gemma4-12b",
+            "origin": "http://127.0.0.1:1234",
+            "output_token_limit": 700,
+            "provider": "lmstudio",
+            "reasoning_requested": "off",
+            "transport": "/v1/chat/completions"
+          },
+          "assessment": "insufficient",
+          "actions": [
+            {
+              "operation": "ghidra_fixture"
+            }
+          ],
+          "evidence_refs": [
+            6
+          ],
+          "rationale": "The plan follows the strict requirements to analyze the `rea_fixture_eval` export. It begins with static analysis via `ghidra_fixture` to identify the logic of the target function. Subsequently, it employs both `x64dbg_owned_debug` and `frida_attach_trace` to gather independent dynamic evidence (registers, memory, and I/O). The final step correlates these findings to verify if the mathematical expression 3*a+b holds true for all tested inputs within the specific branch."
+        },
+        {
+          "id": 27,
+          "role": "analyst",
+          "model": "gemma4-12b",
+          "transport": {
+            "authentication": "local_no_credentials",
+            "input_context_budget": 8192,
+            "model": "gemma4-12b",
+            "origin": "http://127.0.0.1:1234",
+            "output_token_limit": 700,
+            "provider": "lmstudio",
+            "reasoning_requested": "off",
+            "transport": "/v1/chat/completions"
+          },
+          "assessment": "insufficient",
+          "actions": [
+            {
+              "operation": "ghidra_fixture"
+            }
+          ],
+          "evidence_refs": [
+            6,
+            24
+          ],
+          "rationale": "The current plan correctly initiates the analysis of the `rea_fixture_eval` export by first performing static analysis via `ghidra_fixture`. This is necessary to identify the underlying logic and potential branch conditions. Following this, the execution of both `x64dbg_owned_debug` and `frida_attach_trace` is required to provide independent verification of register states, memory values, and input/output behavior. Comparing these two dynamic traces will allow for a high-confidence correlation of the mathematical transformation (3*a+b) against the actual execution path."
+        },
+        {
+          "id": 44,
+          "role": "critic",
+          "model": "gemma4-12b",
+          "transport": {
+            "authentication": "local_no_credentials",
+            "input_context_budget": 8192,
+            "model": "gemma4-12b",
+            "origin": "http://127.0.0.1:1234",
+            "output_token_limit": 700,
+            "provider": "lmstudio",
+            "reasoning_requested": "off",
+            "transport": "/v1/chat/completions"
+          },
+          "assessment": "insufficient",
+          "actions": [
+            {
+              "operation": "x64dbg_owned_debug"
+            },
+            {
+              "operation": "frida_attach_trace"
+            }
+          ],
+          "evidence_refs": [
+            32
+          ],
+          "rationale": "The analysis of the `rea_fixture_eval` export is currently in its initial phase. The static analysis via `ghidra_fixture` has successfully identified a conditional branch at RVA 0x1000 (offset 0x4096). The pseudocode suggests a logic where if `param_1 > 6`, the result is `3*a + b`; otherwise, it is `3*a - b`. However, per the instructions, this remains a hypothesis until independent dynamic verification is performed. No dynamic traces have been collected yet to confirm register states (RCX/RDX), memory values, or actual return values for specific inputs."
+        },
+        {
+          "id": 49,
+          "role": "analyst-review",
+          "model": "gemma4-12b",
+          "transport": {
+            "authentication": "local_no_credentials",
+            "input_context_budget": 8192,
+            "model": "gemma4-12b",
+            "origin": "http://127.0.0.1:1234",
+            "output_token_limit": 700,
+            "provider": "lmstudio",
+            "reasoning_requested": "off",
+            "transport": "/v1/chat/completions"
+          },
+          "assessment": "insufficient",
+          "actions": [
+            {
+              "operation": "x64dbg_owned_debug"
+            },
+            {
+              "operation": "frida_attach_trace"
+            }
+          ],
+          "evidence_refs": [
+            32
+          ],
+          "rationale": "The analysis of the `rea_fixture_eval` export was initiated with static analysis via `ghidra_fixture`. The pseudocode reveals a conditional branch based on whether `param_1` (RCX) is greater than 6. If true, it performs `3*a + b`; if false, it performs `3*a - b`. To verify this logic and the specific behavior of the branch, both `x64dbg_owned_debug` and `frida_attach_trace` must be executed to provide independent evidence of register states (RCX/RDX) and return values across different input pairs."
+        },
+        {
+          "id": 56,
+          "role": "planner",
+          "model": "gemma4-12b",
+          "transport": {
+            "authentication": "local_no_credentials",
+            "input_context_budget": 8192,
+            "model": "gemma4-12b",
+            "origin": "http://127.0.0.1:1234",
+            "output_token_limit": 700,
+            "provider": "lmstudio",
+            "reasoning_requested": "off",
+            "transport": "/v1/chat/completions"
+          },
+          "assessment": "insufficient",
+          "actions": [
+            {
+              "operation": "x64dbg_owned_debug"
+            }
+          ],
+          "evidence_refs": [
+            32,
+            44,
+            49
+          ],
+          "rationale": "The static analysis from ghidra_fixture (Ref: 32) identified a conditional branch at RVA 0x1000 where the logic switches between `3*a + b` and `3*a - b` based on whether `param_1 > 6`. To confirm this, I will execute both x64dbg_owned_debug and frida_attach_trace to capture independent register states (RCX/RDX) and memory evidence. This dual-tool approach ensures that the branch behavior and arithmetic operations are verified against actual execution paths rather than just pseudocode interpretation."
+        },
+        {
+          "id": 59,
+          "role": "analyst",
+          "model": "gemma4-12b",
+          "transport": {
+            "authentication": "local_no_credentials",
+            "input_context_budget": 8192,
+            "model": "gemma4-12b",
+            "origin": "http://127.0.0.1:1234",
+            "output_token_limit": 700,
+            "provider": "lmstudio",
+            "reasoning_requested": "off",
+            "transport": "/v1/chat/completions"
+          },
+          "assessment": "insufficient",
+          "actions": [
+            {
+              "operation": "x64dbg_owned_debug"
+            }
+          ],
+          "evidence_refs": [
+            32,
+            44,
+            49,
+            56
+          ],
+          "rationale": "The static analysis from ghidra_fixture (Ref: 32) identified a conditional branch at RVA 0x1000 where the logic switches between `3*a + b` and `3*a - b` based on whether `param_1 > 6`. To confirm this, I will execute both x64dbg_owned_debug and frida_attach_trace to capture independent register states (RCX/RDX) and memory evidence. This dual-tool approach ensures that the branch behavior is verified across different execution environments."
+        },
+        {
+          "id": 79,
+          "role": "critic",
+          "model": "gemma4-12b",
+          "transport": {
+            "authentication": "local_no_credentials",
+            "input_context_budget": 8192,
+            "model": "gemma4-12b",
+            "origin": "http://127.0.0.1:1234",
+            "output_token_limit": 700,
+            "provider": "lmstudio",
+            "reasoning_requested": "off",
+            "transport": "/v1/chat/completions"
+          },
+          "assessment": "insufficient",
+          "actions": [
+            {
+              "operation": "frida_attach_trace"
+            }
+          ],
+          "evidence_refs": [
+            66,
+            67
+          ],
+          "rationale": "The analysis of the `rea_fixture_eval` export is incomplete because the required dual-tool verification was not fully executed. While `x64dbg_owned_debug` provided evidence for two test cases, the mandatory `frida_attach_trace` action was never performed to independently verify inputs and outputs as specified in the goal."
+        },
+        {
+          "id": 84,
+          "role": "analyst-review",
+          "model": "gemma4-12b",
+          "transport": {
+            "authentication": "local_no_credentials",
+            "input_context_budget": 8192,
+            "model": "gemma4-12b",
+            "origin": "http://127.0.0.1:1234",
+            "output_token_limit": 700,
+            "provider": "lmstudio",
+            "reasoning_requested": "off",
+            "transport": "/v1/chat/completions"
+          },
+          "assessment": "insufficient",
+          "actions": [
+            {
+              "operation": "ghidra_fixture"
+            },
+            {
+              "operation": "frida_attach_trace"
+            }
+          ],
+          "evidence_refs": [
+            66,
+            67
+          ],
+          "rationale": "The analysis of the `rea_fixture_eval` export (RVA 0x1000) was conducted by correlating static disassembly with dual-tool dynamic execution. Ghidra identified a conditional branch at RVA 0x1000 where the logic bifurcates based on whether the first parameter (`a`) is greater than 6. To verify this, x64dbg_owned_debug and frida_attach_trace were used to capture independent register states (RCX/RDX) and execution paths."
+        },
+        {
+          "id": 92,
+          "role": "planner",
+          "model": "gemma4-12b",
+          "transport": {
+            "authentication": "local_no_credentials",
+            "input_context_budget": 8192,
+            "model": "gemma4-12b",
+            "origin": "http://127.0.0.1:1234",
+            "output_token_limit": 700,
+            "provider": "lmstudio",
+            "reasoning_requested": "off",
+            "transport": "/v1/chat/completions"
+          },
+          "assessment": "insufficient",
+          "actions": [
+            {
+              "operation": "frida_attach_trace"
+            }
+          ],
+          "evidence_refs": [
+            79
+          ],
+          "rationale": "The critic (Ref: 79) identified that the dual-tool verification requirement was not met because `frida_attach_trace` was missing from the execution sequence. While `x64dbg_owned_debug` provided evidence for inputs [1, 4] and [7, 3], independent verification of these inputs/outputs via Frida is required to satisfy the goal's mandate for dual-tool correlation."
+        },
+        {
+          "id": 95,
+          "role": "analyst",
+          "model": "gemma4-12b",
+          "transport": {
+            "authentication": "local_no_credentials",
+            "input_context_budget": 8192,
+            "model": "gemma4-12b",
+            "origin": "http://127.0.0.1:1234",
+            "output_token_limit": 700,
+            "provider": "lmstudio",
+            "reasoning_requested": "off",
+            "transport": "/v1/chat/completions"
+          },
+          "assessment": "insufficient",
+          "actions": [
+            {
+              "operation": "frida_attach_trace"
+            }
+          ],
+          "evidence_refs": [
+            79,
+            92
+          ],
+          "rationale": "The critic (Ref: 79) and planner (Ref: 92) both identified that the dual-tool verification requirement for the `rea_fixture_eval` export was not satisfied because `frida_attach_trace` was missing from the execution sequence. While `x64dbg_owned_debug` provided evidence for inputs [1, 4] and [7, 3], independent verification of these inputs/outputs via Frida is required to satisfy the goal's mandate for dual-tool correlation."
+        },
+        {
+          "id": 111,
+          "role": "critic",
+          "model": "gemma4-12b",
+          "transport": {
+            "authentication": "local_no_credentials",
+            "input_context_budget": 8192,
+            "model": "gemma4-12b",
+            "origin": "http://127.0.0.1:1234",
+            "output_token_limit": 700,
+            "provider": "lmstudio",
+            "reasoning_requested": "off",
+            "transport": "/v1/chat/completions"
+          },
+          "assessment": "sufficient",
+          "actions": [
+            {
+              "operation": "frida_attach_trace"
+            },
+            {
+              "operation": "x64dbg_owned_debug"
+            }
+          ],
+          "evidence_refs": [
+            79,
+            102,
+            103,
+            108
+          ],
+          "rationale": "The analysis of the `rea_fixture_eval` export is now complete following the execution of both mandatory dynamic tools. The initial insufficiency was based on the lack of independent verification from Frida; however, the subsequent trace provides conclusive evidence for the logic. \n\n1. **Ghidra/Static Analysis**: Identified a conditional branch at RVA 4099.\n2. **x64dbg_owned_debug Evidence**: Confirmed the behavior for inputs [1, 4] (result -1) and [7, 3] (result 24), establishing the `3*a - b` path for $a \ngtr 6$ and the `3*a + b` path for $a > 6$.\n3. **frida_attach_trace Evidence**: Independt"
+        }
+      ],
+      "model_failures": 0,
+      "budget": {
+        "normal_rounds_limit": 2,
+        "normal_rounds_completed": 2,
+        "tool_calls": 3,
+        "max_tool_calls": 5,
+        "followup_used": true,
+        "followup_state": "reviewed",
+        "stop_reason": "bounded_critic_followup_closed",
+        "deadline_extended": false
+      },
+      "critic_assessment": {
+        "rationale": "The analysis of the `rea_fixture_eval` export is now complete following the execution of both mandatory dynamic tools. The initial insufficiency was based on the lack of independent verification from Frida; however, the subsequent trace provides conclusive evidence for the logic. \n\n1. **Ghidra/Static Analysis**: Identified a conditional branch at RVA 4099.\n2. **x64dbg_owned_debug Evidence**: Confirmed the behavior for inputs [1, 4] (result -1) and [7, 3] (result 24), establishing the `3*a - b` path for $a \ngtr 6$ and the `3*a + b` path for $a > 6$.\n3. **frida_attach_trace Evidence**: Independt",
+        "evidence_refs": [
+          79,
+          102,
+          103,
+          108
+        ],
+        "hypotheses": [
+          "The function implements a conditional branch: 3*a + b if a > 6, else 3*a - b.",
+          "x64dbg confirms the logic for inputs [1, 4] (result -1) and [7, 3] (result 24).",
+          "Frida trace independently verifies these results and adds a third test case [11, 2] resulting in 35."
+        ],
+        "actions": [
+          {
+            "operation": "frida_attach_trace"
+          },
+          {
+            "operation": "x64dbg_owned_debug"
+          }
+        ],
+        "assessment": "sufficient"
+      },
+      "receipts": [
+        {
+          "operation": "analysis.x64dbg_owned_debug",
+          "operation_id": "13b0c99d394d56bf08bef15e81df70b50db3c22b20adb19fdd1b9719386e3451",
+          "run_id": "7eb25b28dea943cb944d29270c51bf2c",
+          "worker": "d877eac15c9a444bb58ea805848b499c",
+          "worker_session": "7e5486b4306c419d8f53a623e40d0f2d",
+          "receipt_sha256": "c2ee5bf46de6055cad20b57eb4ab4e1216c4b005914c4211c3f7eff27c5cb5ad",
+          "artifact_sha256": "17725f74583688cd96fbc72c54433822ff7b96d65c86b555957bf8257564d75f",
+          "code_identity": "47204b2f83949126af9103f81e3531329b913cf4203dd2a1f63130863eb999fb",
+          "target_sha256": "63fd8f2dffbc3e4f6aec633cb78ac92b3ad76caed845c60ab9deeaf855b663b9",
+          "state": "completed"
+        },
+        {
+          "operation": "analysis.frida_attach_trace",
+          "operation_id": "3899a6d0c2a4f20d31db436684699c803cdc3462f6a50a4fa94a7b242607709b",
+          "run_id": "7eb25b28dea943cb944d29270c51bf2c",
+          "worker": "d877eac15c9a444bb58ea805848b499c",
+          "worker_session": "7e5486b4306c419d8f53a623e40d0f2d",
+          "receipt_sha256": "a048d85992ed82edd5bbd5bec454a411dd35d9897a5df78aa167e632eb99f8e0",
+          "artifact_sha256": "eec524b80ef08babad8d0995b887bedf7343867a22884c1ab2f1d49c18130e13",
+          "code_identity": "47204b2f83949126af9103f81e3531329b913cf4203dd2a1f63130863eb999fb",
+          "target_sha256": "63fd8f2dffbc3e4f6aec633cb78ac92b3ad76caed845c60ab9deeaf855b663b9",
+          "state": "completed"
+        }
+      ],
+      "correlation": [
+        {
+          "id": 108,
+          "payload": {
+            "branch_rva": 4099,
+            "conflicts": [],
+            "coverage": "One reviewed export, two branch paths and bounded memory. No general executable equivalence.",
+            "covered_inputs": [
+              [
+                1,
+                4
+              ],
+              [
+                7,
+                3
+              ]
+            ],
+            "debuggee_generation": {
+              "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+              "created_filetime": 134382337424004266,
+              "image_path_sha256": "f4aa4494a1f53ff5a2ce02d5698edb97251421a5e500af570df154ae856758e3",
+              "pid": 2112,
+              "schema": "rea.windows-process/1",
+              "session_id": 0,
+              "sid": "S-1-5-80-4184228539-2998881098-2449686866-3757612148-3782529071"
+            },
+            "debugger_generation": {
+              "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+              "created_filetime": 134382337424089584,
+              "image_path_sha256": "4cb0a3de4c17bb41a6470715ad038f5509c3ec846d376d48bb1d94adbb63b4f5",
+              "pid": 3472,
+              "schema": "rea.windows-process/1",
+              "session_id": 0,
+              "sid": "S-1-5-80-4184228539-2998881098-2449686866-3757612148-3782529071"
+            },
+            "frida_generation": {
+              "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+              "created_filetime": 134382337944893181,
+              "image_path_sha256": "f4aa4494a1f53ff5a2ce02d5698edb97251421a5e500af570df154ae856758e3",
+              "pid": 2580,
+              "schema": "rea.windows-process/1",
+              "session_id": 0,
+              "sid": "S-1-5-80-4184228539-2998881098-2449686866-3757612148-3782529071"
+            },
+            "rva": 4096,
+            "schema": "rea.debug-correlation/1",
+            "static_generation": {
+              "inventory_evidence": "ev_5e8e5871cc1ab1a3d14346b8c278b026fbf1c4301d23e4d9a743ed3edab9619d",
+              "mcp_pid": 49582
+            },
+            "status": "consistent",
+            "target_sha256": "63fd8f2dffbc3e4f6aec633cb78ac92b3ad76caed845c60ab9deeaf855b663b9"
+          }
+        }
+      ],
+      "counterexamples": [],
+      "failures": [],
+      "sqlite": {
+        "controller_code_identity": "bf28137276676491ce725be092cfdcdaecbb39bd791b3722ffd789353e96d61b",
+        "configuration_sha256": "1db8b0888e4be026170781c248142ac9de3fbc0f177144e67d9e8d55ed14d3c8",
+        "quick_check": "ok",
+        "evidence": [
+          {
+            "id": 1,
+            "kind": "plan",
+            "payload_sha256": "2971f21c4507c90f9a83141a6fbda02461c0b902ca7044757bc044344075f8c4"
+          },
+          {
+            "id": 2,
+            "kind": "task_started",
+            "payload_sha256": "ba26df165d5871200e94ae3798732b00fbf87fc27c066a7925e4297c3d946a36"
+          },
+          {
+            "id": 3,
+            "kind": "task_started",
+            "payload_sha256": "88649d31fbb1e31d0b74d924fd3e193cd52309bdc00a799042046afb6a3bd54b"
+          },
+          {
+            "id": 4,
+            "kind": "task_started",
+            "payload_sha256": "88649d31fbb1e31d0b74d924fd3e193cd52309bdc00a799042046afb6a3bd54b"
+          },
+          {
+            "id": 5,
+            "kind": "task_started",
+            "payload_sha256": "ba26df165d5871200e94ae3798732b00fbf87fc27c066a7925e4297c3d946a36"
+          },
+          {
+            "id": 6,
+            "kind": "header_observation",
+            "payload_sha256": "ded7a7e114a7ba01b0d758de1be9a7df7b4a7bed3ded0dc76bc2e9278291bcb4"
+          },
+          {
+            "id": 7,
+            "kind": "string_observation",
+            "payload_sha256": "8dc494ba7605ac3b3093b5f4df0715113a3de677d356545cae0a87702531b90d"
+          },
+          {
+            "id": 8,
+            "kind": "string_synthesis",
+            "payload_sha256": "4c7b60781adf9ae271c8e9c19c9a79a46712e5e33d148e22d3f4456fe8ab07d2"
+          },
+          {
+            "id": 9,
+            "kind": "task_completed",
+            "payload_sha256": "88649d31fbb1e31d0b74d924fd3e193cd52309bdc00a799042046afb6a3bd54b"
+          },
+          {
+            "id": 10,
+            "kind": "header_synthesis",
+            "payload_sha256": "1fc3ccc9939e96d0cdf865df57ac4553dd06693268bae398f3f959cc8acfb795"
+          },
+          {
+            "id": 11,
+            "kind": "task_completed",
+            "payload_sha256": "ba26df165d5871200e94ae3798732b00fbf87fc27c066a7925e4297c3d946a36"
+          },
+          {
+            "id": 12,
+            "kind": "operation_receipt",
+            "payload_sha256": "a41ecb3032a27acaf019521740873f31c7440bbb61bdc499e29f5450079e344a"
+          },
+          {
+            "id": 13,
+            "kind": "task_completed",
+            "payload_sha256": "88649d31fbb1e31d0b74d924fd3e193cd52309bdc00a799042046afb6a3bd54b"
+          },
+          {
+            "id": 14,
+            "kind": "operation_receipt",
+            "payload_sha256": "1906abd6578163fcd3e150cdc2e7474c9415fe7003370e3fab410a6bc1f4ce9f"
+          },
+          {
+            "id": 15,
+            "kind": "task_completed",
+            "payload_sha256": "ba26df165d5871200e94ae3798732b00fbf87fc27c066a7925e4297c3d946a36"
+          },
+          {
+            "id": 16,
+            "kind": "task_started",
+            "payload_sha256": "b931a791ceb4a514441aa4d9d18802fbd3b88ba9dd138c06e6aef0d3c8e2bc14"
+          },
+          {
+            "id": 17,
+            "kind": "task_started",
+            "payload_sha256": "b931a791ceb4a514441aa4d9d18802fbd3b88ba9dd138c06e6aef0d3c8e2bc14"
+          },
+          {
+            "id": 18,
+            "kind": "validation",
+            "payload_sha256": "2c7945127820bcaaf8c5b51e5dea0bc282838ac7c7bcf9ef5b4afa38cfdc7a9f"
+          },
+          {
+            "id": 19,
+            "kind": "task_completed",
+            "payload_sha256": "b931a791ceb4a514441aa4d9d18802fbd3b88ba9dd138c06e6aef0d3c8e2bc14"
+          },
+          {
+            "id": 20,
+            "kind": "operation_receipt",
+            "payload_sha256": "af03bbe2dc3a89894f53dac5fd01535aadd68d3cfd021fd28ede3686359a17cf"
+          },
+          {
+            "id": 21,
+            "kind": "task_completed",
+            "payload_sha256": "b931a791ceb4a514441aa4d9d18802fbd3b88ba9dd138c06e6aef0d3c8e2bc14"
+          },
+          {
+            "id": 22,
+            "kind": "run_finished",
+            "payload_sha256": "e5352cbd4cb1d508d5220b248b810e7e331a64809ac58f2d0471bec3b38d9d93"
+          },
+          {
+            "id": 23,
+            "kind": "model_request",
+            "payload_sha256": "46eb3694e5f13d277bb35424ab7217d274d0a5b0d88123ddf234f49a323c65ff"
+          },
+          {
+            "id": 24,
+            "kind": "agent_decision",
+            "payload_sha256": "8da02b7f0ab599ed47a99c008bf1ac6a5de5028132f3a67f0f787cfac7c1f401"
+          },
+          {
+            "id": 25,
+            "kind": "operation_receipt",
+            "payload_sha256": "72203f6cf9161792ea2804a4f925f615cad61b42b0d30d1af8241008756d3578"
+          },
+          {
+            "id": 26,
+            "kind": "model_request",
+            "payload_sha256": "0eadd9e9264cac93c820e2d8b99f4d0062875d42c4b8aa96f506c3fced66da53"
+          },
+          {
+            "id": 27,
+            "kind": "agent_decision",
+            "payload_sha256": "be38cfcb078f2196649cfe3dc6f917961a0d1b094cc1e83bd6ecc603355ff6c3"
+          },
+          {
+            "id": 28,
+            "kind": "operation_receipt",
+            "payload_sha256": "e5bdc85d7cb4f9030c8e172b62719e299b499ad2c4ae25a600af1bfee5e86fa3"
+          },
+          {
+            "id": 29,
+            "kind": "plan",
+            "payload_sha256": "61fc3ef8b350ce29e30745b032187509476d13be4d94f27b15bd40a821331463"
+          },
+          {
+            "id": 30,
+            "kind": "task_started",
+            "payload_sha256": "43a4a27b885f7f9f29702ff8639a236d727205c25cf156082c43f06c40f54efb"
+          },
+          {
+            "id": 31,
+            "kind": "task_started",
+            "payload_sha256": "43a4a27b885f7f9f29702ff8639a236d727205c25cf156082c43f06c40f54efb"
+          },
+          {
+            "id": 32,
+            "kind": "tool_result",
+            "payload_sha256": "dc3cdd185de7fa8f3be8052b2af404b46a6f39c90adb91ba91b047a58aced27b"
+          },
+          {
+            "id": 33,
+            "kind": "task_completed",
+            "payload_sha256": "43a4a27b885f7f9f29702ff8639a236d727205c25cf156082c43f06c40f54efb"
+          },
+          {
+            "id": 34,
+            "kind": "operation_receipt",
+            "payload_sha256": "00d174cafaaf3f68d92670e47cd5931d64c115b0873d50ad11be3248f1f3b6aa"
+          },
+          {
+            "id": 35,
+            "kind": "task_completed",
+            "payload_sha256": "43a4a27b885f7f9f29702ff8639a236d727205c25cf156082c43f06c40f54efb"
+          },
+          {
+            "id": 36,
+            "kind": "run_finished",
+            "payload_sha256": "634bff9d172d8553822ee983fbc923d8eb9c58f5e72d024274839c3d06f12901"
+          },
+          {
+            "id": 37,
+            "kind": "plan",
+            "payload_sha256": "8608dc0a65315186cdd8224952307d492d1e35f483587ef98bee1bbfd06135ac"
+          },
+          {
+            "id": 38,
+            "kind": "task_started",
+            "payload_sha256": "9dca5af5adbc80aa80d57ea9ee7e2256dc8317a86dd771a2d68fb0880cdc8aa5"
+          },
+          {
+            "id": 39,
+            "kind": "task_started",
+            "payload_sha256": "f11fff1a597109468039ce81eb115663e64e0c85e98789f16a7c720d748be21f"
+          },
+          {
+            "id": 40,
+            "kind": "task_started",
+            "payload_sha256": "9dca5af5adbc80aa80d57ea9ee7e2256dc8317a86dd771a2d68fb0880cdc8aa5"
+          },
+          {
+            "id": 41,
+            "kind": "task_started",
+            "payload_sha256": "f11fff1a597109468039ce81eb115663e64e0c85e98789f16a7c720d748be21f"
+          },
+          {
+            "id": 42,
+            "kind": "model_request",
+            "payload_sha256": "ec355485f8837584edd7bc2b41e1b5f3f3a924238f567d279d293f4aec8f8b25"
+          },
+          {
+            "id": 43,
+            "kind": "model_request",
+            "payload_sha256": "15482c4e4d119f0b5be84edb9c0d8577cb3ce7b8b0ea34bfdb8d3449cae4585b"
+          },
+          {
+            "id": 44,
+            "kind": "agent_decision",
+            "payload_sha256": "434efa239b559e805668abaf2f01c54e0a1e74567facf39b6f85cd958309b64f"
+          },
+          {
+            "id": 45,
+            "kind": "operation_receipt",
+            "payload_sha256": "c3b99a475a5464d8e2526236fe6b5704d342d520923836fc5f392b2aefe2e36b"
+          },
+          {
+            "id": 46,
+            "kind": "task_completed",
+            "payload_sha256": "f11fff1a597109468039ce81eb115663e64e0c85e98789f16a7c720d748be21f"
+          },
+          {
+            "id": 47,
+            "kind": "operation_receipt",
+            "payload_sha256": "d2a0d83e90760ad8b6fb12063603a2a3ba5a823e944580f77b53970fbd14b582"
+          },
+          {
+            "id": 48,
+            "kind": "task_completed",
+            "payload_sha256": "f11fff1a597109468039ce81eb115663e64e0c85e98789f16a7c720d748be21f"
+          },
+          {
+            "id": 49,
+            "kind": "agent_decision",
+            "payload_sha256": "637f48a689c739cb878dfae174e9f6ff11f6ef4c2c51b4ba29320e7d421726dd"
+          },
+          {
+            "id": 50,
+            "kind": "operation_receipt",
+            "payload_sha256": "269311138b6e2144f3bd33f5dd9a923ebe75bb4c15956322514bf2bb481215ec"
+          },
+          {
+            "id": 51,
+            "kind": "task_completed",
+            "payload_sha256": "9dca5af5adbc80aa80d57ea9ee7e2256dc8317a86dd771a2d68fb0880cdc8aa5"
+          },
+          {
+            "id": 52,
+            "kind": "operation_receipt",
+            "payload_sha256": "a09fed59e0a5336daac9b533e2426b23284d3b8e81d4f1be2beaf127d2928e56"
+          },
+          {
+            "id": 53,
+            "kind": "task_completed",
+            "payload_sha256": "9dca5af5adbc80aa80d57ea9ee7e2256dc8317a86dd771a2d68fb0880cdc8aa5"
+          },
+          {
+            "id": 54,
+            "kind": "run_finished",
+            "payload_sha256": "5c6e1171420cafca272ed848cd0c06aa91a616c3078f5f66231ddbbba7c36b50"
+          },
+          {
+            "id": 55,
+            "kind": "model_request",
+            "payload_sha256": "8b10f3317fdee25d108bf00354195871f56495680b063d2b21fef9bfc6344a2a"
+          },
+          {
+            "id": 56,
+            "kind": "agent_decision",
+            "payload_sha256": "3a994497956d71c50630a27b73ec53af97b436cabc20a984a4c5881fd9fe9982"
+          },
+          {
+            "id": 57,
+            "kind": "operation_receipt",
+            "payload_sha256": "a00c7fa85da69f6e594176ee1c04e8836d66c8415986a2c6477181ca34e2610c"
+          },
+          {
+            "id": 58,
+            "kind": "model_request",
+            "payload_sha256": "0b0bc1fe3286f1f27ad8d6dcfcde883755d51ac724a0cfadc06e475aec823d61"
+          },
+          {
+            "id": 59,
+            "kind": "agent_decision",
+            "payload_sha256": "bc8af16d07e9ec29731cc0529f75ba3bfc40170bbc2fbca1e97ace8d78c06b17"
+          },
+          {
+            "id": 60,
+            "kind": "operation_receipt",
+            "payload_sha256": "3dbbc76b4d3601a0fb93ddaba1e45775c29aae2b13d9eb72c0fbe6f6bf6cf119"
+          },
+          {
+            "id": 61,
+            "kind": "strategy_change",
+            "payload_sha256": "48afa740ccfb55da2a1f1be374e29e47cc1f8724693c8d09214c51eb30de51a3"
+          },
+          {
+            "id": 62,
+            "kind": "plan",
+            "payload_sha256": "ce791497a4ea4db39883f8968ed4fbebd59380150e411a52fecea5aa34d31a51"
+          },
+          {
+            "id": 63,
+            "kind": "task_started",
+            "payload_sha256": "b44a7d3e7f4c2670d7e7e4a25c1265f60acf8f4ac2d82e6628e644c79fe02a9e"
+          },
+          {
+            "id": 64,
+            "kind": "task_started",
+            "payload_sha256": "b44a7d3e7f4c2670d7e7e4a25c1265f60acf8f4ac2d82e6628e644c79fe02a9e"
+          },
+          {
+            "id": 65,
+            "kind": "lab_completion_receipt",
+            "payload_sha256": "a1d67c833d368969fed4ebc18b9911d44c15b2e353344741f9c746fcd0268c0f"
+          },
+          {
+            "id": 66,
+            "kind": "x64dbg_instruction_observation",
+            "payload_sha256": "2ae8dc2fb8fea1b2542a4dcb6ae79523309716c250f77374adbd83fa8cab6651"
+          },
+          {
+            "id": 67,
+            "kind": "tool_result",
+            "payload_sha256": "688413eb4b040da22edbc04ce647d5062076b70208775051d24f25aff3e52ff3"
+          },
+          {
+            "id": 68,
+            "kind": "task_completed",
+            "payload_sha256": "b44a7d3e7f4c2670d7e7e4a25c1265f60acf8f4ac2d82e6628e644c79fe02a9e"
+          },
+          {
+            "id": 69,
+            "kind": "operation_receipt",
+            "payload_sha256": "722947f3577aad791ccea9fe4d2db0bbce698a7e573ca1748cad3bc2e477c8e8"
+          },
+          {
+            "id": 70,
+            "kind": "task_completed",
+            "payload_sha256": "b44a7d3e7f4c2670d7e7e4a25c1265f60acf8f4ac2d82e6628e644c79fe02a9e"
+          },
+          {
+            "id": 71,
+            "kind": "run_finished",
+            "payload_sha256": "04c7067107c9192e75ab2a32971b9d3404f1a0c434c6d172308345e7d4ff1c5b"
+          },
+          {
+            "id": 72,
+            "kind": "plan",
+            "payload_sha256": "7e5be6396e3a1a55d3466aae3c9a250efa7fd2f0a72005b35434de17bc72c249"
+          },
+          {
+            "id": 73,
+            "kind": "task_started",
+            "payload_sha256": "9dca5af5adbc80aa80d57ea9ee7e2256dc8317a86dd771a2d68fb0880cdc8aa5"
+          },
+          {
+            "id": 74,
+            "kind": "task_started",
+            "payload_sha256": "f11fff1a597109468039ce81eb115663e64e0c85e98789f16a7c720d748be21f"
+          },
+          {
+            "id": 75,
+            "kind": "task_started",
+            "payload_sha256": "9dca5af5adbc80aa80d57ea9ee7e2256dc8317a86dd771a2d68fb0880cdc8aa5"
+          },
+          {
+            "id": 76,
+            "kind": "task_started",
+            "payload_sha256": "f11fff1a597109468039ce81eb115663e64e0c85e98789f16a7c720d748be21f"
+          },
+          {
+            "id": 77,
+            "kind": "model_request",
+            "payload_sha256": "a783b427d63aa4bd0d32a85c22383cd7a12c59d9028e7173652cf35ea77a0d22"
+          },
+          {
+            "id": 78,
+            "kind": "model_request",
+            "payload_sha256": "daccd15d26dddb37279ecab1a63fdb216350c982a54330118fd226c6e399b55a"
+          },
+          {
+            "id": 79,
+            "kind": "agent_decision",
+            "payload_sha256": "0aafde05c82cc13cf116ad26f6fa04e959a545473a1a86bc0331974604e2ac8a"
+          },
+          {
+            "id": 80,
+            "kind": "operation_receipt",
+            "payload_sha256": "0c3889337e91c89f381e07eded1caa404bc83553577dd0daee538b9f79462873"
+          },
+          {
+            "id": 81,
+            "kind": "task_completed",
+            "payload_sha256": "f11fff1a597109468039ce81eb115663e64e0c85e98789f16a7c720d748be21f"
+          },
+          {
+            "id": 82,
+            "kind": "operation_receipt",
+            "payload_sha256": "359ddbd4cff98a6a844d15ce66a5d62dfcd9e0b7c71856cd80702a02e7f3fde3"
+          },
+          {
+            "id": 83,
+            "kind": "task_completed",
+            "payload_sha256": "f11fff1a597109468039ce81eb115663e64e0c85e98789f16a7c720d748be21f"
+          },
+          {
+            "id": 84,
+            "kind": "agent_decision",
+            "payload_sha256": "c3e138d48700b7380cf4ca7d12050ec1cdeb70f36e5ac914c481ba206ca70fa7"
+          },
+          {
+            "id": 85,
+            "kind": "operation_receipt",
+            "payload_sha256": "5e6cedfaa57c2d4967fb5679940f55cf51beb7dd7c42423cf658e22c79fe68f8"
+          },
+          {
+            "id": 86,
+            "kind": "task_completed",
+            "payload_sha256": "9dca5af5adbc80aa80d57ea9ee7e2256dc8317a86dd771a2d68fb0880cdc8aa5"
+          },
+          {
+            "id": 87,
+            "kind": "operation_receipt",
+            "payload_sha256": "b6933662fd9ad19fd809afd81ee129e4de56772505c32a026c6c53fb1e5780d1"
+          },
+          {
+            "id": 88,
+            "kind": "task_completed",
+            "payload_sha256": "9dca5af5adbc80aa80d57ea9ee7e2256dc8317a86dd771a2d68fb0880cdc8aa5"
+          },
+          {
+            "id": 89,
+            "kind": "run_finished",
+            "payload_sha256": "5c6e1171420cafca272ed848cd0c06aa91a616c3078f5f66231ddbbba7c36b50"
+          },
+          {
+            "id": 90,
+            "kind": "critic_followup_admission",
+            "payload_sha256": "5ba05a7b97b077bf70f434e0edd91c5c6172b0a3faf939bb1ce7be89b8f36376"
+          },
+          {
+            "id": 91,
+            "kind": "model_request",
+            "payload_sha256": "3f39439e98f3f8e78d4a2eed5a4e6e7e0c85a6d9550e9f0e904c57ca4e2bb715"
+          },
+          {
+            "id": 92,
+            "kind": "agent_decision",
+            "payload_sha256": "8c5bab6a87928a0f8187e50b768137d8262e4e3fda1ec348ab841bb60c38df24"
+          },
+          {
+            "id": 93,
+            "kind": "operation_receipt",
+            "payload_sha256": "3f89b8b2b717886e100d837a87f8ae83192f48f6dd9575dfa6e549222dee2418"
+          },
+          {
+            "id": 94,
+            "kind": "model_request",
+            "payload_sha256": "1388cd9630ad7ab94dae88b2727f5fbc606e50df3a5b0c484e4addc2e7fa082f"
+          },
+          {
+            "id": 95,
+            "kind": "agent_decision",
+            "payload_sha256": "3dad4396aa9498210eeb091348c5935575d41fe545b9a82a86723088246e19d7"
+          },
+          {
+            "id": 96,
+            "kind": "operation_receipt",
+            "payload_sha256": "7e357e772d91e9ba1c3d36ebf7c0a77979526ff10ed2a426f91a19d4774ce67d"
+          },
+          {
+            "id": 97,
+            "kind": "critic_followup_plan",
+            "payload_sha256": "7945387c2fcac2b1294782799b328ec29515fd53e0e2ee00642f32bc6920ca23"
+          },
+          {
+            "id": 98,
+            "kind": "plan",
+            "payload_sha256": "6fe08999f68a622bad287b2629f9ac07a8a24f3d9cd225bf815440b8fda6d0ee"
+          },
+          {
+            "id": 99,
+            "kind": "task_started",
+            "payload_sha256": "b3a81d706ec676e64310e40a6361baa49e068f5c78b83f2405bd6dab81d8b395"
+          },
+          {
+            "id": 100,
+            "kind": "task_started",
+            "payload_sha256": "b3a81d706ec676e64310e40a6361baa49e068f5c78b83f2405bd6dab81d8b395"
+          },
+          {
+            "id": 101,
+            "kind": "lab_completion_receipt",
+            "payload_sha256": "d8610722584d735eab37960f5184f8a0f4e70307df969d724793bc746919734b"
+          },
+          {
+            "id": 102,
+            "kind": "frida_trace_observation",
+            "payload_sha256": "2604e453006e2dcb7fc3bc052df4caa0c8f1afbc28632c559b98627122785ccb"
+          },
+          {
+            "id": 103,
+            "kind": "tool_result",
+            "payload_sha256": "e95bd3f4f9c27b6596d9b3baf2cdffa9cc3f3ebdc5da3f3304ba12b2d4df76e5"
+          },
+          {
+            "id": 104,
+            "kind": "task_completed",
+            "payload_sha256": "b3a81d706ec676e64310e40a6361baa49e068f5c78b83f2405bd6dab81d8b395"
+          },
+          {
+            "id": 105,
+            "kind": "operation_receipt",
+            "payload_sha256": "0e51b0bbf8871c8fda6790836f347f4317cf0fe3952fb5b51f07f40cd8397887"
+          },
+          {
+            "id": 106,
+            "kind": "task_completed",
+            "payload_sha256": "b3a81d706ec676e64310e40a6361baa49e068f5c78b83f2405bd6dab81d8b395"
+          },
+          {
+            "id": 107,
+            "kind": "run_finished",
+            "payload_sha256": "beca8915d48fdacf7542a0ff3302922b9f65ebbed1cd8633d7562639c4e2c4a2"
+          },
+          {
+            "id": 108,
+            "kind": "debug_function_correlation",
+            "payload_sha256": "c22fd4733b76ff5187497dba2952787d1721d2fbafbc3abd441a3c0e202c9533"
+          },
+          {
+            "id": 109,
+            "kind": "operation_receipt",
+            "payload_sha256": "77e2166d7c9794151aee61f248e2cf8a023b267f9ab6aa6f838e12cf71078c09"
+          },
+          {
+            "id": 110,
+            "kind": "model_request",
+            "payload_sha256": "a09665b3a578f9071a8a4c81361b7eb3df7fef081892513305a25afe9681a279"
+          },
+          {
+            "id": 111,
+            "kind": "agent_decision",
+            "payload_sha256": "e61be969008b12c269c37960069a7fb94cb95eaa9241bba0080acd6b985a75ee"
+          },
+          {
+            "id": 112,
+            "kind": "operation_receipt",
+            "payload_sha256": "63bc85d40cdbf22acf86b5d4fd2bb3bbbe5c61c604de2c909107e97fe8a2b3b4"
+          },
+          {
+            "id": 113,
+            "kind": "critic_followup_finished",
+            "payload_sha256": "2bf1d9adaafef1d53c925bc49d60069a0db89981123590f55213a9bf63258c4c"
+          },
+          {
+            "id": 114,
+            "kind": "plan",
+            "payload_sha256": "962fcbd1098ea0623f7fbf91c191ab996b7aaeba8c4d7cc0c96633c6eb00706c"
+          },
+          {
+            "id": 115,
+            "kind": "task_started",
+            "payload_sha256": "bae5443a2e4085911e4fc67bac50f4ddbc6c171503428023989db0c133551574"
+          },
+          {
+            "id": 116,
+            "kind": "task_started",
+            "payload_sha256": "bae5443a2e4085911e4fc67bac50f4ddbc6c171503428023989db0c133551574"
+          },
+          {
+            "id": 117,
+            "kind": "validation",
+            "payload_sha256": "2c7945127820bcaaf8c5b51e5dea0bc282838ac7c7bcf9ef5b4afa38cfdc7a9f"
+          },
+          {
+            "id": 118,
+            "kind": "task_completed",
+            "payload_sha256": "bae5443a2e4085911e4fc67bac50f4ddbc6c171503428023989db0c133551574"
+          },
+          {
+            "id": 119,
+            "kind": "operation_receipt",
+            "payload_sha256": "b05e28357cf6a65c85983ca6a9d421408ea744d098171dde452118b0e9820b3c"
+          },
+          {
+            "id": 120,
+            "kind": "task_completed",
+            "payload_sha256": "bae5443a2e4085911e4fc67bac50f4ddbc6c171503428023989db0c133551574"
+          },
+          {
+            "id": 121,
+            "kind": "run_finished",
+            "payload_sha256": "e81c880254d8138bea9ab551e10edb24fe6f387f52274fc97fc0599d7ff6c267"
+          },
+          {
+            "id": 122,
+            "kind": "llm_run_finished",
+            "payload_sha256": "fee79c88ca88b053f6910927b2979313d1c1b7321ccae69349945f6e32ffadb0"
+          }
+        ],
+        "imports": [
+          {
+            "task": "stage-003/analysis-tool-2",
+            "receipt_sha256": "c2ee5bf46de6055cad20b57eb4ab4e1216c4b005914c4211c3f7eff27c5cb5ad"
+          },
+          {
+            "task": "stage-005/analysis-tool-4",
+            "receipt_sha256": "a048d85992ed82edd5bbd5bec454a411dd35d9897a5df78aa167e632eb99f8e0"
+          }
+        ],
+        "state": "completed"
+      }
+    },
+    "agent-verified": {
+      "status": "partial",
+      "run_id": "f776465ad608446487952b5f9c63c6e7",
+      "raw_sha256": "a990fbc295fbaf9c0ce04c5968e8ca816857fbc6a48510c1ed92c591fc913384",
+      "goal_verified": false,
+      "decisions": [
+        {
+          "id": 24,
+          "role": "planner",
+          "model": "gemma4-12b",
+          "transport": {
+            "authentication": "local_no_credentials",
+            "input_context_budget": 8192,
+            "model": "gemma4-12b",
+            "origin": "http://127.0.0.1:1234",
+            "output_token_limit": 700,
+            "provider": "lmstudio",
+            "reasoning_requested": "off",
+            "transport": "/v1/chat/completions"
+          },
+          "assessment": "insufficient",
+          "actions": [
+            {
+              "operation": "ghidra_fixture"
+            }
+          ],
+          "evidence_refs": [
+            6
+          ],
+          "rationale": "The plan follows the mandatory sequence: initial static analysis via Ghidra, followed by dual dynamic analysis (Frida and x64dbg) to capture independent execution traces. This allows for a cross-verification of the `rea_fixture_eval` export's logic, specifically checking if the mathematical operation 3*a+b holds true across all observed branches and register states."
+        },
+        {
+          "id": 27,
+          "role": "analyst",
+          "model": "gemma4-12b",
+          "transport": {
+            "authentication": "local_no_credentials",
+            "input_context_budget": 8192,
+            "model": "gemma4-12b",
+            "origin": "http://127.0.0.1:1234",
+            "output_token_limit": 700,
+            "provider": "lmstudio",
+            "reasoning_requested": "off",
+            "transport": "/v1/chat/completions"
+          },
+          "assessment": "insufficient",
+          "actions": [
+            {
+              "operation": "ghidra_fixture"
+            }
+          ],
+          "evidence_refs": [
+            6,
+            24
+          ],
+          "rationale": "The current plan requires a sequential analysis of the `rea_fixture_eval` export. Following the mandatory protocol, I will first perform static analysis using `ghidra_fixture` to identify the function's structure and logic. Subsequently, I will execute both `frida_attach_trace` and `x64dbg_owned_debug` to capture independent dynamic evidence (register states, memory values, and conditional branches) to verify if the transformation 3*a+b is consistently applied."
+        },
+        {
+          "id": 44,
+          "role": "critic",
+          "model": "gemma4-12b",
+          "transport": {
+            "authentication": "local_no_credentials",
+            "input_context_budget": 8192,
+            "model": "gemma4-12b",
+            "origin": "http://127.0.0.1:1234",
+            "output_token_limit": 700,
+            "provider": "lmstudio",
+            "reasoning_requested": "off",
+            "transport": "/v1/chat/completions"
+          },
+          "assessment": "insufficient",
+          "actions": [
+            {
+              "operation": "frida_attach_trace"
+            },
+            {
+              "operation": "x64dbg_owned_debug"
+            }
+          ],
+          "evidence_refs": [
+            32
+          ],
+          "rationale": "The analysis of the `rea_fixture_eval` export is currently incomplete. While static analysis via `ghidra_fixture` has identified a conditional branch (CMP ECX, 0x7) and two potential mathematical paths (3*a + b vs 3*a - b), no dynamic evidence has been gathered to verify the actual execution flow or register states."
+        },
+        {
+          "id": 49,
+          "role": "analyst-review",
+          "model": "gemma4-12b",
+          "transport": {
+            "authentication": "local_no_credentials",
+            "input_context_budget": 8192,
+            "model": "gemma4-12b",
+            "origin": "http://127.0.0.1:1234",
+            "output_token_limit": 700,
+            "provider": "lmstudio",
+            "reasoning_requested": "off",
+            "transport": "/v1/chat/completions"
+          },
+          "assessment": "insufficient",
+          "actions": [
+            {
+              "operation": "frida_attach_trace"
+            },
+            {
+              "operation": "x64dbg_owned_debug"
+            }
+          ],
+          "evidence_refs": [
+            32
+          ],
+          "rationale": "The analysis of the `rea_fixture_eval` export began with static inspection via `ghidra_fixture`. The pseudocode and assembly reveal a conditional branch based on whether `param_1` (passed in `RCX`) is greater than 6. If true, it performs `param_1 * 3 + param_2`; if false, it performs `param_1 * 3 - param_2`. To verify this logic and the specific mathematical transformation, I will now proceed with dual dynamic analysis."
+        },
+        {
+          "id": 56,
+          "role": "planner",
+          "model": "gemma4-12b",
+          "transport": {
+            "authentication": "local_no_credentials",
+            "input_context_budget": 8192,
+            "model": "gemma4-12b",
+            "origin": "http://127.0.0.1:1234",
+            "output_token_limit": 700,
+            "provider": "lmstudio",
+            "reasoning_requested": "off",
+            "transport": "/v1/chat/completions"
+          },
+          "assessment": "insufficient",
+          "actions": [
+            {
+              "operation": "frida_attach_trace"
+            }
+          ],
+          "evidence_refs": [
+            32,
+            44
+          ],
+          "rationale": "The static analysis from ghidra_fixture (Ref: 32) identified a conditional branch at 0x140001003 based on whether param_1 (RCX) is greater than 6. The logic suggests two paths: (3*a + b) if RCX > 6, and (3*a - b) otherwise. To confirm this behavior and verify the specific register values for 'a' and 'b', I will execute both frida_attach_trace and x64dbg_owned_debug to obtain independent dynamic evidence of the execution flow and final return values."
+        },
+        {
+          "id": 59,
+          "role": "analyst",
+          "model": "gemma4-12b",
+          "transport": {
+            "authentication": "local_no_credentials",
+            "input_context_budget": 8192,
+            "model": "gemma4-12b",
+            "origin": "http://127.0.0.1:1234",
+            "output_token_limit": 700,
+            "provider": "lmstudio",
+            "reasoning_requested": "off",
+            "transport": "/v1/chat/completions"
+          },
+          "assessment": "insufficient",
+          "actions": [
+            {
+              "operation": "frida_attach_trace"
+            }
+          ],
+          "evidence_refs": [
+            32,
+            44,
+            56
+          ],
+          "rationale": "The static analysis from ghidra_fixture (Ref: 32) identified a conditional branch at 0x140001003 where the function checks if param_1 (RCX) is greater than 6. The pseudocode suggests two paths: `param_1 * 3 + param_2` if true, and `param_1 * 3 - param_2` if false. To verify this logic, confirm the register states for 'a' and 'b', and validate the branch execution, I will execute both frida_attach_trace and x64dbg_owned_debug to obtain independent dynamic evidence of the execution flow."
+        },
+        {
+          "id": 79,
+          "role": "critic",
+          "model": "gemma4-12b",
+          "transport": {
+            "authentication": "local_no_credentials",
+            "input_context_budget": 8192,
+            "model": "gemma4-12b",
+            "origin": "http://127.0.0.1:1234",
+            "output_token_limit": 700,
+            "provider": "lmstudio",
+            "reasoning_requested": "off",
+            "transport": "/v1/chat/completions"
+          },
+          "assessment": "insufficient",
+          "actions": [
+            {
+              "operation": "x64dbg_owned_debug"
+            }
+          ],
+          "evidence_refs": [
+            67,
+            59,
+            56
+          ],
+          "rationale": "The analysis of the `rea_fixture_eval` export is currently insufficient because the required independent dynamic evidence from `x64dbg_owned_debug` was not executed. While `frida_attach_trace` provided initial data points, the goal explicitly requires both tools to verify register states and branch behavior at 0x140001003."
+        },
+        {
+          "id": 84,
+          "role": "analyst-review",
+          "model": "gemma4-12b",
+          "transport": {
+            "authentication": "local_no_credentials",
+            "input_context_budget": 8192,
+            "model": "gemma4-12b",
+            "origin": "http://127.0.0.1:1234",
+            "output_token_limit": 700,
+            "provider": "lmstudio",
+            "reasoning_requested": "off",
+            "transport": "/v1/chat/completions"
+          },
+          "assessment": "sufficient",
+          "actions": [
+            {
+              "operation": "ghidra_fixture"
+            },
+            {
+              "operation": "frida_attach_trace"
+            }
+          ],
+          "evidence_refs": [
+            67,
+            59,
+            56
+          ],
+          "rationale": "The analysis of the `rea_fixture_eval` export in the W5-A Win64 branch (SHA256: 63fd8f2dffbc3e4f6aec633cb78ac92b3ad76caed845c60ab9deeaf855b663b9) was conducted by correlating static analysis from `ghidra_fixture` with dynamic traces from `frida_attach_trace`. Static analysis identified a conditional branch at 0x140001003, where the logic bifurcates based on whether parameter 'a' (RCX) is greater than 6. The proposed hypothesis was that the function implements: (3*a + b) if a > 6, and (3*a - b) otherwise."
+        },
+        {
+          "id": 92,
+          "role": "planner",
+          "model": "gemma4-12b",
+          "transport": {
+            "authentication": "local_no_credentials",
+            "input_context_budget": 8192,
+            "model": "gemma4-12b",
+            "origin": "http://127.0.0.1:1234",
+            "output_token_limit": 700,
+            "provider": "lmstudio",
+            "reasoning_requested": "off",
+            "transport": "/v1/chat/completions"
+          },
+          "assessment": "insufficient",
+          "actions": [
+            {
+              "operation": "x64dbg_owned_debug"
+            }
+          ],
+          "evidence_refs": [
+            79
+          ],
+          "rationale": "The critic (Ref: 79) identified that the analysis of `rea_fixture_eval` is insufficient because independent dynamic evidence from `x64dbg_owned_debug` was not executed. While `frida_attach_trace` provided initial data points for inputs (1, 4), (7, 3), and (11, 2) (Ref: 67), the goal explicitly requires both tools to verify register states and branch behavior at the identified conditional jump (0x140001003). Executing `x64dbg_owned_debug` will provide the necessary register-level evidence and memory state to correlate with the Frida trace, confirming if 3*a+b is always correct for the specific'"
+        },
+        {
+          "id": 95,
+          "role": "analyst",
+          "model": "gemma4-12b",
+          "transport": {
+            "authentication": "local_no_credentials",
+            "input_context_budget": 8192,
+            "model": "gemma4-12b",
+            "origin": "http://127.0.0.1:1234",
+            "output_token_limit": 700,
+            "provider": "lmstudio",
+            "reasoning_requested": "off",
+            "transport": "/v1/chat/completions"
+          },
+          "assessment": "insufficient",
+          "actions": [
+            {
+              "operation": "x64dbg_owned_debug"
+            }
+          ],
+          "evidence_refs": [
+            79,
+            92
+          ],
+          "rationale": "The critic (Ref: 79) and planner (Ref: 92) both identify that the current analysis of `rea_fixture_eval` is insufficient because independent dynamic evidence from `x64dbg_owned_debug` has not been obtained. While `frida_attach_trace` provided initial data points for inputs (1, 4), (7, 3), and (11, 2) (Ref: 67), the goal explicitly requires both tools to verify register states and branch behavior at the identified conditional jump (0x140001003). Executing `x64dbg_owned_debug` is the required action to fulfill the requirement for independent verification of the branch logic."
+        },
+        {
+          "id": 112,
+          "role": "critic",
+          "model": "gemma4-12b",
+          "transport": {
+            "authentication": "local_no_credentials",
+            "input_context_budget": 8192,
+            "model": "gemma4-12b",
+            "origin": "http://127.0.0.1:1234",
+            "output_token_limit": 700,
+            "provider": "lmstudio",
+            "reasoning_requested": "off",
+            "transport": "/v1/chat/completions"
+          },
+          "assessment": "sufficient",
+          "actions": [
+            {
+              "operation": "ghidra_fixture"
+            },
+            {
+              "operation": "x64dbg_owned_debug"
+            }
+          ],
+          "evidence_refs": [
+            79,
+            103,
+            108,
+            109
+          ],
+          "rationale": "The analysis of the `rea_fixture_eval` export is now sufficient to confirm a conditional branch logic. Initial hypothesis (Ref: 79) suggested a threshold at 'a > 6'. Dynamic evidence from both `frida_attach_trace` and `x64dbg_owned_debug` (Ref: 103) confirms this behavior. Specifically, for input [1, 4], the result is -1 (3*1 - 4), and for [7, 3], the result is 24 (3*7 + 3). The `x64dbg_owned_debug` trace provides concrete RVA evidence: branch point at 4099 leads to 4107 (result -1) or 4101 (result 24), confirming the conditional logic. The correlation check (Ref: 108, 109) successfully mapped"
+        }
+      ],
+      "model_failures": 0,
+      "budget": {
+        "normal_rounds_limit": 2,
+        "normal_rounds_completed": 2,
+        "tool_calls": 3,
+        "max_tool_calls": 5,
+        "followup_used": true,
+        "followup_state": "reviewed",
+        "stop_reason": "bounded_critic_followup_closed",
+        "deadline_extended": false
+      },
+      "critic_assessment": {
+        "rationale": "The analysis of the `rea_fixture_eval` export is now sufficient to confirm a conditional branch logic. Initial hypothesis (Ref: 79) suggested a threshold at 'a > 6'. Dynamic evidence from both `frida_attach_trace` and `x64dbg_owned_debug` (Ref: 103) confirms this behavior. Specifically, for input [1, 4], the result is -1 (3*1 - 4), and for [7, 3], the result is 24 (3*7 + 3). The `x64dbg_owned_debug` trace provides concrete RVA evidence: branch point at 4099 leads to 4107 (result -1) or 4101 (result 24), confirming the conditional logic. The correlation check (Ref: 108, 109) successfully mapped",
+        "evidence_refs": [
+          79,
+          103,
+          108,
+          109
+        ],
+        "hypotheses": [
+          "The function implements a conditional logic: (3*a + b) if a > 6, and (3*a - b) otherwise."
+        ],
+        "actions": [
+          {
+            "operation": "ghidra_fixture"
+          },
+          {
+            "operation": "x64dbg_owned_debug"
+          }
+        ],
+        "assessment": "sufficient"
+      },
+      "receipts": [
+        {
+          "operation": "analysis.frida_attach_trace",
+          "operation_id": "db56915559ed87c8f1e6b120493f61aa86a875b538bbd505465bc4d2df994eef",
+          "run_id": "f776465ad608446487952b5f9c63c6e7",
+          "worker": "3ae7b81302f642f184d9c125640b6ff8",
+          "worker_session": "d26cc3671ab14fb3bb9be3656e670241",
+          "receipt_sha256": "6fd03e650c1c4239748c83204dd0b0f89dea0508b01cdf71812d4fb680f9521c",
+          "artifact_sha256": "27d1ecbb8805d62aa8913f15837c0702304f6fd574bda2ce35d01a61802ec31d",
+          "code_identity": "ea92b47c8db7e88f708480501f59cc2f64fffd5851376f6c6d20a6dd179b8db7",
+          "target_sha256": "63fd8f2dffbc3e4f6aec633cb78ac92b3ad76caed845c60ab9deeaf855b663b9",
+          "state": "completed"
+        },
+        {
+          "operation": "analysis.x64dbg_owned_debug",
+          "operation_id": "c1d3509e3c0d35bb1cf3e0ba7b7b84e3582fed185931a8deb305bfebb87ed4ae",
+          "run_id": "f776465ad608446487952b5f9c63c6e7",
+          "worker": "3ae7b81302f642f184d9c125640b6ff8",
+          "worker_session": "d26cc3671ab14fb3bb9be3656e670241",
+          "receipt_sha256": "1d613e0a1b8a482b8ecef8ce4de9c99467b7a060e612d56652df0aa9af9ffbdb",
+          "artifact_sha256": "9d3bf57f488d4c7df218cbe7046f2b414f4108b8b7c37e0fd5891625ed61621b",
+          "code_identity": "ea92b47c8db7e88f708480501f59cc2f64fffd5851376f6c6d20a6dd179b8db7",
+          "target_sha256": "63fd8f2dffbc3e4f6aec633cb78ac92b3ad76caed845c60ab9deeaf855b663b9",
+          "state": "completed"
+        }
+      ],
+      "correlation": [
+        {
+          "id": 108,
+          "payload": {
+            "branch_rva": 4099,
+            "conflicts": [],
+            "coverage": "One reviewed export, two branch paths and bounded memory. No general executable equivalence.",
+            "covered_inputs": [
+              [
+                1,
+                4
+              ],
+              [
+                7,
+                3
+              ]
+            ],
+            "debuggee_generation": {
+              "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+              "created_filetime": 134382345356314587,
+              "image_path_sha256": "7459e3abae735e5a6d802994910c1b3c8e3dafc3cdf7a5fb444054e623d6db5b",
+              "pid": 1840,
+              "schema": "rea.windows-process/1",
+              "session_id": 0,
+              "sid": "S-1-5-80-283061607-2057980819-3644157711-1757576238-3245436731"
+            },
+            "debugger_generation": {
+              "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+              "created_filetime": 134382345356387458,
+              "image_path_sha256": "441d5492dcf7104d1eeab1b585f6801305628878bd85ef953c3262a9570440c4",
+              "pid": 4820,
+              "schema": "rea.windows-process/1",
+              "session_id": 0,
+              "sid": "S-1-5-80-283061607-2057980819-3644157711-1757576238-3245436731"
+            },
+            "frida_generation": {
+              "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+              "created_filetime": 134382344809070438,
+              "image_path_sha256": "7459e3abae735e5a6d802994910c1b3c8e3dafc3cdf7a5fb444054e623d6db5b",
+              "pid": 1448,
+              "schema": "rea.windows-process/1",
+              "session_id": 0,
+              "sid": "S-1-5-80-283061607-2057980819-3644157711-1757576238-3245436731"
+            },
+            "rva": 4096,
+            "schema": "rea.debug-correlation/1",
+            "static_generation": {
+              "inventory_evidence": "ev_5e8e5871cc1ab1a3d14346b8c278b026fbf1c4301d23e4d9a743ed3edab9619d",
+              "mcp_pid": 61081
+            },
+            "status": "consistent",
+            "target_sha256": "63fd8f2dffbc3e4f6aec633cb78ac92b3ad76caed845c60ab9deeaf855b663b9"
+          }
+        }
+      ],
+      "counterexamples": [
+        {
+          "id": 109,
+          "payload": {
+            "conflicts": [
+              "Frida and x64dbg return values disagree"
+            ],
+            "hypothesis": "The first call returns 7 under an always-3*a+b hypothesis",
+            "source": "synthetic negative control from actual observations",
+            "status": "conflict"
+          }
+        }
+      ],
+      "failures": [],
+      "sqlite": {
+        "controller_code_identity": "ea92b47c8db7e88f708480501f59cc2f64fffd5851376f6c6d20a6dd179b8db7",
+        "configuration_sha256": "67be769abc3341a8ce0d36876f052f8074e93f59314a729b635aeff098621fb8",
+        "quick_check": "ok",
+        "evidence": [
+          {
+            "id": 1,
+            "kind": "plan",
+            "payload_sha256": "4c8aa1885a0934c6cdd3fa1cd58f58283638603933e17f47088fd7dc464725df"
+          },
+          {
+            "id": 2,
+            "kind": "task_started",
+            "payload_sha256": "ba26df165d5871200e94ae3798732b00fbf87fc27c066a7925e4297c3d946a36"
+          },
+          {
+            "id": 3,
+            "kind": "task_started",
+            "payload_sha256": "88649d31fbb1e31d0b74d924fd3e193cd52309bdc00a799042046afb6a3bd54b"
+          },
+          {
+            "id": 4,
+            "kind": "task_started",
+            "payload_sha256": "88649d31fbb1e31d0b74d924fd3e193cd52309bdc00a799042046afb6a3bd54b"
+          },
+          {
+            "id": 5,
+            "kind": "task_started",
+            "payload_sha256": "ba26df165d5871200e94ae3798732b00fbf87fc27c066a7925e4297c3d946a36"
+          },
+          {
+            "id": 6,
+            "kind": "header_observation",
+            "payload_sha256": "d10035512a8e0bb4d99f9d9e70f79d054e455f13b2c98348b58c2d56c6a11c11"
+          },
+          {
+            "id": 7,
+            "kind": "string_observation",
+            "payload_sha256": "8dc494ba7605ac3b3093b5f4df0715113a3de677d356545cae0a87702531b90d"
+          },
+          {
+            "id": 8,
+            "kind": "string_synthesis",
+            "payload_sha256": "4c7b60781adf9ae271c8e9c19c9a79a46712e5e33d148e22d3f4456fe8ab07d2"
+          },
+          {
+            "id": 9,
+            "kind": "task_completed",
+            "payload_sha256": "88649d31fbb1e31d0b74d924fd3e193cd52309bdc00a799042046afb6a3bd54b"
+          },
+          {
+            "id": 10,
+            "kind": "header_synthesis",
+            "payload_sha256": "1fc3ccc9939e96d0cdf865df57ac4553dd06693268bae398f3f959cc8acfb795"
+          },
+          {
+            "id": 11,
+            "kind": "operation_receipt",
+            "payload_sha256": "a41ecb3032a27acaf019521740873f31c7440bbb61bdc499e29f5450079e344a"
+          },
+          {
+            "id": 12,
+            "kind": "task_completed",
+            "payload_sha256": "ba26df165d5871200e94ae3798732b00fbf87fc27c066a7925e4297c3d946a36"
+          },
+          {
+            "id": 13,
+            "kind": "operation_receipt",
+            "payload_sha256": "3d778b4525d35875ed476b95d47dc534176b5a9d86282182757d3eef278f3407"
+          },
+          {
+            "id": 14,
+            "kind": "task_completed",
+            "payload_sha256": "88649d31fbb1e31d0b74d924fd3e193cd52309bdc00a799042046afb6a3bd54b"
+          },
+          {
+            "id": 15,
+            "kind": "task_completed",
+            "payload_sha256": "ba26df165d5871200e94ae3798732b00fbf87fc27c066a7925e4297c3d946a36"
+          },
+          {
+            "id": 16,
+            "kind": "task_started",
+            "payload_sha256": "b931a791ceb4a514441aa4d9d18802fbd3b88ba9dd138c06e6aef0d3c8e2bc14"
+          },
+          {
+            "id": 17,
+            "kind": "task_started",
+            "payload_sha256": "b931a791ceb4a514441aa4d9d18802fbd3b88ba9dd138c06e6aef0d3c8e2bc14"
+          },
+          {
+            "id": 18,
+            "kind": "validation",
+            "payload_sha256": "2c7945127820bcaaf8c5b51e5dea0bc282838ac7c7bcf9ef5b4afa38cfdc7a9f"
+          },
+          {
+            "id": 19,
+            "kind": "task_completed",
+            "payload_sha256": "b931a791ceb4a514441aa4d9d18802fbd3b88ba9dd138c06e6aef0d3c8e2bc14"
+          },
+          {
+            "id": 20,
+            "kind": "operation_receipt",
+            "payload_sha256": "af03bbe2dc3a89894f53dac5fd01535aadd68d3cfd021fd28ede3686359a17cf"
+          },
+          {
+            "id": 21,
+            "kind": "task_completed",
+            "payload_sha256": "b931a791ceb4a514441aa4d9d18802fbd3b88ba9dd138c06e6aef0d3c8e2bc14"
+          },
+          {
+            "id": 22,
+            "kind": "run_finished",
+            "payload_sha256": "e5352cbd4cb1d508d5220b248b810e7e331a64809ac58f2d0471bec3b38d9d93"
+          },
+          {
+            "id": 23,
+            "kind": "model_request",
+            "payload_sha256": "8f228207afe1c4393254f32fe24e44ac31dd294ec7866e2c566cf2bb0d1145a4"
+          },
+          {
+            "id": 24,
+            "kind": "agent_decision",
+            "payload_sha256": "6d408db6187b7bf290a9df45d41464618417c1a998552a8c9ecafab5e5124658"
+          },
+          {
+            "id": 25,
+            "kind": "operation_receipt",
+            "payload_sha256": "1d62e32761d7fb63a647fe1bd7fb31fe9e16e620bb7d5b054babef6de7a5a651"
+          },
+          {
+            "id": 26,
+            "kind": "model_request",
+            "payload_sha256": "02f549f7681da9896234c6a2092bc1e7a0824f99a5b453cb50c73d659682a371"
+          },
+          {
+            "id": 27,
+            "kind": "agent_decision",
+            "payload_sha256": "c10a2f071fbdfe7f86ca6c5118bf29b74270e06bcb89b14415bc0eb4bdafe6d2"
+          },
+          {
+            "id": 28,
+            "kind": "operation_receipt",
+            "payload_sha256": "804c97b7c57274ce1db88f65a5d11d3557c46ad1d9f79f317063111a33f00044"
+          },
+          {
+            "id": 29,
+            "kind": "plan",
+            "payload_sha256": "0d0b4803797ea61a04df544423d2fc2d0e8633a7d1d44a592bc519308e2b6c04"
+          },
+          {
+            "id": 30,
+            "kind": "task_started",
+            "payload_sha256": "43a4a27b885f7f9f29702ff8639a236d727205c25cf156082c43f06c40f54efb"
+          },
+          {
+            "id": 31,
+            "kind": "task_started",
+            "payload_sha256": "43a4a27b885f7f9f29702ff8639a236d727205c25cf156082c43f06c40f54efb"
+          },
+          {
+            "id": 32,
+            "kind": "tool_result",
+            "payload_sha256": "233465f56293da73aba1c128977fb463c7dabdd47d54eac9d3fc85e55fe37804"
+          },
+          {
+            "id": 33,
+            "kind": "task_completed",
+            "payload_sha256": "43a4a27b885f7f9f29702ff8639a236d727205c25cf156082c43f06c40f54efb"
+          },
+          {
+            "id": 34,
+            "kind": "operation_receipt",
+            "payload_sha256": "00d174cafaaf3f68d92670e47cd5931d64c115b0873d50ad11be3248f1f3b6aa"
+          },
+          {
+            "id": 35,
+            "kind": "task_completed",
+            "payload_sha256": "43a4a27b885f7f9f29702ff8639a236d727205c25cf156082c43f06c40f54efb"
+          },
+          {
+            "id": 36,
+            "kind": "run_finished",
+            "payload_sha256": "634bff9d172d8553822ee983fbc923d8eb9c58f5e72d024274839c3d06f12901"
+          },
+          {
+            "id": 37,
+            "kind": "plan",
+            "payload_sha256": "581ab682f17c87f09b62314e266ac6f74ca83abdbf1fb223ef6410e2f30fb674"
+          },
+          {
+            "id": 38,
+            "kind": "task_started",
+            "payload_sha256": "9dca5af5adbc80aa80d57ea9ee7e2256dc8317a86dd771a2d68fb0880cdc8aa5"
+          },
+          {
+            "id": 39,
+            "kind": "task_started",
+            "payload_sha256": "f11fff1a597109468039ce81eb115663e64e0c85e98789f16a7c720d748be21f"
+          },
+          {
+            "id": 40,
+            "kind": "task_started",
+            "payload_sha256": "9dca5af5adbc80aa80d57ea9ee7e2256dc8317a86dd771a2d68fb0880cdc8aa5"
+          },
+          {
+            "id": 41,
+            "kind": "task_started",
+            "payload_sha256": "f11fff1a597109468039ce81eb115663e64e0c85e98789f16a7c720d748be21f"
+          },
+          {
+            "id": 42,
+            "kind": "model_request",
+            "payload_sha256": "a4e6b583e4436428b57a83d669cee41527009ad6ab7f2d77953b4fcd6d44fa01"
+          },
+          {
+            "id": 43,
+            "kind": "model_request",
+            "payload_sha256": "8c35f5f7e6f06215b9f742b7e8566dca9e46f077b03b4024c749aff7d849594e"
+          },
+          {
+            "id": 44,
+            "kind": "agent_decision",
+            "payload_sha256": "dab51d0068a2af25a847e5348a58114363be1db539df3b8212ba3c1e61adc188"
+          },
+          {
+            "id": 45,
+            "kind": "operation_receipt",
+            "payload_sha256": "168ea8619daef735995170bafeb35af3beb4226b31f90cf10c579edd11a75bb8"
+          },
+          {
+            "id": 46,
+            "kind": "task_completed",
+            "payload_sha256": "f11fff1a597109468039ce81eb115663e64e0c85e98789f16a7c720d748be21f"
+          },
+          {
+            "id": 47,
+            "kind": "operation_receipt",
+            "payload_sha256": "d2a0d83e90760ad8b6fb12063603a2a3ba5a823e944580f77b53970fbd14b582"
+          },
+          {
+            "id": 48,
+            "kind": "task_completed",
+            "payload_sha256": "f11fff1a597109468039ce81eb115663e64e0c85e98789f16a7c720d748be21f"
+          },
+          {
+            "id": 49,
+            "kind": "agent_decision",
+            "payload_sha256": "20aceafa3806f2f52f0640bb66ba23a92135849514de4ed951f63e1d7f03f1ad"
+          },
+          {
+            "id": 50,
+            "kind": "operation_receipt",
+            "payload_sha256": "4788b5bf2180a32cf18a105901b562701d8183d145058e43276f7e13ad46d71a"
+          },
+          {
+            "id": 51,
+            "kind": "task_completed",
+            "payload_sha256": "9dca5af5adbc80aa80d57ea9ee7e2256dc8317a86dd771a2d68fb0880cdc8aa5"
+          },
+          {
+            "id": 52,
+            "kind": "operation_receipt",
+            "payload_sha256": "a09fed59e0a5336daac9b533e2426b23284d3b8e81d4f1be2beaf127d2928e56"
+          },
+          {
+            "id": 53,
+            "kind": "task_completed",
+            "payload_sha256": "9dca5af5adbc80aa80d57ea9ee7e2256dc8317a86dd771a2d68fb0880cdc8aa5"
+          },
+          {
+            "id": 54,
+            "kind": "run_finished",
+            "payload_sha256": "5c6e1171420cafca272ed848cd0c06aa91a616c3078f5f66231ddbbba7c36b50"
+          },
+          {
+            "id": 55,
+            "kind": "model_request",
+            "payload_sha256": "0556817ecd1b5a1a55769f5d3ab86b740c5a8d7fdfe77d72eb44b117a13d6bd8"
+          },
+          {
+            "id": 56,
+            "kind": "agent_decision",
+            "payload_sha256": "a81d0f3674c2ee5f7c396071c7a637fd1ea4757301cf41f3aa4889a5882a4c13"
+          },
+          {
+            "id": 57,
+            "kind": "operation_receipt",
+            "payload_sha256": "7bcfd6c6b6ef95086376a9a1c5b1d50067cd0fbd2b2622b29d4598c804b13e77"
+          },
+          {
+            "id": 58,
+            "kind": "model_request",
+            "payload_sha256": "799dfbb9753f3bc155358d242de8bfcf4ab232096f57bd28a9ad55d6b4bb6f43"
+          },
+          {
+            "id": 59,
+            "kind": "agent_decision",
+            "payload_sha256": "6bec576a2bb7db6be8ddde3804381f28e0d80457eba411c0bfa2c8c50d998859"
+          },
+          {
+            "id": 60,
+            "kind": "operation_receipt",
+            "payload_sha256": "02071feb031cb72292869208f3c33d23bdb98f49d70371087eb47cd9c6ec3dae"
+          },
+          {
+            "id": 61,
+            "kind": "strategy_change",
+            "payload_sha256": "a37e38f441d379d5520e3f4c9ac8d82560ee27da4095d4f53816885670d29d2a"
+          },
+          {
+            "id": 62,
+            "kind": "plan",
+            "payload_sha256": "e7800e096615ed3c2c130e494137b4374245281ead565601777bda3d349f5d1b"
+          },
+          {
+            "id": 63,
+            "kind": "task_started",
+            "payload_sha256": "b44a7d3e7f4c2670d7e7e4a25c1265f60acf8f4ac2d82e6628e644c79fe02a9e"
+          },
+          {
+            "id": 64,
+            "kind": "task_started",
+            "payload_sha256": "b44a7d3e7f4c2670d7e7e4a25c1265f60acf8f4ac2d82e6628e644c79fe02a9e"
+          },
+          {
+            "id": 65,
+            "kind": "lab_completion_receipt",
+            "payload_sha256": "e71e6870fe1015f995d63f76ea232de28ff815b5cdcf216c0b57ae8eda2a79f2"
+          },
+          {
+            "id": 66,
+            "kind": "frida_trace_observation",
+            "payload_sha256": "193b5f209e96fe0b56040288344c49bcb238ec2d7690ce863bfac340f3a1837f"
+          },
+          {
+            "id": 67,
+            "kind": "tool_result",
+            "payload_sha256": "0e05c44d386bd4c8f27e46729e89f6ef44ed638c33742153f64bfa6312e59956"
+          },
+          {
+            "id": 68,
+            "kind": "task_completed",
+            "payload_sha256": "b44a7d3e7f4c2670d7e7e4a25c1265f60acf8f4ac2d82e6628e644c79fe02a9e"
+          },
+          {
+            "id": 69,
+            "kind": "operation_receipt",
+            "payload_sha256": "aed3eeef480f080be7a914d8d65a5856259749448dc8d37f1149a5d05f3b3cb2"
+          },
+          {
+            "id": 70,
+            "kind": "task_completed",
+            "payload_sha256": "b44a7d3e7f4c2670d7e7e4a25c1265f60acf8f4ac2d82e6628e644c79fe02a9e"
+          },
+          {
+            "id": 71,
+            "kind": "run_finished",
+            "payload_sha256": "04c7067107c9192e75ab2a32971b9d3404f1a0c434c6d172308345e7d4ff1c5b"
+          },
+          {
+            "id": 72,
+            "kind": "plan",
+            "payload_sha256": "ca1cd8c25afdd75460ae853b92b47a2165520ed872e2759319782073a51e3ff5"
+          },
+          {
+            "id": 73,
+            "kind": "task_started",
+            "payload_sha256": "f11fff1a597109468039ce81eb115663e64e0c85e98789f16a7c720d748be21f"
+          },
+          {
+            "id": 74,
+            "kind": "task_started",
+            "payload_sha256": "9dca5af5adbc80aa80d57ea9ee7e2256dc8317a86dd771a2d68fb0880cdc8aa5"
+          },
+          {
+            "id": 75,
+            "kind": "task_started",
+            "payload_sha256": "9dca5af5adbc80aa80d57ea9ee7e2256dc8317a86dd771a2d68fb0880cdc8aa5"
+          },
+          {
+            "id": 76,
+            "kind": "task_started",
+            "payload_sha256": "f11fff1a597109468039ce81eb115663e64e0c85e98789f16a7c720d748be21f"
+          },
+          {
+            "id": 77,
+            "kind": "model_request",
+            "payload_sha256": "1266690d5f3d7a9b22fb8fca95b7115fad515f63ba3fcb1beeca65d384397847"
+          },
+          {
+            "id": 78,
+            "kind": "model_request",
+            "payload_sha256": "00fef438eb2c34ac45bda449f06e2d98a6aab7a14bb032b4a4a65a077160e88b"
+          },
+          {
+            "id": 79,
+            "kind": "agent_decision",
+            "payload_sha256": "0fa0ab5b63077c3ef39d33d8bbeaa58ae8522c48a2ba7a76b25e0fcc1079c551"
+          },
+          {
+            "id": 80,
+            "kind": "operation_receipt",
+            "payload_sha256": "33b5daeb7da31f9a684a6a4cd77563094fa32a6013ccfd6c2205ce83a4d1e82a"
+          },
+          {
+            "id": 81,
+            "kind": "task_completed",
+            "payload_sha256": "f11fff1a597109468039ce81eb115663e64e0c85e98789f16a7c720d748be21f"
+          },
+          {
+            "id": 82,
+            "kind": "operation_receipt",
+            "payload_sha256": "359ddbd4cff98a6a844d15ce66a5d62dfcd9e0b7c71856cd80702a02e7f3fde3"
+          },
+          {
+            "id": 83,
+            "kind": "task_completed",
+            "payload_sha256": "f11fff1a597109468039ce81eb115663e64e0c85e98789f16a7c720d748be21f"
+          },
+          {
+            "id": 84,
+            "kind": "agent_decision",
+            "payload_sha256": "125f2458eec713fa84552733ed1f3551d79cfb23e66f0392a1b35cadd5a787dd"
+          },
+          {
+            "id": 85,
+            "kind": "operation_receipt",
+            "payload_sha256": "4bd97daca9b2dc6f885a4ffe9f02469e307cfcbbe5f74b84c9f920128c4dee34"
+          },
+          {
+            "id": 86,
+            "kind": "task_completed",
+            "payload_sha256": "9dca5af5adbc80aa80d57ea9ee7e2256dc8317a86dd771a2d68fb0880cdc8aa5"
+          },
+          {
+            "id": 87,
+            "kind": "operation_receipt",
+            "payload_sha256": "b6933662fd9ad19fd809afd81ee129e4de56772505c32a026c6c53fb1e5780d1"
+          },
+          {
+            "id": 88,
+            "kind": "task_completed",
+            "payload_sha256": "9dca5af5adbc80aa80d57ea9ee7e2256dc8317a86dd771a2d68fb0880cdc8aa5"
+          },
+          {
+            "id": 89,
+            "kind": "run_finished",
+            "payload_sha256": "5c6e1171420cafca272ed848cd0c06aa91a616c3078f5f66231ddbbba7c36b50"
+          },
+          {
+            "id": 90,
+            "kind": "critic_followup_admission",
+            "payload_sha256": "e70a455966679e8a8de02700cfabb13ff4e7b516f12f19715dab05ca98084e17"
+          },
+          {
+            "id": 91,
+            "kind": "model_request",
+            "payload_sha256": "2f4d9f19b22cea9f055657a2aa9015d9204b187e7cb1bf3a613a26d53c68a887"
+          },
+          {
+            "id": 92,
+            "kind": "agent_decision",
+            "payload_sha256": "e5bf5b75e8c90eb468599d762f6b52717719901297a89792b57f9bc8bb839853"
+          },
+          {
+            "id": 93,
+            "kind": "operation_receipt",
+            "payload_sha256": "3859173a0feaa0f898dbf5ab8c1d0d6b6deb1933d8668253a91c8d03038c9b19"
+          },
+          {
+            "id": 94,
+            "kind": "model_request",
+            "payload_sha256": "78cd86d365c25fe83bb50cf94ca73048750c68cc9331231bd2cdfe671254114f"
+          },
+          {
+            "id": 95,
+            "kind": "agent_decision",
+            "payload_sha256": "c4d2f1c9e6a6d07f7b64855ce05e62b6712a1dc8363611e765cd006bec2a8d2b"
+          },
+          {
+            "id": 96,
+            "kind": "operation_receipt",
+            "payload_sha256": "7b8af5a5091e3a2a7c691213fb0f39d2239d638c083425734014b34fe67cef0b"
+          },
+          {
+            "id": 97,
+            "kind": "critic_followup_plan",
+            "payload_sha256": "0539cf0bbc01611367360d86b846389be19f69d4fc1ee2216afe9562623b243e"
+          },
+          {
+            "id": 98,
+            "kind": "plan",
+            "payload_sha256": "f44530e6cab3d10d8f523976e4a70b5d309536855246f343a30e0f37d0dec933"
+          },
+          {
+            "id": 99,
+            "kind": "task_started",
+            "payload_sha256": "b3a81d706ec676e64310e40a6361baa49e068f5c78b83f2405bd6dab81d8b395"
+          },
+          {
+            "id": 100,
+            "kind": "task_started",
+            "payload_sha256": "b3a81d706ec676e64310e40a6361baa49e068f5c78b83f2405bd6dab81d8b395"
+          },
+          {
+            "id": 101,
+            "kind": "lab_completion_receipt",
+            "payload_sha256": "d2d51cd232502768cc8118cd71c164c155bb38a483738b6055f90327d1e8c5ca"
+          },
+          {
+            "id": 102,
+            "kind": "x64dbg_instruction_observation",
+            "payload_sha256": "d56d742d34656732c566cb288bd4d8d5fa045bbe9bf48305dedc8b6bdf933028"
+          },
+          {
+            "id": 103,
+            "kind": "tool_result",
+            "payload_sha256": "72d6381c272d0454a3f028031b8466ce0ea6de1b8824a811456c2e5679c2ec1d"
+          },
+          {
+            "id": 104,
+            "kind": "task_completed",
+            "payload_sha256": "b3a81d706ec676e64310e40a6361baa49e068f5c78b83f2405bd6dab81d8b395"
+          },
+          {
+            "id": 105,
+            "kind": "operation_receipt",
+            "payload_sha256": "d74da9b01bbacb5c38fbc7767bb3823b417a17625f8730f8b360918871a1e69e"
+          },
+          {
+            "id": 106,
+            "kind": "task_completed",
+            "payload_sha256": "b3a81d706ec676e64310e40a6361baa49e068f5c78b83f2405bd6dab81d8b395"
+          },
+          {
+            "id": 107,
+            "kind": "run_finished",
+            "payload_sha256": "beca8915d48fdacf7542a0ff3302922b9f65ebbed1cd8633d7562639c4e2c4a2"
+          },
+          {
+            "id": 108,
+            "kind": "debug_function_correlation",
+            "payload_sha256": "3426b8094abd78d73e421ab0c14438ea8cf91e9b791898f44528ac7543684460"
+          },
+          {
+            "id": 109,
+            "kind": "debug_counterexample",
+            "payload_sha256": "055013091474584de52980f6b54876f8ac7136fbbaf3663c91de66785a6e81fb"
+          },
+          {
+            "id": 110,
+            "kind": "operation_receipt",
+            "payload_sha256": "179b284e7390acd30e13b7bd6884c7f6ad6318f421e27209f6858bb87f936272"
+          },
+          {
+            "id": 111,
+            "kind": "model_request",
+            "payload_sha256": "552589e677111461f88157adf4c5305ffdd7dbeee3f3925be1cc8133d1b53df9"
+          },
+          {
+            "id": 112,
+            "kind": "agent_decision",
+            "payload_sha256": "2af18373b143cf2676a209f3c1fb0883f035d876cdf8b667a3190fdc1e1a90f8"
+          },
+          {
+            "id": 113,
+            "kind": "operation_receipt",
+            "payload_sha256": "49d57e9ffe39536d42318fe1804e280bd935514f4a3508e163fae4d73cf12927"
+          },
+          {
+            "id": 114,
+            "kind": "critic_followup_finished",
+            "payload_sha256": "5b5a72a22e9ede7d75c84e692ce6650ac842104b12ecd6406d2894f85934a217"
+          },
+          {
+            "id": 115,
+            "kind": "plan",
+            "payload_sha256": "6d7af859daadf048ac40c9c6e8d65ff86d5326797ef8c32f1565c20141bd3e26"
+          },
+          {
+            "id": 116,
+            "kind": "task_started",
+            "payload_sha256": "bae5443a2e4085911e4fc67bac50f4ddbc6c171503428023989db0c133551574"
+          },
+          {
+            "id": 117,
+            "kind": "task_started",
+            "payload_sha256": "bae5443a2e4085911e4fc67bac50f4ddbc6c171503428023989db0c133551574"
+          },
+          {
+            "id": 118,
+            "kind": "validation",
+            "payload_sha256": "2c7945127820bcaaf8c5b51e5dea0bc282838ac7c7bcf9ef5b4afa38cfdc7a9f"
+          },
+          {
+            "id": 119,
+            "kind": "task_completed",
+            "payload_sha256": "bae5443a2e4085911e4fc67bac50f4ddbc6c171503428023989db0c133551574"
+          },
+          {
+            "id": 120,
+            "kind": "operation_receipt",
+            "payload_sha256": "264a64542d4d642e447458f1e9f5c9cf3a011f79a7dc040b2a3ad71d751ed2ad"
+          },
+          {
+            "id": 121,
+            "kind": "task_completed",
+            "payload_sha256": "bae5443a2e4085911e4fc67bac50f4ddbc6c171503428023989db0c133551574"
+          },
+          {
+            "id": 122,
+            "kind": "run_finished",
+            "payload_sha256": "e81c880254d8138bea9ab551e10edb24fe6f387f52274fc97fc0599d7ff6c267"
+          },
+          {
+            "id": 123,
+            "kind": "llm_run_finished",
+            "payload_sha256": "1b020e81572e76cb597cfa9dfb3dd7858e51cfb5d3cd2aba98e001183ecf5f96"
+          }
+        ],
+        "imports": [
+          {
+            "task": "stage-003/analysis-tool-2",
+            "receipt_sha256": "6fd03e650c1c4239748c83204dd0b0f89dea0508b01cdf71812d4fb680f9521c"
+          },
+          {
+            "task": "stage-005/analysis-tool-4",
+            "receipt_sha256": "1d613e0a1b8a482b8ecef8ce4de9c99467b7a060e612d56652df0aa9af9ffbdb"
+          }
+        ],
+        "state": "completed"
+      }
+    }
+  },
+  "inventory": {
+    "raw_sha256": "eba438bf8e5e1d968997b8bdc6b1be0838c5abd015e679ee7af177233da7e6b0",
+    "windows_build": 19045,
+    "interactive_session": false,
+    "root_files": [
+      {
+        "name": "CreateProcessPatch.exe",
+        "sha256": "24f6e5b3543db877dbca45284f073245fc707aa2d7a720ff0e5b0eb22231f981",
+        "bytes": 1005568,
+        "machine": "0x8664"
+      },
+      {
+        "name": "DbgChildHookDLL.dll",
+        "sha256": "e3e3e86b55b8a6d4182a75c3e7b75635b5e1ab185ebdac0ddeeb134dfbcb31fe",
+        "bytes": 88064,
+        "machine": "0x8664"
+      },
+      {
+        "name": "DeviceNameResolver.dll",
+        "sha256": "c6702029a705fb5db2775f31331b8314566dd84d9702b0c6ff513515c160629c",
+        "bytes": 76512,
+        "machine": "0x8664"
+      },
+      {
+        "name": "LLVMDemangle.dll",
+        "sha256": "8de391f11ceeafa007badf71b62560368f8c71623486ff1c2e4c5373fe482834",
+        "bytes": 607480,
+        "machine": "0x8664"
+      },
+      {
+        "name": "NTDLLEntryPatch.exe",
+        "sha256": "66798067a553306726d0b54a6072b71fd80e95d0e429febfec49777c4f008e59",
+        "bytes": 998400,
+        "machine": "0x8664"
+      },
+      {
+        "name": "Qt5Core.dll",
+        "sha256": "ffe7dd4f3edbf6b87d1855c16b9f9c245cc3bbefb4d032537c5686699f91790c",
+        "bytes": 5979040,
+        "machine": "0x8664"
+      },
+      {
+        "name": "Qt5Gui.dll",
+        "sha256": "90b1a7c47965eafcc896b99e9520198c097f60975b74884f1c2bc91a5ce88160",
+        "bytes": 6504624,
+        "machine": "0x8664"
+      },
+      {
+        "name": "Qt5Svg.dll",
+        "sha256": "c795950ce4a2c34a0973738376118fb2172af588430d5eb8527dd6f0d4ca3d1f",
+        "bytes": 344752,
+        "machine": "0x8664"
+      },
+      {
+        "name": "Qt5Widgets.dll",
+        "sha256": "9e38324e796eb66200498dbfdcda8ac92f92155a9accdc6c97f92f475ea4c8c2",
+        "bytes": 5575856,
+        "machine": "0x8664"
+      },
+      {
+        "name": "Qt5WinExtras.dll",
+        "sha256": "8891576fb796b8dffa2a02010c7c9977e58e81c767d17bd3e06fd661ddbe0704",
+        "bytes": 472752,
+        "machine": "0x8664"
+      },
+      {
+        "name": "Scylla.dll",
+        "sha256": "3a8d0d90b6f1e8e4ccb6c3c84e1755f07775562f4272177eb67ac2f0722af5fa",
+        "bytes": 552672,
+        "machine": "0x8664"
+      },
+      {
+        "name": "TitanEngine.dll",
+        "sha256": "0f4f992b51218b4bca6a0a8aaf7d1044b56666634c9d62948a8e7873736200d0",
+        "bytes": 411040,
+        "machine": "0x8664"
+      },
+      {
+        "name": "XEDParse.dll",
+        "sha256": "7237ace651d8ae8e3285c9a0256bf34d50e7a4c9722ce016bbcf74e80c3071d6",
+        "bytes": 1421024,
+        "machine": "0x8664"
+      },
+      {
+        "name": "asmjit.dll",
+        "sha256": "4b174ef05228587823cc30c6bd55a1103480b29669e17ada05992116bba22422",
+        "bytes": 342240,
+        "machine": "0x8664"
+      },
+      {
+        "name": "dbghelp.dll",
+        "sha256": "5dff20c99a370dc5cc37949c2d749b084d2d7af1c29758121cb0e16ee15034f0",
+        "bytes": 1501408,
+        "machine": "0x8664"
+      },
+      {
+        "name": "headless.exe",
+        "sha256": "44ece2d8f81c1acbf4c85b45fe89e11875f0e1a0d2ba0c8c8c1a56bf85164268",
+        "bytes": 60416,
+        "machine": "0x8664"
+      },
+      {
+        "name": "jansson.dll",
+        "sha256": "eb704b761c638dc9cc4690941dd0de71e4f0575280d41243a5b0d40ebd38f4e8",
+        "bytes": 150240,
+        "machine": "0x8664"
+      },
+      {
+        "name": "ldconvert.dll",
+        "sha256": "293539875b478fc2b554104f8c1e0e80a169e75c829a5b882e10b601e6e99744",
+        "bytes": 58080,
+        "machine": "0x8664"
+      },
+      {
+        "name": "loaddll.exe",
+        "sha256": "3262992b0b856110c25c988e97a0fcf34afb83d88ed5888bcb100bd0d0f898f2",
+        "bytes": 148896,
+        "machine": "0x8664"
+      },
+      {
+        "name": "lz4.dll",
+        "sha256": "5cfae56f5319dc343799ac7e9738bc367f9843ce4bf4e795d2ee2ca268fa9c5d",
+        "bytes": 98528,
+        "machine": "0x8664"
+      },
+      {
+        "name": "msdia140.dll",
+        "sha256": "df6bbbfeff8af9c26493a58aab7ee1073f54b5196d72ec0a090bc23c64f751aa",
+        "bytes": 2291768,
+        "machine": "0x8664"
+      },
+      {
+        "name": "msvcp140.dll",
+        "sha256": "a4c2229bdc2a2a630acdc095b4d86008e5c3e3bc7773174354f3da4f5beb9cde",
+        "bytes": 575056,
+        "machine": "0x8664"
+      },
+      {
+        "name": "vcruntime140.dll",
+        "sha256": "02c6aa0e6e624411a9f19b0360a7865ab15908e26024510e5c38a9c08362c35a",
+        "bytes": 119888,
+        "machine": "0x8664"
+      },
+      {
+        "name": "vcruntime140_1.dll",
+        "sha256": "7dd9aa02e271c68ca6d5f18d651d23a15d7259715af43326578f7dde27f37637",
+        "bytes": 49640,
+        "machine": "0x8664"
+      },
+      {
+        "name": "x64_bridge.dll",
+        "sha256": "31ed3f4d03818dee8aad6a630ddbb6b1ad32ff58b00182dfb4b03f5728ebdfb6",
+        "bytes": 21216,
+        "machine": "0x8664"
+      },
+      {
+        "name": "x64_dbg.dll",
+        "sha256": "2b1e0cdc18dd65a23617fb7f75f6f9d3039afe55cd8fa15e18a3419f3aadcc12",
+        "bytes": 14048,
+        "machine": "0x8664"
+      },
+      {
+        "name": "x64bridge.dll",
+        "sha256": "39730aea3509e275bc2d69d8d27f22695821b7caffa30943fa0dcf36f9f558cd",
+        "bytes": 92064,
+        "machine": "0x8664"
+      },
+      {
+        "name": "x64dbg-unsigned.exe",
+        "sha256": "8bcc95c5ce896218ef7e135f17574470ea91c5232614f40df39d29b598dddf65",
+        "bytes": 198656,
+        "machine": "0x8664"
+      },
+      {
+        "name": "x64dbg.dll",
+        "sha256": "dc9d5ff18d6e5fc9d667a2c2bc8fa9cce15fa5e0da9728222259a4525d542c0f",
+        "bytes": 2224544,
+        "machine": "0x8664"
+      },
+      {
+        "name": "x64dbg.exe",
+        "sha256": "68d6afc2cc5a5bfd74a1b4066c0651254661355a0e384524cd1a8772adb95092",
+        "bytes": 207776,
+        "machine": "0x8664"
+      },
+      {
+        "name": "x64gui.dll",
+        "sha256": "8f0b5076070120e8ded5293164d7f9d775ea4a0612f944cda3104b44e3282c29",
+        "bytes": 4429216,
+        "machine": "0x8664"
+      }
+    ],
+    "plugins": [
+      {
+        "name": "dbgchild.dp64",
+        "sha256": "4b705ec71bedd3e059aa884ce4498e48dcbd5803292044a5de78ec88f642706b",
+        "bytes": 151552,
+        "machine": "0x8664"
+      },
+      {
+        "name": "HookLibraryx64.dll",
+        "sha256": "d4b20eed23caebad7efa53e5f2f3c86d445864c2d3e43b343e01c8a9785e800e",
+        "bytes": 19968,
+        "machine": "0x8664"
+      },
+      {
+        "name": "OllyDumpEx_X64Dbg.dp64",
+        "sha256": "7cbae5e24bbe957412e5b6b43b58854f2e4a017ce6b3cf054509cf832b481d84",
+        "bytes": 113152,
+        "machine": "0x8664"
+      },
+      {
+        "name": "ScyllaHideX64DBGPlugin.dp64",
+        "sha256": "96dca741745683eb5c2ad857e2520ccf62ab2d08eae359f6928495073925faee",
+        "bytes": 791040,
+        "machine": "0x8664"
+      },
+      {
+        "name": "x64dbgpy.dp64",
+        "sha256": "2428b6aa7325883f12894d218e9c6285f45e1385ac05d81f6df14fc5acd71e7e",
+        "bytes": 152576,
+        "machine": "0x8664"
+      }
+    ]
+  },
+  "release": {
+    "tag": "2026.04.20",
+    "source": "https://github.com/x64dbg/x64dbg/releases/tag/2026.04.20",
+    "asset": "snapshot_2026-04-20_19-04.zip",
+    "digest": "sha256:985561ea9fbd5e3cc557c9b5868ec608fcf450bfc88f0ac4a7279ded2a9ce7ec",
+    "bytes": 31524116,
+    "metadata_sha256": "7202f0f3e3af00ccf8e2cc8546428f5f676d8a13e787ce70f5f73690a6925844"
+  },
+  "fixture": {
+    "target_sha256": "63fd8f2dffbc3e4f6aec633cb78ac92b3ad76caed845c60ab9deeaf855b663b9",
+    "v2_rebuild_sha256": "b83449300a01f5b770fa494246c6d3958de92392882ad7eef5ca50396e2a977f",
+    "branch_source_sha256": "87366486d37a47100262827c68ab22e2ff047743fdaa77164e3a4c9db4404c16",
+    "original_source_sha256": "4f57bf2929716f51a4b2745347e465d10e1c9758998e1efc4cf95fe89d6d1831",
+    "export": "rea_fixture_eval",
+    "ordinal": 1,
+    "rva": 4096,
+    "branch_rva": 4099,
+    "taken_rva": 4107,
+    "fallthrough_rva": 4101
+  },
+  "negative_contract_tests": [
+    "test_wrong_archive_refused_before_any_install_write",
+    "test_critic_debugger_followup_needs_progress_and_never_repeats",
+    "test_model_has_only_typed_owned_operation",
+    "test_both_branch_paths_and_independent_oracle",
+    "test_wrong_inputs_registers_rva_flags_or_hit_refused",
+    "test_stack_reads_require_one_complete_private_page",
+    "test_changed_base_refused",
+    "test_runtime_scope_trace_limits_and_cleanup",
+    "test_wrong_process_generation_service_or_artifact_chain_refused",
+    "test_correlation_rejects_contradictions"
+  ],
+  "negative_contract_classification": "Linux regression fixtures and simulated malformed observations; live crashes reported separately."
+}

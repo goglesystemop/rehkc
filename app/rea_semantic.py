@@ -46,10 +46,11 @@ def static_expression(code):
     return dict(a_factor=3,b_factor=1,constant=0)
 
 
-def fixture_export(raw):
+def fixture_export(raw, *, branch=False):
     """Read the admitted PE export mapping directly from the immutable local copy."""
-    if len(raw)>65536 or hashlib.sha256(raw).hexdigest()!=SHA256:
-        raise ValueError('Only the pinned W3-D PE is admitted')
+    from rea_x64dbg import FIXTURE_SHA256 as BRANCH_SHA256
+    if len(raw)>65536 or hashlib.sha256(raw).hexdigest()!=(BRANCH_SHA256 if branch else SHA256):
+        raise ValueError('Only the pinned fixture PE is admitted')
     pe,=struct.unpack_from('<I',raw,0x3c)
     machine,count,_,_,_,opt_size,_=struct.unpack_from('<HHIIIHH',raw,pe+4)
     opt=pe+24
@@ -85,9 +86,10 @@ def fixture_export(raw):
         rva,=struct.unpack_from('<I',raw,file_offset(functions+ordinal*4,4))
         if export_rva<=rva<export_rva+export_size:
             raise ValueError('Forwarded export cannot be correlated as executable code')
-        offset=file_offset(rva,6,True)
+        length=17 if branch else 6
+        offset=file_offset(rva,length,True)
         matches.append(dict(symbol=FUNCTION,ordinal=ordinal_base+ordinal,rva=rva,
-            preferred_base=image_base,image_size=image_size,entry_bytes=raw[offset:offset+6].hex()))
+            preferred_base=image_base,image_size=image_size,entry_bytes=raw[offset:offset+length].hex()))
     if len(matches)!=1:
         raise ValueError('Expected one pinned export')
     return matches[0]

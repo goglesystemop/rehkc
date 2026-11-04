@@ -1,9 +1,11 @@
 """Fixed source-verified W3 staging. Only new REA test runtime/services."""
 import base64,hashlib,importlib.abc,importlib.util,json,os,re,subprocess,sys,uuid
 from pathlib import Path,PurePosixPath
-raw=sys.stdin.buffer.readline(64*1024**2+1);assert len(raw)<=64*1024**2
+raw=sys.stdin.buffer.readline(112*1024**2+1);assert len(raw)<=112*1024**2
 p=json.loads(raw);assert p['schema']=='rea.windows-w3-bundle/1';sources=p['sources']
 frida=p['configuration'].get('engine')=='frida'
+w5a=frida and p['configuration'].get('debugger') is True
+assert w5a or len(raw)<=64*1024**2
 package=p['configuration'].get('engine')=='package'
 broker=p['configuration'].get('engine')=='broker'
 management=p['configuration'].get('engine')=='management'
@@ -22,7 +24,7 @@ loader=Loader();sys.meta_path.insert(0,loader)
 from rea_lab_windows_storage import WindowsStorage
 s=WindowsStorage()
 tshark=p['configuration'].get('engine')=='tshark'
-prefix='REA-W4D-' if w4d else 'REA-W4C-' if management else 'REA-W4B-' if broker else 'REA-W4A-' if package else 'REA-W3C-' if frida else 'REA-W3B-' if tshark else 'REA-W3A-'
+prefix='REA-W5A-' if w5a else 'REA-W4D-' if w4d else 'REA-W4C-' if management else 'REA-W4B-' if broker else 'REA-W4A-' if package else 'REA-W3C-' if frida else 'REA-W3B-' if tshark else 'REA-W3A-'
 entry='windows_w4d_enrollment.py' if w4d else 'windows_management_live.py' if management else 'windows_broker_service_live.py' if broker else 'windows_package_service_live.py' if package else 'windows_frida_service_live.py' if frida else 'windows_tshark_service_live.py' if tshark else 'windows_ida_service_live.py'
 root=s.private_directory(Path(os.environ['LOCALAPPDATA'])/(prefix+uuid.uuid4().hex));sys.meta_path.remove(loader)
 def write(path,data):
@@ -36,6 +38,12 @@ if frida:
  for name,raw,digest in (('fixture.exe',p['fixture'],fixture_sha),(WHEEL_NAME,p['wheel'],WHEEL_SHA256)):
   data=base64.b64decode(raw,validate=True);assert hashlib.sha256(data).hexdigest()==digest
   write(root/name,data)
+if w5a:
+ from rea_x64dbg import ARCHIVE_SHA256,ARCHIVE_SIZE,FIXTURE_SHA256
+ assert fixture_sha==FIXTURE_SHA256
+ data=base64.b64decode(p['debugger_archive'],validate=True)
+ assert len(data)==ARCHIVE_SIZE and hashlib.sha256(data).hexdigest()==ARCHIVE_SHA256
+ write(root/'x64dbg.zip',data)
 write(root/'config.json',json.dumps(p['configuration']).encode());write(root/'sources.json',json.dumps({k:v['sha256'] for k,v in sources.items()}).encode())
 with os.fdopen(s.open_file(root/'runner.log',os.O_CREAT|os.O_EXCL|os.O_WRONLY),'wb') as log:
  run=subprocess.run([sys.executable,'-I','-S','-B',str(root/'tests'/entry),'--work',str(root/'proof'),'--config',str(root/'config.json')],stdout=log,stderr=log,timeout=900)

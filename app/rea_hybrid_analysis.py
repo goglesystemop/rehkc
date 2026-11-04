@@ -16,11 +16,11 @@ from rea_task_store import RecoveryRequired
 from rea_semantic_fixture import HOLDOUT, HOLDOUT_KIND, SHA256, verify_holdout
 
 
-def inspect_ghidra(ctx, tools):
+def inspect_ghidra(ctx, tools, *, branch=False):
     from rea_mcp import SelectedTargetTools
     m=ctx.master
     with ctx.path.open('rb') as stream:
-        export=fixture_export(stream.read(65537))
+        export=fixture_export(stream.read(65537),branch=branch)
     lease=tools.pool.acquire(tools.engine,ctx.path,m.digest,m.stop,m.deadline,time.monotonic(),
                              check=ctx.check,expected_signature=m.before)
     healthy=False
@@ -59,13 +59,14 @@ def inspect_ghidra(ctx, tools):
         versions={record['version'] for record in records.values()}
         version, = versions
         ctx.check()
+        hypothesis=None if branch else static_expression(bytes.fromhex(export['entry_bytes']))
         result=dict(engine='ghidra',version=version,run_id=m.run_id,target_sha256=m.digest,export=export,
                     rva=export['rva'],image_base=image_base,entry_va=entry,signature=signature,
                     inventory=inventory,pseudocode=pseudocode,assembly=assembly,provider_evidence=records,
                     machine=socket.gethostname(),session=dict(mcp_pid=lease.client.process.pid,
                        inventory_evidence=records['list_procedures']['id']),
                     toolchain=engine_identity(tools.engine,ctx.check),
-                    hypothesis=static_expression(bytes.fromhex(export['entry_bytes'])),
+                    hypothesis=hypothesis,
                     semantics='Win64 ECX/EDX low words, EAX return modulo 2^32; two’s-complement display')
         result['result_sha256']=fingerprint(result)
         healthy=True

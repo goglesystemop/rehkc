@@ -2,7 +2,7 @@
 import hashlib,json,os,re,sys,time,traceback
 from pathlib import Path
 p=json.loads(sys.stdin.buffer.readline(4*1024**2));root=Path(p['root'])
-assert root.parent==Path(os.environ['LOCALAPPDATA']) and re.fullmatch('REA-W3[ABC]-[a-f0-9]{32}',root.name)
+assert root.parent==Path(os.environ['LOCALAPPDATA']) and re.fullmatch('REA-W(?:3[ABC]|5A)-[a-f0-9]{32}',root.name)
 for name,digest in p['source_sha256'].items():
  path=root/name;assert path.is_relative_to(root) and '..' not in Path(name).parts
  assert hashlib.sha256(path.read_bytes()).hexdigest()==digest
@@ -16,8 +16,8 @@ from rea_task_store import RecoveryRequired
 from rea_win32 import *
 state=json.loads((root/'proof/state.json').read_text(encoding='utf-8'));installed=state['installed'];own=OwnedServices(installed['root'])
 capture=own.manifest['analysis_profile']=='tshark-offline-v1'
-frida=own.manifest['analysis_profile'] in ('frida-owned-v1','frida-semantic-v1')
-assert own.manifest['analysis_profile'] in ('ida-read-v1','tshark-offline-v1','frida-owned-v1','frida-semantic-v1') and own.manifest['test_profile']
+frida=own.manifest['analysis_profile'] in ('frida-owned-v1','frida-semantic-v1','x64dbg-owned-v1')
+assert own.manifest['analysis_profile'] in ('ida-read-v1','tshark-offline-v1','frida-owned-v1','frida-semantic-v1','x64dbg-owned-v1') and own.manifest['test_profile']
 assert own.state['manifest_sha256']==p['manifest_sha256']
 def cut(role):
  name=own.names[role];own.verify(role)

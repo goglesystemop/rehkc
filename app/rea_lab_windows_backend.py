@@ -95,6 +95,11 @@ def windows_backend(config):
         from rea_lab_frida import WindowsFrida
         tools=WindowsFrida(config['frida'],config['targets'],config['root'],get_platform())
         tools.register(registry)
+        if config.get('debugger') is not None:
+            from rea_lab_windows_debugger import WindowsDebugger
+            debugger=WindowsDebugger(config['debugger'],config['targets'],config['root'],get_platform())
+            debugger.register(registry)
+            tools.native_identity.update(debugger.native_identity)
         return tools,registry
     if config.get('tshark') is not None:
         from rea_lab_tshark import WindowsTshark

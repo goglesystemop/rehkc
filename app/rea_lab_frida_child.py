@@ -11,7 +11,7 @@ import threading
 import time
 
 from rea_lab_frida import (EXPECTED, FIXTURE_SHA256, FRIDA_VERSION, SCRIPT, SCRIPT_SHA256,
-                           POST_DETACH, trace_document, script_pin)
+                           FIXTURE_HASHES, POST_DETACH, fixture_cases, trace_document, script_pin)
 from rea_semantic_fixture import CASES, SHA256 as SEMANTIC_SHA256
 from rea_lab_platform import get_platform
 from rea_lab_tshark import pinned_read
@@ -54,7 +54,7 @@ def instrument(frida, target_path, operation, report=emit):
 
     with pinned_read(platform.storage,target_path,65536,private=True) as (path,raw):
         digest=hashlib.sha256(raw).hexdigest()
-        if path.name.casefold()!='input.exe' or digest not in (FIXTURE_SHA256,SEMANTIC_SHA256):
+        if path.name.casefold()!='input.exe' or digest not in (FIXTURE_SHA256,*FIXTURE_HASHES):
             raise PermissionError('Only the sealed reviewed fixture can execute')
         source, script_sha, version=(SCRIPT,SCRIPT_SHA256,'1') if digest==FIXTURE_SHA256 else script_pin(digest)
         child=owner.spawn([str(path)],stdin=subprocess.PIPE,stdout=subprocess.PIPE,
@@ -85,13 +85,14 @@ def instrument(frida, target_path, operation, report=emit):
             script.on('message',on_message)
             script.load()
             hook=get('ready')
-            hook={k:hook[k] for k in (('module','symbol','rva','base','address','size') if version=='2' else ('module','symbol','rva'))}
+            hook={k:hook[k] for k in (('module','symbol','rva','base','address','size') if version!='1' else ('module','symbol','rva'))}
             report(audit='frida_attached',payload=dict(identity=identity,job_id=child.job_id,
                          hook=hook,attach_utc=attached_utc,script_sha256=script_sha))
             time.sleep(2)
             calls=[]
             answers=[]
-            for sequence,(a,b,answer) in enumerate(EXPECTED,1):
+            expected=EXPECTED if version=='1' else fixture_cases(digest)
+            for sequence,(a,b,answer) in enumerate(expected,1):
                 owner.require_owned(child)
                 child.stdin.write(b'P')
                 answers.append(struct.unpack('<i',child.stdout.read(4))[0])
@@ -114,7 +115,7 @@ def instrument(frida, target_path, operation, report=emit):
             if not messages.empty() or overflow.is_set() or after!=POST_DETACH or exit_code!=0:
                 raise ValueError('Unexpected events, arithmetic or exit after detach')
             # v1 still uses its original contract and test seams.
-            trace=(trace_document(operation,identity,calls,digest) if version=='2'
+            trace=(trace_document(operation,identity,calls,digest) if version!='1'
                    else trace_document(operation,identity,calls))
             result=dict(trace=trace,trace_sha256=fingerprint(trace),target=identity,job_id=child.job_id,
                 hook=hook,script_sha256=script_sha,script_version=version,frida_version=frida.__version__,

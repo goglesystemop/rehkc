@@ -18,7 +18,7 @@ def main():
   assert all(hashlib.sha256((a.worker_source/name).read_bytes()).hexdigest()==sha for name,sha in source.items())
   changed={name for name,sha in source.items() if hashlib.sha256((ROOT/name).read_bytes()).hexdigest()!=sha}
   assert changed<={'app/rea_llm_orchestration.py','app/rea_hybrid_analysis.py'},changed
- else:
+ elif a.action!='cleanup':
   assert base['runtime_code_identity']==code_identity()
  profile=validate_profile(load_json(load_json(base['client_profile'],True)['registry_profile'],True));remote=base['remote'];installed=remote['report']['installed']
  a.work.mkdir(mode=0o700,parents=True,exist_ok=False);script=(ROOT/'tests/windows_ida_recovery_remote.py').read_text()
