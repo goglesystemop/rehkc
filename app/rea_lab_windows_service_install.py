@@ -119,7 +119,8 @@ def install(source,python_root,target,*,pair,automatic=False,drain_seconds=5,fai
     if frida_wheel is not None and sha not in FIXTURE_HASHES:
         raise ValueError('Only the reviewed Frida fixture SHA256 is approved')
     from rea_x64dbg import FIXTURE_SHA256 as BRANCH_SHA256, OPERATION as DEBUG_OP, PROFILE as DEBUG_PROFILE, stage as stage_debugger
-    if frida_wheel is not None and (sha==BRANCH_SHA256) != (debugger_archive is not None):
+    from rea_x64dbg_advanced import SHA256 as ADVANCED_SHA256, OPERATION as ADVANCED_OP
+    if frida_wheel is not None and (sha in (BRANCH_SHA256,ADVANCED_SHA256)) != (debugger_archive is not None):
         raise ValueError('W5-A fixture and debugger runtime must be enrolled together')
     if tshark_profile is not None:
         from rea_pcap import inspect_capture
@@ -223,7 +224,7 @@ def install(source,python_root,target,*,pair,automatic=False,drain_seconds=5,fai
                 from rea_lab_frida import OPERATION
                 operations.append('analysis.'+OPERATION)
                 if sha==SEMANTIC_SHA256:operations.append('analysis.'+HOLDOUT)
-                if debugger_archive is not None:operations.append('analysis.'+DEBUG_OP)
+                if debugger_archive is not None:operations.append('analysis.'+(ADVANCED_OP if sha==ADVANCED_SHA256 else DEBUG_OP))
             if package_test is not None:operations=list(PACKAGE_OPERATIONS)
             if broker_test is not None:operations=list(BROKER_OPS)
             if management is not None:operations=list(management_ops(management_profile))
@@ -232,6 +233,8 @@ def install(source,python_root,target,*,pair,automatic=False,drain_seconds=5,fai
                 'control':dict(token_file=str(root/'executor/probe.key'),realm='control',targets=[],operations=[],control_audit=True),
                 'operator':dict(token_file=str(root/'executor/operator.key'),realm='operator',targets=[sha],operations=operations,diagnostics=True)},
                 fixture_root=str(root/'executor'))
+            if debugger_archive is not None:
+                executor['clients']['operator']['resource_reconcile']=True
             if package_test is not None:
                 executor['package']=dict(request=request,test_faults=package_test)
                 executor['clients']['operator']['privileges']=[PACKAGE_PRIVILEGE]

@@ -126,6 +126,9 @@ class LabService:
             if not re.fullmatch('[a-f0-9]{32}',args['run']) or not re.fullmatch('[a-f0-9]{64}',args['holder']):raise ValueError('Invalid run/holder identity')
             self._authorized(client,args['target'])
             return dict(fence=self.store.claim_run(args['run'],args['target'],realm,args['holder']))
+        if method in ('resource_inspect','resource_reconcile','resource_release'):
+            from rea_lab_reconciliation import command
+            return command(self,realm,client,method,args)
         if method not in ('renew','release','submit','status','fetch','cancel','diagnostics'):raise PermissionError('Unknown Lab RPC method')
         run,holder,fence=args['run'],args['holder'],args['fence']
         with self.store.lock:self.store._fenced(run,realm,holder,fence)
@@ -172,7 +175,9 @@ class LabService:
                     admit(provider['request'],doc['operation'],doc['task_id'],doc['parameters'])
             if doc['operation_id']!=operation_id(self.store.worker_id,run,doc['task_id'],doc['operation'],doc['target_sha256'],doc['parameters']):
                 raise ValueError('Invalid operation ID')
-            row=self.store.submit(doc,realm,holder,fence,principal=client);self.wake.set();return self._status(row)
+            resource=self.registry.operations[doc['operation']].resource
+            row=self.store.submit(doc,realm,holder,fence,principal=client,
+                                  blocked_resource=self.store.machine_id+'/'+resource if resource else None);self.wake.set();return self._status(row)
         row=self.store.operation(args['operation_id'])
         if row['run']!=run or row['realm']!=realm:raise PermissionError('Operation belongs to another run/realm')
         self._authorized(client,row['input']['target_sha256'],row['input']['operation'],row['input']['parameters'])

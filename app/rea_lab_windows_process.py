@@ -10,6 +10,7 @@ import msvcrt
 import os
 from pathlib import Path
 import queue
+import re
 import signal
 import socket
 import subprocess
@@ -25,6 +26,7 @@ GetSession=api(K,'ProcessIdToSessionId',w.BOOL,[DWORD,c.POINTER(DWORD)])
 Terminate=api(K,'TerminateProcess',w.BOOL,[HANDLE,w.UINT])
 CreateJob=api(K,'CreateJobObjectW',HANDLE,[P,w.LPCWSTR])
 SetJob=api(K,'SetInformationJobObject',w.BOOL,[HANDLE,c.c_int,P,DWORD])
+OpenJob=api(K,'OpenJobObjectW',HANDLE,[DWORD,w.BOOL,w.LPCWSTR])
 QueryJob=api(K,'QueryInformationJobObject',w.BOOL,[HANDLE,c.c_int,P,DWORD,P])
 AssignJob=api(K,'AssignProcessToJobObject',w.BOOL,[HANDLE,HANDLE])
 InJob=api(K,'IsProcessInJob',w.BOOL,[HANDLE,HANDLE,c.POINTER(w.BOOL)])
@@ -83,9 +85,11 @@ def stop_event_name(identity):return 'Local\\REA-stop-'+hashlib.sha256(json.dump
 class WindowsChild:
     def __init__(self,owner,pi,job,streams,detached,breakaway):
         self.owner,self.handle,self.pid,self.job=owner,pi.process,pi.pid,job
+        self.initial_thread_id=pi.tid
         self.stdin,self.stdout,self.stderr=streams;self.returncode=None;self.identity=birth(self.handle,self.pid)
         self.detached,self.breakaway=detached,breakaway
         self.job_id=uuid.uuid4().hex
+        self.job_name=None
     def poll(self):
         if self.returncode is not None:return self.returncode
         if Wait(self.handle,0)==0:
@@ -146,6 +150,15 @@ class WindowsProcesses:
                 if Wait(h,1000)==0:return True
                 raise  # Access denied on a live handle is not proof of exit.
         finally:Close(h)
+    def job_absent(self,name):
+        if not re.fullmatch(r'Local\\REA-debug-[a-f0-9]{32}',name):raise ValueError('Invalid owned Job name')
+        h=OpenJob(4,False,name)
+        if not h:
+            if c.get_last_error()==2:return True
+            raise c.WinError(c.get_last_error())
+        Close(h)
+        return False  # Existing handles, even an empty Job, are not an absence proof.
+
     def signal_identity(self,identity,force=False):
         h=handle(OpenProcess(0x101001,False,identity['pid']))
         try:
@@ -160,9 +173,11 @@ class WindowsProcesses:
         class MEMORY(c.Structure):_fields_=[('length',DWORD),('load',DWORD)]+[(x,c.c_ulonglong) for x in ('total','available','page','available_page','virtual','available_virtual','extended')]
         fn=api(K,'GlobalMemoryStatusEx',w.BOOL,[P]);m=MEMORY();m.length=c.sizeof(m);checked(fn(c.byref(m)));return m.available
     def _spawn(self,command,*,stdin=None,stdout=None,stderr=None,env=None,cwd=None,close_fds=True,bufsize=0,
-               detached=False,memory_bytes=512*1024**2,cpu_seconds=30,max_processes=8,**kwargs):
+               detached=False,job_name=None,memory_bytes=512*1024**2,cpu_seconds=30,max_processes=8,**kwargs):
         if kwargs or not close_fds or isinstance(command,(str,bytes)) or not command:raise ValueError('Reviewed argv and explicit Windows spawn policy required')
         if not 16*1024**2<=memory_bytes<=4*1024**3 or not 1<=cpu_seconds<=300 or not 1<=max_processes<=16:raise ValueError('Windows Job resource budget invalid')
+        if job_name is not None and (detached or not re.fullmatch(r'Local\\REA-debug-[a-f0-9]{32}',job_name)):
+            raise ValueError('Private non-detached Job name required')
         inherited=[];streams=[None,None,None];opened=[];job=None;pi=PROCESSINFO();attributes=None
         try:
             for index,value in enumerate((stdin,stdout,stderr)):
@@ -184,7 +199,9 @@ class WindowsProcesses:
             handles=(HANDLE*len(set(inherited)))(*set(inherited));checked(UpdateAttributes(attributes,0,0x20002,handles,c.sizeof(handles),None,None))
             si=STARTUPEX();si.startup.cb=c.sizeof(si);si.startup.flags=0x100
             si.startup.stdin,si.startup.stdout,si.startup.stderr=inherited;si.attributes=c.cast(attributes,P)
-            with security(self.sid) as sa:job=handle(CreateJob(sa,None))
+            with security(self.sid) as sa:
+                c.set_last_error(0);job=handle(CreateJob(sa,job_name))
+                if job_name and c.get_last_error()==183:raise PermissionError('Owned Job name already exists')
             limits=LIMIT();limits.basic.flags=0x8|(0 if detached else 0x2000)
             limits.basic.active_processes=max_processes
             if not detached:
@@ -205,6 +222,7 @@ class WindowsProcesses:
             checked(ok)
             try:
                 checked(AssignJob(job,pi.process));child=WindowsChild(self,pi,job,streams,detached,breakaway)
+                child.job_name=job_name
                 if Resume(pi.thread)==0xffffffff:raise c.WinError(c.get_last_error())
             except BaseException:Terminate(pi.process,1);raise
             finally:Close(pi.thread)

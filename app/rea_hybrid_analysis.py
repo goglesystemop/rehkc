@@ -16,26 +16,32 @@ from rea_task_store import RecoveryRequired
 from rea_semantic_fixture import HOLDOUT, HOLDOUT_KIND, SHA256, verify_holdout
 
 
-def inspect_ghidra(ctx, tools, *, branch=False):
+def inspect_ghidra(ctx, tools, *, branch=False, advanced=False):
     from rea_mcp import SelectedTargetTools
     m=ctx.master
     with ctx.path.open('rb') as stream:
-        export=fixture_export(stream.read(65537),branch=branch)
+        export=fixture_export(stream.read(65537),branch=branch,advanced=advanced)
     lease=tools.pool.acquire(tools.engine,ctx.path,m.digest,m.stop,m.deadline,time.monotonic(),
                              check=ctx.check,expected_signature=m.before)
     healthy=False
     try:
         router=SelectedTargetTools(lease.client,ctx.path,lease.inventory,lambda event:None,
-                                   digest=m.digest,expected_signature=m.before,enable_cache=False)
+                                   digest=m.digest,expected_signature=m.before,enable_cache=False,max_calls=12)
         records={}
         def read(name, params):
             packet=(router.execute(name,params,requested_by='hybrid-static') if name in router.available
                     else lease.client.call('tools/call',dict(name=name,arguments=params)))
-            data=observation(packet)
+            try:data=observation(packet)
+            except (ValueError,KeyError,TypeError) as exc:
+                ctx.publish('ghidra_response_diagnostic',dict(tool=name,packet_sha256=fingerprint(packet),packet_keys=sorted(packet),is_error=packet.get('isError'),exception=type(exc).__name__,native_retry=False))
+                raise
+            if packet.get('isError') or data.get('error'):
+                ctx.publish('ghidra_response_diagnostic',dict(tool=name,packet_sha256=fingerprint(packet),error=data.get('error'),native_retry=False))
             if (packet.get('isError') or data.get('error') or data['provider']['id']!='ghidra'
                     or data['subject']['digest']['sha256']!=m.digest):
                 raise ValueError('Ghidra returned no verified evidence for '+name)
-            records[name]=dict(id=data['evidence_id'],sha256=fingerprint(data),version=data['provider']['version'])
+            key=name if name not in records else name+'/'+params.get('procedure','')
+            records[key]=dict(id=data['evidence_id'],sha256=fingerprint(data),version=data['provider']['version'])
             return data['normalized_result']
 
         inventory=read('list_procedures',{})
@@ -59,7 +65,12 @@ def inspect_ghidra(ctx, tools, *, branch=False):
         versions={record['version'] for record in records.values()}
         version, = versions
         ctx.check()
-        hypothesis=None if branch else static_expression(bytes.fromhex(export['entry_bytes']))
+        callees=[]
+        if advanced:
+            for rva in (0x1010,0x1020):
+                address=hex(image_base+rva)
+                callees.append(dict(rva=rva,assembly=read('procedure_assembly',{'procedure':address}),pseudocode=read('procedure_pseudo_code',{'procedure':address})))
+        hypothesis=None if branch or advanced else static_expression(bytes.fromhex(export['entry_bytes']))
         result=dict(engine='ghidra',version=version,run_id=m.run_id,target_sha256=m.digest,export=export,
                     rva=export['rva'],image_base=image_base,entry_va=entry,signature=signature,
                     inventory=inventory,pseudocode=pseudocode,assembly=assembly,provider_evidence=records,
@@ -68,6 +79,7 @@ def inspect_ghidra(ctx, tools, *, branch=False):
                     toolchain=engine_identity(tools.engine,ctx.check),
                     hypothesis=hypothesis,
                     semantics='Win64 ECX/EDX low words, EAX return modulo 2^32; two’s-complement display')
+        if advanced:result['callees']=callees
         result['result_sha256']=fingerprint(result)
         healthy=True
         return result

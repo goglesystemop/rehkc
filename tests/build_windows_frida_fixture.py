@@ -9,7 +9,7 @@ from tempfile import TemporaryDirectory
 FIXTURES = Path(__file__).resolve().parent / 'fixtures'
 
 
-def build(destination, prefix, semantic=False, *, branch=False):
+def build(destination, prefix, semantic=False, *, branch=False, advanced=False):
     def run(tool, *args):
         subprocess.run([prefix + tool, *map(str, args)], check=True)
     with TemporaryDirectory() as directory:
@@ -18,17 +18,17 @@ def build(destination, prefix, semantic=False, *, branch=False):
         exports.write_text('LIBRARY KERNEL32.dll\nEXPORTS\n GetStdHandle\n ReadFile\n WriteFile\n ExitProcess\n')
         run('dlltool', '--as', prefix+'as', '-m', 'i386:x86-64', '-d', exports, '-l', work/'kernel32.a')
         source = FIXTURES/'windows_frida_fixture.s'
-        if branch:
+        if branch or advanced:
             text = source.read_text()
             start = text.index('rea_fixture_eval:\n')
             end = text.index('    .p2align', start)
             source = work/'windows_debug_fixture.s'
-            source.write_text(text[:start] + (FIXTURES/'windows_debug_branch.s').read_text() + text[end:])
-        run('as', *(['--defsym','W3D=1'] if semantic or branch else []), '-o', work/'fixture.o', source)
+            source.write_text(text[:start] + (FIXTURES/('windows_debug_advanced.s' if advanced else 'windows_debug_branch.s')).read_text() + text[end:])
+        run('as', *(['--defsym','W3D=1'] if semantic or branch or advanced else []), '-o', work/'fixture.o', source)
         output=work/'rea-frida-fixture.exe'
         run('ld', '--no-insert-timestamp', '--disable-auto-import', '--subsystem', 'console', '--entry',
             'rea_fixture_entry', '-s', '-o', output, work/'fixture.o',
-            FIXTURES/'windows_frida_fixture.def', work/'kernel32.a')
+            FIXTURES/('windows_debug_advanced.def' if advanced else 'windows_frida_fixture.def'), work/'kernel32.a')
         shutil.copyfile(output,destination)
 
 
@@ -38,5 +38,6 @@ if __name__ == '__main__':
     p.add_argument('--prefix', default='x86_64-w64-mingw32-')
     p.add_argument('--semantic', action='store_true', help='Build the pinned W3-D variant')
     p.add_argument('--branch', action='store_true', help='Build the independent W5-A branch fixture')
+    p.add_argument('--advanced', action='store_true', help='Build W5-B watchpoint and unwind fixture')
     a = p.parse_args()
-    build(a.destination.resolve(), os.path.expanduser(a.prefix), a.semantic, branch=a.branch)
+    build(a.destination.resolve(), os.path.expanduser(a.prefix), a.semantic, branch=a.branch, advanced=a.advanced)

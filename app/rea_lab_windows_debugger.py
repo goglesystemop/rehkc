@@ -93,11 +93,15 @@ class DebugLog:
 
 
 class WindowsDebugger:
+    digest=FIXTURE_SHA256
+    operation=OPERATION
+    kind=KIND
+    verify=staticmethod(verify_result)
     def __init__(self, config, targets, root, platform):
         self.runtime = Path(config['runtime'])
         self.files = config['files']
         self.platform = platform
-        if (set(targets)!={FIXTURE_SHA256} or set(self.files)!=set(NATIVE_FILES)
+        if (set(targets)!={self.digest} or set(self.files)!=set(NATIVE_FILES)
                 or set(config)!={'runtime','files'}):
             raise ValueError('Sealed W5-A debugger profile required')
         self.scratch = platform.storage.private_directory(Path(root)/'x64dbg-private')
@@ -115,7 +119,7 @@ class WindowsDebugger:
             rollback='Both owned Jobs are closed on failure; no external attach or replay'))
 
     def execute(self, ctx, params):
-        if params or ctx.master.digest!=FIXTURE_SHA256:
+        if params or ctx.master.digest!=self.digest:
             raise PermissionError('Unapproved debugger target or parameters')
         operation = ctx.operation_identity['operation_id']
         store = self.platform.lifecycle.store
@@ -129,7 +133,7 @@ class WindowsDebugger:
         env.update(SystemRoot=str(system),WINDIR=str(system),PATH=str(system/'System32'))
         with ExitStack() as pins:
             path, raw = pins.enter_context(pinned_read(self.platform.storage,ctx.path,65536,private=True))
-            if path.name.casefold()!='input.exe' or hashlib.sha256(raw).hexdigest()!=FIXTURE_SHA256:
+            if path.name.casefold()!='input.exe' or hashlib.sha256(raw).hexdigest()!=self.digest:
                 raise PermissionError('Debugger fixture hash or path mismatch')
             for name, sha in self.files.items():
                 # The sealed service runtime is operator-owned and read-only
@@ -138,11 +142,11 @@ class WindowsDebugger:
                 if hashlib.sha256(raw).hexdigest()!=sha:
                     raise PermissionError('Debugger dependency hash mismatch: '+name)
             value = self.observe(ctx,owner,audit,work,env,path)
-        verify_result(value,operation,self.files)
-        payload = dict(engine='x64dbg',operation=OPERATION,result=value,
-            provenance=dict(operation_identity=ctx.operation_identity,target_sha256=FIXTURE_SHA256,
+        self.verify(value,operation,self.files)
+        payload = dict(engine='x64dbg',operation=self.operation,result=value,
+            provenance=dict(operation_identity=ctx.operation_identity,target_sha256=self.digest,
                             service=self.platform.lifecycle.execution_metadata()))
-        return dict(payload,evidence_ref=ctx.publish(KIND,payload))
+        return dict(payload,evidence_ref=ctx.publish(self.kind,payload))
 
     def observe(self, ctx, owner, audit, work, env, path):
         def start(argv, memory, label, stderr=subprocess.DEVNULL):

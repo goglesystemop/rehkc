@@ -40,7 +40,8 @@ if frida:
   write(root/name,data)
 if w5a:
  from rea_x64dbg import ARCHIVE_SHA256,ARCHIVE_SIZE,FIXTURE_SHA256
- assert fixture_sha==FIXTURE_SHA256
+ from rea_x64dbg_advanced import SHA256 as ADVANCED_SHA256
+ assert fixture_sha in (FIXTURE_SHA256,ADVANCED_SHA256)
  data=base64.b64decode(p['debugger_archive'],validate=True)
  assert len(data)==ARCHIVE_SIZE and hashlib.sha256(data).hexdigest()==ARCHIVE_SHA256
  write(root/'x64dbg.zip',data)

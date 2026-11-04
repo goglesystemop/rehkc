@@ -42,7 +42,8 @@ def main():
     if args.debugger_archive:
         from rea_x64dbg import ARCHIVE_SHA256, FIXTURE_SHA256
         raw = args.debugger_archive.read_bytes()
-        assert target_sha256==FIXTURE_SHA256 and hashlib.sha256(raw).hexdigest()==ARCHIVE_SHA256
+        from rea_x64dbg_advanced import SHA256 as ADVANCED_SHA256
+        assert target_sha256 in (FIXTURE_SHA256,ADVANCED_SHA256) and hashlib.sha256(raw).hexdigest()==ARCHIVE_SHA256
         config['debugger']=True
         payload['debugger_archive']=base64.b64encode(raw).decode()
     report = dict(schema='rea.windows-frida-service-proof/1', runtime_code_identity=code_identity(),

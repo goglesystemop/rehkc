@@ -7,8 +7,10 @@ def validate_call(method,args):
         'release':{'run','holder','fence'},'diagnostics':{'run','holder','fence'},
         'submit':{'run','holder','fence','document'},'status':{'run','holder','fence','operation_id'},
         'fetch':{'run','holder','fence','operation_id'},'cancel':{'run','holder','fence','operation_id'}}
+    for name in ('resource_inspect','resource_reconcile','resource_release'):
+        fields[name]={'run','holder','fence','operation_id'} | ({'proof_sha256'} if name!='resource_inspect' else set())
     if method not in fields or not isinstance(args,dict) or set(args)!=fields[method]:raise ValueError('Only typed enrolled Lab RPC is relayed')
-    for key,size in [('run',32),('holder',64),('target',64),('operation_id',64)]:
+    for key,size in [('run',32),('holder',64),('target',64),('operation_id',64),('proof_sha256',64)]:
         if key in args and (not isinstance(args[key],str) or not re.fullmatch('[a-f0-9]{'+str(size)+'}',args[key])):raise ValueError('Invalid relay '+key)
     if 'fence' in args and (type(args['fence']) is not int or not 1<=args['fence']<=2**53):raise ValueError('Invalid relay fence')
     if 'document' in args:

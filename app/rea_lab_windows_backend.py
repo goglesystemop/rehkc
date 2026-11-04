@@ -97,7 +97,13 @@ def windows_backend(config):
         tools.register(registry)
         if config.get('debugger') is not None:
             from rea_lab_windows_debugger import WindowsDebugger
+            from rea_x64dbg_advanced import SHA256 as ADVANCED_SHA256
+            if set(config['targets'])=={ADVANCED_SHA256}:
+                from rea_lab_windows_debug_trace import WindowsDebugTrace
+                WindowsDebugger=WindowsDebugTrace
             debugger=WindowsDebugger(config['debugger'],config['targets'],config['root'],get_platform())
+            from rea_lab_reconciliation import inspect_debugger
+            registry.resource_inspector=lambda ident:inspect_debugger(get_platform().lifecycle.store,ident,get_platform().processes)
             debugger.register(registry)
             tools.native_identity.update(debugger.native_identity)
         return tools,registry

@@ -53,8 +53,13 @@ scope=p['scope'];scenario=p['scenario'];ident=p['operation']
 while time.monotonic()<deadline:
  d=c.call('diagnostics',scope)
  row=next((r for r in d['operations'] if r['status']['id']==ident),None)
- if row and any(e['event']=='x64dbg_breakpoint' for e in row['events']):
+ if row and any(e['event']==p.get('cut_event','x64dbg_breakpoint') for e in row['events']):
   assert row['status']['state']=='running'
+  active_rejections={}
+  for name,call_args in [('active_release',dict(scope,operation_id=ident,proof_sha256='0'*64)),('stale_fence',dict(scope,operation_id=ident,fence=scope['fence']-1))]:
+   try:c.call('resource_release' if name=='active_release' else 'resource_inspect',call_args)
+   except Exception as exc:active_rejections[name]=str(exc)
+   else:raise AssertionError('Unsafe active/stale resource release admitted')
   processes={e['event']:e['payload']['identity'] for e in row['events'] if e['event'] in ('x64dbg_debugger_started','x64dbg_target_started')}
   if scenario in ('control','executor'):
    killed=owned.crash_for_test(scenario)
@@ -86,7 +91,7 @@ while time.monotonic()<deadline:
      if get_platform().processes.exited(identity):break
      time.sleep(.1)
     observed[name]=dict(identity=identity,exited=get_platform().processes.exited(identity))
-  print(json.dumps(dict(at_cut=row,killed=killed,processes_after=observed)));raise SystemExit()
+  print(json.dumps(dict(at_cut=row,killed=killed,processes_after=observed,active_rejections=active_rejections)));raise SystemExit()
  if row and row['status']['state'] not in ('accepted','running'):
   raise RuntimeError('Native debugger finished before the cut')
  time.sleep(.05)
@@ -130,7 +135,7 @@ def run(args):
         report['operation_id']=document['operation_id']
         with ThreadPoolExecutor(max_workers=1) as pool:
             future=pool.submit(ssh,lab.transport.registry,args.python,WATCHER,
-                dict(profile=profile,scope=lab.bound,operation=document['operation_id'],scenario=args.scenario),75)
+                dict(profile=profile,scope=lab.bound,operation=document['operation_id'],scenario=args.scenario,cut_event='x64dbg_trace_active' if OPERATION=='x64dbg_behavior_trace' else 'x64dbg_breakpoint'),75)
             try:
                 coordinator.execute('debug',inv,handler=lambda ctx,_:lab.record_result(ctx,dict(operation=OPERATION),
                     lab.execute(ctx,dict(operation=OPERATION)),parent,()))
@@ -153,7 +158,10 @@ def run(args):
         if args.scenario=='control':
             assert 'resume_error' not in report
             report['result']=result
-            from rea_debug_analysis import collect
+            if OPERATION=='x64dbg_behavior_trace':
+                from rea_debug_behavior import collect
+            else:
+                from rea_debug_analysis import collect
             from types import SimpleNamespace
             report['correlation_ref']=collect(SimpleNamespace(master=coordinator.master,coordinator=coordinator))
             assert report['correlation_ref'] is not None
@@ -182,6 +190,39 @@ def run(args):
             assert row['status']['state']=='unknown' and row['status']['receipt_sha'] is None
             assert state['state'] in ('unknown','approval_required')
         report['durable_task']={k:state[k] for k in ('id','state','attempts','receipt')}
+
+        if args.reconcile:
+            assert args.scenario in ('debugger','executor') and row['status']['state']=='unknown'
+            replacement=lab.document(coordinator.master,'debug/replacement',Invocation('analysis.'+OPERATION,{}))
+            try:lab._call('submit',document=replacement)
+            except RecoveryRequired as exc:report['initial_new_admission_rejected']=str(exc)
+            else:raise AssertionError('Unknown reservation allowed new native admission')
+            inspected=lab._call('resource_inspect',operation_id=document['operation_id'])
+            proof=inspected['proof_sha256']
+            try:lab._call('resource_reconcile',operation_id=document['operation_id'],proof_sha256='0'*64)
+            except RecoveryRequired as exc:report['wrong_release_rejected']=str(exc)
+            else:raise AssertionError('Wrong resource proof accepted')
+            reconciled=lab._call('resource_reconcile',operation_id=document['operation_id'],proof_sha256=proof)
+            released=lab._call('resource_release',operation_id=document['operation_id'],proof_sha256=proof)
+            assert released['phase']=='released'
+            assert lab._call('resource_release',operation_id=document['operation_id'],proof_sha256=proof)==released
+            assert lab._call('submit',document=document)['state']=='unknown'
+            mirrored=lab.reconcile_resources(coordinator.master,'debug')
+            assert mirrored['release']==released
+            replacement_result=coordinator.execute('debug/replacement',Invocation('analysis.'+OPERATION,{}),
+                handler=lambda ctx,_:lab.record_result(ctx,dict(operation=OPERATION),lab.execute(ctx,dict(operation=OPERATION)),parent,()))
+            packet=lab._call('fetch',operation_id=replacement['operation_id'])
+            lab.validate_packet(replacement,packet)
+            assert coordinator.journal.tasks(run)['debug']['state'] in ('unknown','approval_required')
+            assert coordinator.journal.tasks(run)['debug/replacement']['state']=='completed'
+            after=lab._call('diagnostics')
+            old,new=([r for r in after['operations'] if r['status']['id']==d['operation_id']][0] for d in (document,replacement))
+            assert old['status']['state']=='unknown' and old['status']['receipt_sha'] is None
+            assert sum(e['event']=='native_dispatch' for e in old['events'])==1
+            assert new['status']['state']=='completed' and sum(e['event']=='native_dispatch' for e in new['events'])==1
+            assert new['observations'][0]['payload']['result']['target']['identity']!=report['cut']['processes_after']['x64dbg_target_started']['identity']
+            report['resource_recovery']=dict(local_mirror=mirrored,replacement_result=replacement_result,inspected=inspected,reconciled=reconciled,released=released,replacement_document=replacement,replacement_packet=packet,after=after)
+
         coordinator.close(completed=args.scenario=='control')
         report['evidence']=store.read(run,coordinator.master.digest)
         report['status']='passed'
@@ -271,11 +312,17 @@ if __name__=='__main__':
     p.add_argument('--engine',required=True)
     p.add_argument('--python',required=True)
     p.add_argument('--work',type=Path,required=True)
+    p.add_argument('--reconcile',action='store_true',help='Prove same-Worker admission after separately attested resource release')
     p.add_argument('--resume-observation',action='store_true')
     p.add_argument('--repeat-resumes',type=int,choices=(0,2),default=0)
     p.add_argument('--repeat-only',action='store_true')
     p.add_argument('scenario',choices=('control','executor','debugger'))
     args=p.parse_args()
+    import hashlib
+    from rea_x64dbg_advanced import SHA256 as ADVANCED_SHA256
+    if hashlib.sha256(args.target.read_bytes()).hexdigest()==ADVANCED_SHA256:
+        from rea_x64dbg_advanced import OPERATION
+        from rea_debug_behavior import BehaviorTools as DebugTools
     if args.repeat_only:
         repeat_completed(args,json.loads((args.work/'report.json').read_text()))
     elif args.resume_observation:

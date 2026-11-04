@@ -121,6 +121,8 @@ class LabTools:
         tshark = document['operation'] == 'analysis.' + TSHARK_OPERATION
         from rea_lab_frida import OPERATION as FRIDA_OPERATION, KIND as FRIDA_KIND
         from rea_x64dbg import OPERATION as DEBUG_OPERATION, KIND as DEBUG_KIND
+        from rea_x64dbg_advanced import OPERATION as EXTENDED_OPERATION, KIND as EXTENDED_KIND
+        extended = document['operation']=='analysis.'+EXTENDED_OPERATION
         debugger = document['operation'] == 'analysis.' + DEBUG_OPERATION
         from rea_semantic_fixture import HOLDOUT, HOLDOUT_KIND
         holdout = document['operation'] == 'analysis.' + HOLDOUT
@@ -133,7 +135,7 @@ class LabTools:
             from rea_lab_service_broker_policy import KIND as SERVICE_KIND
         if management:
             from rea_lab_windows_admin import KIND as PACKAGE_KIND
-        expected_kind = ((PORTABLE_KIND if document['operation']==PORTABLE_ANALYSIS else PORTABLE_PACKAGE_KIND) if portable else SERVICE_KIND if broker else PACKAGE_KIND if management else HOLDOUT_KIND if holdout else FRIDA_KIND if frida else DEBUG_KIND if debugger else 'packet_capture_observation' if tshark else
+        expected_kind = ((PORTABLE_KIND if document['operation']==PORTABLE_ANALYSIS else PORTABLE_PACKAGE_KIND) if portable else SERVICE_KIND if broker else PACKAGE_KIND if management else HOLDOUT_KIND if holdout else FRIDA_KIND if frida else EXTENDED_KIND if extended else DEBUG_KIND if debugger else 'packet_capture_observation' if tshark else
                          'static_provider_observation')
         known=set()
         for event in events:
@@ -162,6 +164,9 @@ class LabTools:
             validate_receipt(self.capabilities,document,r,body)
         if (frida or holdout) and r['state']=='completed':
             from rea_lab_frida import validate_receipt
+            validate_receipt(self.capabilities,document,r,body)
+        if extended and r['state']=='completed':
+            from rea_x64dbg_advanced import validate_receipt
             validate_receipt(self.capabilities,document,r,body)
         if debugger and r['state']=='completed':
             from rea_x64dbg import validate_receipt
@@ -219,6 +224,8 @@ class LabTools:
             limitation = ('Offline capture fields only. Packet samples are bounded and timestamps belong to the capture.'
                           if isinstance(result,dict) and result.get('engine') == 'tshark'
                           else 'Static observations recovered from authenticated Worker; no functional equivalence proven.')
+            if isinstance(result,dict) and result.get('engine')=='x64dbg':
+                limitation='Owned debugger observations only; instruction, memory and stack coverage is bounded. No general executable equivalence.'
             if isinstance(result,dict) and result.get('engine')=='frida':
                 limitation='Reviewed fixture export only. Runtime observations do not prove semantic equivalence.'
             if action['operation'].startswith(('lab.package.','lab.service.','lab.portable.')):
@@ -237,6 +244,38 @@ class LabTools:
         invocation=Invocation('analysis.'+action['operation'],{k:v for k,v in action.items() if k!='operation'})
         self.validate_packet(self.document(ctx.master,ctx.operation_identity['task'],invocation),packet)
         with c.journal.transaction():return self._import(ctx,action,packet,tuple(dict.fromkeys((parent,*source_refs))))['result']
+
+    def reconcile_resources(self, master, task):
+        """Explicit operator control-plane; never offered as an agent action.
+
+        Re-observe authenticated live ownership, release the remote reservation,
+        then atomically mirror that attestation locally. Unknown tasks stay so.
+        """
+        from rea_operations import Invocation
+        c=master.coordinator;row=c.journal.tasks(master.run_id)[task]
+        if row['state'] not in ('unknown','approval_required') or row['receipt']:
+            raise RecoveryRequired('Only an uncertain local task can release resources')
+        spec=row['spec'];i=spec['invocation']
+        invocation=Invocation(i['operation'],i['parameters'],i['machine'],i['idempotency_key'],tuple(i['evidence_refs']))
+        self.bind(master);document=self.document(master,task,invocation)
+        inspected=self._call('resource_inspect',operation_id=document['operation_id'])
+        if inspected['phase']=='released':released=inspected
+        else:
+            sha=inspected['proof_sha256']
+            self._call('resource_reconcile',operation_id=document['operation_id'],proof_sha256=sha)
+            released=self._call('resource_release',operation_id=document['operation_id'],proof_sha256=sha)
+        proof=released['proof']
+        resource=self.capabilities['operations'][invocation.operation]['resource']
+        expected=[invocation.machine+'/'+self.capabilities['worker_id']+'/'+resource]
+        if (released['phase']!='released' or released['run']!=master.run_id
+                or released['operation_id']!=document['operation_id'] or proof['operation']!=document['operation_id']
+                or proof['worker_id']!=self.capabilities['worker_id'] or proof['machine_id']!=self.capabilities['machine_id']
+                or proof['input_sha256']!=fingerprint(document) or released['proof_sha256']!=fingerprint(proof)
+                or not all(proof[k] is True for k in ('unknown_preserved','no_in_flight','late_completion_fenced'))
+                or proof['resources']!=[self.capabilities['machine_id']+'/'+resource]
+                or spec['resources']!=expected):raise RecoveryRequired('Remote release does not attest this local operation/resource')
+        ref=c.journal.release_attested_resources(master.run_id,task,c.owner,c.fence,released,expected)
+        return dict(release=released,evidence_ref=ref)
 
     def recover(self, master, invocation, row):
         self.bind(master);document=self.document(master,row['id'],invocation)

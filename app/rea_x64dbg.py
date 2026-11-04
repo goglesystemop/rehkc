@@ -99,7 +99,7 @@ def verify_result(result, operation, runtime_files):
         verify_case(case,base,a,b)
 
 
-def validate_receipt(caps, document, receipt, body):
+def validate_receipt(caps, document, receipt, body, *, advanced=False):
     from rea_task_store import RecoveryRequired
     try:
         event, = body['observations']
@@ -109,11 +109,17 @@ def validate_receipt(caps, document, receipt, body):
         service = execution['service']
         identity = dict(run=receipt['run_id'],task=receipt['task_id'],operation_id=receipt['operation_id'],
                         worker_session=receipt['worker_session'])
-        verify_result(value,document['operation_id'],provider['x64dbg_files'])
+        digest,kind,operation,verify=FIXTURE_SHA256,KIND,OPERATION,verify_result
+        if advanced:
+            from rea_x64dbg_advanced import SHA256, KIND as ak, OPERATION as ao, verify_result as av
+            digest,kind,operation,verify=SHA256,ak,ao,av
+        if document.get('operation','analysis.'+operation)!='analysis.'+operation:
+            raise ValueError('Debugger operation does not match verifier')
+        verify(value,document['operation_id'],provider['x64dbg_files'])
         provenance = event['payload']['provenance']
-        if (document['parameters'] or provider['target_sha256']!=FIXTURE_SHA256
-                or provider['x64dbg']!=value['runtime'] or event['kind']!=KIND
-                or event['payload']['engine']!='x64dbg' or event['payload']['operation']!=OPERATION
+        if (document['parameters'] or provider['target_sha256']!=digest
+                or provider['x64dbg']!=value['runtime'] or event['kind']!=kind
+                or event['payload']['engine']!='x64dbg' or event['payload']['operation']!=operation
                 or body['result']!=dict(event['payload'],evidence_ref=event['id'])
                 or provenance['operation_identity']!=identity or provenance['service']!=service
                 or execution['code_identity']!=caps['execution']['code_identity']

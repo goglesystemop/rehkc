@@ -303,6 +303,32 @@ class TaskStore:
         if not set(record['parents']) <= ids:raise RecoveryRequired('Missing receipt evidence')
         return record['payload']['result']
 
+    def release_attested_resources(self, run, task, owner, fence, attestation, resources):
+        """Trusted Lab client only. Release reservations, never uncertain outcome.
+
+        Transport authentication/proof checks happen before entering this atomic
+        local evidence transaction. No task retry or completion is authorized.
+        """
+        with self.transaction():
+            self._owned(run,owner,fence)
+            row=self.tasks(run)[task]
+            if row['state'] not in ('unknown','approval_required') or row['receipt']:
+                raise RecoveryRequired('Uncertain task without receipt required for resource release')
+            if sorted(resources)!=sorted(row['spec']['resources']) or not resources:
+                raise RecoveryRequired('Local resource ownership does not match attested operation')
+            previous=self.db.execute("SELECT payload FROM durable_events WHERE run=? AND task=? AND event='resources_released' ORDER BY seq DESC LIMIT 1",(run,task)).fetchone()
+            sha=fingerprint(attestation)
+            if previous:
+                previous=json.loads(previous[0])
+                if previous['attestation_sha256']!=sha:raise RecoveryRequired('Different release attestation')
+                return previous['evidence_ref']
+            held=[r[0] for r in self.db.execute('SELECT key FROM durable_resources WHERE run=? AND task=? ORDER BY key',(run,task))]
+            if held!=sorted(resources):raise OwnershipLost('Local resource reservation changed')
+            ref=self.evidence.append(run,self.run(run)['target'],'lab-resource-reconciler','lab_resource_release',attestation,[])
+            self.db.execute('DELETE FROM durable_resources WHERE run=? AND task=?',(run,task))
+            self._event(run,task,'resources_released',dict(evidence_ref=ref,attestation_sha256=sha,resources=resources,outcome_unchanged=True))
+            return ref
+
     def reconcile_complete(self, run, task, owner, fence, result, refs, reason):
         if not refs or not reason:raise RecoveryRequired('Independent reconciliation evidence required')
         with self.transaction():

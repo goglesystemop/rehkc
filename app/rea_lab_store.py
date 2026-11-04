@@ -46,6 +46,7 @@ class LabStore:
             payload TEXT NOT NULL,utc REAL NOT NULL);
           CREATE TABLE IF NOT EXISTS lab_observations (operation TEXT NOT NULL,id INTEGER NOT NULL,
             event TEXT NOT NULL,PRIMARY KEY(operation,id));
+          CREATE TABLE IF NOT EXISTS lab_resource_recovery (operation TEXT PRIMARY KEY,phase TEXT NOT NULL,document TEXT NOT NULL);
           CREATE TABLE IF NOT EXISTS lab_nonces (client TEXT NOT NULL,nonce TEXT NOT NULL,utc REAL NOT NULL,
             PRIMARY KEY(client,nonce));
         ''')
@@ -123,7 +124,7 @@ class LabStore:
         if fingerprint(result['input'])!=result['input_sha']:raise RecoveryRequired('Worker input integrity mismatch')
         return result
 
-    def submit(self, document, realm, holder, fence, principal=None):
+    def submit(self, document, realm, holder, fence, principal=None, blocked_resource=None):
         operation=document['operation_id'];run=document['run_id'];encoded=canonical(document)
         with self.transaction():
             self._fenced(run,realm,holder,fence)
@@ -136,6 +137,8 @@ class LabStore:
                 if result['id']!=operation or result['input']!=document or result['realm']!=realm:
                     raise RecoveryRequired('Duplicate operation identity has different input')
                 return result
+            if blocked_resource and self.db.execute("SELECT 1 FROM lab_resources r JOIN lab_operations o ON r.operation=o.id WHERE r.key=? AND o.state='unknown'",(blocked_resource,)).fetchone():
+                raise RecoveryRequired('Native resource reserved by unknown operation')
             if self.db.execute('SELECT count(*) FROM lab_operations').fetchone()[0]>=4096:
                 raise RecoveryRequired('Worker operation quota exhausted')
             self.db.execute('INSERT INTO lab_operations VALUES(?,?,?,?,?,?,?,NULL,NULL,NULL,NULL,NULL,NULL)',

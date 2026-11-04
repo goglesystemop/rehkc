@@ -108,6 +108,7 @@ class LlmAnalysis:
         self.capture_enabled = getattr(tools, 'input_scope', None) == CAPTURE_SCOPE
         self.frida_enabled = getattr(tools, 'input_scope', None) == FRIDA_SCOPE
         self.hybrid_enabled = getattr(tools, 'input_scope', None) == HYBRID_SCOPE
+        self.debug_operation=getattr(tools,'debug_operation',DEBUG_OPERATION)
         self.debug_enabled = getattr(tools, 'input_scope', None) == DEBUG_SCOPE
         self.schema=decision_schema(self.sandbox_profiles,self.ida_enabled)
         from rea_lab_portable_policy import SCOPE as PORTABLE_SCOPE, ACTION as PORTABLE_ACTION
@@ -128,7 +129,7 @@ class LlmAnalysis:
                 'operation':{'type':'string','enum':[HYBRID_STATIC]}}))
         if self.debug_enabled:
             self.schema['properties']['actions']['items']['anyOf'].append(object_schema({
-                'operation':{'type':'string','enum':[DEBUG_OPERATION]}}))
+                'operation':{'type':'string','enum':[self.debug_operation]}}))
         if hasattr(tools,'capabilities'):
             allowed={n.removeprefix('analysis.') for n in tools.capabilities['operations'] if n.startswith('analysis.')}
             branches=self.schema['properties']['actions']['items']['anyOf'];filtered=[]
@@ -146,6 +147,11 @@ class LlmAnalysis:
                            'take no arguments. Cite observations and debug_function_correlation. Both dynamic '
                            'tools run only the operator-approved owned fixture. Compare module SHA256 and RVA '
                            'across separate process generations. Judge only the tested branch and inputs.')
+        if self.debug_enabled and self.debug_operation!=DEBUG_OPERATION:
+            self.policy=('Analyze the approved W5-B Win64 fixture. Start with ghidra_fixture. Static evidence cannot prove executed loop count, cell writes, read accesses or active call stack. '+
+                'Choose x64dbg_behavior_trace to obtain bounded native instruction trace, hardware write/readwrite hits and metadata-backed call stack. '+
+                'Choose frida_attach_trace for independent input/return validation. These actions accept no arguments. No arbitrary PID, command or memory writes. '+
+                'Cite real evidence IDs. Report control flow, data flow and memory coverage separately. Review debug_function_correlation and any explicitly labelled synthetic negative control; do not represent a falsified candidate as actual runtime behavior. General executable behavior remains partial.')
         if self.portable_enabled:
             self.policy += ('Use manalyze_pe for static preflight of the approved PE. It accepts no arguments. '
                             'Report machine and sections and cite the portable tool evidence. '
@@ -222,7 +228,8 @@ class LlmAnalysis:
             kinds.update(('semantic_target','function_correlation','semantic_differential'))
             entries=[e for e in entries if not (e['kind']=='tool_result' and e['payload']['action']['operation']==HOLDOUT)]
         if self.debug_enabled:
-            kinds.update((DEBUG_KIND,FRIDA_KIND,'debug_function_correlation','debug_counterexample'))
+            from rea_x64dbg_advanced import KIND as BEHAVIOR_KIND
+            kinds.update((BEHAVIOR_KIND,DEBUG_KIND,FRIDA_KIND,'debug_function_correlation','debug_counterexample'))
         selected = [e for e in entries if e['kind'] in kinds][-10:]
         selected = sorted({e['id']:e for e in [*selected,*[e for e in entries
             if e['id'] in required_refs and e['kind'] in kinds]]}.values(),key=lambda e:e['id'])
@@ -249,6 +256,9 @@ class LlmAnalysis:
             if e['kind']==FRIDA_KIND:
                 result=payload['result']
                 payload=dict(engine='frida',hook=result['hook'],trace_sha256=result['trace_sha256'])
+            if e['kind']=='x64dbg_behavior_observation':
+                from rea_debug_behavior import prompt_summary
+                payload=prompt_summary(payload['result'])
             if e['kind']==DEBUG_KIND:
                 result=payload['result']
                 payload=dict(engine='x64dbg',module=result['module'],cases=[
@@ -264,6 +274,9 @@ class LlmAnalysis:
                 if payload['action']['operation']==FRIDA_OPERATION:
                     data=dict(hook=data['hook'],calls=[e['data'] for e in data['trace']['events']],
                               cleanup=data['cleanup'],coverage=data['coverage'])
+                if payload['action']['operation']==self.debug_operation and self.debug_operation!=DEBUG_OPERATION:
+                    from rea_debug_behavior import prompt_summary
+                    data=prompt_summary(data)
                 if payload['action']['operation']==DEBUG_OPERATION:
                     data=dict(module=data['module'],cases=[
                         {k:row[k] for k in ('input','result','branch_taken','rvas')} for row in data['cases']],
@@ -446,7 +459,7 @@ class LlmAnalysis:
             validate_action(action)
             eligible = (*OPERATIONS, *IDA_OPERATIONS, TSHARK_OPERATION) if self.capture_enabled else (*OPERATIONS, *IDA_OPERATIONS)
             if self.debug_enabled:
-                eligible=(*eligible,DEBUG_OPERATION,FRIDA_OPERATION)
+                eligible=(*eligible,self.debug_operation,FRIDA_OPERATION)
             if (action['operation'] in eligible
                     and (not action['operation'].startswith('ida_') or self.ida_enabled)
                     and action_key(action) not in self.attempted
@@ -490,7 +503,10 @@ class LlmAnalysis:
         result=m.run([task])
         if result['status']=='aborted':m.check()
         if self.debug_enabled:
-            from rea_debug_analysis import collect
+            if self.debug_operation==DEBUG_OPERATION:
+                from rea_debug_analysis import collect
+            else:
+                from rea_debug_behavior import collect
             collect(self)
         new_results=[e['id'] for e in m.store.read(m.run_id,m.digest,'tool_result') if selection_id in e['parents']]
         comparisons=[self.compare()] if self.ida_enabled else []
@@ -563,7 +579,7 @@ class LlmAnalysis:
                 admitted=[{'operation':HYBRID_STATIC}]
                 if static_ready:
                     admitted.append({'operation':FRIDA_OPERATION})
-                    if self.debug_enabled:admitted.append({'operation':DEBUG_OPERATION})
+                    if self.debug_enabled:admitted.append({'operation':self.debug_operation})
             plan, plan_id = self.decide('planner', 'Create a plan to satisfy the goal.' if turn == 0 else
                 'Replan using critic and observed failures/limitations. Choose a different useful strategy; no unchanged retries. Cite every required_evidence_ref.',
                 allowed_actions=admitted,required_refs=(last_critic_id,) if last_critique else ())
@@ -595,7 +611,10 @@ class LlmAnalysis:
             if self.hybrid_enabled and (FRIDA_OPERATION,None) in self.attempted:
                 correlation_ref=collect_correlation(self)
             if self.debug_enabled:
-                from rea_debug_analysis import collect
+                if self.debug_operation==DEBUG_OPERATION:
+                    from rea_debug_analysis import collect
+                else:
+                    from rea_debug_behavior import collect
                 collect(self)
             if self.ida_enabled:
                 self.compare()
@@ -686,7 +705,11 @@ def main(argv=None):
             tools=HybridTools(a.engine,tools)
         if a.debug_fixture:
             from rea_debug_analysis import DebugTools
-            tools=DebugTools(a.engine,tools)
+            from rea_x64dbg_advanced import SHA256 as ADVANCED_SHA256
+            if tools.capabilities['providers'].get('target_sha256')==ADVANCED_SHA256:
+                from rea_debug_behavior import BehaviorTools
+                tools=BehaviorTools(a.engine,tools)
+            else:tools=DebugTools(a.engine,tools)
     else:
         if not a.engine:raise ValueError('--engine required without --lab-config')
         ida = IdaProvider.from_config(a.ida_config) if a.ida_config else None
