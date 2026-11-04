@@ -116,6 +116,8 @@ ayrıca dokuz kayıtlı gerçek SCM yanıtıyla yerelde çalıştırıldı.
 Gerçek SSH kesintisi paket aktarımında, Broker kaybı ayrı SCM
 koşusunda doğrulandı. Yükseltilmiş operasyon sırasında SSH
 istemcisinin kesilmesi ayrı bir canlı deney olarak kaldı.
+Bu deneyin sonucu [W4-D kapanış doğrulamasında](WINDOWS-LAB-W4D-STABILIZATION.md)
+kayıtlı.
 
 Son sorguda W4-D ve regresyonlara ait 25 servis ve fixture adı
 için SCM 1060 döndürdü. Kalıcı Control ve Executor çalışıyordu,

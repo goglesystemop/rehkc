@@ -3,6 +3,9 @@ from copy import deepcopy
 from pathlib import Path
 from types import SimpleNamespace
 import io
+import json
+import signal
+import subprocess
 import sys
 import unittest
 from unittest.mock import Mock, patch
@@ -20,6 +23,7 @@ from rea_lab_ssh_transport import SshLabTransport
 from rea_operations import fingerprint
 from rea_task_store import RecoveryRequired
 from rea_agent_tools import validate_action
+from windows_w4d_ssh_cut_live import cut_submit
 
 MACHINE='1'*32
 TARGET='2'*64
@@ -144,6 +148,34 @@ class ActivationTest(unittest.TestCase):
             with patch('rea_lab_ssh_transport.bounded_process',return_value=(0,raw,b'')):
                 with self.assertRaisesRegex(RecoveryRequired,'Invalid SSH relay reply'):
                     transport._run({},10)
+
+    def test_ssh_cut_records_only_a_running_native_witness(self):
+        scope=dict(run=RUN,holder='0'*64,fence=1)
+        native=dict(operation_id='7'*64)
+        launch=subprocess.Popen
+        for state in ('running','completed'):
+            with self.subTest(state=state):
+                witness=dict(scope_sha=native['operation_id'],status=dict(state=state),scm_call='CreateServiceW')
+                fixture=('import sys,time; sys.stdin.buffer.readline(); '
+                         f'print({json.dumps(witness)!r},flush=True); time.sleep(30)')
+                transport=SshLabTransport.__new__(SshLabTransport)
+                transport.registry={'transport':dict(mode='endpoint',port=22,user='operator',host='lab.invalid')}
+                transport.observer=Mock()
+                transport.observer._pin.return_value=('ssh-ed25519','pin')
+                transport.profile=dict(root=r'C:\ProgramData\rea-lab-'+'0'*32,manifest_sha256=MANIFEST,
+                                       relay_sha256=MANIFEST,client_profile_sha256=MANIFEST)
+                lab=SimpleNamespace(bound=scope, _call=lambda method, **args: transport._run(
+                    dict(method=method,arguments=dict(scope,**args)),5))
+                proof={}
+                expected=RecoveryRequired if state=='running' else AssertionError
+                with patch.object(subprocess,'Popen',side_effect=lambda *args,**kwargs: launch(
+                    [sys.executable,'-B','-c',fixture],**kwargs)), self.assertRaises(expected):
+                    cut_submit(lab,native,proof)
+                if state=='running':
+                    self.assertEqual(proof['local_ssh_exit'],-signal.SIGKILL)
+                    self.assertFalse(proof['reply_received'])
+                else:
+                    self.assertEqual(proof,{})
 
 
 if __name__=='__main__':
