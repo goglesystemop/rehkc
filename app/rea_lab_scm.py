@@ -52,13 +52,17 @@ class SCM:
     def create(self,name,binary,*,system=False):
         h=handle(CreateService(self.handle,name,name,0xf01ff,0x10,3,1,binary,None,None,None,None if system else 'NT SERVICE\\'+name,None))
         CloseService(h)
-    def configure(self,name,binary,*,automatic=False,control=False,recovery=True):
+    def configure(self,name,binary,*,automatic=False,control=False,recovery=True,driver_probe=False):
+        required=('SeChangeNotifyPrivilege',)
+        if driver_probe:
+            from rea_procmon import probe_privileges
+            required=probe_privileges(name,automatic=automatic,control=control)
         with self.service(name,0xf01ff) as h:
             checked(ChangeService(h,0xffffffff,2 if automatic else 3,0xffffffff,binary,None,None,'',None,None,None))
             sid=SIDTYPE(1);checked(Config2(h,5,c.byref(sid)))
             # Identification-only pipe SID query does not require impersonation,
             # debug, backup, restore, account or machine administration privileges.
-            privileges=c.create_unicode_buffer('SeChangeNotifyPrivilege\0\0');p=PRIVILEGES(c.cast(privileges,w.LPWSTR));checked(Config2(h,6,c.byref(p)))
+            privileges=c.create_unicode_buffer('\0'.join(required)+'\0\0');p=PRIVILEGES(c.cast(privileges,w.LPWSTR));checked(Config2(h,6,c.byref(p)))
             if not recovery:return
             actions=(ACTION*3)(ACTION(1,1500),ACTION(1,3000),ACTION(0,0))
             failure=FAILURE(86400,None,None,3,actions);checked(Config2(h,2,c.byref(failure)))

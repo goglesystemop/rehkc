@@ -69,6 +69,10 @@ def hash_approved_input(ctx,parameters):
     return dict(engine='windows-input-hash',result=value,process=result,target_executed=False)
 def windows_backend(config):
     registry=OperationRegistry()
+    if config.get('procmon_probe') is not None:
+        from rea_lab_windows_procmon_probe import ProcmonProbe
+        tools=ProcmonProbe(config,get_platform());tools.register(registry)
+        return tools,registry
     if config.get('portable') is not None:
         from rea_lab_windows_portable import WindowsPortable
         tools=WindowsPortable(config,get_platform())

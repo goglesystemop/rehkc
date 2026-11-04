@@ -4,13 +4,14 @@ from pathlib import Path,PurePosixPath
 raw=sys.stdin.buffer.readline(112*1024**2+1);assert len(raw)<=112*1024**2
 p=json.loads(raw);assert p['schema']=='rea.windows-w3-bundle/1';sources=p['sources']
 frida=p['configuration'].get('engine')=='frida'
+procmon=p['configuration'].get('engine')=='procmon_probe'
 w5a=frida and p['configuration'].get('debugger') is True
 assert w5a or len(raw)<=64*1024**2
 package=p['configuration'].get('engine')=='package'
 broker=p['configuration'].get('engine')=='broker'
 management=p['configuration'].get('engine')=='management'
 w4d=p['configuration'].get('engine')=='w4d'
-assert frida or len(raw)<=4*1024**2
+assert frida or procmon and len(raw)<=16*1024**2 or len(raw)<=4*1024**2
 for name,e in sources.items():
  parts=PurePosixPath(name).parts
  assert len(parts)==2 and parts[0] in ('app','tests') and re.fullmatch('[A-Za-z_][A-Za-z0-9_]*[.]py',parts[1])
@@ -25,12 +26,20 @@ from rea_lab_windows_storage import WindowsStorage
 s=WindowsStorage()
 tshark=p['configuration'].get('engine')=='tshark'
 prefix='REA-W5A-' if w5a else 'REA-W4D-' if w4d else 'REA-W4C-' if management else 'REA-W4B-' if broker else 'REA-W4A-' if package else 'REA-W3C-' if frida else 'REA-W3B-' if tshark else 'REA-W3A-'
-entry='windows_w4d_enrollment.py' if w4d else 'windows_management_live.py' if management else 'windows_broker_service_live.py' if broker else 'windows_package_service_live.py' if package else 'windows_frida_service_live.py' if frida else 'windows_tshark_service_live.py' if tshark else 'windows_ida_service_live.py'
+entry='windows_procmon_service_live.py' if procmon else 'windows_w4d_enrollment.py' if w4d else 'windows_management_live.py' if management else 'windows_broker_service_live.py' if broker else 'windows_package_service_live.py' if package else 'windows_frida_service_live.py' if frida else 'windows_tshark_service_live.py' if tshark else 'windows_ida_service_live.py'
 root=s.private_directory(Path(os.environ['LOCALAPPDATA'])/(prefix+uuid.uuid4().hex));sys.meta_path.remove(loader)
 def write(path,data):
  with os.fdopen(s.open_file(path,os.O_CREAT|os.O_EXCL|os.O_WRONLY),'wb') as f:f.write(data);s.flush_file(f)
 for name,e in sources.items():
  path=root/name;s.private_directory(path.parent);write(path,base64.b64decode(e['data']))
+if procmon:
+ sys.path.insert(0,str(root/'app'))
+ from rea_procmon import EXECUTABLE_SHA256,DRIVER_SHA256
+ tools=s.private_directory(root/'procmon')
+ for name,sha in (('Procmon64.exe',EXECUTABLE_SHA256),('Procmon401.sys',DRIVER_SHA256)):
+  data=base64.b64decode(p['procmon_files'][name],validate=True)
+  assert len(data)<=3*1024**2 and hashlib.sha256(data).hexdigest()==sha
+  write(tools/name,data)
 if frida:
  sys.path.insert(0,str(root/'app'))
  from rea_lab_frida import FIXTURE_HASHES,WHEEL_NAME,WHEEL_SHA256

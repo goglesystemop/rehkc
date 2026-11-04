@@ -59,13 +59,20 @@ def service_binary(root,name,role,manifest_sha):
     return subprocess.list2cmdline([str(Path(root)/'runtime/python.exe'),'-I','-S','-B',str(Path(root)/'runtime/app/rea_lab_windows_service.py'),
         '--name',name,'--role',role,'--manifest',str(Path(root)/'manifest.json'),'--manifest-sha256',manifest_sha])
 
-def install(source,python_root,target,*,pair,automatic=False,drain_seconds=5,fail_after=None,ida_profile=None,tshark_profile=None,frida_wheel=None,package_test=None,broker_test=None,management=None,portable=None,debugger_archive=None):
+def install(source,python_root,target,*,pair,automatic=False,drain_seconds=5,fail_after=None,ida_profile=None,tshark_profile=None,frida_wheel=None,package_test=None,broker_test=None,management=None,portable=None,debugger_archive=None,procmon_probe=None):
     management_profile = management['profile'] if management is not None else None
     provision = management_profile == PROVISIONER
-    broker=broker_test is not None or provision
+    broker=broker_test is not None or provision or procmon_probe is not None
     names=service_names(pair,broker=broker);test=pair!='REA-Lab'
-    if sum(x is not None for x in (ida_profile,tshark_profile,frida_wheel,package_test,broker_test,management,portable))>1 or (not test and (frida_wheel is not None or package_test is not None)):
+    if sum(x is not None for x in (ida_profile,tshark_profile,frida_wheel,package_test,broker_test,management,portable,procmon_probe))>1 or (not test and (frida_wheel is not None or package_test is not None)):
         raise ValueError('Each experimental backend requires a separate isolated service profile')
+    if procmon_probe is not None:
+        from rea_procmon import PROBE_PROFILE, PROBE, KIND, verify_runtime_files
+        if not test or automatic or Path(target).read_bytes()!=b'REA W5-C compatibility enrollment':
+            raise PermissionError('Explicit isolated Procmon compatibility enrollment required')
+        if sys.getwindowsversion().build!=19045 or __import__('struct').calcsize('P')!=8:
+            raise PermissionError('Procmon compatibility profile is enrolled only for Windows10 build19045 x64')
+        verify_runtime_files((Path(procmon_probe)/'Procmon64.exe').read_bytes(),(Path(procmon_probe)/'Procmon401.sys').read_bytes())
     if debugger_archive is not None and (not test or automatic or frida_wheel is None):
         raise ValueError('W5-A requires a fresh isolated debugger and Frida enrollment')
     if management is not None and (not test or automatic or not management_ops(management_profile)
@@ -164,6 +171,9 @@ def install(source,python_root,target,*,pair,automatic=False,drain_seconds=5,fai
                 debug_root=runtime/'x64dbg'
                 debug_files=stage_debugger(Path(debugger_archive),debug_root,storage)
                 files.update({str((debug_root/name).relative_to(root)):digest for name,digest in debug_files.items()})
+            if procmon_probe is not None:
+                for name in ('Procmon64.exe','Procmon401.sys'):
+                    copy_file(Path(procmon_probe)/name,runtime/'procmon'/name)
             write_private(runtime/'python311._pth',PTH);files['runtime\\python311._pth']=file_sha256(runtime/'python311._pth')
             if provision and fingerprint(files) != management['recipe']['runtime_sha256']:
                 raise PermissionError('Staged runtime differs from operator-approved package closure')
@@ -229,6 +239,7 @@ def install(source,python_root,target,*,pair,automatic=False,drain_seconds=5,fai
             if broker_test is not None:operations=list(BROKER_OPS)
             if management is not None:operations=list(management_ops(management_profile))
             if portable is not None:operations=[*PORTABLE_OPS,PORTABLE_ANALYSIS]
+            if procmon_probe is not None:operations=[PROBE]
             executor=dict(root=str(root/'executor/state'),targets={sha:str(root/'executor'/input_name)},clients={
                 'control':dict(token_file=str(root/'executor/probe.key'),realm='control',targets=[],operations=[],control_audit=True),
                 'operator':dict(token_file=str(root/'executor/operator.key'),realm='operator',targets=[sha],operations=operations,diagnostics=True)},
@@ -257,6 +268,9 @@ def install(source,python_root,target,*,pair,automatic=False,drain_seconds=5,fai
                 executor['clients']['operator']['privileges']=['user',PRIVILEGE]
             if debugger_archive is not None:
                 executor['debugger']=dict(runtime=str(debug_root),files=debug_files)
+            if procmon_probe is not None:
+                executor['procmon_probe']=dict(runtime=str(runtime/'procmon'),expires_utc=int(time.time())+1800)
+                executor['clients']['operator']['privileges']=['probe_procmon_driver']
             from rea_lab_execution import configuration_identity
             executor_identity=configuration_identity(executor)
             roles['executor']['configuration_sha256']=executor_identity
@@ -279,6 +293,7 @@ def install(source,python_root,target,*,pair,automatic=False,drain_seconds=5,fai
             if package_test is not None:manifest['analysis_profile']=PACKAGE_PROFILE
             if portable is not None:manifest['analysis_profile']=PORTABLE_PROFILE
             if broker_test is not None:manifest['analysis_profile']=BROKER_PROFILE
+            if procmon_probe is not None:manifest['analysis_profile']=PROBE_PROFILE
             if broker:manifest['fixture_sid']=fixture_sid
             if management is not None:manifest['analysis_profile']=management_profile
             if provision:manifest['delegate_sid']=delegate_sid
@@ -303,7 +318,8 @@ def install(source,python_root,target,*,pair,automatic=False,drain_seconds=5,fai
                     apply_new_acl(path,operator,readers)
             for role,name in names.items():
                 binary=service_binary(root,name,role,digest);state['binaries'][role].append(binary);save_state(root,state)
-                scm.configure(name,binary,automatic=automatic,control=role=='control',recovery=not (provision and role=='executor'))
+                scm.configure(name,binary,automatic=automatic,control=role=='control',recovery=not ((provision or procmon_probe is not None) and role=='executor'),
+                              **({'driver_probe':True} if procmon_probe is not None and role=='executor' else {}))
             state['phase']='installed';save_state(root,state)
             owned=OwnedServices(root);owned.verify_runtime()
             installed = dict(root=str(root),manifest_sha256=digest,roles=roles,client_profile=str(root/'client/client.json'),

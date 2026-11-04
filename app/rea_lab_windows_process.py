@@ -173,9 +173,10 @@ class WindowsProcesses:
         class MEMORY(c.Structure):_fields_=[('length',DWORD),('load',DWORD)]+[(x,c.c_ulonglong) for x in ('total','available','page','available_page','virtual','available_virtual','extended')]
         fn=api(K,'GlobalMemoryStatusEx',w.BOOL,[P]);m=MEMORY();m.length=c.sizeof(m);checked(fn(c.byref(m)));return m.available
     def _spawn(self,command,*,stdin=None,stdout=None,stderr=None,env=None,cwd=None,close_fds=True,bufsize=0,
-               detached=False,job_name=None,memory_bytes=512*1024**2,cpu_seconds=30,max_processes=8,**kwargs):
+               detached=False,job_name=None,memory_bytes=512*1024**2,cpu_seconds=30,max_processes=8,guarded_detached=False,**kwargs):
         if kwargs or not close_fds or isinstance(command,(str,bytes)) or not command:raise ValueError('Reviewed argv and explicit Windows spawn policy required')
         if not 16*1024**2<=memory_bytes<=4*1024**3 or not 1<=cpu_seconds<=300 or not 1<=max_processes<=16:raise ValueError('Windows Job resource budget invalid')
+        if guarded_detached and not detached:raise ValueError('Detached guard applies only to an independent executor/watchdog')
         if job_name is not None and (detached or not re.fullmatch(r'Local\\REA-debug-[a-f0-9]{32}',job_name)):
             raise ValueError('Private non-detached Job name required')
         inherited=[];streams=[None,None,None];opened=[];job=None;pi=PROCESSINFO();attributes=None
@@ -204,7 +205,7 @@ class WindowsProcesses:
                 if job_name and c.get_last_error()==183:raise PermissionError('Owned Job name already exists')
             limits=LIMIT();limits.basic.flags=0x8|(0 if detached else 0x2000)
             limits.basic.active_processes=max_processes
-            if not detached:
+            if not detached or guarded_detached:
                 limits.basic.flags|=0x100|0x200|2;limits.basic.process_time=cpu_seconds*10**7
                 limits.process_memory=memory_bytes;limits.job_memory=memory_bytes*max_processes
             checked(SetJob(job,9,c.byref(limits),c.sizeof(limits)))

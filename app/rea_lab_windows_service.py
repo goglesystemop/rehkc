@@ -120,6 +120,9 @@ def verified_configuration(manifest_path,expected,role):
         from rea_lab_windows_admin import PROFILE as PACKAGE_PROFILE
         from rea_lab_portable_policy import PROFILE as PORTABLE_PROFILE
         from rea_x64dbg import PROFILE as DEBUG_PROFILE
+        from rea_procmon import PROBE_PROFILE
+        if (manifest.get('analysis_profile')==PROBE_PROFILE) != ('procmon_probe' in config):
+            raise ValueError('Procmon compatibility profile/configuration mismatch')
         if (manifest.get('analysis_profile')==DEBUG_PROFILE) != ('debugger' in config):
             raise ValueError('Debugger profile/configuration mismatch')
         if (manifest.get('analysis_profile')==PORTABLE_PROFILE) != ('portable' in config):
@@ -132,7 +135,7 @@ def verified_configuration(manifest_path,expected,role):
             raise ValueError('Management profile/configuration mismatch')
         if 'management' in config and config['management']['profile'] != manifest['analysis_profile']:
             raise ValueError('Management role profile mismatch')
-        if manifest.get('analysis_profile') in (BROKER_PROFILE, PROVISIONER):
+        if manifest.get('analysis_profile') in (BROKER_PROFILE, PROVISIONER, PROBE_PROFILE):
             from rea_lab_windows_security import token_has_sid
             if not token_has_sid(own['service_sid']):
                 raise PermissionError('Broker token lacks its pinned service SID')
