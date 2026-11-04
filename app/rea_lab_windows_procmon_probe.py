@@ -162,9 +162,21 @@ def watchdog(intent):
         global_collector=MUTEX,status='incomplete',events=[],raw_policy='SYSTEM-private; no system event payload returned to LLM')
     def event(name,**data):
         report['events'].append(dict(event=name,utc=time.time(),**data));write(root/'progress.json',report)
+    previous_sample=None
     def check():
-        check_limits(elapsed=time.monotonic()-start,pml_bytes=pml.stat().st_size if pml.exists() else 0,
-                     export_bytes=xml.stat().st_size if xml.exists() else 0,free_bytes=shutil.disk_usage(root).free)
+        nonlocal previous_sample
+        elapsed=time.monotonic()-start;free=shutil.disk_usage(root).free
+        export=xml.stat().st_size if xml.exists() else 0
+        if pml.exists():
+            from rea_lab_windows_procmon_inspect import file_metrics
+            from rea_procmon_budget import check_sample
+            previous_sample=check_sample(file_metrics(pml),elapsed=elapsed,free_bytes=free,
+                previous=previous_sample,export_bytes=export)
+            # Bounded metadata only; no global system event content.
+            report['last_allocation_sample']=previous_sample
+        else:
+            if previous_sample:raise RuntimeError('Backing file disappeared during capture')
+            check_limits(elapsed=elapsed,pml_bytes=0,export_bytes=export,free_bytes=free)
     try:
         if time.time()>=config['expires_utc']:raise PermissionError('Expired compatibility grant')
         with global_lease():

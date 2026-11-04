@@ -1,0 +1,651 @@
+{
+  "schema": "rea.w5cr-evidence/1",
+  "status": "partial_blocked",
+  "analysis_verified": false,
+  "base_commit": "9e7c08144bcced8374db7284c6869a8ec2e45cbd",
+  "branch": "feat/local-orchestration-core",
+  "raw_root": "../orchestration-windows-w5cr",
+  "source_files": {
+    "app/rea_lab_store.py": "5f49be2652ac52d82ca1f7455750bc484eb6d2b6188e39279631c1327d4d54b4",
+    "app/rea_procmon_lifecycle.py": "3a404ed3224607560e0751d6d307a14453073b50397f09ac52de404aa1f6e0e7",
+    "app/rea_procmon_budget.py": "0dab42041bde1f319ffd855d0a0a97843c85df6803d7b62fc50a664dd1cbbb28",
+    "app/rea_lab_windows_procmon_inspect.py": "94c5f712b5bb653a1696f7a5604a1273c55dd6f7ca5ba0b019521a5143624c49",
+    "app/rea_lab_windows_procmon_probe.py": "7f2654078f593968c1551bf143f8dd4af3fb4819cbbeb08d9c47b85f278212d1",
+    "tests/test_windows_procmon_lifecycle.py": "784a32845c57399661c09bc52cff30ca62008e4b7f136dd4a9edee8312bc063f"
+  },
+  "raw_files": {
+    "readonly.py": "056f9e6cffc8439fd305b03f697566911372d2e9d7d98cd7bb559a2e9e36c847",
+    "readonly_remote.py": "337885bf03766fc996722cd74226c20e3e9f54f9c3f62d760c92b1ce5d005885",
+    "readonly.json": "8a0345c6a657281f815bb544bbe5828316789b99fdbd16b2e862cb611031a416",
+    "readonly-stdout.json": "010f0a774bb08798e03a4ce906c9f8afa065bb5f59a977a190c2d6fdd3073885",
+    "readonly-stderr.log": "048e2ba89ae430962e02f5341cf60c694fb7e131cb417790075a56b32ca09992",
+    "sandbox-inventory.json": "353586b496eb30a28ce294a3ca8e0095d00a3c77b554d4651e3620ecca78ade4",
+    "environment-audit.json": "b775243899a804334176fd90de2eb1913f75dce12a1020a685e143b4ac5267ac",
+    "audit-evidence.py": "2c9f6de7d5fd1b4f3534a397afd475e677f5816712edc78fab6b410389746e49",
+    "audit-evidence.json": "4daff6d04803441317347c60b9bccbaa6ca8edb4b0e5e1d83e3d66f554fb8e7a",
+    "audit-run.json": "070f0d22e92ebf19a9c2b0bb9d062db00a6e79ba722b738456df6379c5e9650f",
+    "recovery-audit.sqlite": "cf9fa2bb695ccac8d5e1aec362cbe724768773221e19ddfdfc4fdec38fa72b59",
+    "baseline.py": "093a82c5dd3b46be51f17ea8a303b1c59430042cf8477d90026b234f58c4e542",
+    "baseline.log": "e7b8e1f7f07bb0f950a0023a42be9b40cd11360e5235f82ce185d0c849498650",
+    "baseline/linux-full.json": "c97f0bdb4afd2708c18a20376b46a02eedee610d2175a9e9ebb1a8b2d665cec6",
+    "final.py": "a02eb1240148c1b61a7a9ea4cbccc8b2d81f17ae10029fc1de0ebef81f72cf3a",
+    "final.log": "db9430f344863fe9f65e102ce3e55ffaaeb7f6f64919acb55848d82cfdae0ae7",
+    "final/linux-full.json": "7bcdbb5c33f49ab980ca1871360bc65253dae0f86279af9b725d16f2ad9f9f0b",
+    "final-source.json": "c65713a9fbb82990d81cc9fc898592a6213cfeae51b29e2dcba8a51698ec330b",
+    "final-1.log": "5ba365e5140e242ffc5b7706d0f43448dcadd528d826a854e4a14b8990aa9ac4",
+    "final-1/linux-full.json": "e0f0a27f9b4664195be6a4ba5dbf333b14e83713ad8c4065669b23d6278cffa9",
+    "upstream/file-standard-info.md": "1947f7808f94b165137269822f6f9e547171624f60481a7ffb374f85302636af",
+    "upstream/get-file-info-ex.md": "efd06c90c287a13741da3cf98daa6b3bc74fdcf6b64192f465e37a2e83f451ea"
+  },
+  "live_readonly": {
+    "status": "passed_with_visibility_limits",
+    "observed_utc": 1793822525.375393,
+    "boot_before": "3db4af0bfbd2f1119010d6045fb2a63c",
+    "boot_after": "3db4af0bfbd2f1119010d6045fb2a63c",
+    "physical_host_id": "17d12ed81799334bf045023247b73bed6e364c6f1ae79edc4620e29e0619685f",
+    "kernel": [
+      {
+        "name": "PROCMON24",
+        "path": "C:\\Windows\\System32\\drivers\\PROCMON24.sys",
+        "sha256": "2a5a61bda7b7b5d6e69b588ffbf625a1534d5a94f39801f6e0376774aa103dd9",
+        "status": null,
+        "state": "loaded",
+        "kernel_loaded": true,
+        "kernel_source": "PSAPI, no kernel address exported"
+      }
+    ],
+    "filter_manager": {
+      "filters": {
+        "exit_code": 0,
+        "stdout_sha256": "fcb7db4026b225a55cdf8fefc1507722a4a0d5d622b2312e38efbcc10d5bbb26",
+        "procmon_lines": [
+          "PROCMON24                               0       385200         0"
+        ],
+        "output_bytes": 798,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "instances": {
+        "exit_code": 0,
+        "stdout_sha256": "558d362486e8a0fd06b155a404f0e611e232cd7e449b0df97fa2983b962d68f2",
+        "procmon_lines": [],
+        "output_bytes": 32,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "driver_state": "driver_loaded_unattributed",
+    "capture_admission": "reconciliation_required",
+    "ownership_proven": false,
+    "current_direct_authenticode": "blocked: file metadata inaccessible",
+    "historical_signed_same_hash": true,
+    "process_visibility": {
+      "complete": false,
+      "uninspectable": [
+        {
+          "name": "Registry",
+          "pid": 124
+        },
+        {
+          "name": "smss.exe",
+          "pid": 352
+        },
+        {
+          "name": "csrss.exe",
+          "pid": 452
+        },
+        {
+          "name": "wininit.exe",
+          "pid": 532
+        },
+        {
+          "name": "csrss.exe",
+          "pid": 540
+        },
+        {
+          "name": "services.exe",
+          "pid": 676
+        },
+        {
+          "name": "svchost.exe",
+          "pid": 2388
+        },
+        {
+          "name": "SgrmBroker.exe",
+          "pid": 2760
+        },
+        {
+          "name": "svchost.exe",
+          "pid": 4860
+        }
+      ],
+      "limit": 512
+    },
+    "metadata_errors": [
+      "file metadata inaccessible: C:\\Windows\\System32\\drivers\\PROCMON24.sys"
+    ],
+    "historical_event_logs": [
+      {
+        "id": 6,
+        "support_only": true,
+        "message_sha256": "163a7f22e1e717df7cd9026f82e060c48006c91836f33dabb1b9dd565bcdaa60",
+        "record_id": 1656,
+        "provider": "Microsoft-Windows-FilterManager",
+        "utc": "2026-11-04T15:38:57.4548207Z",
+        "log": "System"
+      },
+      {
+        "matching": 1,
+        "absence_is_not_baseline": true,
+        "bounded": true,
+        "log": "System",
+        "scanned": 131
+      },
+      {
+        "matching": 0,
+        "absence_is_not_baseline": true,
+        "bounded": true,
+        "log": "Microsoft-Windows-CodeIntegrity/Operational",
+        "scanned": 1
+      },
+      {
+        "absence_is_not_baseline": true,
+        "status": "unavailable_or_no_matching_events",
+        "log": "Microsoft-Windows-Sysmon/Operational"
+      }
+    ],
+    "system_procmon_settings": [
+      {
+        "key": "S-1-5-18\\Software\\Sysinternals\\Process Monitor",
+        "values": [
+          {
+            "name": "EulaAccepted",
+            "type": 4,
+            "value_sha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+            "eula_accepted": 1
+          }
+        ],
+        "contents_disclosed": false
+      },
+      {
+        "key": ".DEFAULT\\Software\\Sysinternals\\Process Monitor",
+        "values": [
+          {
+            "name": "EulaAccepted",
+            "type": 4,
+            "value_sha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+            "eula_accepted": 1
+          }
+        ],
+        "contents_disclosed": false
+      }
+    ],
+    "native_journals": [
+      {
+        "root": "C:\\ProgramData\\REA-Lab-be6e997e100b4729902bf618226ed07b",
+        "sqlite_sha256": "70d051524c037909e6b3e75aaf00e3a0c568a2b964c5896ca58c9fee8d7425fe",
+        "operations": [],
+        "events": [],
+        "quick_check": "ok"
+      },
+      {
+        "root": "C:\\ProgramData\\REA-Lab-d0fd29bc6e024802ae9f009df6e2cc09",
+        "sqlite_sha256": "d27ddfb5110d12ceef39b0c829c68399583e00a2545fc540dc9f1081207ee43d",
+        "operations": [
+          {
+            "operation_id": "9fa51687fb65c1f4b9722b4c64f716256371e529061231fead43d3796ecc2e63",
+            "run_id": "72f996f343254500a03f10c2e84a3c04",
+            "task_id": "compatibility",
+            "state": "unknown",
+            "receipt_sha256": null
+          }
+        ],
+        "events": [
+          {
+            "seq": 8,
+            "event": "native_dispatch",
+            "payload_sha256": "09d3ff09417c41aefa29a47bc063ecc3e76da08752d9dafa0c05a50520339296",
+            "utc": 1793806737.0140114
+          },
+          {
+            "seq": 9,
+            "event": "procmon_watchdog_started",
+            "payload_sha256": "0e8c1d3293a5d1c6c242d409464ce06af02aa0e1d614710a402680d331a17be9",
+            "utc": 1793806737.0296412
+          },
+          {
+            "seq": 10,
+            "event": "unknown",
+            "payload_sha256": "5d10238b04588c5f12c02e3a15d1513828c5884e4a09f9d11ad908fcc6230423",
+            "utc": 1793806737.5452635
+          }
+        ],
+        "quick_check": "ok"
+      },
+      {
+        "root": "C:\\ProgramData\\REA-Lab-dae18f7b98a8401e9b70fa0dff05983e",
+        "sqlite_sha256": "5e19c4256b6ec13ed3ab6e9f33df2966ecd0d980c65505b946d15e04506360b3",
+        "operations": [
+          {
+            "operation_id": "9d018483b1fe081ee4fde06f6740eda49ec9aad91be07b920d8ec926739e9d5a",
+            "run_id": "ddb06410ae2e44b19281921f66b38f70",
+            "task_id": "compatibility",
+            "state": "completed",
+            "receipt_sha256": "64ddcd05b1456cd73ee995b2e21eb5f83b681ad4dab174777f91c70f6068ae74"
+          }
+        ],
+        "events": [
+          {
+            "seq": 8,
+            "event": "native_dispatch",
+            "payload_sha256": "66ba3e69055610057e48ca4d27c6808eff3511d691df885a6f762bad6cc6f483",
+            "utc": 1793806944.4447842
+          },
+          {
+            "seq": 9,
+            "event": "procmon_watchdog_started",
+            "payload_sha256": "545b61aadbc0b1a3d014bca92f4f79b9af03c199fcf7ae0f32f70b33be608270",
+            "utc": 1793806944.460413
+          },
+          {
+            "seq": 10,
+            "event": "completed",
+            "payload_sha256": "6d7ece987fc950a6c264d976f73fffa8050707aabf5c122b69aab37905d38840",
+            "utc": 1793806944.837984
+          }
+        ],
+        "quick_check": "ok"
+      },
+      {
+        "root": "C:\\ProgramData\\REA-Lab-7d8f1988318543d092786ebdbfd28adf",
+        "sqlite_sha256": "eb5e5bdf5e3cee8fce0cea392b326038ace9c86009ba177eca6c73eb379f1d2c",
+        "operations": [
+          {
+            "operation_id": "ccdbedaf284668a070dd53dae68d6ab11afba14c5b908bf5471f56809fd18950",
+            "run_id": "a70a231aef5240f78bd78b90b8d29a8e",
+            "task_id": "compatibility",
+            "state": "completed",
+            "receipt_sha256": "9c947c29a3970800cacb72a1b4e8e309372ed2c59b20b9a8771e8750074bea4e"
+          }
+        ],
+        "events": [
+          {
+            "seq": 8,
+            "event": "native_dispatch",
+            "payload_sha256": "b294c0140e570eb58f4c65a660f4dcc847f3ec97e5f02013be30b3bdcbc16353",
+            "utc": 1793807150.4685013
+          },
+          {
+            "seq": 9,
+            "event": "procmon_watchdog_started",
+            "payload_sha256": "e58bab02456e9c9c3325193fcd70af51c67f7b29bc6f1b253f97f84957dda788",
+            "utc": 1793807150.4841235
+          },
+          {
+            "seq": 10,
+            "event": "completed",
+            "payload_sha256": "febfb2c4616c5c85d533349c1f228b8c895d860f9218b1fcbe1af84b56a157d8",
+            "utc": 1793807150.9708989
+          }
+        ],
+        "quick_check": "ok"
+      },
+      {
+        "root": "C:\\ProgramData\\REA-Lab-99edf211351747c1abf164f5ee9163c7",
+        "sqlite_sha256": "55269d61986219fa35720d71a0fafa08f73be8b555931ac71891e041e65c8385",
+        "operations": [
+          {
+            "operation_id": "92ebcaacfc0c9ffb5ea40b7992e1a74ceb1dcb8cfd7303ddd4b26d9313356913",
+            "run_id": "f6d2fcee51534a319a6c6971cc16bc3a",
+            "task_id": "compatibility",
+            "state": "completed",
+            "receipt_sha256": "b6dcb90b15b0bf87ea601584f1e5d6a1cf03f951cb46e06affd07e1b2962dc18"
+          }
+        ],
+        "events": [
+          {
+            "seq": 8,
+            "event": "native_dispatch",
+            "payload_sha256": "3da9e2f6ef606d30be90d720c94470a6062f12c19f6ad2cf40d40edf82526c58",
+            "utc": 1793807330.8256586
+          },
+          {
+            "seq": 9,
+            "event": "procmon_watchdog_started",
+            "payload_sha256": "ffd67ee720f4dc3a1e0f9fb9189accf8ca32b2a6a062269f1d9f02377cf51216",
+            "utc": 1793807330.856912
+          },
+          {
+            "seq": 10,
+            "event": "completed",
+            "payload_sha256": "fc1d38de2928e6dd8eb6f224346f8bf1a9176710825a42e43997f9a4ee1da2da",
+            "utc": 1793807338.3005555
+          }
+        ],
+        "quick_check": "ok"
+      },
+      {
+        "root": "C:\\ProgramData\\REA-Lab-321c212b6bf949c992fee2b3d23eb827",
+        "sqlite_sha256": "a6119f1a05c27524cf6910393899435b27e760716db3c882905c443d83d43447",
+        "operations": [
+          {
+            "operation_id": "11c929a68208030cfd020915ae415a82cafba39236a0dd9af5316e53e7ea5760",
+            "run_id": "8d2d7277543d4fce8cf460d10ca763ed",
+            "task_id": "compatibility",
+            "state": "completed",
+            "receipt_sha256": "6bf750c55f1b6b0e8963ce27f5b41e654556c0539e133a3b7800a1e37e0f1d3a"
+          }
+        ],
+        "events": [
+          {
+            "seq": 8,
+            "event": "native_dispatch",
+            "payload_sha256": "886951e8c0a07f633872b6550427a66d3f71387379224577fc34b8ffdb80d672",
+            "utc": 1793807580.9077334
+          },
+          {
+            "seq": 9,
+            "event": "procmon_watchdog_started",
+            "payload_sha256": "937eabfc1be8f5b32926c8e97810fea99e3f068f67710a7bdeb7f8131c8ab0d1",
+            "utc": 1793807580.9233625
+          },
+          {
+            "seq": 10,
+            "event": "completed",
+            "payload_sha256": "40d9ca5eec933a1f9cdf70c07737637fe4229b17091772329d2dd63f79f6276d",
+            "utc": 1793807581.3550336
+          }
+        ],
+        "quick_check": "ok"
+      },
+      {
+        "root": "C:\\ProgramData\\REA-Lab-c9f75eaa564543ef90e257502050bfea",
+        "sqlite_sha256": "bd8e33167ca133b93aa8aa5c6f1620e07c287b8cacf543876ad33d4332c88d7c",
+        "operations": [
+          {
+            "operation_id": "f617a209343cc3f63fbc6fc87bd0ab93af7c7220b1ffabbb10217c26c20736f8",
+            "run_id": "810f10bfa075422584a47fadb5c75226",
+            "task_id": "compatibility",
+            "state": "completed",
+            "receipt_sha256": "6485f067fb863922c619e472e998aab0274138a781f8af8d6a888e08c730ebdd"
+          }
+        ],
+        "events": [
+          {
+            "seq": 8,
+            "event": "native_dispatch",
+            "payload_sha256": "fde7a648abf428162ea5897af7b55f5f3059c20df6bbca864ee747f1d3a6a279",
+            "utc": 1793808030.3974137
+          },
+          {
+            "seq": 9,
+            "event": "procmon_watchdog_started",
+            "payload_sha256": "3d82f5c2ebe16b4f269601ec1c2da48c51fb1dc61e580d9a2d68b6f6bc7fe14a",
+            "utc": 1793808030.4286642
+          },
+          {
+            "seq": 10,
+            "event": "completed",
+            "payload_sha256": "2c91c33eecdad9a84e01e2d8207905acaf7ab6fc7b6f44a45b6b07e4ce57f8ad",
+            "utc": 1793808030.8555257
+          }
+        ],
+        "quick_check": "ok"
+      },
+      {
+        "root": "C:\\ProgramData\\REA-Lab-2280c9342bce489e927bb75ad267b45e",
+        "sqlite_sha256": "7da428ed178c08e55398549d1d84b7605fb6da9bceaf050f1314e29f3b8f4f95",
+        "operations": [
+          {
+            "operation_id": "cd05beeb48207c502c720c55e759a4ebed66f19f1a6a51845e5413f2eedcde94",
+            "run_id": "b65d7783a1a043439e9af0db98aa2883",
+            "task_id": "compatibility",
+            "state": "completed",
+            "receipt_sha256": "18d02565b4c1a05d6e1faa5162f0b0073ef862fa8997975fad9d171d84c377d4"
+          }
+        ],
+        "events": [
+          {
+            "seq": 8,
+            "event": "native_dispatch",
+            "payload_sha256": "ae25cd4786e89bf4cb7b9d0ac4d68eea42a06d30e471e7cd7a8d60ffccbc1985",
+            "utc": 1793808250.265371
+          },
+          {
+            "seq": 9,
+            "event": "procmon_watchdog_started",
+            "payload_sha256": "f3ed9bf67e76788cdee6e1062bfaa78b094c0ce1df2d05304fc712353270aaf2",
+            "utc": 1793808250.2809894
+          },
+          {
+            "seq": 10,
+            "event": "completed",
+            "payload_sha256": "9146ec008a0e1c525f8499347c1141b401eaa0f1ff6cf8e97f54a5edf43ceb94",
+            "utc": 1793808250.7112827
+          }
+        ],
+        "quick_check": "ok"
+      }
+    ],
+    "old_unknown_preserved": {
+      "operation_id": "9fa51687fb65c1f4b9722b4c64f716256371e529061231fead43d3796ecc2e63",
+      "run_id": "72f996f343254500a03f10c2e84a3c04",
+      "task_id": "compatibility",
+      "state": "unknown",
+      "receipt_sha256": null
+    },
+    "readonly_source_sha256": "337885bf03766fc996722cd74226c20e3e9f54f9c3f62d760c92b1ce5d005885",
+    "metrics_source_sha256": "94c5f712b5bb653a1696f7a5604a1273c55dd6f7ca5ba0b019521a5143624c49",
+    "ida_listener_count": 0
+  },
+  "allocation": {
+    "files": [
+      {
+        "operation_id": "9fa51687fb65c1f4b9722b4c64f716256371e529061231fead43d3796ecc2e63",
+        "root": "C:\\ProgramData\\REA-Lab-d0fd29bc6e024802ae9f009df6e2cc09",
+        "schema": "rea.procmon-file-metrics/1",
+        "logical_bytes": 134217728,
+        "allocated_bytes": 134217728,
+        "volume_serial": 2530050045,
+        "file_id": 562949954102353,
+        "sparse": false,
+        "compressed": false,
+        "source": "GetFileInformationByHandleEx FileStandardInfo",
+        "contents_read": false
+      },
+      {
+        "operation_id": "ccdbedaf284668a070dd53dae68d6ab11afba14c5b908bf5471f56809fd18950",
+        "root": "C:\\ProgramData\\REA-Lab-7d8f1988318543d092786ebdbfd28adf",
+        "schema": "rea.procmon-file-metrics/1",
+        "logical_bytes": 134217728,
+        "allocated_bytes": 134217728,
+        "volume_serial": 2530050045,
+        "file_id": 1688849860947653,
+        "sparse": false,
+        "compressed": false,
+        "source": "GetFileInformationByHandleEx FileStandardInfo",
+        "contents_read": false
+      },
+      {
+        "operation_id": "92ebcaacfc0c9ffb5ea40b7992e1a74ceb1dcb8cfd7303ddd4b26d9313356913",
+        "root": "C:\\ProgramData\\REA-Lab-99edf211351747c1abf164f5ee9163c7",
+        "schema": "rea.procmon-file-metrics/1",
+        "logical_bytes": 134217728,
+        "allocated_bytes": 134217728,
+        "volume_serial": 2530050045,
+        "file_id": 1688849860948992,
+        "sparse": false,
+        "compressed": false,
+        "source": "GetFileInformationByHandleEx FileStandardInfo",
+        "contents_read": false
+      }
+    ],
+    "contents_read": false,
+    "distinct_files_not_growth_series": true,
+    "logical_and_allocated_each": 134217728,
+    "live_192mib_limit_verified": false,
+    "pml_finalize_reopen_export_verified": false
+  },
+  "environment": {
+    "schema": "rea.procmon-safe-environment-audit/1",
+    "mutation_allowed": false,
+    "scope": "Accessible configured providers and operator-enrolled profiles, not all infrastructure",
+    "provider_inventory": {
+      "version": "rea.sandbox-inventory/1",
+      "mutation_allowed": false,
+      "providers": {
+        "vmware": {
+          "running": [],
+          "vms": []
+        },
+        "proxmox": {
+          "configured": false,
+          "connected": false,
+          "reason": "No explicit endpoint and API credential provided"
+        }
+      }
+    },
+    "windows_profile": {
+      "source": "../orchestration-windows-w1/profile-final.json",
+      "sha256": "0e93a60e0842b8443cb234caa4cf4f2d0c65efa51036c74a993c96350eaf97df",
+      "isolation_class": "research_lab",
+      "disposable": false,
+      "unknown_executable_execution": false
+    },
+    "proxmox_configuration_present": {
+      "REHKC_PROXMOX_URL": false,
+      "REHKC_PROXMOX_TOKEN": false,
+      "REHKC_PROXMOX_TOKEN_FILE": false,
+      "REHKC_PROXMOX_CA_FILE": false
+    },
+    "approved_disposable_windows_profile_found": false,
+    "new_environment_created": false,
+    "outcome": "blocked",
+    "reason": "VM116 is non-disposable research_lab with unattributed loaded driver; no accessible configured approved clean disposable Windows profile found"
+  },
+  "coordination": {
+    "version": "rea.procmon-lifecycle/2",
+    "implementation": "Opt-in tables in the EXISTING single enrolled host-broker LabStore",
+    "scope": "Contract tests with multiple Worker IDs sharing ONE broker; no Windows host-broker deployment or new RPC routing",
+    "native_mutex_required": true,
+    "global_multiworker_windows_acceptance": "blocked",
+    "catalog_and_grant_configurable": true,
+    "known_resident_reuse_contract": true,
+    "borrowed_requires_owner_attestation": true,
+    "default_unverified_native_success_rejected": true,
+    "model_capture_action_registered": false,
+    "generation_limit": "REA journal generation; no independent Windows kernel load birth identity, no inference across unobserved reloads"
+  },
+  "audit_evidence": {
+    "schema": "rea.procmon-w5cr-audit-evidence/1",
+    "run_id": "cf4b4fcec4d04929bc37ebb6da1f86be",
+    "target_sha256": "2a5a61bda7b7b5d6e69b588ffbf625a1534d5a94f39801f6e0376774aa103dd9",
+    "evidence_ids": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "sqlite": "recovery-audit.sqlite",
+    "quick_check": "ok",
+    "source_sha256": "8a0345c6a657281f815bb544bbe5828316789b99fdbd16b2e862cb611031a416",
+    "live_capture": false,
+    "native_receipt": null,
+    "sqlite_sha256": "cf9fa2bb695ccac8d5e1aec362cbe724768773221e19ddfdfc4fdec38fa72b59"
+  },
+  "tests": {
+    "baseline": {
+      "passed": 641,
+      "suites": 45
+    },
+    "intermediate": {
+      "passed": 676,
+      "suites": 46
+    },
+    "final": {
+      "passed": 678,
+      "suites": 46
+    },
+    "new_contract_tests": 37,
+    "final_source_unchanged": true,
+    "real_local_sigkill": {
+      "status": "passed",
+      "resource": "synthetic Procmon ownership; actual local Python process and SQLite",
+      "native_dispatch_count": 0,
+      "windows_capture_recovery": false,
+      "unknown_and_reservation_preserved": true
+    },
+    "synthetic_native_proofs": "Every driver/load/collector/close/PML/parser/oracle witness in the portable suite is a test double",
+    "native_crash_matrix": {
+      "control_cut": "blocked: no approved eligible clean Windows profile",
+      "executor_cut": "blocked: no approved eligible clean Windows profile",
+      "collector_crash": "blocked: no approved eligible clean Windows profile",
+      "ssh_client_cut": "blocked: no approved eligible clean Windows profile",
+      "duplicate_operation": "blocked: no approved eligible clean Windows profile",
+      "two_resume": "blocked: no approved eligible clean Windows profile",
+      "global_collision": "blocked: no approved eligible clean Windows profile",
+      "resident_after_normal_close": "blocked: no approved eligible clean Windows profile",
+      "reconcile_then_capture": "blocked: no approved eligible clean Windows profile",
+      "quota_growth": "blocked: no approved eligible clean Windows profile",
+      "watchdog_timeout": "blocked: no approved eligible clean Windows profile"
+    }
+  },
+  "claims": {
+    "new_capture_dispatches": 0,
+    "new_native_capture_receipts": 0,
+    "new_validated_fixture_events": 0,
+    "model_calls": 0,
+    "fixture_execution_verified": false,
+    "pml_finalize_verified": false,
+    "pml_native_reopen_verified": false,
+    "pml_export_verified": false,
+    "native_parser_oracle_verified": false,
+    "cross_engine_correlation_verified": false,
+    "gemma_planning_analysis_critic_verified": false,
+    "windows_capture_recovery_verified": false,
+    "windows_192mib_growth_verified": false,
+    "historical_baseline_reconstructed": false
+  },
+  "protection": {
+    "mutation_allowed_on_vm116": false,
+    "driver_unload": false,
+    "reboot": false,
+    "registry_cleanup": false,
+    "new_vm_or_snapshot_or_network_change": false,
+    "permanent_services": {
+      "REA-Lab-Executor": {
+        "configuration_unchanged": true,
+        "pid_unchanged": true,
+        "state": 4,
+        "pid": 3636
+      },
+      "REA-Lab-Control": {
+        "configuration_unchanged": true,
+        "pid_unchanged": true,
+        "state": 4,
+        "pid": 2104
+      },
+      "sshd": {
+        "full_scm_baseline_available": false,
+        "known_configuration_fields_unchanged": true,
+        "pid_unchanged": true,
+        "state": 4,
+        "pid": 3192
+      }
+    },
+    "original_412_hashes_unchanged": true,
+    "old_test_services_absent": 16,
+    "old_test_service_count": 16,
+    "new_test_services_installed": 0,
+    "new_services_requiring_cleanup": 0,
+    "raw_pml_read": false,
+    "existing_rehkc_040_modified": false,
+    "ida_ssh_lmstudio_restart": false,
+    "github_push": false
+  },
+  "remaining": [
+    "Approved clean disposable Windows profile and authenticated native channel",
+    "Deploy and verify shared host broker enrollment/routing, native mutex and generation/owner proof adapter",
+    "Native owned close and finalized PML reopen/export, target-scoped identity/time parser/oracle",
+    "Real 192 MiB allocation/growth budget and Windows failure/recovery matrix",
+    "Cross-engine correlation and actual model-selected Procmon Planning/Analysis/Critic"
+  ]
+}

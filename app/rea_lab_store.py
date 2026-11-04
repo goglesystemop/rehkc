@@ -81,6 +81,15 @@ class LabStore:
     def event(self, operation, event, payload):
         with self.transaction():self._event(operation,event,payload)
 
+    def procmon_lifecycle(self,enrollment,authority,**options):
+        """Opt-in host-global resource tables in this existing broker journal.
+
+        Ordinary Workers keep their current schema/behavior. Procmon clients of
+        one physical host must route to the SAME enrolled host-broker LabStore.
+        """
+        from rea_procmon_lifecycle import ProcmonLifecycle
+        return ProcmonLifecycle(self,enrollment,authority,**options)
+
     def accept_nonce(self,client,nonce):
         with self.transaction():
             if self.db.execute('SELECT 1 FROM lab_nonces WHERE client=? AND nonce=?',(client,nonce)).fetchone():
