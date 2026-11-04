@@ -158,3 +158,51 @@ def classify_coverage(count,limit,*,returned,closed=True):
         raise ValueError('Incomplete trace or invalid count/quota')
     if not returned and count!=limit:raise ValueError('Stopped before return or explicit instruction budget')
     return dict(reason='function_return' if returned else 'instruction_budget',truncated=not returned,dropped=0,maximum=limit)
+
+
+def hardware_slot(context,address,size,kind):
+    """Decode x86-64 DR7; a command acknowledgement is not an armed slot."""
+    watchpoint(address,size,kind)
+    slots=[]
+    for slot in range(4):
+        enabled=(context['dr7']>>(slot*2))&3
+        access=(context['dr7']>>(16+4*slot))&3
+        length={0:1,1:2,2:8,3:4}[(context['dr7']>>(18+4*slot))&3]
+        if enabled:
+            if (context['dr'+str(slot)]!=address or access!=(1 if kind=='w' else 3) or length!=size):
+                raise ValueError('Unexpected active hardware slot/address/type/size')
+            slots.append(slot)
+    if len(slots)!=1:raise ValueError('One verified owned hardware slot required')
+    return slots[0]
+
+
+def verify_watchpoint_context(row,base,target):
+    before,after=row['context_before'],row['context_after']
+    for phase,snapshot in (('armed',before),('hit',after),('cleared',row['context_cleared'])):
+        if snapshot['paused'] is not True:raise ValueError('Unpaused thread context is not a watchpoint proof')
+        os_context=snapshot['windows'];debug=snapshot['debugger']
+        if (os_context['schema']!='rea.windows-context-x64/1' or os_context['target']!=target
+                or os_context['pid']!=target['pid'] or os_context['tid']!=row['thread_id']
+                or os_context['thread_created_filetime']<=0 or any(debug[k]!=os_context[k] for k in debug)):
+            raise ValueError('Watchpoint thread/process birth or independent context differs')
+        if phase=='cleared':
+            if os_context['dr7']&0xff:raise ValueError('Hardware slot not cleared')
+        else:hardware_slot(os_context,row['address'],row['bytes'],'w' if row['kind']=='write' else 'r')
+    if before['windows']['thread_created_filetime']!=after['windows']['thread_created_filetime']:
+        raise ValueError('Watchpoint thread generation changed')
+    if (after['windows']['rip']!=base+row['paused_rva'] or row['exception']['code']!=0x80000004
+            or row['exception']['address']!=after['windows']['rip'] or row['exception']['first_chance']!=1):
+        raise ValueError('Missing genuine post-instruction debug exception')
+    for name in ('memory_before','memory_after'):
+        cell=row[name]
+        if (cell['target']!=target or cell['address']!=row['address'] or cell['bytes']!=4
+                or cell['raw']!=cell['value'].to_bytes(4,'little').hex() or cell['value']!=row['before' if name=='memory_before' else 'after']):
+            raise ValueError('Independent memory value differs')
+    if row['kind']=='readwrite':
+        opcode=bytes.fromhex(row['instruction_bytes'])
+        if (len(opcode)!=6 or opcode[:2]!=b'\x8b\x05'
+                or base+row['instruction_rva']+6+struct.unpack('<i',opcode[2:])[0]!=row['address']
+                or before['windows']['eflags']&0x100 or before['windows']['rip']!=base+row['instruction_rva']
+                or row['paused_rva']!=row['instruction_rva']+6
+                or after['windows']['rax']&0xffffffff!=row['after'] or row['before']!=row['after']):
+            raise ValueError('Read is not settled, pure memory-load or verified register result')

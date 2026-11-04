@@ -135,7 +135,7 @@ def run(args):
         report['operation_id']=document['operation_id']
         with ThreadPoolExecutor(max_workers=1) as pool:
             future=pool.submit(ssh,lab.transport.registry,args.python,WATCHER,
-                dict(profile=profile,scope=lab.bound,operation=document['operation_id'],scenario=args.scenario,cut_event='x64dbg_trace_active' if OPERATION=='x64dbg_behavior_trace' else 'x64dbg_breakpoint'),75)
+                dict(profile=profile,scope=lab.bound,operation=document['operation_id'],scenario=args.scenario,cut_event='x64dbg_read_hit_ready' if args.read_hit else 'x64dbg_trace_active' if OPERATION=='x64dbg_behavior_trace' else 'x64dbg_breakpoint'),75)
             try:
                 coordinator.execute('debug',inv,handler=lambda ctx,_:lab.record_result(ctx,dict(operation=OPERATION),
                     lab.execute(ctx,dict(operation=OPERATION)),parent,()))
@@ -312,6 +312,7 @@ if __name__=='__main__':
     p.add_argument('--engine',required=True)
     p.add_argument('--python',required=True)
     p.add_argument('--work',type=Path,required=True)
+    p.add_argument('--read-hit',action='store_true',help='Cut only after a genuine read/write hardware hit')
     p.add_argument('--reconcile',action='store_true',help='Prove same-Worker admission after separately attested resource release')
     p.add_argument('--resume-observation',action='store_true')
     p.add_argument('--repeat-resumes',type=int,choices=(0,2),default=0)

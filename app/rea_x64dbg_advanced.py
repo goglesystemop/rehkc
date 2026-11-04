@@ -1,7 +1,7 @@
 """Portable contracts for the opt-in W5-B acceptance profile."""
 from rea_operations import fingerprint
 from rea_x64dbg import expected
-from rea_x64dbg_trace import PEImage, parse_trace
+from rea_x64dbg_trace import PEImage, parse_trace, verify_watchpoint_context
 
 SHA256='b70fb917a54fdc1e39b12e8ec11d312b5527d312720900e6abda80ecccd69ffe'
 OPERATION='x64dbg_behavior_trace'
@@ -43,6 +43,9 @@ def verify_result(value,operation,files):
                 or row['instruction_rva']!=source or row['paused_rva']!=pause or not row['thread_id']
                 or row['after']!=(24 if kind=='write' else 35) or row['before']!=(0xffffffff if kind=='write' else 35)):
             raise ValueError('Hardware watchpoint hit/value/address differs')
+        if kind=='readwrite' or 'context_before' in row:
+            verify_watchpoint_context(row,base,value['target']['identity'])
+            if row['context_cleared']['windows']['dr7']&0xff:raise ValueError('Uncleared hardware slot')
     stack=value['stack']
     if stack['trusted_frames']!=3 or [f['metadata']['begin'] for f in stack['frames']]!=[B,A,ENTRY]:
         raise ValueError('Three metadata-and-call validated frames required')

@@ -5,10 +5,11 @@ import re
 import subprocess
 import time
 from rea_lab_windows_debugger import WindowsDebugger, DebugLog, path_hash, read_stack, read_output
+from rea_lab_windows_debug_registers import snapshot, cell_value
 from rea_model_adapter import object_schema
 from rea_operations import Operation
 from rea_x64dbg_advanced import SHA256, OPERATION, KIND, LIMITS, verify_result, ENTRY, B, CELL
-from rea_x64dbg_trace import PEImage, parse_trace, unwind, watchpoint, trace_document, classify_coverage
+from rea_x64dbg_trace import PEImage, parse_trace, unwind, watchpoint, trace_document, classify_coverage, hardware_slot
 
 
 class WindowsDebugTrace(WindowsDebugger):
@@ -103,22 +104,31 @@ class WindowsDebugTrace(WindowsDebugger):
             # Capture hardware accesses in the second invocation with normal
             # continue, separately from Trap-Flag trace stepping. The pinned
             # engine otherwise leaves a pending single-step after a HW hit.
-            # Write hit on the second call. Read hit is armed at a separate
-            # software pause in the third call; do not replace a DR slot inside
-            # the immediately preceding hardware exception callback.
+            # Settle the software-breakpoint single-step BEFORE arming a read
+            # slot. Arming on the load itself loses the first #DB to the
+            # engine's pending breakpoint restore path in the pinned release.
             for number,(kind,source,paused,a,b) in enumerate((('w',0x1031,0x1037,7,3),('r',0x1037,0x103d,11,2))):
                 if number:
                     target.stdin.write(b'P');log.wait(r'INT3 breakpoint at .*\(0*'+format(base+ENTRY,'x')+r'\)!')
                     log.send('bpc '+format(base+ENTRY,'x'));log.values('REA_ENTRY_CLEARED',('rip',))
-                    log.send('bpx '+format(base+0x1037,'x'));log.wait(r'Breakpoint at 0*'+format(base+0x1037,'x')+' set!')
-                    log.send('run');log.wait(r'INT3 breakpoint at (?:.*\(0*'+format(base+0x1037,'x')+r'\)|input\.0*'+format(base+0x1037,'x')+r')!')
+                    log.send('bpx '+format(base+0x1031,'x'));log.wait(r'Breakpoint at 0*'+format(base+0x1031,'x')+' set!')
+                    log.send('run');log.wait(r'INT3 breakpoint at (?:.*\(0*'+format(base+0x1031,'x')+r'\)|input\.0*'+format(base+0x1031,'x')+r')!')
                     log.send('switchthread '+format(target.initial_thread_id,'x'))
-                    log.send('bpc '+format(base+0x1037,'x'));log.values('REA_READ_PAUSE_CLEARED',('rip',))
+                    log.send('bpc '+format(base+0x1031,'x'));log.values('REA_READ_PAUSE_CLEARED',('rip',))
+                    step()
+                    read_ip,read_tid=log.values('REA_READ_READY',('rip','tid()'))
+                    if read_ip!=base+0x1037 or read_tid!=tid:raise ValueError('Read preparation did not reach the real memory load')
                     before,=log.values('REA_READ_BEFORE',('dword:['+format(base+CELL,'x')+']',))
                 config=watchpoint(base+CELL,4,kind)
                 log.send('bphws '+format(base+CELL,'x')+', '+kind+', 4')
                 log.wait(r'Hardware breakpoint at 0*'+format(base+CELL,'x')+r' set!')
-                audit('watchpoint_installed',dict(config,thread_id=tid,target=target.identity))
+                arm_ip=base+(ENTRY if kind=='w' else source)
+                context_before=snapshot(log,owner,target,arm_ip)
+                hardware_slot(context_before['windows'],base+CELL,4,kind)
+                if kind=='r' and context_before['windows']['eflags']&0x100:raise ValueError('Read watchpoint arm refused while software/step Trap Flag remains active')
+                memory_before=cell_value(owner,target,base,base+CELL)
+                if memory_before['value']!=before:raise ValueError('Debugger cell differs from independent pre-access read')
+                audit('watchpoint_installed',dict(config,thread_id=tid,target=target.identity,context=context_before,memory=memory_before))
                 log.send('run')
                 try:
                     hit=log.wait(r'Hardware breakpoint \(dword, '+('write' if kind=='w' else 'read/write')+r'\) at .*\(0*'+format(base+CELL,'x')+r'\)!').group(0)
@@ -142,9 +152,22 @@ class WindowsDebugTrace(WindowsDebugger):
                 log.send('switchthread '+format(target.initial_thread_id,'x'))
                 ip,hit_tid,after=log.values('REA_WATCH',('rip','tid()','dword:['+format(base+CELL,'x')+']'))
                 if ip!=base+paused or hit_tid!=tid:raise ValueError('Watchpoint paused at wrong instruction/thread')
-                watch.append(dict(config,hits=1,installed=True,thread_id=tid,instruction_rva=source,paused_rva=ip-base,before=before,after=after,target=target.identity,hit_message=hit,input=[a,b]))
+                context_after=snapshot(log,owner,target,base+paused)
+                memory_after=cell_value(owner,target,base,base+CELL)
+                code,exception_address,first_chance,exception_flags=log.values('REA_EXCEPTION',('ex.code()','ex.addr()','ex.firstchance()','ex.flags()'))
+                watch.append(dict(config,context_before=context_before,context_after=context_after,memory_before=memory_before,memory_after=memory_after,
+                    instruction_bytes=image.read(source,6 if kind=='r' else 6,True).hex(),
+                    exception=dict(code=code,address=exception_address,first_chance=first_chance,flags=exception_flags),hits=1,installed=True,thread_id=tid,instruction_rva=source,paused_rva=ip-base,before=before,after=after,target=target.identity,hit_message=hit,input=[a,b]))
                 audit('watchpoint_hit',watch[-1])
+                if kind=='r':
+                    audit('read_hit_ready',watch[-1])
+                    until=time.monotonic()+3
+                    while time.monotonic()<until:bounded_check();time.sleep(.05)
                 log.send('bphwc '+format(base+CELL,'x'));log.wait('Hardware breakpoint deleted!')
+                cleared=snapshot(log,owner,target,base+paused)
+                if cleared['windows']['dr7']&0xff:raise ValueError('Hardware slot still enabled after delete')
+                watch[-1]['context_cleared']=cleared
+                audit('watchpoint_cleared',dict(kind=kind,context=cleared))
                 log.send('run');log.wait(r'\[STATE\] running');cases.append(dict(input=[a,b],result=read_output(target,log)))
             target.stdin.write(b'Q');log.wait(r'Process stopped with exit code 0x0 \(0\)');target_exit=target.wait(timeout=3)
             log.wait('Debugging stopped!');log.send('exit');debugger_exit=debugger.wait(timeout=5);log.thread.join(2)
