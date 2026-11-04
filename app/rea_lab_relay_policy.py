@@ -16,16 +16,19 @@ def validate_call(method,args):
         if not isinstance(d,dict) or set(d)!={'operation_id','run_id','task_id','target_sha256','operation','parameters','machine_id','manifest_sha256'}:
             raise ValueError('Immutable native operation document required')
         if d['run_id']!=args['run'] or not isinstance(d['operation'],str) or not isinstance(d['parameters'],dict):raise ValueError('Relay operation scope mismatch')
-    if len(canonical(args).encode())>65536:raise ValueError('Relay input budget exceeded')
+    from rea_lab_portable_policy import STAGE, RELAY_LIMIT
+    limit=RELAY_LIMIT if method=='submit' and args['document']['operation']==STAGE else 65536
+    if len(canonical(args).encode())>limit:raise ValueError('Relay input budget exceeded')
 
 # Fixed, reviewed bootstrap. Operator enrollment is data; no remote/model code.
 BOOTSTRAP=r'''
 import hashlib,json,os,re,sys
 from pathlib import Path
-p=json.loads(sys.stdin.buffer.readline(131073));root=Path(p['root'])
+raw=sys.stdin.buffer.readline(1073153);assert len(raw)<1073153
+p=json.loads(raw);root=Path(p['root'])
 assert root.parent==Path(os.environ['ProgramData']) and re.fullmatch('REA-Lab-[a-f0-9]{32}',root.name)
 raw=(root/'manifest.json').read_bytes();assert hashlib.sha256(raw).hexdigest()==p['manifest_sha256']
-m=json.loads(raw);assert m['root']==str(root) and m.get('analysis_profile') in ('ida-read-v1','tshark-offline-v1','frida-owned-v1','frida-semantic-v1','package-private-v1','service-broker-test-v1')
+m=json.loads(raw);assert m['root']==str(root) and m.get('analysis_profile') in ('ida-read-v1','tshark-offline-v1','frida-owned-v1','frida-semantic-v1','package-private-v1','service-broker-test-v1','service-provisioner-v1','service-delegation-v1','portable-cli-v1')
 for name,digest in m['files'].items():
  path=root/name
  if path.suffix=='.py':

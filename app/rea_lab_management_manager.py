@@ -71,11 +71,13 @@ class ManagementWorkflow:
             raise RecoveryRequired('Delegated worker token does not match enrollment')
 
     @contextmanager
-    def client(self, role):
+    def client(self, role, master, task, invocation, recovery):
         if role == DELEGATED:
             yield self.delegate
         else:
-            with self.provisioner() as lab:
+            activation = getattr(self.provisioner, 'for_operation', None)
+            session = activation(master, task, invocation, recovery) if activation else self.provisioner()
+            with session as lab:
                 self.check_client(lab, role)
                 self.clients[role] = lab
                 try:
@@ -126,10 +128,11 @@ class ManagementWorkflow:
             inv = Invocation(op, params, machine=self.machine, evidence_refs=() if parent_ref is None else (parent_ref,))
             dependencies = () if parent is None else (parent,)
             # Cached tasks need no SCM activation or external lease.
-            if coordinator.journal.tasks(coordinator.run_id).get(task, {}).get('state') == 'completed':
+            row = coordinator.journal.tasks(coordinator.run_id).get(task, {})
+            if row.get('state') == 'completed':
                 result = coordinator.execute(task, inv, dependencies=dependencies)
             else:
-                with self.client(role) as lab:
+                with self.client(role, coordinator.master, task, inv, bool(row.get('attempts'))) as lab:
                     result = coordinator.execute(task, inv, dependencies=dependencies,
                                                  handler=lambda ctx, _: lab.execute_management(ctx, inv))
             results[task] = result

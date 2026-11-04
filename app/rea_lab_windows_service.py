@@ -118,6 +118,9 @@ def verified_configuration(manifest_path,expected,role):
     if role=='executor':
         from rea_lab_service_broker_policy import PROFILE as BROKER_PROFILE
         from rea_lab_windows_admin import PROFILE as PACKAGE_PROFILE
+        from rea_lab_portable_policy import PROFILE as PORTABLE_PROFILE
+        if (manifest.get('analysis_profile')==PORTABLE_PROFILE) != ('portable' in config):
+            raise ValueError('Portable profile/configuration mismatch')
         if (manifest.get('analysis_profile')==PACKAGE_PROFILE) != ('package' in config):
             raise ValueError('Management profile/configuration mismatch')
         if (manifest.get('analysis_profile')==BROKER_PROFILE) != ('broker' in config):

@@ -16,6 +16,10 @@ def validate_action(action):
     from rea_semantic import ACTION, CANDIDATE, STATIC
     from rea_semantic_fixture import HOLDOUT
     from rea_model_adapter import validate
+    from rea_lab_portable_policy import ACTION as PORTABLE_ACTION
+    if isinstance(action,dict) and action.get('operation')==PORTABLE_ACTION:
+        if set(action)!={'operation'}:raise ValueError('Portable PE preflight takes no arguments')
+        return
     if isinstance(action,dict) and action.get('operation')==CANDIDATE:
         return validate(action,ACTION)
     if isinstance(action,dict) and action.get('operation') in (STATIC,HOLDOUT):

@@ -59,12 +59,12 @@ def service_binary(root,name,role,manifest_sha):
     return subprocess.list2cmdline([str(Path(root)/'runtime/python.exe'),'-I','-S','-B',str(Path(root)/'runtime/app/rea_lab_windows_service.py'),
         '--name',name,'--role',role,'--manifest',str(Path(root)/'manifest.json'),'--manifest-sha256',manifest_sha])
 
-def install(source,python_root,target,*,pair,automatic=False,drain_seconds=5,fail_after=None,ida_profile=None,tshark_profile=None,frida_wheel=None,package_test=None,broker_test=None,management=None):
+def install(source,python_root,target,*,pair,automatic=False,drain_seconds=5,fail_after=None,ida_profile=None,tshark_profile=None,frida_wheel=None,package_test=None,broker_test=None,management=None,portable=None):
     management_profile = management['profile'] if management is not None else None
     provision = management_profile == PROVISIONER
     broker=broker_test is not None or provision
     names=service_names(pair,broker=broker);test=pair!='REA-Lab'
-    if sum(x is not None for x in (ida_profile,tshark_profile,frida_wheel,package_test,broker_test,management))>1 or (not test and (frida_wheel is not None or package_test is not None)):
+    if sum(x is not None for x in (ida_profile,tshark_profile,frida_wheel,package_test,broker_test,management,portable))>1 or (not test and (frida_wheel is not None or package_test is not None)):
         raise ValueError('Each experimental backend requires a separate isolated service profile')
     if management is not None and (not test or automatic or not management_ops(management_profile)
             or Path(target).read_bytes() != b'REA W4-C enrollment placeholder'):
@@ -98,8 +98,19 @@ def install(source,python_root,target,*,pair,automatic=False,drain_seconds=5,fai
         from rea_lab_frida import FIXTURE_HASHES, FRIDA_VERSION, WHEEL_SHA256, PRIVILEGE, stage_wheel
         from rea_semantic_fixture import SHA256 as SEMANTIC_SHA256, PROFILE as SEMANTIC_PROFILE, HOLDOUT
         limit=65536
+    if portable is not None:
+        from rea_lab_portable_policy import PE_LIMIT
+        limit=PE_LIMIT
     with Path(target).open('rb') as stream:
         data = stream.read(limit + 1)
+    if portable is not None:
+        from rea_lab_portable_policy import PROFILE as PORTABLE_PROFILE, OPERATIONS as PORTABLE_OPS, ANALYSIS as PORTABLE_ANALYSIS, PRIVILEGE as PORTABLE_PRIV, request_for as portable_request
+        from rea_lab_windows_portable import pe_header
+        if (not test or automatic or len(data)>PE_LIMIT
+                or portable!=portable_request(portable['machine_id'],portable['grant'],portable['catalog']['id'],
+                                              hashlib.sha256(data).hexdigest())):
+            raise PermissionError('Explicit enrolled portable PE profile required')
+        pe_header(data)
     if len(data) > limit:
         raise ValueError('Approved input exceeds the profile byte budget')
     sha=hashlib.sha256(data).hexdigest();root=Path(os.environ['ProgramData'])/('REA-Lab-'+uuid.uuid4().hex)
@@ -163,9 +174,9 @@ def install(source,python_root,target,*,pair,automatic=False,drain_seconds=5,fai
             probe=secrets.token_hex(32).encode();client=secrets.token_hex(32).encode()
             for role in roles:write_private(root/role/'probe.key',probe)
             write_private(root/'executor/operator.key',client);write_private(root/'client/operator.key',client)
-            input_name='input.exe' if frida is not None else 'input.dat'
+            input_name='input.exe' if frida is not None or portable is not None else 'input.dat'
             from rea_lab_store import LabStore
-            enrolled_machine = management['machine_id'] if management is not None else None
+            enrolled_machine = management['machine_id'] if management is not None else portable['machine_id'] if portable else None
             store=LabStore(root/'executor/state',machine_id=enrolled_machine);worker=store.worker_id;machine=store.machine_id;store.close()
             if package_test is not None:
                 request=request_for(machine)
@@ -206,6 +217,7 @@ def install(source,python_root,target,*,pair,automatic=False,drain_seconds=5,fai
             if package_test is not None:operations=list(PACKAGE_OPERATIONS)
             if broker_test is not None:operations=list(BROKER_OPS)
             if management is not None:operations=list(management_ops(management_profile))
+            if portable is not None:operations=[*PORTABLE_OPS,PORTABLE_ANALYSIS]
             executor=dict(root=str(root/'executor/state'),targets={sha:str(root/'executor'/input_name)},clients={
                 'control':dict(token_file=str(root/'executor/probe.key'),realm='control',targets=[],operations=[],control_audit=True),
                 'operator':dict(token_file=str(root/'executor/operator.key'),realm='operator',targets=[sha],operations=operations,diagnostics=True)},
@@ -222,6 +234,9 @@ def install(source,python_root,target,*,pair,automatic=False,drain_seconds=5,fai
                 executor['management']=management
                 executor['clients']['operator']['privileges']=[MANAGEMENT_PRIVILEGES[management_profile]]
                 executor['clients']['operator']['schema']='rea.service-management-grant/1'
+            if portable is not None:
+                executor['portable']=portable
+                executor['clients']['operator']['privileges']=['user',PORTABLE_PRIV]
             if ida_profile is not None:executor['ida']=ida_profile
             if tshark_profile is not None:executor['tshark']=tshark_profile
             if frida is not None:
@@ -246,6 +261,7 @@ def install(source,python_root,target,*,pair,automatic=False,drain_seconds=5,fai
             if tshark_profile is not None:manifest['analysis_profile']='tshark-offline-v1'
             if frida is not None:manifest['analysis_profile']=SEMANTIC_PROFILE if sha==SEMANTIC_SHA256 else 'frida-owned-v1'
             if package_test is not None:manifest['analysis_profile']=PACKAGE_PROFILE
+            if portable is not None:manifest['analysis_profile']=PORTABLE_PROFILE
             if broker_test is not None:manifest['analysis_profile']=BROKER_PROFILE
             if broker:manifest['fixture_sid']=fixture_sid
             if management is not None:manifest['analysis_profile']=management_profile

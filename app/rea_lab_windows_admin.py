@@ -156,18 +156,18 @@ class WindowsPackage:
             raise ValueError('Package file SHA256 postcondition failed')
         return raw, dict(identity, sha256=actual, bytes=len(raw))
 
-    def put(self, directory, path, raw, digest, check):
+    def put(self, directory, path, raw, digest, check, budget=LIMIT):
         temporary, stream = self.storage.temporary_file(directory, prefix='incoming-')
         try:
             with stream:
                 stream.write(raw)
                 self.storage.flush_file(stream)
-            self.check_file(temporary, digest, LIMIT)
+            self.check_file(temporary, digest, budget)
             check()
             self.storage.publish_object(temporary, path)  # no replace
         finally:
             temporary.unlink(missing_ok=True)
-        return self.check_file(path, digest, LIMIT)
+        return self.check_file(path, digest, budget)
 
     def owned_install(self, run, directory):
         row = self.previous(run, OPERATIONS[2])

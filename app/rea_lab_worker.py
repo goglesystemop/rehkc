@@ -158,6 +158,9 @@ class LabService:
                 if doc['task_id']!=doc['operation']:
                     raise ValueError('Package task identity must match its operation')
                 validate_submission(doc['operation'],doc['parameters'])
+            if doc['operation'].startswith('lab.portable.'):
+                from rea_lab_portable_policy import admit
+                admit(self.backend_identity['native_backend']['request'],doc['operation'],doc['task_id'],doc['parameters'])
             if doc['operation'].startswith('lab.service.'):
                 from rea_lab_management_policy import SCOPE, admit as admit_management
                 from rea_lab_service_broker_policy import admit

@@ -123,9 +123,90 @@ def prepare_service(argv):
     return 0 if report['status'] in ('ready','completed','reconciled') else 2
 
 
+def portable(argv):
+    from rea_lab_client import LabTools
+    from rea_lab_portable_manager import PortableWorkflow
+    from rea_lab_portable_policy import MANALYZE
+    parser=argparse.ArgumentParser(description='Prepare and verify an enrolled portable PE analysis tool')
+    parser.add_argument('--profile',type=Path,required=True)
+    parser.add_argument('--target',type=Path,required=True)
+    parser.add_argument('--inventory',type=Path)
+    parser.add_argument('--archive',type=Path)
+    parser.add_argument('--state',type=Path,required=True)
+    parser.add_argument('--resume')
+    parser.add_argument('--rollback',action='store_true')
+    args=parser.parse_args(argv)
+    if not args.rollback and args.inventory is None:
+        parser.error('Provide the approved W1 tools inventory')
+    profile=load_json(args.profile,private=True)
+    if profile.get('schema')!='rea.lab-ssh-client/1':
+        parser.error('Pinned SSH enrollment required')
+    inventory=load_json(args.inventory,private=True) if args.inventory else None
+    registry=Path(profile['registry_profile'])
+    protected={path.resolve() for path in (args.profile,args.target,args.inventory,args.archive,registry) if path}
+    transport=load_json(registry,private=True)['transport']
+    protected.update(Path(transport[key]).resolve() for key in ('known_hosts_file','identity_file') if key in transport)
+    if any(Path(str(args.state)+suffix).resolve() in protected for suffix in ('','-journal','-wal','-shm')):
+        parser.error('Evidence state overlaps a protected workflow input')
+    archive=None
+    if args.archive:
+        with args.archive.open('rb') as stream:
+            archive=stream.read(MANALYZE['bytes']+1)
+    lab=LabTools(profile)
+    store=EvidenceStore(args.state)
+    try:
+        report=PortableWorkflow(lab).run(args.target,store,inventory,archive,resume=args.resume,rollback=args.rollback)
+    finally:
+        lab.close()
+        store.close()
+    print(json.dumps(report,indent=2,ensure_ascii=False))
+    return 0 if report['status']=='completed' else 2
+
+
+def remote_service(argv):
+    from rea_lab_client import LabTools
+    from rea_lab_management_manager import ManagementWorkflow
+    from rea_lab_remote_management import RemoteProvisioner
+    parser=argparse.ArgumentParser(description='Run a scoped Windows service workflow via the pinned operator')
+    parser.add_argument('--delegate',type=Path)
+    parser.add_argument('--provisioner',type=Path,required=True)
+    parser.add_argument('--activation-document',type=Path)
+    parser.add_argument('--tool')
+    parser.add_argument('--configuration-sha256')
+    parser.add_argument('--state',type=Path)
+    parser.add_argument('--resume')
+    parser.add_argument('--cleanup',action='store_true')
+    parser.add_argument('--reconcile',action='store_true')
+    args=parser.parse_args(argv)
+    high=load_json(args.provisioner,private=True)
+    provisioner=RemoteProvisioner(high)
+    if args.activation_document:
+        status=provisioner.reconcile(load_json(args.activation_document,private=True))
+        print(json.dumps(status,indent=2))
+        return 0
+    if not (args.delegate and args.tool and args.configuration_sha256 and args.state):
+        parser.error('Workflow requires catalog tool, configuration hash and state')
+    low=LabTools(load_json(args.delegate,private=True))
+    pin=dict(worker_id=high['expected_worker_id'],manifest_sha256=high['manifest_sha256'],
+             configuration_sha256=args.configuration_sha256)
+    store=EvidenceStore(args.state)
+    try:
+        report=ManagementWorkflow(low,provisioner,pin).run(args.tool,args.state,store,
+                                    resume=args.resume,cleanup=args.cleanup,reconcile=args.reconcile)
+    finally:
+        low.close()
+        store.close()
+    print(json.dumps(report,indent=2,ensure_ascii=False))
+    return 0 if report['status'] in ('ready','completed') else 2
+
+
 def main(argv=None):
     import sys
     argv=sys.argv[1:] if argv is None else argv
+    if argv[:1]==['prepare-portable']:
+        return portable(argv[1:])
+    if argv[:1]==['remote-service']:
+        return remote_service(argv[1:])
     if argv[:1]==['enroll-service']:
         return enroll_service(argv[1:])
     if argv[:1]==['prepare-service']:

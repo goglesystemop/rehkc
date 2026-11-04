@@ -123,13 +123,15 @@ class LabTools:
         from rea_semantic_fixture import HOLDOUT, HOLDOUT_KIND
         holdout = document['operation'] == 'analysis.' + HOLDOUT
         frida = document['operation'] == 'analysis.' + FRIDA_OPERATION
+        from rea_lab_portable_policy import ANALYSIS as PORTABLE_ANALYSIS, KIND as PORTABLE_KIND, PACKAGE_KIND as PORTABLE_PACKAGE_KIND
+        portable = document['operation'].startswith('lab.portable.') or document['operation']==PORTABLE_ANALYSIS
         management = document['operation'].startswith('lab.package.')
         broker = document['operation'].startswith('lab.service.')
         if broker:
             from rea_lab_service_broker_policy import KIND as SERVICE_KIND
         if management:
             from rea_lab_windows_admin import KIND as PACKAGE_KIND
-        expected_kind = (SERVICE_KIND if broker else PACKAGE_KIND if management else HOLDOUT_KIND if holdout else FRIDA_KIND if frida else 'packet_capture_observation' if tshark else
+        expected_kind = ((PORTABLE_KIND if document['operation']==PORTABLE_ANALYSIS else PORTABLE_PACKAGE_KIND) if portable else SERVICE_KIND if broker else PACKAGE_KIND if management else HOLDOUT_KIND if holdout else FRIDA_KIND if frida else 'packet_capture_observation' if tshark else
                          'static_provider_observation')
         known=set()
         for event in events:
@@ -149,6 +151,9 @@ class LabTools:
                 from rea_lab_management_policy import validate_receipt
             else:
                 from rea_lab_service_broker_policy import validate_receipt
+            validate_receipt(self.capabilities,document,r,body)
+        if portable and r['state']=='completed':
+            from rea_lab_portable_policy import validate_receipt
             validate_receipt(self.capabilities,document,r,body)
         if management and r['state']=='completed':
             from rea_lab_windows_admin import validate_receipt
@@ -211,7 +216,7 @@ class LabTools:
                           else 'Static observations recovered from authenticated Worker; no functional equivalence proven.')
             if isinstance(result,dict) and result.get('engine')=='frida':
                 limitation='Reviewed fixture export only. Runtime observations do not prove semantic equivalence.'
-            if action['operation'].startswith(('lab.package.','lab.service.')):
+            if action['operation'].startswith(('lab.package.','lab.service.','lab.portable.')):
                 limitation='Package state is scoped to the sealed private target; tool runtime health requires separate evidence.'
             if action['operation']=='fixture_holdout':
                 limitation='Independent owned fixture I/O. Only the bounded holdout cases were observed.'
@@ -232,13 +237,15 @@ class LabTools:
         self.bind(master);document=self.document(master,row['id'],invocation)
         # Query only. A missing operation/receipt is never resubmitted from unknown state.
         packet=self.wait(master,document)
-        management=invocation.operation.startswith(('lab.package.','lab.service.'))
+        management=invocation.operation.startswith(('lab.package.','lab.service.','lab.portable.'))
         action=(dict(operation=invocation.operation) if management else
                 dict(operation=invocation.operation.removeprefix('analysis.'),**invocation.parameters))
         def importer():
             ctx=Context(master,row['id'].split('/',1)[-1]);ctx.operation_identity=dict(task=row['id'])
             imported=self._import(ctx,action,packet,tuple(invocation.evidence_refs))
-            return imported['result'] if management else None,imported['refs'],imported['reason']
+            from rea_lab_portable_policy import ANALYSIS as PORTABLE_ANALYSIS
+            direct_portable=invocation.operation==PORTABLE_ANALYSIS and row['id']==PORTABLE_ANALYSIS
+            return imported['result'] if management or direct_portable else None,imported['refs'],imported['reason']
         return dict(state='import',importer=importer)
 
     def execute_package(self, ctx, invocation):
@@ -248,7 +255,8 @@ class LabTools:
         from rea_lab_windows_admin import OPERATIONS as PACKAGE_OPS, SCOPE as PACKAGE_SCOPE
         from rea_lab_service_broker_policy import OPERATIONS as SERVICE_OPS, SCOPE as SERVICE_SCOPE
         from rea_lab_management_policy import SCOPE, operations
-        allowed={PACKAGE_SCOPE:PACKAGE_OPS,SERVICE_SCOPE:SERVICE_OPS}
+        from rea_lab_portable_policy import SCOPE as PORTABLE_SCOPE, OPERATIONS as PORTABLE_OPS
+        allowed={PACKAGE_SCOPE:PACKAGE_OPS,SERVICE_SCOPE:SERVICE_OPS,PORTABLE_SCOPE:PORTABLE_OPS}
         if self.input_scope == SCOPE:
             allowed[SCOPE] = operations(self.capabilities['providers']['management']['profile'])
         if invocation.operation not in allowed.get(self.input_scope,()):
@@ -261,7 +269,7 @@ class LabTools:
             return self._import(ctx,dict(operation=invocation.operation),packet,invocation.evidence_refs)['result']
 
     def register_durable_operations(self, registry, *, prefix='analysis.'):
-        if prefix not in ('analysis.','lab.package.','lab.service.'):
+        if prefix not in ('analysis.','lab.package.','lab.service.','lab.portable.'):
             raise ValueError('Unknown Lab operation family')
         for name,doc in self.capabilities['operations'].items():
             if not name.startswith(prefix):continue

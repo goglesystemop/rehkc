@@ -24,7 +24,7 @@ BACKEND = 'reviewed-python-service/1'
 CATEGORIES = (
     'package.transfer', 'package.install', 'tool.version', 'service.create', 'service.operate',
     'configuration.write', 'registry.write', 'installer.run', 'driver.install', 'tool.health',
-    'service.rollback',
+    'service.rollback', 'package.rollback',
 )
 SUPPORTED = ('package.transfer', 'tool.version', 'service.create', 'service.operate',
              'tool.health', 'service.rollback')
