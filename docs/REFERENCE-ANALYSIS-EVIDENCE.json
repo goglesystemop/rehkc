@@ -1,0 +1,630 @@
+{
+  "schema": "rea.reference-evidence/1",
+  "status": "verified_bounded",
+  "base_commit": "a97499eba684f7e25359967cedba005e5ba5cf83",
+  "branch": "feat/local-orchestration-core",
+  "raw_root": "../orchestration-reference-analysis",
+  "source_files": {
+    "app/rea_reference_analysis.py": "7ac821b807fe5cc4436f1b4b0f4edaaeefc71feba75283a09126aa74cdedc6a0",
+    "app/rea_lab_windows_debugger.py": "6c61f74afe22d805c9b1f612028baa3063d8da56120f9d85bcd110747e69db2c",
+    "tests/test_reference_analysis.py": "77cc9ee039e6581e53b3a0250bfffa2f0f1db6a023c44ba6a666cc402f3733c7",
+    "tests/reference_analysis_live.py": "c177e013da52ac7a7b6e2bd288291c7215d1cb6887a8933207ab3ab265dde494",
+    "tests/build_windows_frida_fixture.py": "6708f4f4127ed27453bded3538c3c2ab2d84f50ef9552bc57dab47e17c5b64a4",
+    "tests/fixtures/windows_frida_fixture.s": "4f57bf2929716f51a4b2745347e465d10e1c9758998e1efc4cf95fe89d6d1831",
+    "tests/fixtures/windows_debug_branch.s": "87366486d37a47100262827c68ab22e2ff047743fdaa77164e3a4c9db4404c16",
+    "tests/fixtures/windows_debug_advanced.s": "f48a0ad4cda7365ad7b72fb191c5a733741f297b915b6566cecdbc1c829f4925"
+  },
+  "tools": {
+    "ghidra": "12.1.4",
+    "frida": "17.5.1",
+    "x64dbg": "2026.04.20"
+  },
+  "cases": {
+    "branch": {
+      "fresh": {
+        "report": {
+          "schema": "rea.reference-analysis/1",
+          "run_id": "6aa4a9705ba943f98253832687089e19",
+          "target_sha256": "63fd8f2dffbc3e4f6aec633cb78ac92b3ad76caed845c60ab9deeaf855b663b9",
+          "status": "verified",
+          "scope": {
+            "fixture": "branch",
+            "coverage": "One reviewed export, two branch paths and bounded memory. No general executable equivalence.",
+            "cases": [
+              {
+                "input": [
+                  1,
+                  4
+                ],
+                "result": -1,
+                "branch_taken": true,
+                "rvas": [
+                  4096,
+                  4099,
+                  4107
+                ]
+              },
+              {
+                "input": [
+                  7,
+                  3
+                ],
+                "result": 24,
+                "branch_taken": false,
+                "rvas": [
+                  4096,
+                  4099,
+                  4101
+                ]
+              }
+            ],
+            "general_behavior_verified": false
+          },
+          "evidence_refs": {
+            "correlation": 12,
+            "ghidra": 2,
+            "frida": 5,
+            "x64dbg": 9,
+            "frida_receipt": 4,
+            "x64dbg_receipt": 8,
+            "negative_control": 13
+          },
+          "conflicts": [],
+          "reasons": [],
+          "failures": [],
+          "model_required": false,
+          "report_evidence": 15,
+          "durable_state": "completed"
+        },
+        "sqlite_sha256": "978abe1d04e67fbbf9d757456da9d80a4556f3aa4d8c180e07e44251de8d365d",
+        "controller_code_identity": "099a5b2da2f998ca7ff0b97c9d0accd6630fe5e6608f0417cc9a1cbaff45e737",
+        "consumed": {
+          "active_ms": 240000,
+          "attempts": 4,
+          "cost_micros": 0,
+          "model_calls": 0,
+          "tokens": 0
+        },
+        "attestation": {
+          "sqlite": {
+            "run_id": "6aa4a9705ba943f98253832687089e19",
+            "target": "63fd8f2dffbc3e4f6aec633cb78ac92b3ad76caed845c60ab9deeaf855b663b9",
+            "config": "1ba2d32410a2a311075b2cda53e6bb5582a770c6bcddf7f8901eb13df3823bfc",
+            "state": "completed",
+            "consumed": "{\"active_ms\":240000,\"attempts\":4,\"cost_micros\":0,\"model_calls\":0,\"tokens\":0}",
+            "tables": {
+              "evidence": {
+                "count": 15,
+                "sha256": "fa15181306f84021069453a24ecd1447bcb368b46d863b2594dc0a0863d0ce97"
+              },
+              "durable_tasks": {
+                "count": 4,
+                "sha256": "5156780e7e64ae55fd515abb5e19568f82b7ef9c468774e905edc24af4f265a5"
+              },
+              "durable_attempts": {
+                "count": 4,
+                "sha256": "22d0a92976f05615f475555867aff8a639b8fb9570d4ef08074cfae836aaa208"
+              },
+              "durable_checkpoints": {
+                "count": 2,
+                "sha256": "134e88a69758f1d05d3b7de1928e15cb09b7f1417ef6fc6c4d26c902563ae92a"
+              },
+              "durable_imports": {
+                "count": 2,
+                "sha256": "7e4f785937f42e4d6b5560bceef880175ac3b3ad749ca10e6064a9f19780f70a"
+              }
+            }
+          },
+          "native": {
+            "reference/frida": {
+              "operation_id": "9f77a6c2ff47cfbb0dda1b44861bead68335d62da93dcce37587a22ad5353a9d",
+              "session": "a7c5deda85be40268cedb482a36f7ac7",
+              "receipt_sha256": "92c12930c96c071c1b5580ed62a638e2724cedb48a2fc6c7bed4f1929ce36152",
+              "counters": {
+                "native_dispatch": 1,
+                "frida_attached": 1
+              },
+              "row_sha256": "56b748b78ff93bbb06e5dea4c1508f6d561868dde0d6406c7271b47d0a9162fb"
+            },
+            "reference/x64dbg": {
+              "operation_id": "62494424000a64c082d2946dd756b29e7cf37170fdc132d9420d201d22f5241e",
+              "session": "a7c5deda85be40268cedb482a36f7ac7",
+              "receipt_sha256": "604751303060f645a1fc559435042a49cae36065ac9b08a1b25fdee2042cec6f",
+              "counters": {
+                "native_dispatch": 1,
+                "x64dbg_debugger_started": 1,
+                "x64dbg_target_started": 1
+              },
+              "row_sha256": "bf0e5e23be8cad3f1e73bcc4f98b61e84c5e75cf597e706800d8b70143073380"
+            }
+          },
+          "task_receipts": {
+            "reference/ghidra": 3,
+            "reference/frida": 7,
+            "reference/x64dbg": 11,
+            "debug/correlation": 14
+          }
+        }
+      },
+      "resumed": {
+        "report": {
+          "schema": "rea.reference-analysis/1",
+          "run_id": "8daf16bcc75741e8bf97b47682b1f986",
+          "target_sha256": "63fd8f2dffbc3e4f6aec633cb78ac92b3ad76caed845c60ab9deeaf855b663b9",
+          "status": "verified",
+          "scope": {
+            "fixture": "branch",
+            "coverage": "One reviewed export, two branch paths and bounded memory. No general executable equivalence.",
+            "cases": [
+              {
+                "input": [
+                  1,
+                  4
+                ],
+                "result": -1,
+                "branch_taken": true,
+                "rvas": [
+                  4096,
+                  4099,
+                  4107
+                ]
+              },
+              {
+                "input": [
+                  7,
+                  3
+                ],
+                "result": 24,
+                "branch_taken": false,
+                "rvas": [
+                  4096,
+                  4099,
+                  4101
+                ]
+              }
+            ],
+            "general_behavior_verified": false
+          },
+          "evidence_refs": {
+            "correlation": 12,
+            "ghidra": 2,
+            "frida": 5,
+            "x64dbg": 9,
+            "frida_receipt": 4,
+            "x64dbg_receipt": 8,
+            "negative_control": 13
+          },
+          "conflicts": [],
+          "reasons": [],
+          "failures": [],
+          "model_required": false,
+          "report_evidence": 15,
+          "durable_state": "completed"
+        },
+        "sqlite_sha256": "b8334e3121a6af2d318574172f1b1ade781706ed635f9906b404a9165fdbdfaf",
+        "controller_code_identity": "099a5b2da2f998ca7ff0b97c9d0accd6630fe5e6608f0417cc9a1cbaff45e737",
+        "consumed": {
+          "active_ms": 480000,
+          "attempts": 4,
+          "cost_micros": 0,
+          "model_calls": 0,
+          "tokens": 0
+        },
+        "attestation": {
+          "sqlite": {
+            "run_id": "8daf16bcc75741e8bf97b47682b1f986",
+            "target": "63fd8f2dffbc3e4f6aec633cb78ac92b3ad76caed845c60ab9deeaf855b663b9",
+            "config": "1ba2d32410a2a311075b2cda53e6bb5582a770c6bcddf7f8901eb13df3823bfc",
+            "state": "completed",
+            "consumed": "{\"active_ms\":480000,\"attempts\":4,\"cost_micros\":0,\"model_calls\":0,\"tokens\":0}",
+            "tables": {
+              "evidence": {
+                "count": 15,
+                "sha256": "ed90636a751b82f09e96abda94d43728239e0ff39522257201a3b1bd608aba70"
+              },
+              "durable_tasks": {
+                "count": 4,
+                "sha256": "ddf3bea6c1e23612c983a0f67b640c7c5edd851d1cf9f7b409d2ca757e79be8c"
+              },
+              "durable_attempts": {
+                "count": 4,
+                "sha256": "3c6bf33c0ba252347765aa062775e7cf541e55a4b60b56144915e16d8b7ef3b3"
+              },
+              "durable_checkpoints": {
+                "count": 2,
+                "sha256": "1aafe0fc19f9e7d6aabf0cdaf180f00ef7b9dfcc2e0688aa85d82269661b4eaa"
+              },
+              "durable_imports": {
+                "count": 2,
+                "sha256": "9da1d1f524703e58210fddafefd5222699aefefd61ff33f743f0d1a42f2cf7ac"
+              }
+            }
+          },
+          "native": {
+            "reference/frida": {
+              "operation_id": "e9b2ee977b955fd13a27af70c588f32991055c2c61c74aa13b0bcc05fe08b6c0",
+              "session": "a7c5deda85be40268cedb482a36f7ac7",
+              "receipt_sha256": "1560e31b14708d07cd7cdc66819c3a5e3ed2d47812d8407031e861bb7472e51c",
+              "counters": {
+                "native_dispatch": 1,
+                "frida_attached": 1
+              },
+              "row_sha256": "a2cfc0880cd844043d9609d5bf8bbed169d0d8614d1afece24b2f59d1102bbe3"
+            },
+            "reference/x64dbg": {
+              "operation_id": "01885e27820dfcb099bda0b097aa747ba5e9f370a17712c1680a6b377499d656",
+              "session": "a7c5deda85be40268cedb482a36f7ac7",
+              "receipt_sha256": "8e72c7e52c1432d43bb91f695ccf20db3ead5ec865fbf5222d818c1c37b57500",
+              "counters": {
+                "native_dispatch": 1,
+                "x64dbg_debugger_started": 1,
+                "x64dbg_target_started": 1
+              },
+              "row_sha256": "9f90c86d24ddfa9131c7f8f1df20de2d24329b84e7ae201bc75d5421df231203"
+            }
+          },
+          "task_receipts": {
+            "reference/ghidra": 3,
+            "reference/frida": 7,
+            "reference/x64dbg": 11,
+            "debug/correlation": 14
+          }
+        }
+      },
+      "cut": {
+        "event": "x64dbg_breakpoint",
+        "local_signal": "SIGKILL",
+        "running_operation_id": "01885e27820dfcb099bda0b097aa747ba5e9f370a17712c1680a6b377499d656",
+        "executor_session": "a7c5deda85be40268cedb482a36f7ac7",
+        "receipt_at_cut": null,
+        "imports_before_resume": [
+          "reference/frida"
+        ],
+        "old_control_pid": 5432,
+        "process_exits_verified": true
+      },
+      "windows_code_identity": "099a5b2da2f998ca7ff0b97c9d0accd6630fe5e6608f0417cc9a1cbaff45e737",
+      "windows_manifest": "7dd987c98a8fabcf9402a3fca9e9b726aa91234aa1be2ee4dee1db528c6845ee",
+      "profile_fixture_sha256": "63fd8f2dffbc3e4f6aec633cb78ac92b3ad76caed845c60ab9deeaf855b663b9",
+      "proof_sha256": "ec305aeddf5d452d16035f7522b43a5f13365b3dcf2ddbc41896152c3c18f44a",
+      "repeated_resumes": 2
+    },
+    "behavior": {
+      "fresh": {
+        "report": {
+          "schema": "rea.reference-analysis/1",
+          "run_id": "99faff1b15f046eb9616b5d84c296b9c",
+          "target_sha256": "b70fb917a54fdc1e39b12e8ec11d312b5527d312720900e6abda80ecccd69ffe",
+          "status": "verified",
+          "scope": {
+            "fixture": "behavior",
+            "coverage": {
+              "control_flow": "one function invocation, nested calls, 64 loop iterations",
+              "data_flow": "three debugger and three Frida input/return pairs",
+              "memory": "native first-call read/write operands and second-call 4-byte write hit; readwrite watchpoint status reported separately"
+            },
+            "cases": [
+              {
+                "input": [
+                  1,
+                  4
+                ],
+                "result": -1
+              },
+              {
+                "input": [
+                  7,
+                  3
+                ],
+                "result": 24
+              },
+              {
+                "input": [
+                  11,
+                  2
+                ],
+                "result": 35
+              }
+            ],
+            "general_behavior_verified": false
+          },
+          "evidence_refs": {
+            "correlation": 12,
+            "ghidra": 2,
+            "frida": 5,
+            "x64dbg": 9,
+            "frida_receipt": 4,
+            "x64dbg_receipt": 8,
+            "negative_control": 13
+          },
+          "conflicts": [],
+          "reasons": [],
+          "failures": [],
+          "model_required": false,
+          "report_evidence": 15,
+          "durable_state": "completed"
+        },
+        "sqlite_sha256": "dc9c810e35e5aa75348a862a7842a0b5da8e16205112274e5e468c4fd009ed34",
+        "controller_code_identity": "b14b57d9d8c43acef3030471255cdb17231c520c4a6971c42a696f4f27d9edfa",
+        "consumed": {
+          "active_ms": 240000,
+          "attempts": 4,
+          "cost_micros": 0,
+          "model_calls": 0,
+          "tokens": 0
+        },
+        "attestation": {
+          "sqlite": {
+            "run_id": "99faff1b15f046eb9616b5d84c296b9c",
+            "target": "b70fb917a54fdc1e39b12e8ec11d312b5527d312720900e6abda80ecccd69ffe",
+            "config": "e4c0f9565cc9b7d22423645550c1e74f6de08edd6855bc4b4e93704db6785066",
+            "state": "completed",
+            "consumed": "{\"active_ms\":240000,\"attempts\":4,\"cost_micros\":0,\"model_calls\":0,\"tokens\":0}",
+            "tables": {
+              "evidence": {
+                "count": 15,
+                "sha256": "e87f1ef31e1c81368f42bb8d6df50b1e4dc165fc4787d01be45e272d26d3e805"
+              },
+              "durable_tasks": {
+                "count": 4,
+                "sha256": "9bc4c8638a390dba32ca1488bc5fc40e3661ede211d374f4fd2e79a55c2f867c"
+              },
+              "durable_attempts": {
+                "count": 4,
+                "sha256": "d42c33218607577718fb764cfb02a10a73084c1c9ed47f4ed2e820d9713ceaf6"
+              },
+              "durable_checkpoints": {
+                "count": 2,
+                "sha256": "849c494f5754f8c3315ebb4779e87319880f2eced40aa2f38ef277f1389ea878"
+              },
+              "durable_imports": {
+                "count": 2,
+                "sha256": "836f6efcd1ce042bdf97da4c60250e19496c311b9b7f6ac5ee8d37b2362d6b97"
+              }
+            }
+          },
+          "native": {
+            "reference/frida": {
+              "operation_id": "514ebb09c75fc6eec1f9e6d8a4f2503ca1ce31d0c6ed083e9c7ef73fd6ffe710",
+              "session": "a2172b9f59fa4921a8f5018ca7cb7182",
+              "receipt_sha256": "c1ebb251b99ccf8ce12ce7d70c84f7cee4e4e4f5075600b766bba8d40029697a",
+              "counters": {
+                "native_dispatch": 1,
+                "frida_attached": 1
+              },
+              "row_sha256": "01c0a0ee756e1232a71260abba77a47938caf3b78ffccccb36304150b79671c8"
+            },
+            "reference/x64dbg": {
+              "operation_id": "8de59a38b50185699e1791cc6802423dc63e03e4cd42967d864139733d9bbc34",
+              "session": "a2172b9f59fa4921a8f5018ca7cb7182",
+              "receipt_sha256": "dcbeddf21ed9f77580facf7f7a4166398d561e7d9dc0e1f93df1308c24b20302",
+              "counters": {
+                "native_dispatch": 1,
+                "x64dbg_debugger_started": 1,
+                "x64dbg_target_started": 1
+              },
+              "row_sha256": "2a391a0495aea23bb3f589e1e218d29a8bfb14cd563108874265632460ec0477"
+            }
+          },
+          "task_receipts": {
+            "reference/ghidra": 3,
+            "reference/frida": 7,
+            "reference/x64dbg": 11,
+            "debug/correlation": 14
+          }
+        },
+        "debug_trace": {
+          "instructions": 272,
+          "artifact_sha256": "7d762bf5f03d88d0d2fecca9644bda6c0177991957c42eb6cf26e6a83580f964",
+          "trusted_frames": 3,
+          "watchpoints": [
+            {
+              "kind": "write",
+              "hits": 1
+            },
+            {
+              "kind": "readwrite",
+              "hits": 1
+            }
+          ]
+        }
+      },
+      "resumed": {
+        "report": {
+          "schema": "rea.reference-analysis/1",
+          "run_id": "9a031328636e49b7958908ca24dde2f2",
+          "target_sha256": "b70fb917a54fdc1e39b12e8ec11d312b5527d312720900e6abda80ecccd69ffe",
+          "status": "verified",
+          "scope": {
+            "fixture": "behavior",
+            "coverage": {
+              "control_flow": "one function invocation, nested calls, 64 loop iterations",
+              "data_flow": "three debugger and three Frida input/return pairs",
+              "memory": "native first-call read/write operands and second-call 4-byte write hit; readwrite watchpoint status reported separately"
+            },
+            "cases": [
+              {
+                "input": [
+                  1,
+                  4
+                ],
+                "result": -1
+              },
+              {
+                "input": [
+                  7,
+                  3
+                ],
+                "result": 24
+              },
+              {
+                "input": [
+                  11,
+                  2
+                ],
+                "result": 35
+              }
+            ],
+            "general_behavior_verified": false
+          },
+          "evidence_refs": {
+            "correlation": 12,
+            "ghidra": 2,
+            "frida": 5,
+            "x64dbg": 9,
+            "frida_receipt": 4,
+            "x64dbg_receipt": 8,
+            "negative_control": 13
+          },
+          "conflicts": [],
+          "reasons": [],
+          "failures": [],
+          "model_required": false,
+          "report_evidence": 15,
+          "durable_state": "completed"
+        },
+        "sqlite_sha256": "10f319d8b01beeae0a2eba5f08dfa71bc324e3399423f09d7804487c28fbdf2a",
+        "controller_code_identity": "b14b57d9d8c43acef3030471255cdb17231c520c4a6971c42a696f4f27d9edfa",
+        "consumed": {
+          "active_ms": 480000,
+          "attempts": 4,
+          "cost_micros": 0,
+          "model_calls": 0,
+          "tokens": 0
+        },
+        "attestation": {
+          "sqlite": {
+            "run_id": "9a031328636e49b7958908ca24dde2f2",
+            "target": "b70fb917a54fdc1e39b12e8ec11d312b5527d312720900e6abda80ecccd69ffe",
+            "config": "e4c0f9565cc9b7d22423645550c1e74f6de08edd6855bc4b4e93704db6785066",
+            "state": "completed",
+            "consumed": "{\"active_ms\":480000,\"attempts\":4,\"cost_micros\":0,\"model_calls\":0,\"tokens\":0}",
+            "tables": {
+              "evidence": {
+                "count": 15,
+                "sha256": "5a531d5d1fbb266b0c9773d81753ba87612ac727626131a144bc19dd7fa106e4"
+              },
+              "durable_tasks": {
+                "count": 4,
+                "sha256": "fa5422caea5a51fc4b6979b0e7caf5fde111a1c04cad4d4fa1b8542a1b5d5ed3"
+              },
+              "durable_attempts": {
+                "count": 4,
+                "sha256": "3cd14a244b33b83d7566f1a40245f71648b13bd9e90369367645533e7fc5a06e"
+              },
+              "durable_checkpoints": {
+                "count": 2,
+                "sha256": "30cdef23489d947c81cac6c3fd0d393e92108b3ca7582eb912eb1b790c082e26"
+              },
+              "durable_imports": {
+                "count": 2,
+                "sha256": "43f2b141769955601b173da4baedbf50669a9e8b9d644f3772dfc7458f855724"
+              }
+            }
+          },
+          "native": {
+            "reference/frida": {
+              "operation_id": "ece3a446d5347b9f56e11285d75d03060a4fd70c71afe477d41dabec4dce63da",
+              "session": "a2172b9f59fa4921a8f5018ca7cb7182",
+              "receipt_sha256": "4fc4a58c94d157f30b7ced1d00a8805e9d87d4b9badb2f239a4e608c75ef47d6",
+              "counters": {
+                "native_dispatch": 1,
+                "frida_attached": 1
+              },
+              "row_sha256": "2940bbd776da81528c8d2598b6d34e5be9b1943d8e5c79e976febc51a81f262e"
+            },
+            "reference/x64dbg": {
+              "operation_id": "a41108c29f11922a6034c418838af7d7757367e7ccf1fad39fb027a9849e1499",
+              "session": "a2172b9f59fa4921a8f5018ca7cb7182",
+              "receipt_sha256": "86831fb0eb1dc07da339bd9a4fceec675d6baf63f0cb04345bf60a64b965a256",
+              "counters": {
+                "native_dispatch": 1,
+                "x64dbg_debugger_started": 1,
+                "x64dbg_target_started": 1
+              },
+              "row_sha256": "aba80a3f6aa8ca07efcb69154a8a46eaf407cfb4e3195ed016983efa95b771d5"
+            }
+          },
+          "task_receipts": {
+            "reference/ghidra": 3,
+            "reference/frida": 7,
+            "reference/x64dbg": 11,
+            "debug/correlation": 14
+          }
+        },
+        "debug_trace": {
+          "instructions": 272,
+          "artifact_sha256": "1c84417c6869bf70a0e833447e190ac1437df8f789765f974425ea41bec1aa86",
+          "trusted_frames": 3,
+          "watchpoints": [
+            {
+              "kind": "write",
+              "hits": 1
+            },
+            {
+              "kind": "readwrite",
+              "hits": 1
+            }
+          ]
+        }
+      },
+      "cut": {
+        "event": "x64dbg_read_hit_ready",
+        "local_signal": "SIGKILL",
+        "running_operation_id": "a41108c29f11922a6034c418838af7d7757367e7ccf1fad39fb027a9849e1499",
+        "executor_session": "a2172b9f59fa4921a8f5018ca7cb7182",
+        "receipt_at_cut": null,
+        "imports_before_resume": [
+          "reference/frida"
+        ],
+        "old_control_pid": 3312,
+        "process_exits_verified": true
+      },
+      "windows_code_identity": "1d6e7fb2aac9517456595fbd06a81aaabc8a920a4eadd040c7fbdf170144610c",
+      "windows_manifest": "cccfd9d42e838e2a80f1a35414f366b049c4b84f1e82a0a3ef6f0ca85e6aa756",
+      "profile_fixture_sha256": "b70fb917a54fdc1e39b12e8ec11d312b5527d312720900e6abda80ecccd69ffe",
+      "proof_sha256": "eb994584718b7170c85df15f130946532764b101e6b49ca9085fb7f0055174de",
+      "repeated_resumes": 2
+    }
+  },
+  "initial_branch_failure": {
+    "report": {
+      "schema": "rea.reference-analysis/1",
+      "run_id": "554c1095845342d99bf11b1a2f88ee04",
+      "target_sha256": "63fd8f2dffbc3e4f6aec633cb78ac92b3ad76caed845c60ab9deeaf855b663b9",
+      "status": "paused",
+      "reason": "Worker requires reconciliation: unknown ValueError: Breakpoint RIP or debugger stack differs from Win32 observation",
+      "durable_state": "approval_required"
+    },
+    "native_operation_id": "7ca5a05ad0758297787425527c329362b08129c910cfb0806da095a0dbb30e09",
+    "state": "unknown",
+    "receipt_sha256": null,
+    "dispatches": 1,
+    "owned_process_exits_verified": 2,
+    "native_diagnostics_sha256": "49b6a15ee5e00de460c2bf658a759e7accb3d18cfbc9c5b2d293ffafaccc88a4"
+  },
+  "regression": {
+    "total": 686,
+    "suites": 47,
+    "new_reference": 8,
+    "run_sha256": "0677bf298044c66206e07d68899f49a03c5eab1055184b8c30735745e9ca4e34",
+    "source_sha256": "ee79eeb4b9e80fbba1874438debc958ba0366b9ebef022c787d832e20943d607"
+  },
+  "cleanup": {
+    "status": "passed",
+    "test_services_absent": 6,
+    "permanent_configuration_and_pid_unchanged": true,
+    "evidence_preserved": true
+  },
+  "proof_boundaries": {
+    "general_behavior_verified": false,
+    "model_calls": 0,
+    "live_windows_fixture_profiles_only": true,
+    "interrupted_native_executor_process_was_kept": true,
+    "cut_types": [
+      "isolated Windows Control crash",
+      "isolated Linux CLI SIGKILL"
+    ],
+    "completed_resume_attempts_per_fixture": 2
+  }
+}

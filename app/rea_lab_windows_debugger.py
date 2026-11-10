@@ -183,15 +183,19 @@ class WindowsDebugger:
             registers=('rip','rsp','rax','rcx','rdx','eflags')
             for a,b in CASES[:2]:
                 owner.require_owned(target)
+                # Attach and the preceding iteration's continue leave the
+                # target running. Another run after stdin can resume this INT3.
                 target.stdin.write(b'P')
-                log.send('run')
                 log.wait(r'INT3 breakpoint at .*\(0*'+format(base+ENTRY,'x')+r'\)!')
                 owner.require_owned(target)
                 owner.require_owned(debugger)
+                log.send('switchthread '+format(target.initial_thread_id,'x'))
                 rip,rsp,rax,rcx,rdx,flags,tid,stack=log.values('REA_REG',(*registers,'tid()','[rsp]'))
+                if rip!=base+ENTRY or tid!=target.initial_thread_id:
+                    raise ValueError('Breakpoint does not match the owned entry and creation thread')
                 memory=read_stack(target,rsp)
-                if memory['value']!=stack or rip!=base+ENTRY:
-                    raise ValueError('Breakpoint RIP or debugger stack differs from Win32 observation')
+                if memory['value']!=stack:
+                    raise ValueError('Debugger stack differs from independent Win32 observation')
                 audit('breakpoint',dict(target=target.identity,debugger=debugger.identity,tid=tid,rip=rip))
                 # A short fixed observation window lets the Control crash test
                 # observe the active native debugger without pausing either service.
