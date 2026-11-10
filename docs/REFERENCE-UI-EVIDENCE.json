@@ -1,0 +1,707 @@
+{
+  "schema": "rea.reference-ui-evidence/1",
+  "date": "2026-11-10",
+  "base_commit": "2ba1e1a",
+  "source_code_identity": "26fc6e5a88abd91b3f1a7acc247895261462abd251fb0d31e878bdb004897f9e",
+  "gui_mode": "offscreen Qt; actual ReaMainWindow and QProcess",
+  "engines": {
+    "ghidra": "12.1.4",
+    "frida": "17.5.1",
+    "x64dbg": "headless 2026.04.20"
+  },
+  "linux": {
+    "passed": 702,
+    "failed": 0,
+    "suites": 49,
+    "new_tests": 16
+  },
+  "live": [
+    {
+      "label": "live",
+      "source_code_identity": "d5a25b20cf86cf77d08e27f7c9b43e64cc9330dfefa580bef809cbf4239f5def",
+      "run_id": "a5f8f4b1bb164cc38efdd27b9cf125be",
+      "target_sha256": "63fd8f2dffbc3e4f6aec633cb78ac92b3ad76caed845c60ab9deeaf855b663b9",
+      "status": "verified",
+      "scope": {
+        "cases": [
+          {
+            "branch_taken": true,
+            "input": [
+              1,
+              4
+            ],
+            "result": -1,
+            "rvas": [
+              4096,
+              4099,
+              4107
+            ]
+          },
+          {
+            "branch_taken": false,
+            "input": [
+              7,
+              3
+            ],
+            "result": 24,
+            "rvas": [
+              4096,
+              4099,
+              4101
+            ]
+          }
+        ],
+        "coverage": "One reviewed export, two branch paths and bounded memory. No general executable equivalence.",
+        "fixture": "branch",
+        "general_behavior_verified": false
+      },
+      "evidence_refs": {
+        "correlation": 12,
+        "frida": 5,
+        "frida_receipt": 4,
+        "ghidra": 2,
+        "negative_control": 13,
+        "x64dbg": 9,
+        "x64dbg_receipt": 8
+      },
+      "report_evidence": 15,
+      "progress": {
+        "run_id": "a5f8f4b1bb164cc38efdd27b9cf125be",
+        "stages": [
+          [
+            "Ghidra",
+            "Tamamlandı",
+            "1"
+          ],
+          [
+            "Frida",
+            "Tamamlandı",
+            "1"
+          ],
+          [
+            "x64dbg",
+            "Çalışıyor",
+            "1"
+          ],
+          [
+            "Korelasyon",
+            "Bekliyor",
+            "0"
+          ]
+        ],
+        "timer_ticks": 923
+      },
+      "cut": {
+        "event": "x64dbg_breakpoint",
+        "local_signal": "SIGKILL",
+        "operation_id": "0e69e9cb5b52dea039033da1d4453a529d5730602f636bb50bd244448442fc55",
+        "tasks": {
+          "reference/ghidra": {
+            "state": "completed",
+            "attempts": 1,
+            "receipt": 3
+          },
+          "reference/frida": {
+            "state": "completed",
+            "attempts": 1,
+            "receipt": 7
+          },
+          "reference/x64dbg": {
+            "state": "running",
+            "attempts": 1,
+            "receipt": null
+          }
+        },
+        "imports": [
+          "reference/frida"
+        ]
+      },
+      "final": {
+        "sqlite": {
+          "run_id": "a5f8f4b1bb164cc38efdd27b9cf125be",
+          "target": "63fd8f2dffbc3e4f6aec633cb78ac92b3ad76caed845c60ab9deeaf855b663b9",
+          "config": "d0095acd1056ada484876e6fbb31c3ff7d85243cc790636f46a1d65d09121976",
+          "state": "completed",
+          "consumed": "{\"active_ms\":480000,\"attempts\":4,\"cost_micros\":0,\"model_calls\":0,\"tokens\":0}",
+          "tables": {
+            "evidence": {
+              "count": 15,
+              "sha256": "6b49c640c8402ca49d62d40222849fa48bd15cdc4399a96ede741aeddff792fc"
+            },
+            "durable_tasks": {
+              "count": 4,
+              "sha256": "b6f9fad6da64f3220675746c0edf3b87da92561cab0c75a8e132b274f9b9a84a"
+            },
+            "durable_attempts": {
+              "count": 4,
+              "sha256": "7433cc7540a07bf9246d7075dab9569e4e4aa535b4c005c4b1b591c2d59925d9"
+            },
+            "durable_checkpoints": {
+              "count": 2,
+              "sha256": "8da020d3b2b8019dfc88d2afc92b2429d952a92efeff800a59a7807e0f396285"
+            },
+            "durable_imports": {
+              "count": 2,
+              "sha256": "44f6418ea2fec3b3c1bfca4b45658d8c630249d5da5415aa34ab14739c03221b"
+            }
+          }
+        },
+        "native": {
+          "reference/frida": {
+            "operation_id": "f418421c3795bba6db6484b13358451154cccb7bed9bdf9722597e62d49ec4ce",
+            "session": "89f029626565411ca04194a32fb27fc9",
+            "receipt_sha256": "10f7d3dea57f075665d48e11b6848796c51fd5ae6c81a00bc9ea8e28a3fbe218",
+            "counters": {
+              "native_dispatch": 1,
+              "frida_attached": 1
+            },
+            "row_sha256": "5edf3beba365e1469f2929bb6148aac77662a8e78b797ce79afc9afd978e42ee"
+          },
+          "reference/x64dbg": {
+            "operation_id": "0e69e9cb5b52dea039033da1d4453a529d5730602f636bb50bd244448442fc55",
+            "session": "89f029626565411ca04194a32fb27fc9",
+            "receipt_sha256": "fc3ca9cca532f21c2ee4d69084eb7d67050e510f464c505a80787841662327e2",
+            "counters": {
+              "native_dispatch": 1,
+              "x64dbg_debugger_started": 1,
+              "x64dbg_target_started": 1
+            },
+            "row_sha256": "5beb2c535a6077d0803f9f35cb2d2f83040cf39fac070334beba0d34db219c84"
+          }
+        },
+        "task_receipts": {
+          "reference/ghidra": 3,
+          "reference/frida": 7,
+          "reference/x64dbg": 11,
+          "debug/correlation": 14
+        }
+      },
+      "repeat_unchanged": true,
+      "offline_reopen": {
+        "run_id": "a5f8f4b1bb164cc38efdd27b9cf125be",
+        "visible_receipt": 8,
+        "report_matches": true,
+        "controller_launched": false,
+        "worker_connected": false,
+        "sqlite_unchanged": true
+      },
+      "cleanup": {
+        "status": "passed",
+        "test_services_absent": 2,
+        "permanent_configuration_and_pid_unchanged": true,
+        "evidence_preserved": true
+      }
+    },
+    {
+      "label": "live-final",
+      "source_code_identity": "26fc6e5a88abd91b3f1a7acc247895261462abd251fb0d31e878bdb004897f9e",
+      "run_id": "74900a9929e44d0ab16a8751eb4cbb48",
+      "target_sha256": "63fd8f2dffbc3e4f6aec633cb78ac92b3ad76caed845c60ab9deeaf855b663b9",
+      "status": "verified",
+      "scope": {
+        "cases": [
+          {
+            "branch_taken": true,
+            "input": [
+              1,
+              4
+            ],
+            "result": -1,
+            "rvas": [
+              4096,
+              4099,
+              4107
+            ]
+          },
+          {
+            "branch_taken": false,
+            "input": [
+              7,
+              3
+            ],
+            "result": 24,
+            "rvas": [
+              4096,
+              4099,
+              4101
+            ]
+          }
+        ],
+        "coverage": "One reviewed export, two branch paths and bounded memory. No general executable equivalence.",
+        "fixture": "branch",
+        "general_behavior_verified": false
+      },
+      "evidence_refs": {
+        "correlation": 12,
+        "frida": 5,
+        "frida_receipt": 4,
+        "ghidra": 2,
+        "negative_control": 13,
+        "x64dbg": 9,
+        "x64dbg_receipt": 8
+      },
+      "report_evidence": 15,
+      "progress": {
+        "run_id": "74900a9929e44d0ab16a8751eb4cbb48",
+        "stages": [
+          [
+            "Ghidra",
+            "Tamamlandı",
+            "1"
+          ],
+          [
+            "Frida",
+            "Tamamlandı",
+            "1"
+          ],
+          [
+            "x64dbg",
+            "Çalışıyor",
+            "1"
+          ],
+          [
+            "Korelasyon",
+            "Bekliyor",
+            "0"
+          ]
+        ],
+        "timer_ticks": 917
+      },
+      "cut": {
+        "event": "x64dbg_breakpoint",
+        "local_signal": "SIGKILL",
+        "operation_id": "2cccb623bd226d33284776bf5c3d68f3965a215ba17edfe57b8f84f947cc1776",
+        "tasks": {
+          "reference/ghidra": {
+            "state": "completed",
+            "attempts": 1,
+            "receipt": 3
+          },
+          "reference/frida": {
+            "state": "completed",
+            "attempts": 1,
+            "receipt": 7
+          },
+          "reference/x64dbg": {
+            "state": "running",
+            "attempts": 1,
+            "receipt": null
+          }
+        },
+        "imports": [
+          "reference/frida"
+        ]
+      },
+      "final": {
+        "sqlite": {
+          "run_id": "74900a9929e44d0ab16a8751eb4cbb48",
+          "target": "63fd8f2dffbc3e4f6aec633cb78ac92b3ad76caed845c60ab9deeaf855b663b9",
+          "config": "0b6015e2dc1aacb0b2ccf3afda750001bfa4dfb66800cff4164f7150ed7dc84d",
+          "state": "completed",
+          "consumed": "{\"active_ms\":480000,\"attempts\":4,\"cost_micros\":0,\"model_calls\":0,\"tokens\":0}",
+          "tables": {
+            "evidence": {
+              "count": 15,
+              "sha256": "22eed6389c6c0b06964c85f5af27a923ad5b937840cab3f597d1230fe64f3399"
+            },
+            "durable_tasks": {
+              "count": 4,
+              "sha256": "6df5af46ecddbbeaff7bda1ec7bb91c40d1c5678b803b6eb6459e88c8c933e31"
+            },
+            "durable_attempts": {
+              "count": 4,
+              "sha256": "68ae1958a72c0aecd3386ed18b2fff42dff78a005773fe1b40ef9d74ee95fd6b"
+            },
+            "durable_checkpoints": {
+              "count": 2,
+              "sha256": "0be0b16dd43f314c0daaa351f7502e0e2701477496f2e37de95fb9fb9c9f6500"
+            },
+            "durable_imports": {
+              "count": 2,
+              "sha256": "23f2058c5810024426204b3b06ef932cc7268e509636c8b07063c68ba1cb62c8"
+            }
+          }
+        },
+        "native": {
+          "reference/frida": {
+            "operation_id": "092b029fcc444fc42631c513086817ae136f906f7c40700ad226ccfb4d0d967b",
+            "session": "b939693b890a42bb82ba0653be414a02",
+            "receipt_sha256": "33a1ff78d08dbbc03366b8e63d676fe43f4d3a7afe4effdb4ed0ca1d1c1415ab",
+            "counters": {
+              "native_dispatch": 1,
+              "frida_attached": 1
+            },
+            "row_sha256": "1110de95aa38cc1fcbd45804f236d1d133355c091b401aa05df18382ad24d93f"
+          },
+          "reference/x64dbg": {
+            "operation_id": "2cccb623bd226d33284776bf5c3d68f3965a215ba17edfe57b8f84f947cc1776",
+            "session": "b939693b890a42bb82ba0653be414a02",
+            "receipt_sha256": "852d5d3ef766c1aa87d489df20239e468f573b924e6fad7d61723711ea1ca435",
+            "counters": {
+              "native_dispatch": 1,
+              "x64dbg_debugger_started": 1,
+              "x64dbg_target_started": 1
+            },
+            "row_sha256": "6c4eb163318bcd1b14834c71b4236f2f4a19338add6e13eb71c8b7f61ef0dd61"
+          }
+        },
+        "task_receipts": {
+          "reference/ghidra": 3,
+          "reference/frida": 7,
+          "reference/x64dbg": 11,
+          "debug/correlation": 14
+        }
+      },
+      "repeat_unchanged": true,
+      "offline_reopen": {
+        "run_id": "74900a9929e44d0ab16a8751eb4cbb48",
+        "visible_receipt": 8,
+        "report_matches": true,
+        "controller_launched": false,
+        "worker_connected": false,
+        "sqlite_unchanged": true
+      },
+      "cleanup": {
+        "status": "passed",
+        "test_services_absent": 2,
+        "permanent_configuration_and_pid_unchanged": true,
+        "evidence_preserved": true
+      }
+    }
+  ],
+  "changed_modules": [
+    "app/rea_gui.py",
+    "app/rea_reference_analysis.py",
+    "app/rea_run_coordinator.py",
+    "app/rehkc_reference_state.py",
+    "app/rehkc_reference_ui.py"
+  ],
+  "tests": [
+    "tests/test_reference_ui.py",
+    "tests/test_reference_state.py",
+    "tests/test_durable_tasks.py",
+    "tests/reference_ui_live.py"
+  ],
+  "raw_root": "../orchestration-reference-ui",
+  "artifacts": [
+    {
+      "path": "live/proof.json",
+      "sha256": "a3b2920f2cbe6e062a56e833fe1cb73dd18274a44f0a2a159c168c31bc07f466",
+      "bytes": 15513
+    },
+    {
+      "path": "live/progress.png",
+      "sha256": "f873223ca86833833f039fd71a31ae9238ac1368e4994b8638290f4759888cd3",
+      "bytes": 83988
+    },
+    {
+      "path": "live/verified.png",
+      "sha256": "50aed2d009425b7184dade3771624a6dd02bd93cde44fcf8e23fc2e520a105ef",
+      "bytes": 114705
+    },
+    {
+      "path": "live/provenance.png",
+      "sha256": "c5bfd489f8a4e1a426f94e621cc829041eda9a8830af3939949ca5b88279ea30",
+      "bytes": 115373
+    },
+    {
+      "path": "live-final/proof.json",
+      "sha256": "3833b9e92ced9530d64d299d7ef5c8282691ebc7bd2145f97a1ff9003ef50819",
+      "bytes": 15502
+    },
+    {
+      "path": "live-final/progress.png",
+      "sha256": "196bf516d3abf3492a7dd4df0080104efb17e72904ce2d3a6c27d978029b571a",
+      "bytes": 90609
+    },
+    {
+      "path": "live-final/verified.png",
+      "sha256": "9802951f85468186f2b536722f689e68c77b3705878f5fb27acc9d41c1f83f5f",
+      "bytes": 108470
+    },
+    {
+      "path": "live-final/provenance.png",
+      "sha256": "bdb06b7f1f2b96085f614f48a1af4bf3f2510ff85f7b76c9b9c023940b2c14af",
+      "bytes": 111937
+    },
+    {
+      "path": "branch-profile/report.json",
+      "sha256": "42bc42bf45d295697c4f096737fd410c193d9d72b02954099416c54b1c483343",
+      "bytes": 67648
+    },
+    {
+      "path": "final-profile/report.json",
+      "sha256": "886306a89cac2cde6c295573fe122bcb2e3aee904015fee943f01fa67e0c0722",
+      "bytes": 67610
+    },
+    {
+      "path": "cleanup.json",
+      "sha256": "5cf5312037330928c6863c7d739ccea1683465924594fd7fa1c36e6ba097de09",
+      "bytes": 137
+    },
+    {
+      "path": "final-cleanup.json",
+      "sha256": "5cf5312037330928c6863c7d739ccea1683465924594fd7fa1c36e6ba097de09",
+      "bytes": 137
+    },
+    {
+      "path": "final-source/linux-full.json",
+      "sha256": "da507ecb5c70aa42f1f1eb6a1c504a863abd8c9687b0a6a4ba2d446a3a2357dd",
+      "bytes": 4747
+    },
+    {
+      "path": "final-source/linux-tool_environment.log",
+      "sha256": "41919cc1849a5baca889b145de1b4eb93cc6286c4e6b996e80ebf7981eee9f1c",
+      "bytes": 100
+    },
+    {
+      "path": "final-source/linux-local_build.log",
+      "sha256": "d70df7d8f760863ca42dd401107dd10598056cc43dd06c9d7a7b6be55b7ec295",
+      "bytes": 614
+    },
+    {
+      "path": "final-source/linux-system_dependencies.log",
+      "sha256": "102146849abe1d3cdd9248bb8b1888aad9610cab4226d121b3af6a48c9f2d05a",
+      "bytes": 1672
+    },
+    {
+      "path": "final-source/linux-managed_tools.log",
+      "sha256": "a68f859edbab3c744dfd8c6505b9c76f976132b04c06f876887257d46cc34c8a",
+      "bytes": 1572
+    },
+    {
+      "path": "final-source/linux-tool_ui.log",
+      "sha256": "bfc2b2421e8d260806243a887c1b868ef501f5c55f94ca9cf58f13e509976d17",
+      "bytes": 376
+    },
+    {
+      "path": "final-source/linux-mcp_timeouts.log",
+      "sha256": "ae63b3c69d1d8de860f2f962d2d1bb1ed3490c5c483555b0fae4db51239fa6a1",
+      "bytes": 1967
+    },
+    {
+      "path": "final-source/linux-staged_analysis.log",
+      "sha256": "81d91a5af281cbbfd2245cb661b71e2a6931bf4f87f75a85d3321d6e4b81de54",
+      "bytes": 3730
+    },
+    {
+      "path": "final-source/linux-static_inspection.log",
+      "sha256": "c6a24f661b888d7c1b1fd2e0143f231f88f4d37ca0fd612276bcbd861333f497",
+      "bytes": 1918
+    },
+    {
+      "path": "final-source/linux-analysis_sessions.log",
+      "sha256": "3de97d3d2e572b02510b343211ebfafdac67911a8c2110bbb67683879067e272",
+      "bytes": 2502
+    },
+    {
+      "path": "final-source/linux-analysis_progress.log",
+      "sha256": "7aedea33cfcdcdc915a607630abcb4b2d8f6cbda0ab7ded7bb57fa6c34c4a26e",
+      "bytes": 714
+    },
+    {
+      "path": "final-source/linux-code_export.log",
+      "sha256": "a2e1513e3e5186325b2aa2cde1a3eab725ee61f059d2b323730d83019b94d8d8",
+      "bytes": 1861
+    },
+    {
+      "path": "final-source/linux-copilot_repetition.log",
+      "sha256": "365fb9479321be53d0edcb85c9c476a0e60cd820ab6b55b244082b3b826ba900",
+      "bytes": 1337
+    },
+    {
+      "path": "final-source/linux-saved_code.log",
+      "sha256": "3dd3bd38904f631d667b10e7634b221524d71b6273c7f4ed9bd113bc93f3f7f0",
+      "bytes": 1939
+    },
+    {
+      "path": "final-source/linux-function_picker.log",
+      "sha256": "975280b6aafb0627994097fc7a764b5857e488480a08d640ba830bad77c28d47",
+      "bytes": 990
+    },
+    {
+      "path": "final-source/linux-orchestration.log",
+      "sha256": "21b349d72d0c2431166fb6488474557ced0821414dc06c7cbd47dcb3b5cb5216",
+      "bytes": 120
+    },
+    {
+      "path": "final-source/linux-llm_orchestration.log",
+      "sha256": "56b6ca21f659c2e334ea7e937ca7d07764cacef1cb474817504f57d4e3498b61",
+      "bytes": 112
+    },
+    {
+      "path": "final-source/linux-model_completion.log",
+      "sha256": "c930d53a7fde29d76c328dc6f3b3685b61dbd51d2cc6540c10ea124893064b6e",
+      "bytes": 112
+    },
+    {
+      "path": "final-source/linux-sandbox.log",
+      "sha256": "f4aad4e7caf0cb1078b7b6e93b27aa74bc9f530686937a10523260d43e9941c9",
+      "bytes": 130
+    },
+    {
+      "path": "final-source/linux-ida.log",
+      "sha256": "ce48846c1edb0938bc1fa49b0ee9827fec0d0d03cd8785e9e365d99511cd3abf",
+      "bytes": 130
+    },
+    {
+      "path": "final-source/linux-critic_followup.log",
+      "sha256": "b5eb2b1ceed3f8be0d94a573d7d8000a408889d607674563495ce57fa7829aef",
+      "bytes": 131
+    },
+    {
+      "path": "final-source/linux-durable_tasks.log",
+      "sha256": "7ce10318a21af799b16bb22e87627fc35ef8ed26ea340abc81b05b5428f5db73",
+      "bytes": 132
+    },
+    {
+      "path": "final-source/linux-durable_workflows.log",
+      "sha256": "3cfa0595d183a8798c077f6a126431fd0d76f5f8926db67c39df24e9015c70ae",
+      "bytes": 110
+    },
+    {
+      "path": "final-source/linux-durable_engine_proof.log",
+      "sha256": "698d16d7b93c4bd9707d3cfacda6fb1e0fea99ed0cda6e69bedc42772940540a",
+      "bytes": 106
+    },
+    {
+      "path": "final-source/linux-lab_worker.log",
+      "sha256": "406305cf2403e6fcfefc4613a6c1607c5c181b0908bc79c7245ce41670164e34",
+      "bytes": 130
+    },
+    {
+      "path": "final-source/linux-lab_recovery.log",
+      "sha256": "0f71ebe32f701a8ff19445333c23a5c662597111f609821d8a9c6a17e2186c37",
+      "bytes": 109
+    },
+    {
+      "path": "final-source/linux-lab_execution.log",
+      "sha256": "aa096b4bd07b5943ba4d55076408706a406b4aeeb8a99c633d94ba58e0bf0aca",
+      "bytes": 117
+    },
+    {
+      "path": "final-source/linux-lab_registry.log",
+      "sha256": "40e7e701b0fb7520dec152943e03896c5835fbb8b2ebe4c5ca0e04b62aeaeb2b",
+      "bytes": 115
+    },
+    {
+      "path": "final-source/linux-lab_ssh.log",
+      "sha256": "cafe0cfabdd0bd5bea908831e74de4d6c4620d36c19330ef2b0207e7625435a9",
+      "bytes": 113
+    },
+    {
+      "path": "final-source/linux-lab_manager.log",
+      "sha256": "663fdabe29ee26dcb51bc641621d4240ff5cef4fe38dac20e04e34124610358f",
+      "bytes": 111
+    },
+    {
+      "path": "final-source/linux-lab_platform.log",
+      "sha256": "1b8ad4fba883c37517eb4c03ffaeb31fcb326944bba14c8944f8d6d51d87ff32",
+      "bytes": 120
+    },
+    {
+      "path": "final-source/linux-platform_imports.log",
+      "sha256": "cdd2700864d44a54f2c72ce2e79cdb1936fb480d0bf2513f01f7156938a38512",
+      "bytes": 100
+    },
+    {
+      "path": "final-source/linux-windows_platform.log",
+      "sha256": "bee1deaeee8a500be7b285bf332ca87c31cd4a45337eff4bd8ff3032b84d90a2",
+      "bytes": 105
+    },
+    {
+      "path": "final-source/linux-windows_services.log",
+      "sha256": "9972dffd580cb57a5ac848f19d720095df5532dfa0e11c6ffc2062cf174dbbc0",
+      "bytes": 112
+    },
+    {
+      "path": "final-source/linux-windows_ida.log",
+      "sha256": "00d52bea835e3b0c3a4085810258cb665d8a32744306b36e7682667cbacd8619",
+      "bytes": 122
+    },
+    {
+      "path": "final-source/linux-windows_tshark.log",
+      "sha256": "1ce9a6f95696b3b8b31609f72a32243669c850a4af802336115fce9609350fe7",
+      "bytes": 122
+    },
+    {
+      "path": "final-source/linux-windows_frida.log",
+      "sha256": "d1bfc2753ce484fff512989b3c6d1f771ad9c84465cd42d139f3407c5cf492f7",
+      "bytes": 113
+    },
+    {
+      "path": "final-source/linux-semantic_hybrid.log",
+      "sha256": "004071ba4bb7431a4e9b3b1b0193c9b768b0cc1b60801af7fa374bb3aa3de4e6",
+      "bytes": 113
+    },
+    {
+      "path": "final-source/linux-windows_package.log",
+      "sha256": "feabb4add9e2ca3374e538560634d1ec97dc4f4ce89aab12f3d726e36ea9b2f6",
+      "bytes": 102
+    },
+    {
+      "path": "final-source/linux-windows_broker.log",
+      "sha256": "d03ce458f2a6cd2b4f27522f3aacad03ce1872c028853507c3ad02ca621bdcad",
+      "bytes": 103
+    },
+    {
+      "path": "final-source/linux-windows_management.log",
+      "sha256": "956a0c36ba55bb397484b342828153465a6efc7aa26b941cbfc3ed4f89e9cc8a",
+      "bytes": 107
+    },
+    {
+      "path": "final-source/linux-windows_w4d.log",
+      "sha256": "0e6726d50e803379d5dba8bffa695156ec8dd968c17d4b7aceb115bede57015c",
+      "bytes": 109
+    },
+    {
+      "path": "final-source/linux-windows_x64dbg.log",
+      "sha256": "fe2a4d391c48bdc7e95df1f7d0137c7a495cf650b3bbe4052b6f0cbe2cbe84fb",
+      "bytes": 109
+    },
+    {
+      "path": "final-source/linux-windows_x64dbg_advanced.log",
+      "sha256": "2eaf27dc94c51a80943d178b2bf7d223b6c1944746b06cc04d0c214a3a04d2e1",
+      "bytes": 115
+    },
+    {
+      "path": "final-source/linux-windows_x64dbg_watchpoint.log",
+      "sha256": "34a82a30511a2175a5286cff0751874e9220ce5fb08cab87b09cc04e220f6b31",
+      "bytes": 110
+    },
+    {
+      "path": "final-source/linux-windows_procmon.log",
+      "sha256": "3a4be92fb450f81901d38ea03b27294330a61a902fc61e79083998d92a2d4a5c",
+      "bytes": 118
+    },
+    {
+      "path": "final-source/linux-windows_procmon_lifecycle.log",
+      "sha256": "b8548ac256b103fc6d2abdaf3788bea871315e969280d3d075563f9760954c6c",
+      "bytes": 136
+    },
+    {
+      "path": "final-source/linux-reference_analysis.log",
+      "sha256": "be0ab10d7f86c6e23770619743a766cd59bad3f188ce3508c018d43e93048981",
+      "bytes": 106
+    },
+    {
+      "path": "final-source/linux-reference_state.log",
+      "sha256": "3e5da844f1824a82652941f99635e09a97f05c3845d2eabc98f1abf1df76a2c6",
+      "bytes": 106
+    },
+    {
+      "path": "final-source/linux-reference_ui.log",
+      "sha256": "304cc431c22ddc4b9e056d45a07d1fdf2a63b193e3524f3eddfdf9230f0741a9",
+      "bytes": 2577
+    }
+  ],
+  "limitations": [
+    "GUI tested with actual offscreen Qt widgets; file picker return is selected by the harness, not a manual KDE click.",
+    "Live GUI acceptance covers the known-source branch PE; previous CLI acceptance covers both approved PE fixtures.",
+    "Breakpoint gating and local SIGKILL occur in test-only synchronization; resume invokes the production CLI without that gate.",
+    "Production pause button tested with real signals and SQLite but simulated engine receipts.",
+    "Ghidra in-flight native reconciliation and Executor crash were not newly tested.",
+    "Reference workflow is deterministic, with zero LLM calls. It is not a general executable analysis screen.",
+    "Completed report reopens offline, but resume retains existing remote identity and code/config pin checks."
+  ]
+}

@@ -206,6 +206,29 @@ class DurableTests(unittest.TestCase):
         with self.assertRaises(RecoveryRequired):c.execute('a',Invocation('test.operation'))
         self.assertEqual(c.journal.tasks(c.run_id)['a']['attempts'],1)
 
+    def test_interrupted_local_compute_can_retry_on_resume(self):
+        attempts = []
+
+        def compute(ctx, _):
+            attempts.append(ctx.master.run_id)
+            if len(attempts) == 1:
+                raise KeyboardInterrupt()
+            return 'correlated'
+
+        registry = self.custom(compute, effect='compute', recover=local_read_recovery)
+        invocation = Invocation('test.operation')
+        first = self.coordinator(registry)
+        with self.assertRaises(KeyboardInterrupt):
+            first.execute('correlation', invocation)
+        self.assertEqual(first.journal.tasks(first.run_id)['correlation']['state'], 'failed')
+        first.close()
+
+        resumed = self.coordinator(registry, run_id=first.run_id)
+        self.assertEqual(resumed.execute('correlation', invocation), 'correlated')
+        row = resumed.journal.tasks(resumed.run_id)['correlation']
+        self.assertEqual((row['state'], row['attempts']), ('completed', 2))
+        self.assertEqual(attempts, [first.run_id, first.run_id])
+
     def test_pause_and_resource_discovery_mismatch(self):
         c=self.coordinator();c.journal.set_state(c.run_id,'paused','operator pause')
         with self.assertRaises(RecoveryRequired):c.master.check()

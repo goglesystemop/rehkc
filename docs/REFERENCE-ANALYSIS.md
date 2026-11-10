@@ -1,5 +1,7 @@
 # Üç motorlu referans analizi
 
+Geliştirme REHKC arayüzündeki **Analiz → Referans analizi…** menüsüyle hedef ve Worker seçimi, ilerleme, kanıt inceleme ve aynı görevden devam kullanılabilir. [Arayüz kullanımı ve doğrulaması](REFERENCE-UI.md)
+
 Referans akışı, kaynağı bilinen bir Win64 PE üzerinde Ghidra ile export ve komutları inceler, Frida ile işlevin girdi ve dönüşlerini gözler, x64dbg ile yürütülen komutları doğrular. İki dinamik gözlem ayrı sahipli süreçlerde yapılır. Korelasyon aynı hedef SHA256’sına ve RVA’ya bağlanır. Rapor, kapsamı ve gözlemlere ait kanıt kimliklerini birlikte verir. [Referans giriş noktası](../app/rea_reference_analysis.py)
 
 ## Onaylı örnekler

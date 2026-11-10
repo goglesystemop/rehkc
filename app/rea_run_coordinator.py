@@ -274,6 +274,6 @@ def local_read_recovery(master, invocation, row):
     if row['state']=='failed' and row.get('error'):
         try:error=json.loads(row['error'])
         except ValueError:error={}
-        if error.get('type') not in ('AnalysisStopped','ConnectionError','TimeoutError','MemoryError'):
+        if error.get('type') not in ('AnalysisStopped','ConnectionError','TimeoutError','MemoryError','KeyboardInterrupt'):
             return dict(state='wait',reason='Deterministic failure; unchanged retry refused')
     return dict(state='retry',reason='Local read/compute only; no native process or remote side effect')

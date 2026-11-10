@@ -196,9 +196,10 @@ def main(argv=None):
             raise RecoveryRequired('Target changed between fixture admission and run creation')
         try:
             report = run_reference(coordinator, tools)
-        except RecoveryRequired as exc:
+        except (RecoveryRequired, KeyboardInterrupt) as exc:
             report = dict(schema=SCHEMA, run_id=coordinator.run_id,
-                          target_sha256=coordinator.master.digest, status='paused', reason=str(exc))
+                          target_sha256=coordinator.master.digest, status='paused',
+                          reason=str(exc) or 'Local controller paused; native receipts require reconciliation')
         coordinator.close(completed=report['status'] != 'paused')
         report['durable_state'] = coordinator.journal.run(coordinator.run_id)['state']
         print(json.dumps(report, ensure_ascii=False, indent=2))
@@ -212,4 +213,6 @@ def main(argv=None):
 
 
 if __name__ == '__main__':
+    import signal
+    signal.signal(signal.SIGTERM, signal.default_int_handler)
     raise SystemExit(main())
