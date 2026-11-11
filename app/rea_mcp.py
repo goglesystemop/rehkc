@@ -65,7 +65,10 @@ class McpClient:
         if not re.fullmatch(r'[1-9]\d*', raw) or int(raw) > 2147483647:
             raise ValueError('REA_GHIDRA_STARTUP_TIMEOUT_MS, 1..2147483647 arasında milisaniye olmalı.')
         self.ghidra_initial_timeout = int(raw)/1000 + GHIDRA_RESPONSE_GRACE
-        self.process = get_platform().processes.spawn([binary, '--mcp'], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+        from rea_cleanup_runtime import mcp_command
+        command, runtime_environment = mcp_command(binary)
+        environment.update(runtime_environment)
+        self.process = get_platform().processes.spawn(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
             stderr=subprocess.PIPE, bufsize=0,
             env=environment)
         self.selector = selectors.DefaultSelector()

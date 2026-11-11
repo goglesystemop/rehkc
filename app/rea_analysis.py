@@ -75,7 +75,7 @@ def memory_policy():
 def engine_identity(binary=None, check=lambda:None):
     """Cache namespace covers engine artifacts, bridge revision and analysis settings."""
     h = hashlib.sha256(str(REVISION).encode())
-    paths = [Path(__file__), Path(__file__).with_name('rea_mcp.py'), Path(__file__).with_name('rea_native_guard.py'),
+    paths = [Path(__file__), Path(__file__).with_name('rea_mcp.py'), Path(__file__).with_name('rea_native_guard.py'), Path(__file__).with_name('rea_cleanup_runtime.py'),
              Path(__file__).with_name('analysis-tools.json')]
     if binary:
         p = Path(binary).resolve();paths += [p, p.parent/'rea.bin',

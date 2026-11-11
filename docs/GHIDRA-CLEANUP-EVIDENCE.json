@@ -1,0 +1,374 @@
+{
+  "schema": "rea.ghidra-cleanup-fix/1",
+  "date": "2026-11-11",
+  "base_commit": "f919aae",
+  "source_code_identity": "65372adafd7e2a713b085086cc614cfb088a716c9e030dbe1365d682b1e040ed",
+  "original_bundle_sha256": "32485c2a8aa066dc1285d9de0fa168f6919007e1b33feda051b861628d68261c",
+  "overlay_bundle_sha256": "2058de1737dd7081d72acb293e6c09beb45746a5f881b0c7fbae19904c9815a8",
+  "root_cause": {
+    "natural_candidate_pid": 85179,
+    "observed_host_ps": {
+      "ppid": 2,
+      "pgid": 0,
+      "state": "I",
+      "comm": "kworker/4:2-events"
+    },
+    "original_failure_run": "4529454fe8b84397af383cfe793d4bf8",
+    "original_pid_unavailable": true,
+    "conclusion": "Kernel threads newly appearing outside the ownership baseline were incorrectly treated as unreadable userspace environment candidates."
+  },
+  "native_control": {
+    "before": {
+      "expected_success": false,
+      "observed": [
+        {
+          "i": 0,
+          "ok": false,
+          "exit": 0,
+          "reason": "process ownership token could not be read for 1 live process(es): environment_errno_EACCES=1; live candidates 2=environment_errno_EACCES",
+          "cleanup": {
+            "cleaned": false,
+            "reason": "process ownership token could not be read for 1 live process(es): environment_errno_EACCES=1; live candidates 2=environment_errno_EACCES",
+            "failures": [
+              {
+                "pid": 2,
+                "reason": "environment-unreadable",
+                "diagnostic": "EACCES: permission denied, open '/proc/2/environ'"
+              }
+            ]
+          }
+        },
+        {
+          "i": 1,
+          "ok": false,
+          "exit": 0,
+          "reason": "process ownership token could not be read for 1 live process(es): environment_errno_EACCES=1; live candidates 2=environment_errno_EACCES",
+          "cleanup": {
+            "cleaned": false,
+            "reason": "process ownership token could not be read for 1 live process(es): environment_errno_EACCES=1; live candidates 2=environment_errno_EACCES",
+            "failures": [
+              {
+                "pid": 2,
+                "reason": "environment-unreadable",
+                "diagnostic": "EACCES: permission denied, open '/proc/2/environ'"
+              }
+            ]
+          }
+        },
+        {
+          "i": 2,
+          "ok": false,
+          "exit": 0,
+          "reason": "process ownership token could not be read for 1 live process(es): environment_errno_EACCES=1; live candidates 2=environment_errno_EACCES",
+          "cleanup": {
+            "cleaned": false,
+            "reason": "process ownership token could not be read for 1 live process(es): environment_errno_EACCES=1; live candidates 2=environment_errno_EACCES",
+            "failures": [
+              {
+                "pid": 2,
+                "reason": "environment-unreadable",
+                "diagnostic": "EACCES: permission denied, open '/proc/2/environ'"
+              }
+            ]
+          }
+        }
+      ],
+      "owners_reconciled": [
+        {
+          "status": "verified-cleanup"
+        },
+        {
+          "status": "verified-cleanup"
+        },
+        {
+          "status": "verified-cleanup"
+        }
+      ]
+    },
+    "after": {
+      "expected_success": true,
+      "observed": [
+        {
+          "i": 0,
+          "ok": true,
+          "exit": 0,
+          "kernel": "Name:\tkthreadd\nUmask:\t0000\nState:\tS (sleeping)\nTgid:\t2\nNgid:\t0\nPid:\t2\nPPid:\t0\nTracerPid:\t0\nUid:\t0\t0\t0\t0\nGid:\t0\t0\t0\t0\nFDSize:\t64\nGroups:\t \nNStgid:\t2\nNSpid:\t2\nNSpgid:\t0\nNSsid:\t0\nKthread:\t1\nThreads:\t1\nSigQ:\t1/116476\nSigPnd:\t0000000000000000\nShdPnd:\t0000000000000000\nSigBlk:\t0000000000000000\nSigIgn:\tffffffffffffffff\nSigCgt:\t0000000000000000\nCapInh:\t0000000000000000\nCapPrm:\t000001ffffffffff\nCapEff:\t000001ffffffffff\nCapBnd:\t000001ffffffffff\nCapAmb:\t0000000000000000\nNoNewPrivs:\t0\nSeccomp:\t0\nSeccomp_filters:\t0\nSpeculation_Store_Bypass:\tthread vulnerable\nSpeculationIndirectBranch:\tconditional enabled\nCpus_allowed:\tff\nCpus_allowed_list:\t0-7\nMems_allowed:\t00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000001\nMems_allowed_list:\t0\nvoluntary_ctxt_switches:\t322\nnonvoluntary_ctxt_switches:\t2\nx86_Thread_features:\t\nx86_Thread_features_locked:\t\n"
+        },
+        {
+          "i": 1,
+          "ok": true,
+          "exit": 0,
+          "kernel": "Name:\tkthreadd\nUmask:\t0000\nState:\tS (sleeping)\nTgid:\t2\nNgid:\t0\nPid:\t2\nPPid:\t0\nTracerPid:\t0\nUid:\t0\t0\t0\t0\nGid:\t0\t0\t0\t0\nFDSize:\t64\nGroups:\t \nNStgid:\t2\nNSpid:\t2\nNSpgid:\t0\nNSsid:\t0\nKthread:\t1\nThreads:\t1\nSigQ:\t1/116476\nSigPnd:\t0000000000000000\nShdPnd:\t0000000000000000\nSigBlk:\t0000000000000000\nSigIgn:\tffffffffffffffff\nSigCgt:\t0000000000000000\nCapInh:\t0000000000000000\nCapPrm:\t000001ffffffffff\nCapEff:\t000001ffffffffff\nCapBnd:\t000001ffffffffff\nCapAmb:\t0000000000000000\nNoNewPrivs:\t0\nSeccomp:\t0\nSeccomp_filters:\t0\nSpeculation_Store_Bypass:\tthread vulnerable\nSpeculationIndirectBranch:\tconditional enabled\nCpus_allowed:\tff\nCpus_allowed_list:\t0-7\nMems_allowed:\t00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000001\nMems_allowed_list:\t0\nvoluntary_ctxt_switches:\t322\nnonvoluntary_ctxt_switches:\t2\nx86_Thread_features:\t\nx86_Thread_features_locked:\t\n"
+        },
+        {
+          "i": 2,
+          "ok": true,
+          "exit": 0,
+          "kernel": "Name:\tkthreadd\nUmask:\t0000\nState:\tS (sleeping)\nTgid:\t2\nNgid:\t0\nPid:\t2\nPPid:\t0\nTracerPid:\t0\nUid:\t0\t0\t0\t0\nGid:\t0\t0\t0\t0\nFDSize:\t64\nGroups:\t \nNStgid:\t2\nNSpid:\t2\nNSpgid:\t0\nNSsid:\t0\nKthread:\t1\nThreads:\t1\nSigQ:\t1/116476\nSigPnd:\t0000000000000000\nShdPnd:\t0000000000000000\nSigBlk:\t0000000000000000\nSigIgn:\tffffffffffffffff\nSigCgt:\t0000000000000000\nCapInh:\t0000000000000000\nCapPrm:\t000001ffffffffff\nCapEff:\t000001ffffffffff\nCapBnd:\t000001ffffffffff\nCapAmb:\t0000000000000000\nNoNewPrivs:\t0\nSeccomp:\t0\nSeccomp_filters:\t0\nSpeculation_Store_Bypass:\tthread vulnerable\nSpeculationIndirectBranch:\tconditional enabled\nCpus_allowed:\tff\nCpus_allowed_list:\t0-7\nMems_allowed:\t00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000001\nMems_allowed_list:\t0\nvoluntary_ctxt_switches:\t322\nnonvoluntary_ctxt_switches:\t2\nx86_Thread_features:\t\nx86_Thread_features_locked:\t\n"
+        }
+      ],
+      "owners_reconciled": []
+    },
+    "negative": {
+      "expected_success": false,
+      "observed": [
+        {
+          "i": 0,
+          "ok": false,
+          "reason": "process ownership token could not be read for 1 live process(es): environment_errno_EACCES=1; live candidates 94870=environment_errno_EACCES",
+          "exit": 0,
+          "cleanup": {
+            "cleaned": false,
+            "reason": "process ownership token could not be read for 1 live process(es): environment_errno_EACCES=1; live candidates 94870=environment_errno_EACCES",
+            "failures": [
+              {
+                "pid": 94870,
+                "reason": "environment-unreadable",
+                "diagnostic": "EACCES: permission denied, open '/proc/94870/environ'"
+              }
+            ]
+          }
+        },
+        {
+          "i": 1,
+          "ok": false,
+          "reason": "process ownership token could not be read for 1 live process(es): environment_errno_EACCES=1; live candidates 94994=environment_errno_EACCES",
+          "exit": 0,
+          "cleanup": {
+            "cleaned": false,
+            "reason": "process ownership token could not be read for 1 live process(es): environment_errno_EACCES=1; live candidates 94994=environment_errno_EACCES",
+            "failures": [
+              {
+                "pid": 94994,
+                "reason": "environment-unreadable",
+                "diagnostic": "EACCES: permission denied, open '/proc/94994/environ'"
+              }
+            ]
+          }
+        },
+        {
+          "i": 2,
+          "ok": false,
+          "reason": "process ownership token could not be read for 1 live process(es): environment_errno_EACCES=1; live candidates 95097=environment_errno_EACCES",
+          "exit": 0,
+          "cleanup": {
+            "cleaned": false,
+            "reason": "process ownership token could not be read for 1 live process(es): environment_errno_EACCES=1; live candidates 95097=environment_errno_EACCES",
+            "failures": [
+              {
+                "pid": 95097,
+                "reason": "environment-unreadable",
+                "diagnostic": "EACCES: permission denied, open '/proc/95097/environ'"
+              }
+            ]
+          }
+        }
+      ],
+      "owners_reconciled": [
+        {
+          "status": "verified-cleanup"
+        },
+        {
+          "status": "verified-cleanup"
+        },
+        {
+          "status": "verified-cleanup"
+        }
+      ]
+    }
+  },
+  "real_ghidra": [
+    {
+      "i": 0,
+      "error": false
+    },
+    {
+      "i": 1,
+      "error": false
+    },
+    {
+      "i": 2,
+      "error": false
+    },
+    {
+      "i": 3,
+      "error": false
+    },
+    {
+      "i": 4,
+      "error": false
+    },
+    {
+      "i": 5,
+      "error": false
+    }
+  ],
+  "wayland": {
+    "run_id": "461630544a7d413193e5f81e870facfc",
+    "status": "passed",
+    "ghidra_evidence": [
+      38
+    ],
+    "report": {
+      "budget": {
+        "deadline_extended": false,
+        "followup_state": "not_needed",
+        "followup_used": false,
+        "max_tool_calls": 5,
+        "normal_rounds_completed": 1,
+        "normal_rounds_limit": 2,
+        "stop_reason": "critic_sufficient",
+        "tool_calls": 2
+      },
+      "critic_assessment": {
+        "actions": [
+          {
+            "operation": "ghidra_decompile",
+            "procedure": "transform"
+          }
+        ],
+        "assessment": "sufficient",
+        "evidence_refs": [
+          6,
+          34,
+          38
+        ],
+        "hypotheses": [
+          "The 'transform' function implements a linear transformation x*3+7 and returns non-zero values for most integer inputs."
+        ],
+        "rationale": "The 'transform' function at 0x401106 was successfully decompiled. The code explicitly shows 'return x * 3 + 7;'. This confirms the linear transformation and proves the function does not always return zero, as any input x != -7/3 (integer division) results in a non-zero value."
+      },
+      "goal_verified": false,
+      "limitations": [
+        "LLM assessments remain unverified interpretations; byte validation is scope-limited.",
+        "At most two normal rounds/four tools plus one evidence-gated critic followup/three model calls. Original deadline and adapter token budgets apply.",
+        "No target execution."
+      ],
+      "model_decisions": 4,
+      "model_failures": 0,
+      "reason": null,
+      "run_id": "461630544a7d413193e5f81e870facfc",
+      "status": "partial",
+      "target_sha256": "c8c7155d9a113d9dbfc0139acaf682968e474806da27630ad095fe78763e0a59",
+      "tasks": {
+        "final-byte-validator": "completed"
+      }
+    },
+    "snapshot": {
+      "run_id": "461630544a7d413193e5f81e870facfc",
+      "target": "c8c7155d9a113d9dbfc0139acaf682968e474806da27630ad095fe78763e0a59",
+      "config": "1693b09aa467ea09a372766dc483d11469ba34f241d14ff924d72fb0edd85af0",
+      "state": "completed",
+      "consumed": "{\"active_ms\":1800000,\"attempts\":12,\"cost_micros\":0,\"model_calls\":4,\"tokens\":139264}",
+      "tables": {
+        "evidence": {
+          "count": 69,
+          "sha256": "b3f6fbe15798e7f87d010e98f24ea4b242db0720e0de9ffc6888a86e87121c0c"
+        },
+        "durable_tasks": {
+          "count": 12,
+          "sha256": "673e043e17d5f46b390ace3000361eab596d03be66c1b67dfd250f82a9d5a4ba"
+        },
+        "durable_attempts": {
+          "count": 12,
+          "sha256": "bbad08b71e84038fe4d74e8d0b2d000390803098c0470396b5c2824dd3958255"
+        },
+        "durable_checkpoints": {
+          "count": 6,
+          "sha256": "0acb059632a976984c32b07c28e66e48d928d21db011464a2cf971df36f2c1a5"
+        },
+        "durable_imports": {
+          "count": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        }
+      }
+    },
+    "offline": {
+      "same_run": true,
+      "same_report": true,
+      "critic_evidence": 55,
+      "model_calls": 0,
+      "worker_launches": 0,
+      "snapshot_unchanged": true
+    },
+    "repeat_unchanged": true
+  },
+  "tests": {
+    "passed": 713,
+    "failed": 0,
+    "suites": 51,
+    "new_tests": 4
+  },
+  "isolation": {
+    "unchanged": true,
+    "changed": [],
+    "entries": 104562
+  },
+  "raw_root": "../orchestration-ghidra-cleanup",
+  "artifacts": [
+    {
+      "path": "kernel-final/proof.json",
+      "sha256": "9b5e6903eb66434fe1686b343b5521c755ff15b520754e269038eb77afb0e8a0"
+    },
+    {
+      "path": "kernel-final/before.jsonl",
+      "sha256": "251bf7dc3af4838177fab9c8b23b9739d16f608a84f0d3115e0c66bf9cdbe7ae"
+    },
+    {
+      "path": "kernel-final/after.jsonl",
+      "sha256": "15ca3ef61a6e595fbbc494c303a1dd5099793cdaa68bdd4c39bd96a15b301d3a"
+    },
+    {
+      "path": "kernel-final/negative.jsonl",
+      "sha256": "d0231140545bce86a5a4fc9f2411cdf73dd52d646d556f4ff8bf02516d632cf5"
+    },
+    {
+      "path": "mcp-kernel.log",
+      "sha256": "be4424c8aa712f364bc7cb70894b1a8fac07c31a5ee9d69d40b0e9d5e259c7db"
+    },
+    {
+      "path": "fixed-mcp-2.json",
+      "sha256": "da4ebed2372d200ee038193fce1d3ca7481de56c177fdadd807bde497902dc34"
+    },
+    {
+      "path": "wayland-kernel-final/proof.json",
+      "sha256": "7f710f04389a8c7c13a5aaaa579bf4b78cc55cc3447905cf8278abeba52a4c4e"
+    },
+    {
+      "path": "wayland-kernel-final/offline-evidence.png",
+      "sha256": "9c6fcd02bcf5df8ec751f52e4fb12b26e37a4316fd3191da8fe46145488dcb43"
+    },
+    {
+      "path": "final-regression/linux-full.json",
+      "sha256": "c7cc4b54366be682c8adef490eb7906c91fe2f20ee36efe1e05871a841aafee5"
+    },
+    {
+      "path": "isolation.json",
+      "sha256": "9109d2d5ff74797c083550e232ba450d882051ab31b7ca6a5306a88996f2c938"
+    },
+    {
+      "path": "kernel-mcp-0.json",
+      "sha256": "d669f60c4f9fd2f185b6e1d0d24a11ae25293a83d88d5b3c570201a18bc0793d"
+    },
+    {
+      "path": "kernel-mcp-1.json",
+      "sha256": "d669f60c4f9fd2f185b6e1d0d24a11ae25293a83d88d5b3c570201a18bc0793d"
+    },
+    {
+      "path": "kernel-mcp-2.json",
+      "sha256": "d669f60c4f9fd2f185b6e1d0d24a11ae25293a83d88d5b3c570201a18bc0793d"
+    },
+    {
+      "path": "kernel-mcp-3.json",
+      "sha256": "d669f60c4f9fd2f185b6e1d0d24a11ae25293a83d88d5b3c570201a18bc0793d"
+    },
+    {
+      "path": "kernel-mcp-4.json",
+      "sha256": "d669f60c4f9fd2f185b6e1d0d24a11ae25293a83d88d5b3c570201a18bc0793d"
+    },
+    {
+      "path": "kernel-mcp-5.json",
+      "sha256": "d669f60c4f9fd2f185b6e1d0d24a11ae25293a83d88d5b3c570201a18bc0793d"
+    }
+  ]
+}
