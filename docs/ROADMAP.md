@@ -1,5 +1,15 @@
 # REA — ana hedef ve aşamalı geliştirme yol haritası
 
+**2026-11-11 sınırlı kalite router'ı:** [Kanıta dayalı model geçişi](MODEL-QUALITY-ROUTING.md)
+mevcut RunCoordinator/TaskStore'a opt-in linked review run'ları olarak eklendi.
+Yerel-first aday, readiness, ortak bütçe, scoped bağımsız claim doğrulaması,
+explicit OAuth/target consent ve tekrarsız response receipt recovery var.
+Son kaynakla 827/827 Linux testi; gerçek Gemma geçişi/iki SIGKILL noktası ve
+Ghidra kanıtını koruyan başarısız Llama/tek-repair koşusu ayrı raporlandı.
+Canlı cloud/Ollama kabulü yapılmadı. Genel role/benchmark router'ı, model indirme
+ve mid-task/native recovery genişlemesi ayrı iştir; aşağıdaki tarihsel dilimler
+kendi kapsamlarını korur.
+
 **2026-11-11 açıklama tutarlılığı:** [Kanıta bağlı ana açıklama ve prose denetimi](NARRATIVE-CONSISTENCY.md)
 eklendi. Ham model yorumu korunur; 15/18 çelişkisi ve kanıtsız motor kusuru
 atıfları audit'e bağlanır. İnceleme admission'ı resume için sabitlenir. Model

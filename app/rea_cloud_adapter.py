@@ -33,6 +33,16 @@ class CloudConsent:
         projected={'target_sha256':self.target_sha256,'goal':body['goal'],'role':body['role'],
                    'instruction':body['instruction'],'evidence':evidence,
                    'already_attempted':body.get('already_attempted',[]) if self.allow_excerpts else []}
+        constraints=body.get('decision_constraints')
+        if constraints is not None:
+            refs=constraints.get('required_evidence_refs',[])
+            if (not isinstance(refs,list) or len(refs)>16 or any(type(i) is not int for i in refs)
+                    or not set(refs)<={e['id'] for e in evidence}):
+                raise ValueError('Cloud decision constraints cite unavailable evidence')
+            # IDs already authorized in the envelope; no generic parameter/code
+            # forwarding. The review-only no-actions restriction is safe to carry.
+            projected['decision_constraints']={'required_evidence_refs':refs}
+            if constraints.get('allowed_actions')==[]:projected['decision_constraints']['allowed_actions']=[]
         # Excerpts may contain local paths; no automatic promise of perfect redaction is made.
         return [messages[0], {'role':'user','content':json.dumps(projected,ensure_ascii=False)}]
 

@@ -2,6 +2,7 @@
 from dataclasses import replace
 import hashlib
 import json
+import re
 from pathlib import Path
 import threading
 import time
@@ -20,7 +21,11 @@ def code_identity():
 
 class RunCoordinator:
     def __init__(self, target, evidence, registry, authority, *, run_id=None,
-                 configuration=None, window_seconds=120, wall_seconds=86400, budgets=None):
+                 configuration=None, window_seconds=120, wall_seconds=86400, budgets=None, new_run_id=None):
+        # Trusted linked workflows allocate IDs in a parent checkpoint before
+        # creating a child. Resume still validates the entire immutable config.
+        if new_run_id is not None and (run_id is not None or not re.fullmatch(r'[0-9a-f]{32}',new_run_id)):
+            raise ValueError('Invalid new linked run identity')
         self.journal = TaskStore(evidence)
         self.registry, self.authority = registry, authority
         self.owner, self.fence = process_identity(), None
@@ -50,7 +55,7 @@ class RunCoordinator:
             self.journal.check_owner(self.run_id,self.owner,self.fence)
             return native_record(agent,kind,payload,parents)
         self.master.record = record
-        self.run_id = run_id or uuid.uuid4().hex
+        self.run_id = run_id or new_run_id or uuid.uuid4().hex
         self.master.run_id = self.run_id
         # Opt-in durable workflows have more journal receipts. Legacy runs retain their
         # 128-record/16-MiB limits; individual items remain capped at 4 MiB.

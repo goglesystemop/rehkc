@@ -1,0 +1,442 @@
+"""Bounded evidence-driven model escalation on the EXISTING durable coordinator.
+
+Review-only linked runs reuse static evidence, not native sessions. No download,
+shell, new scheduler, ambient cloud fallback, or model-selected permission.
+"""
+import argparse
+import copy
+import json
+import time
+import uuid
+from pathlib import Path
+from urllib.parse import urlsplit
+
+from rea_analysis import digest_file
+from rea_claims import collect as claims, identity as decoder_identity
+from rea_durable_analysis import registry_for, local_authority, configuration_for
+from rea_lab_platform import get_platform
+from rea_llm_orchestration import LlmAnalysis
+from rea_model_adapter import LocalModelAdapter, ModelOutputError, object_schema
+from rea_narrative import build, facts_from, audit
+from rea_operations import Operation, OperationRegistry, Invocation, fingerprint
+from rea_orchestrator import EvidenceStore, AnalysisStopped
+from rea_run_coordinator import RunCoordinator, local_discovery
+from rea_task_store import TaskStore, RecoveryRequired, BudgetExhausted
+
+SCHEMA='rea.quality-routing/1'
+TASK='bounded-static-review'
+PROBE=object_schema({'ready':{'type':'boolean'}})
+
+
+def policy_document(document):
+    """Operator policy only. Unknown fields fail closed, including credentials."""
+    p=copy.deepcopy(document)
+    if set(p)!={'schema','profiles','limits','resource_directory','cloud_consent','cloud_auth_directory'} or p['schema']!=SCHEMA:
+        raise ValueError('Invalid quality routing policy')
+    limits=p['limits']
+    if set(limits)!={'models','model_calls','tokens','seconds','cost_micros'}:
+        raise ValueError('Invalid shared limits')
+    bounds={'models':(1,3),'model_calls':(1,24),'tokens':(1024,4194304),'seconds':(1,7200),'cost_micros':(0,10**9)}
+    if any(type(limits[k]) is not int or not lo<=limits[k]<=hi for k,(lo,hi) in bounds.items()):
+        raise ValueError('Out-of-range shared budget')
+    if not Path(p['resource_directory']).is_absolute():raise ValueError('Absolute private resource directory required')
+    if p['cloud_auth_directory'] is not None and not Path(p['cloud_auth_directory']).is_absolute():
+        raise ValueError('Cloud authentication must reference an explicit operator OAuth store')
+    if not isinstance(p['profiles'],list) or not 1<=len(p['profiles'])<=12:raise ValueError('Invalid candidates')
+    ids=set();models=set()
+    fields={'id','provider','base','model','family','tasks','context','memory_mib','allow_load','priority','cost_per_call_micros'}
+    for profile in p['profiles']:
+        if set(profile)!=fields:raise ValueError('Invalid model profile fields')
+        for key in ('id','model','family'):
+            if not isinstance(profile[key],str) or not 1<=len(profile[key])<=256:raise ValueError('Invalid profile identity')
+        if profile['provider'] in ('lmstudio','ollama'):
+            # Validate before normalizing; never discard credentials/path to make
+            # an otherwise forbidden origin appear safe.
+            LocalModelAdapter(profile['provider'],profile['base'],profile['model'],context=profile['context'])
+            u=urlsplit(profile['base']);profile['base']=u.scheme+'://'+u.netloc
+        key=(profile['provider'],profile['base'],profile['model'])
+        if profile['id'] in ids or key in models:raise ValueError('Duplicate model profile')
+        ids.add(profile['id']);models.add(key)
+        if profile['provider'] not in ('lmstudio','ollama','chatgpt'):raise ValueError('Unsupported transport')
+        if profile['tasks']!=[TASK] or type(profile['allow_load']) is not bool:raise ValueError('Unsupported task/load policy')
+        for k,lo,hi in [('context',4096,16384),('memory_mib',0,1048576),('priority',0,100),('cost_per_call_micros',0,10**8)]:
+            if type(profile[k]) is not int or not lo<=profile[k]<=hi:raise ValueError('Invalid profile resource budget')
+        if profile['provider']=='chatgpt':
+            if profile['base'] is not None or profile['allow_load'] or profile['cost_per_call_micros']<=0:
+                raise ValueError('Cloud requires existing OAuth and explicit per-call cost reservation')
+        else:
+            if profile['cost_per_call_micros']!=0:raise ValueError('Local billing metadata unsupported')
+            LocalModelAdapter(profile['provider'],profile['base'],profile['model'],context=profile['context'])
+    consent=p['cloud_consent']
+    if consent is not None:
+        if set(consent)!={'target_sha256','allow_goal','allow_excerpts'}:raise ValueError('Invalid target-scoped cloud consent')
+        if any(type(consent[k]) is not bool for k in ('allow_goal','allow_excerpts')):raise ValueError('Invalid consent flags')
+        from rea_cloud_adapter import CloudConsent
+        # Validate the target and goal grant without transferring anything.
+        CloudConsent(**consent).project([{'role':'system','content':''},{'role':'user','content':json.dumps(dict(
+            target_sha256=consent['target_sha256'],goal='',role='critic',instruction='',evidence=[]))}])
+    return p
+
+
+def source_snapshot(store,run,target):
+    journal=TaskStore(store);r=journal.run(run)
+    if r['target']!=target or r['state']!='completed':raise RecoveryRequired('Source run must be completed for this target')
+    for key,row in journal.tasks(run).items():
+        if row['state']!='completed':raise RecoveryRequired('Source native/task outcome unresolved')
+        journal.receipt(run,key)
+    rows=store.read(run,target)
+    finished=[e for e in rows if e['kind'] in ('llm_run_finished','quality_trial_finished','quality_review_finished')]
+    if not finished:raise RecoveryRequired('No immutable source report')
+    report=copy.deepcopy(finished[-1]['payload'])
+    current=report.get('raw_model') or report.get('critic_assessment')
+    decisions=[e for e in rows if e['kind']=='agent_decision' and e['payload']['decision']==current]
+    current_id=decisions[-1]['id'] if decisions else None
+    # No need to guess from an arbitrary Critic insufficient or unsupported bytecode.
+    audits=[e for e in rows if e['kind']=='narrative_audit' and e['payload']['target_source']==current_id and e['payload']['findings']]
+    verdicts=[e for e in rows if e['kind']=='claim_verdict']
+    facts,conflicts=facts_from(verdicts,target)
+    # Older completed runs may predate narrative_audit. Inspect their immutable
+    # current paragraph using today's bounded guard, without modifying history.
+    retrospective=audit(decisions[-1],facts) if decisions else None
+    bad=[e for e in verdicts if e['payload']['source_decision']==current_id and e['payload']['status']=='refuted']
+    failures=[e for e in rows if e['kind']=='model_failure'] if current_id is None else []
+    if conflicts:reason='independent_evidence_conflict'
+    elif not facts:reason='missing_independent_evidence'
+    elif len(facts)>3:reason='review_scope_exceeds_bounded_claim_capacity'
+    elif audits or bad or (retrospective and retrospective['findings']):reason='independent_quality_failure'
+    elif failures and all(e['payload'].get('repairable') or e['payload'].get('retryable_transport_failure') for e in failures):reason='model_decision_failure'
+    else:reason='no_actionable_model_failure'
+    identity=report.get('model_identity')
+    if identity is None and decisions:identity=decisions[-1]['payload'].get('transport')
+    if identity is None:identity=r['document']['configuration']['configuration'].get('model')
+    return dict(run=run,target_sha256=target,rows=rows,report=report,current_id=current_id,
+        model_identity=identity,reason=reason,eligible=reason in ('independent_quality_failure','model_decision_failure'),
+        retrospective=retrospective,facts=facts,fact_count=len(facts),evidence_sha256=fingerprint(rows),source_config=r['config'],consumed=r['consumed'])
+
+
+def model_key(identity):
+    if not isinstance(identity,dict):return None
+    if 'primary' in identity:return model_key(identity['primary'])
+    origin=identity.get('origin')
+    if origin:origin=origin.rstrip('/')
+    return identity.get('provider'),origin,identity.get('model')
+
+
+def candidates(policy,source):
+    ranked=[];excluded=[]
+    for profile in policy['profiles']:
+        key=(profile['provider'],profile['base'],profile['model'])
+        reason=None
+        if key==model_key(source['model_identity']):reason='already_attempted_source_model'
+        if profile['provider']=='chatgpt':
+            c=policy['cloud_consent']
+            if c is None or c['target_sha256']!=source['target_sha256'] or not c['allow_goal'] or not c['allow_excerpts']:
+                reason='cloud_evidence_review_not_authorized'
+            elif policy['cloud_auth_directory'] is None:reason='cloud_oauth_profile_not_configured'
+        if reason:excluded.append(dict(profile=profile['id'],reason=reason));continue
+        ranked.append(profile)
+    # A priority is an operator preference, not an asserted quality benchmark.
+    ranked.sort(key=lambda p:(p['provider']=='chatgpt',p['priority'],p['id']))
+    return ranked[:max(0,policy['limits']['models']-1)],excluded
+
+
+def make_adapter(profile,policy):
+    if profile['provider']=='chatgpt':
+        from rea_cloud_adapter import CloudConsent,ChatGPTModelAdapter
+        from rea_chatgpt import ChatGPTStore
+        # Never silently open/rotate the installed desktop application's auth.
+        return ChatGPTModelAdapter(profile['model'],CloudConsent(**policy['cloud_consent']),
+            store=ChatGPTStore(policy['cloud_auth_directory']),context=profile['context'],max_calls=4)
+    return LocalModelAdapter(profile['provider'],profile['base'],profile['model'],context=profile['context'],output_tokens=1024,max_calls=4)
+
+
+def prepare_local(adapter,profile,check):
+    """Only installed models; NEVER unload, download, update, or start a server."""
+    check()
+    if profile['provider']=='chatgpt':return dict(state='configured_oauth',context_observed=False)
+    if profile['provider']=='ollama':
+        catalog=adapter.request('/api/tags',None,check)['models']
+        match=[x for x in catalog if x.get('name')==profile['model'] or x.get('model')==profile['model']]
+        if len(match)!=1:raise ValueError('Installed Ollama model not found; no download')
+        running=adapter.request('/api/ps',None,check)['models']
+        loaded=any(x.get('name')==profile['model'] or x.get('model')==profile['model'] for x in running)
+        if any(x.get('name')!=profile['model'] and x.get('model')!=profile['model'] for x in running):
+            raise ValueError('Other Ollama model active; implicit eviction is not authorized')
+        if not loaded and not profile['allow_load']:raise ValueError('Model loading not authorized')
+        if not loaded and get_platform().processes.available_memory()<profile['memory_mib']*1024**2:
+            raise MemoryError('Insufficient RAM for declared load reservation')
+        return dict(state='loaded' if loaded else 'installed_inference_may_load',digest=match[0].get('digest'),context_observed=False)
+    catalog=adapter.request('/api/v1/models',None,check)['models']
+    match=[x for x in catalog if x.get('key')==profile['model']]
+    if len(match)!=1:raise ValueError('Installed LM Studio key not found; no download')
+    entry=match[0];instances=entry['loaded_instances']
+    if not instances:
+        if not profile['allow_load']:raise ValueError('Model loading not authorized')
+        need=max(profile['memory_mib']*1024**2,int(entry['size_bytes']*1.5))+1024**3
+        if get_platform().processes.available_memory()<need:raise MemoryError('Insufficient RAM; other models will not be unloaded')
+        others={i['id'] for m in catalog if m['key']!=profile['model'] for i in m['loaded_instances']}
+        try:adapter.request('/api/v1/models/load',dict(model=profile['model'],context_length=profile['context']),check,120)
+        except (OSError,TimeoutError) as exc:
+            raise RecoveryRequired('Model load outcome unknown; inspect before retry, never unload another model') from exc
+        after=adapter.request('/api/v1/models',None,check)['models']
+        if not others<={i['id'] for m in after for i in m['loaded_instances']}:
+            raise RecoveryRequired('Unrelated model instances changed during loading; no automatic restore/unload')
+        entry=next(x for x in after if x['key']==profile['model'])
+        instances=entry['loaded_instances']
+    if len(instances)!=1 or instances[0]['id']!=profile['model']:
+        raise ValueError('Ambiguous/runtime instance alias; configure canonical unique model key')
+    observed=instances[0].get('config',{}).get('context_length',0)
+    if observed<profile['context']:raise ValueError('Loaded context smaller than required; no reload')
+    return dict(state='loaded',context_observed=observed,installed_size_bytes=entry.get('size_bytes'),
+                model_key=entry['key'],quantization=entry.get('quantization'),weight_digest_verified=False)
+
+
+def import_evidence(child,source):
+    """Atomic remapping with exact origin/run/row hashes. No new native operation."""
+    def work():
+        mapping={};meta=child.master.record('router','evidence_reuse_manifest',dict(
+            origin_run=source['run'],origin_target=source['target_sha256'],source_config=source['source_config'],
+            source_evidence_sha256=source['evidence_sha256'],native_dispatches=0))
+        # Import the causal DAG, including source assertions/header records.
+        # Never invent a replacement citation when the original is unavailable.
+        for row in source['rows']:
+            payload=copy.deepcopy(row['payload'])
+            if row['kind']=='claim_verdict':
+                if payload['decoder']!=decoder_identity():raise RecoveryRequired('Imported decoder identity changed')
+                payload['source_decision']=mapping[payload['source_decision']]
+                payload['claim']['evidence_refs']=[mapping[i] for i in payload['claim']['evidence_refs']]
+            elif row['kind']=='agent_decision':
+                value=payload['decision'];value['evidence_refs']=[mapping[i] for i in value['evidence_refs']]
+                for claim in value.get('claims',[]):claim['evidence_refs']=[mapping[i] for i in claim['evidence_refs']]
+            elif row['kind']=='narrative_audit':
+                payload['target_source']=mapping[payload['target_source']]
+                for f in payload['findings']:f['proof_ids']=[mapping[i] for i in f.get('proof_ids',[]) if i in mapping]
+            payload['import_origin']=dict(run=source['run'],evidence_id=row['id'],row_sha256=fingerprint(row))
+            mapping[row['id']]=child.master.record('reused-'+row['agent'],row['kind'],payload,
+                list(dict.fromkeys([meta,*[mapping[x] for x in row['parents']]])))
+        refs=[mapping[f['proof_ids'][-1]] for f in source['facts']]
+        return dict(manifest=meta,proof_refs=refs,current_ref=mapping.get(source['current_id']))
+    return child.once('routing/evidence-import',work)
+
+
+class MeteredAdapter:
+    """One persistent campaign ledger around existing inference, including repairs/probes."""
+    def __init__(self,adapter,parent,profile,child_id,policy,prepare):
+        self.adapter,self.parent,self.profile,self.child_id,self.policy=adapter,parent,profile,child_id,policy
+        self.prepare=prepare
+        for name in ('context','output_tokens','max_calls','request_timeout','model'):
+            setattr(self,name,getattr(adapter,name))
+    @property
+    def identity(self):return self.adapter.identity
+    @property
+    def calls(self):return self.adapter.calls
+    def complete(self,messages,schema=None,*,tools=None,check=lambda:None,timeout=None):
+        if tools:raise RecoveryRequired('Quality review never dispatches native tools')
+        # Checkpoint JSON uses canonical object order. Hash JSON content as a
+        # value, not an order-sensitive serialized string, across worker restarts.
+        normalized=copy.deepcopy(messages)
+        for message in normalized:
+            try:message['content']=json.loads(message['content'])
+            except (ValueError,TypeError):pass
+        p=self.parent;request=fingerprint(dict(child=self.child_id,messages=normalized,schema=schema))
+        invocation=Invocation('routing.inference',dict(request=request,profile=self.profile['id']))
+        def execute(ctx,params):
+            def guard():p.master.check();check()
+            guard()
+            # Reserve the retry worst case up front: the Ollama adapter may retry
+            # one dropped connection. No budget reset by switching child/model.
+            try:
+                # Fresh resource discovery for NEW requests only. A completed
+                # response can be replayed without contacting a remote service.
+                self.prepare(self.adapter,dict(self.profile,allow_load=False),guard)
+                response=self.adapter.complete(messages,schema,check=guard,
+                    timeout=min(timeout or self.request_timeout,max(.01,p.master.deadline-time.monotonic())))
+                if response['model']!=self.model or response['transport']!=self.identity:
+                    raise RecoveryRequired('Actual response model identity mismatch')
+                result=dict(ok=True,response=response)
+            except ModelOutputError as exc:
+                result=dict(ok=False,error=str(exc),response=exc.response,kind='format')
+            except (OSError,TimeoutError,ValueError,MemoryError) as exc:
+                guard();result=dict(ok=False,error=type(exc).__name__,kind='transport')
+            ctx.publish('routing_inference_receipt',dict(request=request,profile=self.profile['id'],
+                child_run=self.child_id,result=result,model=self.identity))
+            return result
+        factor=2 if self.profile['provider']=='ollama' else 1
+        saved=p.execute('routing-call/'+request,invocation,handler=execute,charges=dict(
+            model_calls=factor,tokens=factor*(self.context+self.output_tokens),
+            cost_micros=self.profile['cost_per_call_micros']))
+        if saved['ok']:return saved['response']
+        if saved['kind']=='format':raise ModelOutputError(saved['error'],saved['response'])
+        raise ConnectionError('Recorded model transport failure; not automatically redispatched')
+
+
+def route(target,store,source_store,source_run,policy,*,resume=None,adapter_factory=make_adapter,prepare=prepare_local):
+    """A versioned review workflow, built only from existing durable primitives."""
+    policy=policy_document(policy)
+    target=Path(target).resolve(strict=True);sha=digest_file(target)
+    source=source_snapshot(source_store,source_run,sha)
+    registry=OperationRegistry()
+    registry.register(Operation('routing.inference','1',object_schema(dict(request={'type':'string','minLength':64,'maxLength':64},
+        profile={'type':'string','maxLength':256})),None,effect='compute',discover=local_discovery,
+        recover=None,verification='Persistent shared reservation; uncertain remote inference requires review, never blind retry'))
+    registry.register(Operation('routing.seal','1',object_schema({}),None,discover=local_discovery))
+    registry.register(Operation('routing.prepare','1',object_schema(dict(profile={'type':'string','maxLength':256})),
+        None,effect='temporary',discover=local_discovery,recover=None,
+        verification='Installed-model inspection/load only; unknown loading outcome requires reconciliation'))
+    p=RunCoordinator(target,store,registry,local_authority(registry),run_id=resume,
+        configuration=dict(workflow=SCHEMA,policy=policy,source_run=source_run,source_evidence_sha256=source['evidence_sha256']),
+        window_seconds=policy['limits']['seconds'],wall_seconds=policy['limits']['seconds'],
+        budgets=dict({k:v for k,v in policy['limits'].items() if k in ('model_calls','tokens','cost_micros')},
+                     active_ms=max(3600000,4*policy['limits']['seconds']*1000)))
+    try:
+        done=p.journal.load_checkpoint(p.run_id,'routing/final')
+        def seal(report):
+            p.execute('routing/seal',Invocation('routing.seal'),handler=lambda ctx,params:dict(final_sha256=fingerprint(report)))
+            p.close(completed=True)
+            return report
+        if done:return seal(done['result'])
+        p.once('routing/source-cost',lambda:dict(source_run=source_run,accounting='Original run reservations, plus all new attempts'),
+            charges={k:source['consumed'][k] for k in ('model_calls','tokens','cost_micros')})
+        p.once('routing/source-review',lambda:p.master.record('router','source_quality_review',dict(
+            origin_run=source_run,origin_evidence_sha256=source['evidence_sha256'],
+            current_origin_decision=source['current_id'],retrospective=source['retrospective'],reason=source['reason'])))
+        selected,excluded=candidates(policy,source)
+        admission=p.once('routing/admission',lambda:dict(eligible=source['eligible'],reason=source['reason'],
+            selected=selected,excluded=excluded,quality='Operator preference + live readiness, not an unmeasured superiority claim'))
+        attempts=[];reason=admission['reason'];final_narrative=source['report'].get('narrative');resolved=False
+        if admission['eligible']:
+            for profile in admission['selected']:
+                prior=p.journal.load_checkpoint(p.run_id,'routing/result/'+profile['id'])
+                if prior:
+                    result=prior['result'];attempts.append(result)
+                    if result.get('scoped_quality_pass'):resolved=True;final_narrative=result['narrative'];break
+                    continue
+                p.master.check()
+                assigned=p.once('routing/assignment/'+profile['id'],lambda:dict(child_run=uuid.uuid4().hex,
+                    profile=profile,source_run=source_run,model_identity_immutable=True))
+                adapter=adapter_factory(profile,policy)
+                model=MeteredAdapter(adapter,p,profile,assigned['child_run'],policy,prepare)
+                child_registry=registry_for(model=model)
+                exists=p.journal.db.execute('SELECT 1 FROM durable_runs WHERE id=?',(assigned['child_run'],)).fetchone()
+                child=RunCoordinator(target,store,child_registry,local_authority(child_registry),
+                    run_id=assigned['child_run'] if exists else None,new_run_id=None if exists else assigned['child_run'],
+                    configuration=dict(configuration_for(model=model,goal='Review existing static evidence'),
+                        workflow=SCHEMA,source_evidence_sha256=source['evidence_sha256'],parent_run=p.run_id),
+                    window_seconds=max(1,min(policy['limits']['seconds'],int(p.master.deadline-time.monotonic()))),
+                    budgets=dict(model_calls=4,tokens=262144,active_ms=4*policy['limits']['seconds']*1000))
+                completed=False
+                try:
+                    child_done=child.journal.load_checkpoint(child.run_id,'routing/review-final')
+                    if child_done:result=child_done['result'];completed=True
+                    else:
+                        storage=get_platform().storage;root=storage.private_directory(policy['resource_directory'])
+                        lock=root/('model-origin-'+fingerprint(profile['base'] or 'existing-chatgpt-oauth')+'.lock')
+                        with storage.lock(lock,blocking=False):
+                            def inspected(ctx,params):
+                                try:return prepare(adapter,profile,p.master.check)
+                                except (OSError,ValueError,MemoryError) as exc:
+                                    return dict(unavailable=type(exc).__name__+': '+str(exc)[:180])
+                            readiness=p.execute('routing/prepare/'+profile['id'],Invocation('routing.prepare',dict(profile=profile['id'])),
+                                handler=inspected)
+                            if 'unavailable' in readiness:raise ValueError(readiness['unavailable'])
+                            child.once('routing/readiness',lambda:child.master.record('router','model_readiness',dict(
+                                profile=profile,observation=readiness,quality_superiority_proven=False)))
+                            seed=import_evidence(child,source)
+                            # Capability test is itself an accounted durable inference.
+                            probe_messages=[{'role':'system','content':'Return JSON with ready=true. No tools.'},
+                                {'role':'user','content':json.dumps(dict(target_sha256=sha,goal='Structured output readiness',
+                                    role='critic',instruction='Return ready=true.',evidence=[],already_attempted=[]))}]
+                            probe=model.complete(probe_messages,PROBE,check=child.master.check)
+                            if probe['value']!={'ready':True}:raise ValueError('Structured-output readiness rejected')
+                            child.once('routing/probe',lambda:child.master.record('router','model_capability_observation',dict(
+                                schema_valid=True,structured_output_observed=True,context_configured=adapter.context,
+                                context_limit_verified=False,tool_calling_tested=False,model=adapter.identity)))
+                            loop=LlmAnalysis(child.master,model,None,'Review existing static evidence')
+                            # Imported completed verdicts are receipts from the source,
+                            # not work to repeat. New model claims still get fresh byte
+                            # validation through the existing core.claim_verify operation.
+                            for e in store.read(child.run_id,sha,'claim_verdict'):
+                                if 'import_origin' in e['payload']:
+                                    loop.checked_claims.add(f"claim/{e['payload']['source_decision']}/{e['payload']['claim_index']}")
+                            required=tuple(seed['proof_refs'])
+                            value,ident=loop.decide('critic',
+                                'Independently review the prior model explanation using claim_verdict and narrative_audit. '
+                                'Correct refuted arithmetic and unsupported tool blame. Return no actions. '
+                                'State at least one typed function_return claim for an already independently verified input, '
+                                'using its observed_return and ABI. Cite the supplied proof; do not claim whole-program equivalence.',
+                                allowed_actions=[],required_refs=required)
+                            if value is None:
+                                failures=[e for e in child.master.store.read(child.run_id,sha,'model_failure') if 'import_origin' not in e['payload']]
+                                if any(not f['payload'].get('repairable') and not f['payload'].get('retryable_transport_failure') for f in failures):
+                                    raise RecoveryRequired('Non-repairable decision rejection; model switching cannot bypass safety')
+                            validation=claims(loop);narrative=build(loop,ident)
+                            current=[v for v in validation['verdicts'] if v['source_decision']==ident]
+                            scopes={(f['abi'],f['entry_address'],tuple(f['arguments'])) for f in source['facts']}
+                            observed={(e['payload']['claim']['abi'],e['payload'].get('function',{}).get('entry_address'),
+                                tuple(e['payload']['claim']['arguments'])) for e in store.read(child.run_id,sha,'claim_verdict')
+                                if e['payload']['source_decision']==ident and e['payload']['status']=='verified'}
+                            passed=bool(value and current and all(v['status']=='verified' for v in current)
+                                and scopes<=observed and not narrative['escalation']['needed'] and not narrative['verifier_conflicts'])
+                            result=dict(profile=profile['id'],model_identity=adapter.identity,child_run=child.run_id,
+                                scoped_quality_pass=passed,raw_model=value,claim_validation=validation,narrative=narrative,
+                                status='partial',goal_verified=False,native_dispatches=0,decision_ref=ident)
+                            child.once('routing/review-final',lambda:dict(result,receipt=child.master.record(
+                                'router','quality_review_finished',result,[narrative['evidence_ref']])))
+                            completed=True
+                except (BudgetExhausted,AnalysisStopped):raise
+                except RecoveryRequired:raise  # Identity/authority/unknown outcome cannot escalate away.
+                except (OSError,ValueError,MemoryError) as exc:
+                    result=dict(profile=profile['id'],child_run=child.run_id,scoped_quality_pass=False,
+                        state='unavailable',reason=type(exc).__name__+': '+str(exc)[:180],native_dispatches=0)
+                    completed=True
+                finally:child.close(completed=completed)
+                result=p.once('routing/result/'+profile['id'],lambda:dict(result,evidence_ref=p.master.record(
+                    'router','model_transition_result',result)))
+                attempts.append(result)
+                if result.get('scoped_quality_pass'):resolved=True;final_narrative=result['narrative'];break
+            reason='scoped_quality_pass' if resolved else 'no_suitable_model_or_budgeted_attempts_exhausted'
+        report=dict(schema=SCHEMA,run_id=p.run_id,source_run=source_run,target_sha256=sha,status='partial',
+            goal_verified=False,quality_resolved=resolved,reason=reason,attempts=attempts,narrative=final_narrative,
+            admission=admission,budget=p.journal.run(p.run_id)['consumed'],
+            limitations=['Scoped claims and conservative prose diagnostics only; raw free text never certified.',
+                'No native reanalysis. No model download/unload. Configured priority is not a quality benchmark.',
+                'Cloud cost reservations are operator estimates, not a provider-enforced billing cap.'])
+        def finish():
+            p.master.record('router','model_routing_finished',report)
+            return report
+        report=p.once('routing/final',finish)
+        return seal(report)
+    except (RecoveryRequired,AnalysisStopped) as exc:
+        exc.routing_run_id=p.run_id
+        try:
+            p.once('routing/stop/'+fingerprint(dict(type=type(exc).__name__,reason=str(exc))),lambda:p.master.record(
+                'router','model_routing_stopped',dict(error_type=type(exc).__name__,reason=str(exc),goal_verified=False)))
+        except RecoveryRequired:pass  # A fenced-out worker may not append even a stop record.
+        raise
+    finally:p.close()
+
+
+def route_report(*args,**kwargs):
+    """UI/CLI keep the completed source report visible on a safe routing stop."""
+    try:return route(*args,**kwargs)
+    except (RecoveryRequired,AnalysisStopped) as exc:
+        return dict(schema=SCHEMA,run_id=getattr(exc,'routing_run_id',None),status='paused',
+            quality_resolved=False,goal_verified=False,error_type=type(exc).__name__,reason=str(exc),
+            recovery='Inspect persistent task receipts; never change pinned target/model/policy to bypass this stop.')
+
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('target',type=Path);parser.add_argument('--state',type=Path,required=True)
+    parser.add_argument('--source-state',type=Path,required=True);parser.add_argument('--source-run',required=True)
+    parser.add_argument('--policy',type=Path,required=True);parser.add_argument('--resume')
+    args=parser.parse_args()
+    if args.target.resolve() in (args.state.resolve(),args.source_state.resolve()):raise ValueError('Target/state collision')
+    store=EvidenceStore(args.state);source=EvidenceStore(args.source_state)
+    try:
+        result=route_report(args.target,store,source,args.source_run,json.loads(args.policy.read_text()),resume=args.resume)
+        print(json.dumps(result,ensure_ascii=False,indent=2))
+    finally:source.close();store.close()
+
+
+if __name__=='__main__':main()

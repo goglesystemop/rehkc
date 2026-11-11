@@ -858,7 +858,12 @@ def main(argv=None, *, static_ui=False):
     p.add_argument('--allow-cloud',action='store_true',help='Allow sending goal and evidence IDs after local failure')
     p.add_argument('--cloud-excerpts',action='store_true',help='Also allow bounded tool/code/path excerpts for this target')
     p.add_argument('--cloud-model',help='Existing ChatGPT-plan model; no API key used')
+    p.add_argument('--quality-policy',type=Path,help='Opt-in bounded model escalation after completed local static analysis')
+    p.add_argument('--quality-resume',help='Resume linked quality-routing run with the identical policy and source run')
     a=p.parse_args(argv)
+    if a.quality_resume and not a.quality_policy:p.error('--quality-resume requires --quality-policy')
+    if a.quality_policy and (not (a.durable or a.resume) or a.lab_config or a.hybrid_fixture or a.debug_fixture or a.allow_cloud):
+        p.error('Quality routing requires durable local static analysis; cloud authority belongs to the routing policy')
     if static_ui and (a.lab_config or a.ida_config or a.hybrid_fixture or a.debug_fixture):
         p.error('Goal UI admits only local static tools')
     target=a.target.resolve(strict=True)
@@ -922,6 +927,10 @@ def main(argv=None, *, static_ui=False):
         if coordinator is not None:
             coordinator.close(completed=report['status'] not in ('paused','aborted'),reason=report.get('reason') or 'Bounded agent workflow completed')
             report['durable_state']=coordinator.journal.run(master.run_id)['state']
+        if a.quality_policy:
+            from rea_quality_routing import route_report
+            report['quality_routing']=route_report(target,store,store,report['run_id'],
+                json.loads(a.quality_policy.read_text()),resume=a.quality_resume)
         print(json.dumps(report,ensure_ascii=False,indent=2))
     finally:
         if coordinator is not None:coordinator.close()
