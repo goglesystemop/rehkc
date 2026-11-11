@@ -113,3 +113,11 @@ sembolik bağlantı EPERM hatası verdi. Boş test dizinleri kaldırıldı, özg
 klasör ayarı geri yüklendi. Model dosyaları taşınmadı/kopyalanmadı/indirilmedi.
 LM Studio/SSH/IDA veya VM servisleri yeniden başlatılmadı.
 0.4.0'ın 104562 girdilik içerik/izin/symlink karşılaştırması değişiklik göstermedi.
+
+### Sonraki doğrulama eki
+
+Aynı uygulama kaynağıyla [iki gerçek LM Studio modelinin KDE kabulü](LMSTUDIO-KDE-HANDOFF.md)
+tamamlandı. Yukarıdaki geçmiş koşuya ait "iki başarılı LLM arasında KDE kabulü
+blocked" sınırlaması bu yeni koşular için kapanmıştır; ilk başarısız kayıtlar
+korunur. Yeni üç ELF, ayrı RUN_ID/receipt ve doğal Analysis hatalarıyla kontrollü
+Critic deneylerinin ayrımı yeni rapor/manifestte yer alır.

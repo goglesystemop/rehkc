@@ -1,5 +1,12 @@
 # REA — ana hedef ve aşamalı geliştirme yol haritası
 
+**2026-11-11 LM Studio iki-model KDE kabulü:** [Klasör/readiness ve handoff](LMSTUDIO-KDE-HANDOFF.md)
+önceki yalnız Ollama fallback kabulünü tamamlar. Mevcut model kökü yeniden okunur
+ve katalogda 55 model olarak gözlenmiştir; indirme/ayar veya disk onarımı yapılmadı.
+Kurulu Dolphin ve Gemma 16K context ile gerçek yanıt üretti. KDE'de kontrollü
+Critic geçişleri, gerçek worker kesintileri ve tekrarsız resume kanıtları ayrı
+manifestte saklanır. Uygulama çekirdeği değiştirilmedi; bu tur 17/17 GUI regresyonu.
+
 **2026-11-11 geliştirme GUI model politikası:** [Model geçişi ekranı](MODEL-ROUTING-UI.md)
 mevcut goal dialog ve CLI routing sözleşmesine bağlandı. Private/pinned policy,
 linked child run okuma, geçiş/bütçe kanıtları ve eski kayıt uyumluluğu var.
