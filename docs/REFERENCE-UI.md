@@ -1,5 +1,7 @@
 # REHKC geliştirme arayüzünde referans analizi
 
+Genel PE/ELF hedefi ve analiz amacıyla LLM ajanlarını kullanmak için ayrı [amaç odaklı statik analiz ekranını](GOAL-STATIC-UI.md) açın.
+
 Geliştirme kopyasında **Analiz → Referans analizi…** menüsünü açın. Ana pencerede seçili hedef ve tanımlı REA motoru ilk açılışta forma gelir.
 
 1. **Hedef PE** alanında onaylı W5-A v3 dallanma veya W5-B v4 davranış örneğini seçin.

@@ -669,7 +669,7 @@ class LlmAnalysis:
         return final
 
 
-def main(argv=None):
+def main(argv=None, *, static_ui=False):
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('target',type=Path);p.add_argument('--state',type=Path,required=True)
     p.add_argument('--hybrid-fixture',action='store_true',help='Opt in to the reviewed Ghidra/Frida W3-D fixture')
@@ -687,7 +687,12 @@ def main(argv=None):
     p.add_argument('--cloud-excerpts',action='store_true',help='Also allow bounded tool/code/path excerpts for this target')
     p.add_argument('--cloud-model',help='Existing ChatGPT-plan model; no API key used')
     a=p.parse_args(argv)
+    if static_ui and (a.lab_config or a.ida_config or a.hybrid_fixture or a.debug_fixture):
+        p.error('Goal UI admits only local static tools')
     target=a.target.resolve(strict=True)
+    if static_ui:
+        with target.open("rb") as stream: magic=stream.read(4)
+        if not (magic==b"\x7fELF" or magic.startswith(b"MZ")):p.error("Goal UI requires a PE or ELF input")
     for suffix in ('','-journal','-wal','-shm'):
         candidate=Path(str(a.state)+suffix)
         if candidate.exists() and os.path.samefile(target,candidate):raise ValueError('Target/state collision')
@@ -730,8 +735,10 @@ def main(argv=None):
             from rea_durable_analysis import registry_for,local_authority,configuration_for
             from rea_run_coordinator import RunCoordinator
             registry=registry_for(tools,model)
+            configuration=configuration_for(tools,model,a.goal)
+            if static_ui:configuration['workflow']='rea.goal-static/1'
             coordinator=RunCoordinator(target,store,registry,local_authority(registry),run_id=a.resume,
-                configuration=configuration_for(tools,model,a.goal),window_seconds=a.timeout,
+                configuration=configuration,window_seconds=a.timeout,
                 budgets={'tokens':1048576,'active_ms':14400000})
             master=coordinator.master
         report=LlmAnalysis(master,model,tools,a.goal).run()

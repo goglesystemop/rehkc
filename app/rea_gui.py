@@ -1544,6 +1544,8 @@ class ReaMainWindow(QMainWindow):
         self._init_ui()
         from rehkc_reference_ui import install_reference_action
         install_reference_action(self)
+        from rehkc_goal_ui import install_goal_action
+        install_goal_action(self)
         self._sync_cloud_ui()
         self._install_selection_menus()
         self._install_analysis_search()
@@ -3900,6 +3902,11 @@ class ReaMainWindow(QMainWindow):
             self.append_log(f"Model listesi alınamadı; mevcut seçim korundu: {error}", "warn")
 
     def closeEvent(self, event):
+        if self.goal_dialog is not None and self.goal_dialog.is_running:
+            self.goal_dialog.pause()
+            self.goal_dialog.show()
+            event.ignore()
+            return
         if self.reference_dialog is not None and self.reference_dialog.is_running:
             self.reference_dialog.pause()
             self.reference_dialog.show()
