@@ -340,7 +340,8 @@ class LlmAnalysis:
             required_refs=list(required_refs),constraints=json.dumps(allowed_actions,sort_keys=True)),evidence_refs=tuple(required_refs))
         def work(ctx,parameters):
             ctx.agent=role
-            if self.decision_router is not None and role in ('planner','analyst'):
+            if self.decision_router is not None and (role in ('planner','analyst') or
+                    (role=='critic' and self.decision_router.critic_enabled)):
                 result=self.decision_router.decide(self,key,role,instruction,allowed_actions,required_refs)
             else:
                 result=self._decide(role,instruction,allowed_actions=allowed_actions,required_refs=required_refs,
@@ -528,6 +529,10 @@ class LlmAnalysis:
         raise AssertionError('Unreachable decision repair state')
 
     def claim_review(self,critique,critic_id):
+        if self.decision_router is not None and self.decision_router.critic_enabled:
+            # The same logical Critic scope already validated and exhausted its
+            # bounded candidates. Do not turn audit rows into a fresh repair/run.
+            return critique,critic_id
         if self.claim_review_used:return critique,critic_id
         key='claim-review-admission/'+str(critic_id)
         saved=self.coordinator.journal.load_checkpoint(self.master.run_id,key) if self.coordinator else None
@@ -802,11 +807,15 @@ class LlmAnalysis:
             if last_critique:
                 last_critique,last_critic_id=self.claim_review(last_critique,last_critic_id)
             self.rounds_completed=turn+1
+            if (last_critique and self.decision_router is not None and self.decision_router.critic_enabled
+                    and not self.decision_router.critic.admissible(last_critic_id)):
+                self.stop_reason='critic_quality_unresolved';break
             current_refuted=any(v['status']=='refuted' and v['source_decision']==last_critic_id
                                 for v in collect_claims(self)['verdicts'])
             if last_critique and last_critique['assessment']=='sufficient' and not current_refuted:
                 self.stop_reason='critic_sufficient';break
-        if not self.hybrid_enabled and self.rounds_completed==self.rounds and last_critique and last_critique['assessment']=='insufficient':
+        if (not self.hybrid_enabled and self.rounds_completed==self.rounds and last_critique and last_critique['assessment']=='insufficient'
+                and self.stop_reason!='critic_quality_unresolved'):
             last_critique=self.complete_critic_followup(last_critique,last_critic_id,previous_critic_id)
             self.stop_reason='bounded_critic_followup_closed'
         m.check()

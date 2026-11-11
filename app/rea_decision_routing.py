@@ -18,7 +18,7 @@ from rea_run_coordinator import RunCoordinator
 from rea_task_store import RecoveryRequired,BudgetExhausted
 
 SCHEMA='rea.decision-routing/1'
-ROLES={'planner':'planning','analyst':'analysis'}
+ROLES={'planner':'planning','analyst':'analysis','critic':'critic'}
 
 
 def decision_policy(document):
@@ -28,8 +28,8 @@ def decision_policy(document):
     for profile in p.get('profiles',[]):
         role_tasks=profile.get('tasks')
         if (not isinstance(role_tasks,list) or not role_tasks or len(set(role_tasks))!=len(role_tasks)
-                or not set(role_tasks)<={'planning','analysis'} or profile.get('id')=='__primary__'):
-            raise ValueError('Explicit planning/analysis capabilities required')
+                or not set(role_tasks)<={'planning','analysis','critic'} or profile.get('id')=='__primary__'):
+            raise ValueError('Explicit planning/analysis/critic capabilities required')
         tasks[profile['id']]=role_tasks;profile['tasks']=[TASK]
     p['schema']=REVIEW_SCHEMA;p=policy_document(p);p['schema']=SCHEMA
     for profile in p['profiles']:profile['tasks']=tasks[profile['id']]
@@ -43,8 +43,11 @@ class DecisionRouter:
         pinned=coordinator.journal.run(coordinator.run_id)['document']['configuration']['configuration']
         if pinned.get('decision_routing')!=self.policy:raise RecoveryRequired('Decision policy is not pinned to the run')
         self.primary_identity=copy.deepcopy(model.identity)
+        self.critic_enabled=any('critic' in p['tasks'] for p in self.policy['profiles'])
+        from rea_critic_routing import CriticReview
+        self.critic=CriticReview(self)
         self.profile=dict(id='__primary__',provider=model.identity['provider'],base=model.identity['origin'],
-            model=model.model,family='unmeasured-primary',tasks=['planning','analysis'],context=model.context,
+            model=model.model,family='unmeasured-primary',tasks=['planning','analysis','critic'],context=model.context,
             memory_mib=0,allow_load=False,priority=0,cost_per_call_micros=0)
         self.c.once('stage/primary',lambda:dict(identity=self.primary_identity))
 
@@ -114,6 +117,9 @@ class DecisionRouter:
             for entry in frozen['inputs']['evidence']:
                 old=entry['id'];entry['id']=mapping[old]
                 entry['origin_run']=self.c.run_id;entry['origin_evidence']=old
+                if 'critic_proof_refs' in basis:
+                    from rea_critic_routing import remap_excerpt
+                    entry['data_excerpt']=remap_excerpt(entry['data_excerpt'],mapping)
             required=frozen['inputs'].get('decision_constraints',{}).get('required_evidence_refs',[])
             if 'decision_constraints' in frozen['inputs']:
                 frozen['inputs']['decision_constraints']['required_evidence_refs']=[mapping[i] for i in required]
@@ -124,16 +130,31 @@ class DecisionRouter:
 
     def decide(self,loop,key,role,instruction,allowed,required):
         if self.primary.identity!=self.primary_identity:raise RecoveryRequired('Primary identity changed; no model transition')
+        critic=self.critic if role=='critic' else None
+        contract=None
+        if critic:
+            contract,reused=critic.open(loop,key,required)
+            required=tuple(contract['required_refs'])
+            if reused is not None:
+                if reused['value'] is not None and set(required)<=set(reused['value']['evidence_refs']):
+                    self.c.once('stage/'+key+'/scope-reused',lambda:loop.master.record('model-router','critic_scope_reused',
+                        dict(source_scope=contract['basis'],source_decision=reused['id'],logical_decision=key),[reused['id']]))
+                    return reused['value'],reused['id']
+                raise RecoveryRequired('Closed Critic scope lacks requested causal refs; no synthetic citations or repeated review')
         final_key='stage/'+key+'/final'
         final=self.saved(final_key)
         if final is not None:
             if final.get('imported') and final['value'] is not None:loop.decisions+=1
-            return final['value'],final['id']
+            return critic.finish(key,contract,final,self.saved('critic-check/'+str(final['id']))) if critic else (final['value'],final['id'])
         meter=self.primary_meter(key)
         result=loop._decide(role,instruction,allowed_actions=allowed,required_refs=required,decision_key=key,
             repair_admit=lambda:self.repair(key,'primary'),response_call=lambda *a,**kw:self.primary_call(key,*a,**kw),
             response_ready=meter.has_response)
         reason=self.eligible(loop,result,allowed)
+        quality=critic.check(loop,key,result[1],contract) if critic and result[0] is not None else None
+        if quality:
+            if quality['model_failure']:reason='independent_critic_quality_failure'
+            elif quality['verifier_conflicts']:reason=None
         def admission():
             policy=dict(self.policy,profiles=[p for p in self.policy['profiles'] if ROLES[role] in p['tasks']])
             profiles,excluded=candidates(policy,dict(model_identity=self.primary_identity,target_sha256=loop.master.digest))
@@ -150,6 +171,8 @@ class DecisionRouter:
                 if len(rows)!=len(ids):raise RecoveryRequired('Frozen decision evidence missing')
                 return dict(input=item,rows=rows)
             basis=self.c.once('stage/'+key+'/handoff',handoff)
+            if quality and quality['model_failure']:
+                basis=critic.augment(loop,key,basis,result,quality)
             for profile in admitted['profiles']:
                 slot=self.assignment(key,profile)
                 if not slot['accepted']:continue
@@ -163,7 +186,7 @@ class DecisionRouter:
                     value=copy.deepcopy(cached['value']);mapping={int(v):int(k) for k,v in cached['mapping'].items()}
                     value['evidence_refs']=[mapping[i] for i in value['evidence_refs']]
                     for claim in value.get('claims',[]):claim['evidence_refs']=[mapping[i] for i in claim['evidence_refs']]
-                    validate_decision(value,basis['input']['schema'],required,allowed)
+                    validate_decision(value,basis['input']['schema'],basis.get('required',required),allowed)
                     if self.no_progress(loop,value,allowed):continue
                     if admitted['reason']=='repeated_action_with_admitted_novel_alternative':
                         from rea_llm_orchestration import action_key
@@ -175,10 +198,19 @@ class DecisionRouter:
                             source_decision_sha256=fingerprint(cached['value']),routing='pre-dispatch model handoff'),
                             list(dict.fromkeys([admitted['evidence_ref'],*value['evidence_refs']])))
                         return dict(value=value,id=ident,imported=True)
+                    if critic:
+                        proposal=self.c.once('stage/'+key+'/proposal/'+profile['id'],accepted)
+                        checked=critic.check(loop,key,proposal['id'],contract,basis.get('critic_proof_refs',()))
+                        if checked['blocking']:
+                            if checked['verifier_conflicts']:break
+                            continue
+                        final=self.c.once(final_key,lambda:dict(proposal,quality_ref=checked['evidence_ref']))
+                        loop.decisions+=1
+                        return critic.finish(key,contract,final,checked)
                     final=self.c.once(final_key,accepted);loop.decisions+=1
                     return final['value'],final['id']
         final=self.c.once(final_key,lambda:dict(value=result[0],id=result[1],imported=False))
-        return final['value'],final['id']
+        return critic.finish(key,contract,final,quality) if critic else (final['value'],final['id'])
 
     def candidate(self,loop,key,role,instruction,allowed,basis,assigned):
         from rea_llm_orchestration import LlmAnalysis

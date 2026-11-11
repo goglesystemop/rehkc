@@ -1,5 +1,14 @@
 # REA — ana hedef ve aşamalı geliştirme yol haritası
 
+**2026-11-11 ortak Critic geçişi:** [Kanıta bağlı Critic routing](CRITIC-MODEL-ROUTING.md)
+mevcut karar politikasına eklendi. Geçerli JSON içindeki refuted sayı/prose veya
+kanıtsız motor atfı da geçişe konu olabilir; insufficiency/unverified tek başına
+tetik değildir. Scope, tek repair, ortak bütçe ve native owner korunur. 888/888
+Linux testi, üç gerçek Llama/Gemma/Ghidra koşusu, verifier/model tekrarsız resume
+ve haklı insufficient için tek çağrılı canlı negatif kontrol doğrulandı.
+Scoped sayısal verdict genel prose/whole-program doğrulaması değildir; sonuçlar
+partial/goal_verified=false kalır. Cloud/Ollama canlı kabulü ve GUI policy hâlâ ayrı.
+
 **2026-11-11 dispatch öncesi model geçişi:** [Planning/Analysis handoff](DECISION-MODEL-ROUTING.md)
 mevcut decision checkpoint'lerine opt-in bağlandı. Child yalnız karar üretir;
 native task ana run'da kalır. Model değişimi logical kararın tek repair hakkını
