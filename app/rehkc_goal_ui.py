@@ -131,7 +131,9 @@ class GoalDialog(ReferenceDialog):
             self.run_label.setText('RUN_ID: '+self.run_id+'\nKayıt: '+str(self.job_dir/'run.json'))
             self._render_tasks(state['tasks'])
             report=state['report']
-            if report:self.report_text.setPlainText(json.dumps(report,ensure_ascii=False,indent=2))
+            if report:
+                from rea_narrative import render_report
+                self.report_text.setPlainText(render_report(report))
             self.status_label.setText('Görev: '+STATES.get(state['state'],state['state'])+' — model yorumu bağımsız ispat değildir.')
             self.evidence_table.blockSignals(True)
             self.evidence_table.setRowCount(len(state['evidence']))

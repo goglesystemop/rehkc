@@ -67,4 +67,16 @@ class GoalTests(unittest.TestCase):
   path=self.root/'run.json';path.write_text(json.dumps({'schema':'rea.reference-ui/1'}));path.chmod(0o600)
   self.d.open_record(path);self.assertIsNone(self.d.job_dir)
 
+ def test_grounded_summary_precedes_explicitly_unverified_raw_model(self):
+  self.d.job_dir=self.root;self.d.state_path=self.root/'state.sqlite';self.d.run_id='a'*32
+  self.d.record={'model':'test','provider':'lmstudio','base':'http://127.0.0.1:1234','engine':'/fixture/engine',
+                 'target':'/fixture/target','goal':'inspect'}
+  report={'narrative':{'text':'checksum(3): sınırlı bağımsız statik sonuç 18.'},
+          'critic_assessment':{'rationale':'Ghidra has a bug and returns 15.'}}
+  state={'run_id':'a'*32,'target_path':'/fixture/target','configuration':{'goal':'inspect','model':{'provider':'lmstudio','origin':'http://127.0.0.1:1234','model':'test'},
+      'engine':{'path':'/fixture/engine'}},'tasks':{},'report':report,'state':'completed','evidence':[]}
+  with patch('rehkc_goal_ui.read_state',return_value=state):self.d._refresh()
+  primary,raw=self.d.report_text.toPlainText().split('HAM MODEL KAYITLARI',1)
+  self.assertIn('sonuç 18',primary);self.assertNotIn('Ghidra has a bug',primary);self.assertIn('Ghidra has a bug',raw)
+
 if __name__=='__main__':unittest.main()

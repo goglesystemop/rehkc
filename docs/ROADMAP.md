@@ -1,5 +1,14 @@
 # REA — ana hedef ve aşamalı geliştirme yol haritası
 
+**2026-11-11 açıklama tutarlılığı:** [Kanıta bağlı ana açıklama ve prose denetimi](NARRATIVE-CONSISTENCY.md)
+eklendi. Ham model yorumu korunur; 15/18 çelişkisi ve kanıtsız motor kusuru
+atıfları audit'e bağlanır. İnceleme admission'ı resume için sabitlenir. Model
+kalite olayları mevcut yerel/bulut adapterleri için eskalasyon sinyali üretir;
+otomatik kalite router'ı/model indirme hâlâ ayrı iştir.
+Son doğrulama: 785/785 Linux testi, üç gerçek model/Ghidra/anlatı koşusu ve
+narrative-checkpoint sonrası tekrarsız resume. Alternatif yerel model de ayrı
+run'da denendi; hatalı yanıtı doğrulanmış açıklamaya alınmadı.
+
 **2026-11-11 bağımsız iddia doğrulama:** [ELF input/return claim validator](CLAIM-VALIDATION.md)
 eklendi. Son kaynakla 759/759 test; gerçek model/Ghidra/objdump ile üç ELF,
 15→18 karşı örneği ve tekrarsız receipt recovery doğrulandı. Bu sınırlı bir
