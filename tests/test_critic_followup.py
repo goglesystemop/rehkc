@@ -116,7 +116,7 @@ class FollowupTests(unittest.TestCase):
 
     def test_missing_critic_citation_rejects_plan(self):
         self.omit_ref=True;r=self.run_loop()
-        self.assertCountEqual(self.tools.actions,[PSEUDO,GHIDRA]);self.assertEqual(r['model_failures'],1)
+        self.assertCountEqual(self.tools.actions,[PSEUDO,GHIDRA]);self.assertEqual(r['model_failures'],2)
 
     def test_failed_xref_is_reviewed_without_retry(self):
         self.tools.fail=True;r=self.run_loop()
@@ -163,6 +163,7 @@ class FollowupTests(unittest.TestCase):
         d,c,_,_=self.seed()
         for i in range(14):self.master.record('worker','tool_failure',{'reason':'x'*1500})
         self.model.context=8192
+        self.loop=LlmAnalysis(self.master,self.model,self.tools,'Inspect fixture',rounds=1)
         with patch.object(self.model,'complete',side_effect=self.response):
             value,_=self.loop.decide('planner','Replan from critic',allowed_actions=[XREF],required_refs=(c,))
         self.assertIsNotNone(value);self.assertIn(c,[e['id'] for e in self.requests[-1]['evidence']])
@@ -171,6 +172,7 @@ class FollowupTests(unittest.TestCase):
         d,c,_,_=self.seed()
         for i in range(14):self.master.record('worker','tool_failure',{'reason':'x'*1500,'nested_old_citation':c})
         self.model.context=8192;captured=[]
+        self.loop=LlmAnalysis(self.master,self.model,self.tools,'Inspect fixture',rounds=1)
         def complete(messages,schema,**kw):
             inp=json.loads(messages[-1]['content']);captured.append((inp,schema))
             value={'rationale':'Simulated','evidence_refs':[c],'hypotheses':[],'actions':[],'assessment':'insufficient'}
@@ -216,7 +218,7 @@ class FollowupTests(unittest.TestCase):
     def test_final_citation_failure_keeps_original_insufficient_review(self):
         self.final_omit_ref=True;r=self.run_loop()
         self.assertEqual(r['budget']['followup_state'],'review_failed');self.assertEqual(r['critic_assessment']['actions'],[XREF])
-        self.assertEqual(r['model_failures'],1);self.assertEqual(self.tools.actions.count(XREF),1)
+        self.assertEqual(r['model_failures'],2);self.assertEqual(self.tools.actions.count(XREF),1)
 
     def test_proof_needs_whole_chain_and_same_function_backend_comparison(self):
         r=self.run_loop();proof=xref_replanning_proof(r)

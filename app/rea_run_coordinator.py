@@ -227,7 +227,7 @@ class RunCoordinator:
             raise RecoveryRequired('Incomplete durable stage: '+canonical(report['tasks']))
         return report
 
-    def once(self, key, callback):
+    def once(self, key, callback, *, charges=None):
         """Atomic local control/evidence checkpoint; callback MUST NOT perform external I/O.
 
         Used for workflow bookkeeping/comparisons, not analysis tool execution.
@@ -236,6 +236,7 @@ class RunCoordinator:
             self.journal._owned(self.run_id,self.owner,self.fence)
             saved = self.journal.load_checkpoint(self.run_id,key)
             if saved is not None:return saved['result']
+            if charges:self.journal._reserve(self.run_id,self.owner,self.fence,**charges)
             result = callback()
             envelope = dict(run=self.run_id,target=self.master.digest,config=self.config,key=key,
                             revision=1,state=dict(result=result))

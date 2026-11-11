@@ -15,6 +15,7 @@ from rea_orchestration import header_agent, minimal_header_agent, strings_agent,
 from rea_ida import IDA_OPERATIONS, PROCEDURE, compare_static_findings
 from rea_operations import Invocation
 from rea_task_store import RecoveryRequired
+from rea_decision_repair import DecisionRejected, validate_decision, output_rejection
 from rea_semantic import ACTION as CANDIDATE_ACTION, STATIC as HYBRID_STATIC, SCOPE as HYBRID_SCOPE
 from rea_semantic_fixture import HOLDOUT
 from rea_lab_frida import KIND as FRIDA_KIND, OPERATION as FRIDA_OPERATION, SCOPE as FRIDA_SCOPE
@@ -101,6 +102,7 @@ class LlmAnalysis:
         if not 1 <= rounds <= 2 or not goal or len(goal)>1500:
             raise ValueError('Invalid goal or round budget')
         self.master, self.model, self.tools = master, model, tools
+        self.model_identity = copy.deepcopy(getattr(model, 'identity', None))
         self.goal, self.rounds = goal, rounds
         sandbox=getattr(tools,'sandbox',None)
         self.sandbox_profiles=tuple(sandbox.profiles) if sandbox is not None else ()
@@ -317,24 +319,23 @@ class LlmAnalysis:
             required_refs=list(required_refs),constraints=json.dumps(allowed_actions,sort_keys=True)),evidence_refs=tuple(required_refs))
         def work(ctx,parameters):
             ctx.agent=role
-            result=self._decide(role,instruction,allowed_actions=allowed_actions,required_refs=required_refs)
+            result=self._decide(role,instruction,allowed_actions=allowed_actions,required_refs=required_refs,
+                decision_key=key)
             if result[0] is None:
                 failures=[e for e in ctx.evidence('model_failure') if result[1] in e['parents']]
                 if failures and failures[-1]['payload'].get('retryable_transport_failure'):
                     raise RecoveryRequired('Model service interrupted; bounded inference retry is available on explicit resume')
             return result
-        # Reserve the worst-case local transport retry and optional cloud fallback, including
-        # an interrupted response. Never refund ambiguous usage or reset it on resume.
-        factor=4 if getattr(self.model,'cloud',None) is not None else 2
-        result=self.coordinator.execute(key,invocation,handler=work,
-            charges=dict(model_calls=1,tokens=factor*(self.model.context+self.model.output_tokens)))
+        # Each dispatched response (including the one optional repair) reserves its
+        # own budget below. Replaying a completed response costs no new inference.
+        result=self.coordinator.execute(key,invocation,handler=work)
         if completed:
             with self.lock:
                 if result[0] is None:self.failures+=1
                 else:self.decisions+=1
         return result
 
-    def _decide(self, role, instruction, *, allowed_actions=None, required_refs=()):
+    def _decide(self, role, instruction, *, allowed_actions=None, required_refs=(), decision_key=None):
         ctx = Context(self.master, role)
         ctx.check()
         snapshot = self.snapshot(required_refs)
@@ -371,36 +372,126 @@ class LlmAnalysis:
             if removable is None:break
             snapshot.pop(removable)
             constrain_citations()
-        request_id = ctx.publish('model_request', {'role':role, 'identity':self.model.identity,
-            'input':inputs, 'schema_sha256':hashlib.sha256(json.dumps(schema,sort_keys=True).encode()).hexdigest()})
-        response = None
-        try:
-            response = self.model.complete(messages(), schema,
-                check=ctx.check, timeout=min(getattr(self.model, 'request_timeout', 120),max(.1,self.master.deadline-time.monotonic())))
-            value = response['value']
-            validate(value, schema)
-            allowed_refs = {e['id'] for e in snapshot}
-            if not set(value['evidence_refs']) <= allowed_refs or not value['evidence_refs']:
-                raise ValueError('Agent must cite supplied evidence IDs')
-            if not set(required_refs)<=set(value['evidence_refs']):
-                raise ValueError('Decision omitted required causal evidence citations')
-            for action in value['actions']: validate_action(action)
-            ident = ctx.publish('agent_decision', {'role':role, 'decision':value,
-                'model':response['model'], 'transport':response['transport'], 'usage':response['usage'],
-                'queue_seconds':response.get('queue_seconds'), 'elapsed':response.get('elapsed'),
-                'transport_retries':response.get('transport_retries',0),
-                'routing':response.get('routing'), 'transfer_sha256':response.get('transfer_sha256'), 'server_timing':response.get('server_timing'),
-                'hypothesis_status':'unverified', 'request_id':request_id}, [request_id,*value['evidence_refs']])
-            with self.lock: self.decisions += 1
-            return value, ident
-        except Exception as exc:
+        c = self.coordinator if decision_key is not None else None
+        prefix = 'decision-response/' + decision_key if c else None
+        def once(key, callback, charges=None):
+            return c.once(prefix+'/'+key, callback, charges=charges) if c else callback()
+        def saved(key):
+            value=c.journal.load_checkpoint(self.master.run_id,prefix+'/'+key) if c else None
+            return value['result'] if value is not None else None
+        def check():
             ctx.check()
-            with self.lock: self.failures += 1
-            ctx.publish('model_failure', {'role':role,'reason':str(exc)[:2000],
-                'error_type':type(exc).__name__,'retryable_transport_failure':isinstance(exc,(OSError,TimeoutError,MemoryError)),
-                'policy':'retain deterministic evidence after configured routing failed',
-                'rejected_response':response or getattr(exc, 'response', None)}, [request_id])
-            return None, request_id
+            if self.model.identity != self.model_identity:
+                raise RecoveryRequired('Model identity changed during decision; repair refused')
+        def check_response(response):
+            transport=response.get('transport',{})
+            if transport.get('provider') in ('lmstudio','ollama'):
+                local=getattr(self.model,'local',self.model)
+                if transport!=local.identity or response.get('model')!=local.model:
+                    raise RecoveryRequired('Local response model/transport identity changed; repair refused')
+        check()
+        # Freeze the context, allowed IDs and schema for this logical decision.
+        frozen=once('input',lambda:dict(inputs=inputs,schema=schema))
+        inputs,schema=copy.deepcopy(frozen['inputs']),copy.deepcopy(frozen['schema'])
+        first = None
+        for attempt in range(2):
+            check()
+            if attempt:
+                feedback=dict(error=first['reason'],allowed_evidence_refs=[e['id'] for e in inputs['evidence']],
+                    required_evidence_refs=list(required_refs),maximum_repairs=1)
+                inputs['decision_repair']=feedback
+                # Only trusted error codes/IDs, never rejected content, enter instruction.
+                # Existing cloud projection may forward this even with excerpts withheld.
+                inputs['instruction']=instruction+'\nRegenerate the decision once. Validation feedback: '+json.dumps(feedback)
+            outcome=saved('outcome-'+str(attempt))
+            if outcome is None:
+                # A repair with a lost response is ambiguous. Never dispatch it again,
+                # even if the parent compute task is safely retried after a crash.
+                issued=saved('issued-repair') if attempt else None
+                if issued is not None:
+                    def uncertain():
+                        ident=ctx.publish('model_repair_outcome',dict(role=role,state='unknown',
+                            reason='Repair response lost; second repair refused'),[issued['request_id']])
+                        return dict(value=None,id=issued['request_id'],terminal_evidence=ident,
+                            repairable=False,reason='repair_response_unknown')
+                    outcome=once('outcome-1',uncertain)
+                else:
+                    def issue():
+                        check()
+                        if c:
+                            from rea_task_store import BudgetExhausted
+                            used=c.journal.run(self.master.run_id)['consumed']['model_calls']
+                            limit=getattr(self.model,'max_calls',getattr(getattr(self.model,'local',None),'max_calls',12))
+                            if used>limit:raise BudgetExhausted('Persistent adapter call budget exhausted')
+                        request_id=ctx.publish('model_request',dict(role=role,identity=self.model.identity,
+                            input=inputs,schema_sha256=hashlib.sha256(json.dumps(schema,sort_keys=True).encode()).hexdigest(),
+                            repair_attempt=attempt),[first['rejection_evidence'],first['id']] if attempt else [])
+                        if attempt:
+                            ctx.publish('model_repair_attempt',dict(role=role,attempt=1,
+                                rejected_request=first['id'],feedback=feedback),[first['id'],request_id])
+                        return dict(request_id=request_id)
+                    # Initial transport recovery retains its existing two-parent-attempt
+                    # limit. Repair issuance is one immutable checkpoint across resumes.
+                    generation=c.journal.tasks(self.master.run_id)[decision_key]['attempts'] if c else 1
+                    try:
+                        factor=4 if getattr(self.model,'cloud',None) is not None else 2
+                        issued=once('issued-repair' if attempt else 'issued-initial-'+str(generation),issue,
+                            charges=dict(model_calls=1,tokens=factor*(self.model.context+self.model.output_tokens)))
+                    except RecoveryRequired as exc:
+                        if attempt:
+                            once('repair-budget-stop',lambda:ctx.publish('model_repair_outcome',
+                                dict(role=role,state='blocked',reason=str(exc)),[first['id']]))
+                        raise
+                    request_id=issued['request_id']
+                    response=None
+                    try:
+                        response=self.model.complete(messages(),schema,check=check,
+                            timeout=min(getattr(self.model,'request_timeout',120),max(.1,self.master.deadline-time.monotonic())))
+                        check()
+                        check_response(response)
+                        value=response['value']
+                        validate_decision(value,schema,required_refs,allowed_actions)
+                    except RecoveryRequired:
+                        raise
+                    except Exception as exc:
+                        check()
+                        if isinstance(getattr(exc,'response',None),dict):check_response(exc.response)
+                        rejected=exc if isinstance(exc,DecisionRejected) else output_rejection(exc,schema,required_refs,allowed_actions)
+                        retryable=isinstance(exc,(OSError,TimeoutError,MemoryError)) and not attempt
+                        reason=rejected.code if rejected else str(exc)[:2000]
+                        def failure():
+                            ident=ctx.publish('model_failure',dict(role=role,reason=reason,
+                                error_type=type(exc).__name__,retryable_transport_failure=retryable,
+                                repairable=bool(rejected and rejected.repairable),repair_attempt=attempt,
+                                policy='retain deterministic evidence; at most one validated regeneration',
+                                rejected_response=response or getattr(exc,'response',None)),[request_id])
+                            if attempt:
+                                ctx.publish('model_repair_outcome',dict(role=role,state='rejected',reason=reason),[ident,request_id])
+                            return dict(value=None,id=request_id,rejection_evidence=ident,
+                                repairable=bool(rejected and rejected.repairable),reason=reason)
+                        # Outages may use the original explicit-resume transport recovery.
+                        outcome=failure() if retryable else once('outcome-'+str(attempt),failure)
+                        with self.lock:self.failures+=1
+                    else:
+                        def accepted():
+                            ident=ctx.publish('agent_decision',dict(role=role,decision=value,
+                                model=response['model'],transport=response['transport'],usage=response['usage'],
+                                queue_seconds=response.get('queue_seconds'),elapsed=response.get('elapsed'),
+                                transport_retries=response.get('transport_retries',0),routing=response.get('routing'),
+                                transfer_sha256=response.get('transfer_sha256'),server_timing=response.get('server_timing'),
+                                hypothesis_status='unverified',request_id=request_id,repair_attempt=attempt),
+                                [request_id,*value['evidence_refs']])
+                            if attempt:
+                                ctx.publish('model_repair_outcome',dict(role=role,state='accepted',decision_id=ident),[request_id,ident])
+                            return dict(value=value,id=ident,repairable=False,reason='accepted')
+                        outcome=once('outcome-'+str(attempt),accepted)
+            if outcome['value'] is not None:
+                with self.lock:self.decisions+=1
+                return outcome['value'],outcome['id']
+            if attempt or not outcome['repairable']:
+                return None,outcome['id']
+            first=outcome
+        raise AssertionError('Unreachable decision repair state')
 
     def tool_task(self, action, parent, index, *, followup=False, source_refs=()):
         validate_action(action)

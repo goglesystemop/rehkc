@@ -110,7 +110,12 @@ class ChatGPTModelAdapter:
                 request.check()
                 if len(calls)!=1 or calls[0]['function']['name']!='submit_decision':
                     raise ValueError('Expected exactly one decision submission')
-                value=json.loads(calls[0]['function']['arguments']);validate(value,schema)
+                try:
+                    value=json.loads(calls[0]['function']['arguments']);validate(value,schema)
+                except (ValueError,TypeError) as exc:
+                    from rea_model_adapter import ModelOutputError
+                    raise ModelOutputError(str(exc),dict(content=str(calls[0]['function']['arguments'])[:8000],
+                        model=request.actual_model or self.model,transport=self.identity,usage=request.usage)) from exc
                 return {'value':value,'model':request.actual_model or self.model,'transport':self.identity,
                     'usage':request.usage,'call':self.calls,'elapsed':round(time.monotonic()-started,3),
                     'transfer_sha256':hashlib.sha256(json.dumps(projected,sort_keys=True).encode()).hexdigest()}

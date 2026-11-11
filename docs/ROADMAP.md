@@ -1,5 +1,12 @@
 # REA — ana hedef ve aşamalı geliştirme yol haritası
 
+**2026-11-11 karar düzeltme:** [Sınırlı geçersiz karar yeniden üretimi](DECISION-REPAIR.md)
+mevcut `agent.decision`/RunCoordinator checkpoint ve bütçelerine eklendi.
+739/739 Linux test, üç gerçek yerel model/Ghidra pipeline'ı ve tekrarsız
+SIGKILL/resume doğrulandı. Loop model hesabındaki 15/18 hatası açıkça kaydedildi;
+genel iddia doğrulama hâlâ eksiktir ve `goal_verified=false` korunur.
+Aşağıdaki eski aşama kayıtları tarihsel kapsamlarını korur.
+
 **2026-11-03 W3-A:** [Windows SCM → IDA MCP read ve recovery](WINDOWS-LAB-W3A.md)
 ayrı sürümlü test profillerinde doğrulandı. Kalıcı W2b-B çifti korundu. W3-B'de
 ilk CLI kanıtı için TShark offline ve typed pcap kabulü, ardından Windows

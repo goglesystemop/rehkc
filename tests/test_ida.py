@@ -316,7 +316,7 @@ class ProviderTests(unittest.TestCase):
                 refs=list(dict.fromkeys([*refs[-1:],results[-1]]))
             d={'rationale':'mock contract decision','evidence_refs':refs[-2:],'hypotheses':[],
                'actions':[{'operation':'ida_functions','procedure':''}] if role in ('planner','analyst') else [],'assessment':'sufficient' if role=='critic' else 'insufficient'}
-            return {'value':d,'model':'mock-model','transport':'mock','usage':{}}
+            return {'value':d,'model':'mock-model','transport':{'provider':'mock'},'usage':{}}
         try:
             tools=AgentTools(None,ida_provider=self.p);m=MasterOrchestrator(target,store)
             with patch.object(model,'complete',side_effect=complete):r=LlmAnalysis(m,model,tools,'inspect fixture',rounds=1).run()

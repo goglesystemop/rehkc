@@ -180,17 +180,21 @@ class TaskStore:
 
     def reserve(self, run, owner, fence, **amounts):
         with self.transaction():
-            self._owned(run, owner, fence)
-            row = self.run(run)
-            used = row['consumed']
-            for key, amount in amounts.items():
-                if key not in used or type(amount) is not int or amount < 0:
-                    raise ValueError('Invalid budget charge')
-                if used[key]+amount > row['budgets'][key]:
-                    raise BudgetExhausted('Persistent '+key+' budget exhausted')
-                used[key] += amount
-            self.db.execute('UPDATE durable_runs SET consumed=? WHERE id=?', (canonical(used),run))
-            self._event(run,None,'budget_reserved',amounts)
+            self._reserve(run, owner, fence, **amounts)
+
+    def _reserve(self, run, owner, fence, **amounts):
+        """Internal to an existing journal transaction (including atomic checkpoints)."""
+        self._owned(run, owner, fence)
+        row = self.run(run)
+        used = row['consumed']
+        for key, amount in amounts.items():
+            if key not in used or type(amount) is not int or amount < 0:
+                raise ValueError('Invalid budget charge')
+            if used[key]+amount > row['budgets'][key]:
+                raise BudgetExhausted('Persistent '+key+' budget exhausted')
+            used[key] += amount
+        self.db.execute('UPDATE durable_runs SET consumed=? WHERE id=?', (canonical(used),run))
+        self._event(run,None,'budget_reserved',amounts)
 
     def extend_budget(self, run, additions, reason):
         """Explicit operator budget adjustment, audited; never clears usage/authority/quarantine."""
