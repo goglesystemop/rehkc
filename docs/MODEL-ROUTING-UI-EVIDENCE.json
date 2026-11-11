@@ -1,0 +1,1052 @@
+{
+  "schema": "rea.model-routing-ui-evidence/1",
+  "base_commit": "3a15ca8",
+  "branch": "feat/local-orchestration-core",
+  "code_identity": "c7e91bcc5f785f6717f204cafea60136e372f0621f91afb01d742e49eb61461a",
+  "regression": {
+    "tests": 897,
+    "suites": 58,
+    "failed": []
+  },
+  "live": {
+    "platform": "wayland",
+    "session": "wayland",
+    "interaction": "QTest in visible exposed Wayland widgets; Qt file picker, not portal",
+    "cases": [
+      {
+        "case": "arithmetic",
+        "run_id": "030955e34bab4e3b97afd0b6799a4e7e",
+        "state_path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-routing-ui/live-scoped/data/goal-runs/f66fed1577bf42af8cb284b2e2df817e/state.sqlite",
+        "record": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-routing-ui/live-scoped/data/goal-runs/f66fed1577bf42af8cb284b2e2df817e/run.json",
+        "counts": [
+          7,
+          1,
+          1
+        ],
+        "linked": [
+          {
+            "run_id": "b7bbeb67ed2947ddb68519b5480fa66e",
+            "state": "completed",
+            "model": {
+              "authentication": "local_no_credentials",
+              "input_context_budget": 16384,
+              "model": "gemma4:12b",
+              "origin": "http://127.0.0.1:11434",
+              "output_token_limit": 1024,
+              "provider": "ollama",
+              "reasoning_requested": "off",
+              "transport": "/api/chat"
+            },
+            "decision": "decision/planner/0"
+          },
+          {
+            "run_id": "e69f47019559457c886a221fb9a282ba",
+            "state": "completed",
+            "model": {
+              "authentication": "local_no_credentials",
+              "input_context_budget": 16384,
+              "model": "gemma4:12b",
+              "origin": "http://127.0.0.1:11434",
+              "output_token_limit": 1024,
+              "provider": "ollama",
+              "reasoning_requested": "off",
+              "transport": "/api/chat"
+            },
+            "decision": "decision/analyst/0"
+          },
+          {
+            "run_id": "1243b46980a84dfe804440e661623c1a",
+            "state": "completed",
+            "model": {
+              "authentication": "local_no_credentials",
+              "input_context_budget": 16384,
+              "model": "gemma4:12b",
+              "origin": "http://127.0.0.1:11434",
+              "output_token_limit": 1024,
+              "provider": "ollama",
+              "reasoning_requested": "off",
+              "transport": "/api/chat"
+            },
+            "decision": "decision/critic/0"
+          }
+        ],
+        "goal_verified": false,
+        "status": "partial",
+        "ghidra_evidence": [
+          64
+        ],
+        "evidence_preserved": true,
+        "repeat_resume": 2,
+        "offline": true,
+        "cut": {
+          "run_id": "030955e34bab4e3b97afd0b6799a4e7e",
+          "operation": "routing-call/18b6dd2fa2f13c6688d0bbf833f257b2e15fc524059d3feb355ddecc8087ef84",
+          "cut": "alternative response receipt before decision completion"
+        },
+        "native_cleanup": [
+          {
+            "confirmed": true
+          }
+        ],
+        "native_tasks": [
+          {
+            "run_id": "030955e34bab4e3b97afd0b6799a4e7e",
+            "task_id": "stage-001/analysis-tool-0",
+            "operation": "analysis.ghidra_decompile",
+            "attempts": 1
+          }
+        ],
+        "snapshot": {
+          "run_id": "030955e34bab4e3b97afd0b6799a4e7e",
+          "target": "a1447f9c98a3309c691f6911473ff668f0a9b4e2ad6b041873a0b4bb6ec5d203",
+          "config": "cc7c91616a579fed6819b4d7656c4c32c2d317d9854e87d1a2efd4205359e9bb",
+          "state": "completed",
+          "consumed": "{\"active_ms\":2400000,\"attempts\":25,\"cost_micros\":0,\"model_calls\":16,\"tokens\":348160}",
+          "tables": {
+            "evidence": {
+              "count": 98,
+              "sha256": "0ea69c2bc0da584b4dcae57f6fa9259f7ff2c0982bef3d2370a693e28d6c53bf"
+            },
+            "durable_tasks": {
+              "count": 24,
+              "sha256": "2075357dfd3203491bf334f496781ff01e09de9837242323a178fce3250e363d"
+            },
+            "durable_attempts": {
+              "count": 25,
+              "sha256": "c2130b2971537734331273b38f1c4f79ef1174f84e1396b845f6fc7299149ac8"
+            },
+            "durable_checkpoints": {
+              "count": 45,
+              "sha256": "db3177eb7e1c5fe297ec2f71b4a08c35457922b51797774f3536edfc8c54bc9e"
+            },
+            "durable_imports": {
+              "count": 0,
+              "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+            }
+          }
+        },
+        "consumed": {
+          "active_ms": 2400000,
+          "attempts": 25,
+          "cost_micros": 0,
+          "model_calls": 16,
+          "tokens": 348160
+        },
+        "selected_critic": [
+          {
+            "id": 99,
+            "payload": {
+              "decision": {
+                "actions": [],
+                "assessment": "sufficient",
+                "claims": [
+                  {
+                    "abi": "sysv_amd64_int32_1arg",
+                    "arguments": [
+                      1
+                    ],
+                    "evidence_refs": [
+                      64
+                    ],
+                    "expected_return": 10,
+                    "kind": "function_return",
+                    "procedure": "transform"
+                  }
+                ],
+                "evidence_refs": [
+                  64
+                ],
+                "hypotheses": [
+                  "The 'transform' function performs a linear transformation (y = 3x + 7) on its integer input."
+                ],
+                "rationale": "The Ghidra decompiler successfully produced pseudocode for the 'transform' symbol. The logic is clearly visible as a simple arithmetic operation."
+              },
+              "hypothesis_status": "unverified",
+              "logical_decision": "decision/critic/0",
+              "model": "gemma4:12b",
+              "routing": "pre-dispatch model handoff",
+              "source_child_decision": 96,
+              "source_child_run": "1243b46980a84dfe804440e661623c1a",
+              "source_decision_sha256": "dd835080fb64c5e656b9bd0d6c17114f64cc0acf6f0689b4b61da4110d8919a6",
+              "transport": {
+                "authentication": "local_no_credentials",
+                "input_context_budget": 16384,
+                "model": "gemma4:12b",
+                "origin": "http://127.0.0.1:11434",
+                "output_token_limit": 1024,
+                "provider": "ollama",
+                "reasoning_requested": "off",
+                "transport": "/api/chat"
+              }
+            },
+            "parents": [
+              84,
+              64
+            ]
+          }
+        ],
+        "quality": [
+          {
+            "id": 103,
+            "payload": {
+              "audit_ref": 102,
+              "blocking": false,
+              "goal_verified": false,
+              "logical_decision": "decision/critic/0",
+              "model_failure": false,
+              "own_verdict_refs": [
+                100
+              ],
+              "proof_refs": [
+                100
+              ],
+              "raw_text_verified": false,
+              "review_scope": "a0974a43ec5d33bbc75b9a03c65d13bd17aa8c177294c1952d491a9e19a403ff",
+              "source_decision": 99,
+              "status": "scoped_claims_verified",
+              "verifier_conflicts": []
+            }
+          }
+        ]
+      },
+      {
+        "case": "branch",
+        "run_id": "b20a5ec4ddab43f3a2123e09685fb31c",
+        "state_path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-routing-ui/live-scoped/data/goal-runs/85c1f347570444f98fbfcf94564cf26c/state.sqlite",
+        "record": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-routing-ui/live-scoped/data/goal-runs/85c1f347570444f98fbfcf94564cf26c/run.json",
+        "counts": [
+          7,
+          2,
+          1
+        ],
+        "linked": [
+          {
+            "run_id": "297f4fd3e4d6428f9dc304656e47a28f",
+            "state": "completed",
+            "model": {
+              "authentication": "local_no_credentials",
+              "input_context_budget": 16384,
+              "model": "gemma4:12b",
+              "origin": "http://127.0.0.1:11434",
+              "output_token_limit": 1024,
+              "provider": "ollama",
+              "reasoning_requested": "off",
+              "transport": "/api/chat"
+            },
+            "decision": "decision/planner/0"
+          },
+          {
+            "run_id": "b89cc5f03c7840f3bdbeb2c861a3d995",
+            "state": "completed",
+            "model": {
+              "authentication": "local_no_credentials",
+              "input_context_budget": 16384,
+              "model": "gemma4:12b",
+              "origin": "http://127.0.0.1:11434",
+              "output_token_limit": 1024,
+              "provider": "ollama",
+              "reasoning_requested": "off",
+              "transport": "/api/chat"
+            },
+            "decision": "decision/analyst/0"
+          },
+          {
+            "run_id": "5b4d88ee55764763ac631c8ed83fdf43",
+            "state": "completed",
+            "model": {
+              "authentication": "local_no_credentials",
+              "input_context_budget": 16384,
+              "model": "gemma4:12b",
+              "origin": "http://127.0.0.1:11434",
+              "output_token_limit": 1024,
+              "provider": "ollama",
+              "reasoning_requested": "off",
+              "transport": "/api/chat"
+            },
+            "decision": "decision/critic/0"
+          }
+        ],
+        "goal_verified": false,
+        "status": "partial",
+        "ghidra_evidence": [
+          64
+        ],
+        "evidence_preserved": true,
+        "repeat_resume": 2,
+        "offline": true,
+        "cut": {
+          "run_id": "b20a5ec4ddab43f3a2123e09685fb31c",
+          "operation": "routing-call/59ed56f18e8c225f7e7fb3b8efff0d43a9060b75389cdd2f9ebd1a9d9dfa367e",
+          "cut": "alternative response receipt before decision completion"
+        },
+        "native_cleanup": [
+          {
+            "confirmed": true
+          }
+        ],
+        "native_tasks": [
+          {
+            "run_id": "b20a5ec4ddab43f3a2123e09685fb31c",
+            "task_id": "stage-001/analysis-tool-0",
+            "operation": "analysis.ghidra_decompile",
+            "attempts": 1
+          }
+        ],
+        "snapshot": {
+          "run_id": "b20a5ec4ddab43f3a2123e09685fb31c",
+          "target": "81e539b450f121467b47364893bd1a28a45abd746d93853ed0ecd0ffcee82be1",
+          "config": "0625dfaa8f9bf54016c9a307414cc3345dd6bee261dc41ce42ca00f669d92534",
+          "state": "completed",
+          "consumed": "{\"active_ms\":2400000,\"attempts\":26,\"cost_micros\":0,\"model_calls\":16,\"tokens\":348160}",
+          "tables": {
+            "evidence": {
+              "count": 100,
+              "sha256": "d28b5a9174f6c793a80090f155a5339dc1271775e28b56ea253cade01dcb5c98"
+            },
+            "durable_tasks": {
+              "count": 25,
+              "sha256": "d95beb89f29c2144b38776e9d7842e2b65c83fdbaa9908befc002101fbb13081"
+            },
+            "durable_attempts": {
+              "count": 26,
+              "sha256": "039daeed174ce029b9d1f43ac102844d2d6a715ad26877f862c34071b5a04a74"
+            },
+            "durable_checkpoints": {
+              "count": 45,
+              "sha256": "14618dfc9555886a32503a8388d5b71273c377f0b0f91d9b25f45de522872cce"
+            },
+            "durable_imports": {
+              "count": 0,
+              "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+            }
+          }
+        },
+        "consumed": {
+          "active_ms": 2400000,
+          "attempts": 26,
+          "cost_micros": 0,
+          "model_calls": 16,
+          "tokens": 348160
+        },
+        "selected_critic": [
+          {
+            "id": 99,
+            "payload": {
+              "decision": {
+                "actions": [],
+                "assessment": "sufficient",
+                "claims": [
+                  {
+                    "abi": "sysv_amd64_int32_1arg",
+                    "arguments": [
+                      5
+                    ],
+                    "evidence_refs": [
+                      64
+                    ],
+                    "expected_return": 14,
+                    "kind": "function_return",
+                    "procedure": "classify"
+                  },
+                  {
+                    "abi": "sysv_amd64_int32_1arg",
+                    "arguments": [
+                      4
+                    ],
+                    "evidence_refs": [
+                      64
+                    ],
+                    "expected_return": -1,
+                    "kind": "function_return",
+                    "procedure": "classify"
+                  }
+                ],
+                "evidence_refs": [
+                  64
+                ],
+                "hypotheses": [
+                  "The 'classify' function performs a conditional check on the input integer 'x', returning -1 if 'x' is less than 5, and 'x + 9' otherwise."
+                ],
+                "rationale": "The tool output for 'ghidra_decompile' on the 'classify' symbol provides clear static pseudocode. The logic is a simple conditional branch based on the input value."
+              },
+              "hypothesis_status": "unverified",
+              "logical_decision": "decision/critic/0",
+              "model": "gemma4:12b",
+              "routing": "pre-dispatch model handoff",
+              "source_child_decision": 96,
+              "source_child_run": "5b4d88ee55764763ac631c8ed83fdf43",
+              "source_decision_sha256": "1cbd2567a69ce5bda988cc71685c2f1e7641a3fef441296c041a3567f47950c5",
+              "transport": {
+                "authentication": "local_no_credentials",
+                "input_context_budget": 16384,
+                "model": "gemma4:12b",
+                "origin": "http://127.0.0.1:11434",
+                "output_token_limit": 1024,
+                "provider": "ollama",
+                "reasoning_requested": "off",
+                "transport": "/api/chat"
+              }
+            },
+            "parents": [
+              84,
+              64
+            ]
+          }
+        ],
+        "quality": [
+          {
+            "id": 105,
+            "payload": {
+              "audit_ref": 104,
+              "blocking": false,
+              "goal_verified": false,
+              "logical_decision": "decision/critic/0",
+              "model_failure": false,
+              "own_verdict_refs": [
+                100,
+                102
+              ],
+              "proof_refs": [
+                100,
+                102
+              ],
+              "raw_text_verified": false,
+              "review_scope": "d1af545dcaf338e0254923cb881bffe7fcbf9212def74df5b1f0add986f3a503",
+              "source_decision": 99,
+              "status": "scoped_claims_verified",
+              "verifier_conflicts": []
+            }
+          }
+        ]
+      },
+      {
+        "case": "loop",
+        "run_id": "2e186626f9f44ac5b7dd453e78ae97f9",
+        "state_path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-routing-ui/live-scoped/data/goal-runs/9931d744afdf4ac0be37f34b8ee6542a/state.sqlite",
+        "record": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-routing-ui/live-scoped/data/goal-runs/9931d744afdf4ac0be37f34b8ee6542a/run.json",
+        "counts": [
+          7,
+          1,
+          1
+        ],
+        "linked": [
+          {
+            "run_id": "16cbc7fd81934086890ce4a8548424fe",
+            "state": "completed",
+            "model": {
+              "authentication": "local_no_credentials",
+              "input_context_budget": 16384,
+              "model": "gemma4:12b",
+              "origin": "http://127.0.0.1:11434",
+              "output_token_limit": 1024,
+              "provider": "ollama",
+              "reasoning_requested": "off",
+              "transport": "/api/chat"
+            },
+            "decision": "decision/planner/0"
+          },
+          {
+            "run_id": "e996da288f2e4b4fbdd0ca722352ce3c",
+            "state": "completed",
+            "model": {
+              "authentication": "local_no_credentials",
+              "input_context_budget": 16384,
+              "model": "gemma4:12b",
+              "origin": "http://127.0.0.1:11434",
+              "output_token_limit": 1024,
+              "provider": "ollama",
+              "reasoning_requested": "off",
+              "transport": "/api/chat"
+            },
+            "decision": "decision/analyst/0"
+          },
+          {
+            "run_id": "ab28528efe51490ca8654ef39c799bfb",
+            "state": "completed",
+            "model": {
+              "authentication": "local_no_credentials",
+              "input_context_budget": 16384,
+              "model": "gemma4:12b",
+              "origin": "http://127.0.0.1:11434",
+              "output_token_limit": 1024,
+              "provider": "ollama",
+              "reasoning_requested": "off",
+              "transport": "/api/chat"
+            },
+            "decision": "decision/critic/0"
+          }
+        ],
+        "goal_verified": false,
+        "status": "partial",
+        "ghidra_evidence": [
+          64
+        ],
+        "evidence_preserved": true,
+        "repeat_resume": 2,
+        "offline": true,
+        "cut": {
+          "run_id": "2e186626f9f44ac5b7dd453e78ae97f9",
+          "operation": "routing-call/d0c2a1c24b9432626e3b4968224084051d3e988256930958bfd02a274348b699",
+          "cut": "alternative response receipt before decision completion"
+        },
+        "native_cleanup": [
+          {
+            "confirmed": true
+          }
+        ],
+        "native_tasks": [
+          {
+            "run_id": "2e186626f9f44ac5b7dd453e78ae97f9",
+            "task_id": "stage-001/analysis-tool-0",
+            "operation": "analysis.ghidra_decompile",
+            "attempts": 1
+          }
+        ],
+        "snapshot": {
+          "run_id": "2e186626f9f44ac5b7dd453e78ae97f9",
+          "target": "8fcb0afe80d53934c0e072e511249112243f5417d6e3df81320fb31cf9943178",
+          "config": "08fa43e2a3ebf5dc3856dfaf4d826cdcadc2e4ac3f0078d9347a9be93b65f610",
+          "state": "completed",
+          "consumed": "{\"active_ms\":2400000,\"attempts\":25,\"cost_micros\":0,\"model_calls\":16,\"tokens\":348160}",
+          "tables": {
+            "evidence": {
+              "count": 98,
+              "sha256": "9365229c1f788bcea5905f0d8abbb04a6835892f07bd8b35878cc3d42ab3e6e8"
+            },
+            "durable_tasks": {
+              "count": 24,
+              "sha256": "761daa0890f22ab789574544bb30d001a7acf900c11c9e72d9ece924cd1170da"
+            },
+            "durable_attempts": {
+              "count": 25,
+              "sha256": "d68d8bbf84b5ae3a4f3c9cdf0e6c7979f93d68d46afa83086c3f28f69ae58b0e"
+            },
+            "durable_checkpoints": {
+              "count": 45,
+              "sha256": "a2955844e08a7b8b42edfd3e0a0c2d9461e389379d405aee90c8a2366cc27bb8"
+            },
+            "durable_imports": {
+              "count": 0,
+              "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+            }
+          }
+        },
+        "consumed": {
+          "active_ms": 2400000,
+          "attempts": 25,
+          "cost_micros": 0,
+          "model_calls": 16,
+          "tokens": 348160
+        },
+        "selected_critic": [
+          {
+            "id": 99,
+            "payload": {
+              "decision": {
+                "actions": [],
+                "assessment": "sufficient",
+                "claims": [
+                  {
+                    "abi": "sysv_amd64_int32_1arg",
+                    "arguments": [
+                      0
+                    ],
+                    "evidence_refs": [
+                      64
+                    ],
+                    "expected_return": 6,
+                    "kind": "function_return",
+                    "procedure": "checksum"
+                  }
+                ],
+                "evidence_refs": [
+                  64
+                ],
+                "hypotheses": [
+                  "The 'checksum' function performs a simple iterative summation of an input integer and a loop counter."
+                ],
+                "rationale": "The tool successfully provided the static pseudocode for the 'checksum' function as requested. The output clearly shows a loop iterating four times, accumulating the sum of the input 'x' and the loop index 'i'."
+              },
+              "hypothesis_status": "unverified",
+              "logical_decision": "decision/critic/0",
+              "model": "gemma4:12b",
+              "routing": "pre-dispatch model handoff",
+              "source_child_decision": 96,
+              "source_child_run": "ab28528efe51490ca8654ef39c799bfb",
+              "source_decision_sha256": "3d144d2f8705f1242ebc744fbb5cc061e90a6d83226e8a6c6a2682d43ce71bc9",
+              "transport": {
+                "authentication": "local_no_credentials",
+                "input_context_budget": 16384,
+                "model": "gemma4:12b",
+                "origin": "http://127.0.0.1:11434",
+                "output_token_limit": 1024,
+                "provider": "ollama",
+                "reasoning_requested": "off",
+                "transport": "/api/chat"
+              }
+            },
+            "parents": [
+              84,
+              64
+            ]
+          }
+        ],
+        "quality": [
+          {
+            "id": 103,
+            "payload": {
+              "audit_ref": 102,
+              "blocking": false,
+              "goal_verified": false,
+              "logical_decision": "decision/critic/0",
+              "model_failure": false,
+              "own_verdict_refs": [
+                100
+              ],
+              "proof_refs": [
+                100
+              ],
+              "raw_text_verified": false,
+              "review_scope": "6b8bdc7c572b10c9a23a11225e081205687d80b42dfbb6f321e6ada80827b044",
+              "source_decision": 99,
+              "status": "scoped_claims_verified",
+              "verifier_conflicts": []
+            }
+          }
+        ]
+      }
+    ],
+    "status": "passed"
+  },
+  "offline": {
+    "platform": "wayland",
+    "cases": [
+      {
+        "case": "arithmetic",
+        "root_run": "030955e34bab4e3b97afd0b6799a4e7e",
+        "child_run": "b7bbeb67ed2947ddb68519b5480fa66e",
+        "child_evidence": 37,
+        "snapshot": {
+          "run_id": "030955e34bab4e3b97afd0b6799a4e7e",
+          "target": "a1447f9c98a3309c691f6911473ff668f0a9b4e2ad6b041873a0b4bb6ec5d203",
+          "config": "cc7c91616a579fed6819b4d7656c4c32c2d317d9854e87d1a2efd4205359e9bb",
+          "state": "completed",
+          "consumed": "{\"active_ms\":2400000,\"attempts\":25,\"cost_micros\":0,\"model_calls\":16,\"tokens\":348160}",
+          "tables": {
+            "evidence": {
+              "count": 98,
+              "sha256": "0ea69c2bc0da584b4dcae57f6fa9259f7ff2c0982bef3d2370a693e28d6c53bf"
+            },
+            "durable_tasks": {
+              "count": 24,
+              "sha256": "2075357dfd3203491bf334f496781ff01e09de9837242323a178fce3250e363d"
+            },
+            "durable_attempts": {
+              "count": 25,
+              "sha256": "c2130b2971537734331273b38f1c4f79ef1174f84e1396b845f6fc7299149ac8"
+            },
+            "durable_checkpoints": {
+              "count": 45,
+              "sha256": "db3177eb7e1c5fe297ec2f71b4a08c35457922b51797774f3536edfc8c54bc9e"
+            },
+            "durable_imports": {
+              "count": 0,
+              "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+            }
+          }
+        },
+        "worker_launched": false
+      },
+      {
+        "case": "branch",
+        "root_run": "b20a5ec4ddab43f3a2123e09685fb31c",
+        "child_run": "297f4fd3e4d6428f9dc304656e47a28f",
+        "child_evidence": 37,
+        "snapshot": {
+          "run_id": "b20a5ec4ddab43f3a2123e09685fb31c",
+          "target": "81e539b450f121467b47364893bd1a28a45abd746d93853ed0ecd0ffcee82be1",
+          "config": "0625dfaa8f9bf54016c9a307414cc3345dd6bee261dc41ce42ca00f669d92534",
+          "state": "completed",
+          "consumed": "{\"active_ms\":2400000,\"attempts\":26,\"cost_micros\":0,\"model_calls\":16,\"tokens\":348160}",
+          "tables": {
+            "evidence": {
+              "count": 100,
+              "sha256": "d28b5a9174f6c793a80090f155a5339dc1271775e28b56ea253cade01dcb5c98"
+            },
+            "durable_tasks": {
+              "count": 25,
+              "sha256": "d95beb89f29c2144b38776e9d7842e2b65c83fdbaa9908befc002101fbb13081"
+            },
+            "durable_attempts": {
+              "count": 26,
+              "sha256": "039daeed174ce029b9d1f43ac102844d2d6a715ad26877f862c34071b5a04a74"
+            },
+            "durable_checkpoints": {
+              "count": 45,
+              "sha256": "14618dfc9555886a32503a8388d5b71273c377f0b0f91d9b25f45de522872cce"
+            },
+            "durable_imports": {
+              "count": 0,
+              "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+            }
+          }
+        },
+        "worker_launched": false
+      },
+      {
+        "case": "loop",
+        "root_run": "2e186626f9f44ac5b7dd453e78ae97f9",
+        "child_run": "16cbc7fd81934086890ce4a8548424fe",
+        "child_evidence": 37,
+        "snapshot": {
+          "run_id": "2e186626f9f44ac5b7dd453e78ae97f9",
+          "target": "8fcb0afe80d53934c0e072e511249112243f5417d6e3df81320fb31cf9943178",
+          "config": "08fa43e2a3ebf5dc3856dfaf4d826cdcadc2e4ac3f0078d9347a9be93b65f610",
+          "state": "completed",
+          "consumed": "{\"active_ms\":2400000,\"attempts\":25,\"cost_micros\":0,\"model_calls\":16,\"tokens\":348160}",
+          "tables": {
+            "evidence": {
+              "count": 98,
+              "sha256": "9365229c1f788bcea5905f0d8abbb04a6835892f07bd8b35878cc3d42ab3e6e8"
+            },
+            "durable_tasks": {
+              "count": 24,
+              "sha256": "761daa0890f22ab789574544bb30d001a7acf900c11c9e72d9ece924cd1170da"
+            },
+            "durable_attempts": {
+              "count": 25,
+              "sha256": "d68d8bbf84b5ae3a4f3c9cdf0e6c7979f93d68d46afa83086c3f28f69ae58b0e"
+            },
+            "durable_checkpoints": {
+              "count": 45,
+              "sha256": "a2955844e08a7b8b42edfd3e0a0c2d9461e389379d405aee90c8a2366cc27bb8"
+            },
+            "durable_imports": {
+              "count": 0,
+              "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+            }
+          }
+        },
+        "worker_launched": false
+      }
+    ]
+  },
+  "isolation": {
+    "unchanged": true,
+    "changed": [],
+    "entries": 104562
+  },
+  "limitations": [
+    "LM Studio has no available chat model: real HTTP 400; alternate Ollama gemma4:12b produced real replies. Not two successful LLMs.",
+    "No reply mutation in accepted transport-test mode; one exact native action admission per sample, not a strategy benchmark.",
+    "Initial wider numeric goal failed after real resume and is retained as approval_required; not included as passed.",
+    "No live cloud, model download, deployed UI migration or VM operations."
+  ],
+  "sources": [
+    {
+      "path": "app/rehkc_goal_ui.py",
+      "sha256": "99b6d554c7487002d488b0e11827c0839e1df9594dceb9f37517be9f9da8070e"
+    },
+    {
+      "path": "app/rehkc_goal_state.py",
+      "sha256": "8e526177a0d8e1051662564822caf23659dacff59e5b689ed7265503d9585657"
+    },
+    {
+      "path": "tests/test_routing_ui.py",
+      "sha256": "57047f0f38107408568826bc4830f5bb6bdced0950d2e4d63cfa1e8654bfc4ee"
+    },
+    {
+      "path": "tests/routing_ui_live.py",
+      "sha256": "3a58f6d27a6ad4383c937d3d54a71816945d943681f567e629aa487cf381c86a"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-routing-ui/live-scoped/proof.json",
+      "sha256": "3e2195d9308e4a2cc82e8e0cde9348f8a7b11e921ec66f80b813e4a48bd9e453",
+      "bytes": 8143
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-routing-ui/offline-kde-proof.json",
+      "sha256": "2b0b1a2263edfe876c7295c9100cc27572b8ef15fa2b8cfdd939fdf5124d7be6",
+      "bytes": 4313
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-routing-ui/final-regression/linux-full.json",
+      "sha256": "c60f5e968ff08f8a8c76cda1f551846c5b4a0247bbd6c0229270d19e48f82a5b",
+      "bytes": 5616
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-routing-ui/baseline-unrestricted/linux-full.json",
+      "sha256": "1e01753d61ef23d49eeb6bcc2d77cff9bdec607765794a3fcb6994007608141b",
+      "bytes": 5521
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-routing-ui/isolation.json",
+      "sha256": "9109d2d5ff74797c083550e232ba450d882051ab31b7ca6a5306a88996f2c938",
+      "bytes": 61
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-routing-ui/policy-ollama.json",
+      "sha256": "e4ba87d7caa7bb45d848019f9657bb185be443004902a7b3e4660726d31a5594",
+      "bytes": 613
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-routing-ui/ollama-ready.json",
+      "sha256": "794f6b09a7b3b4a0a9057962692f248ebe9dd5adb6d9336241c5daad4b1818b7",
+      "bytes": 115
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-routing-ui/live-scoped/arithmetic/killed",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-routing-ui/live-scoped/arithmetic/sample.elf",
+      "sha256": "a1447f9c98a3309c691f6911473ff668f0a9b4e2ad6b041873a0b4bb6ec5d203",
+      "bytes": 17048
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-routing-ui/live-scoped/arithmetic/child-evidence.png",
+      "sha256": "e8f833835d3b21a4ef10f9c240e4cca96be3d3d5f2803f1074b3a7f89a787ee6",
+      "bytes": 159886
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-routing-ui/live-scoped/arithmetic/http-calls.jsonl",
+      "sha256": "41c5d9f4db19e414dcf5070c3d93c4f189ffa717d6d6213ecf3044cf6ee132f5",
+      "bytes": 1173
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-routing-ui/live-scoped/arithmetic/decoder-calls.jsonl",
+      "sha256": "5ecbfd6ca946d6bd8e03543f4d299b613b94317059980f2667ab7c7011c3c0cf",
+      "bytes": 61
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-routing-ui/live-scoped/arithmetic/ready.json",
+      "sha256": "0135501f994e3b6a3361aef165b91bc5554244b2323044d9f489977e67cdaec2",
+      "bytes": 206
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-routing-ui/live-scoped/arithmetic/native-calls.jsonl",
+      "sha256": "ad34a2742aa5bad82be05cf59d51d4a7567d992a302b0b260fc8b327f7ba6419",
+      "bytes": 118
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-routing-ui/live-scoped/arithmetic/sample.c",
+      "sha256": "394fb447bd389cd957e365382cb98556265c0fe481e70102a3d8a39405306a3f",
+      "bytes": 72
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-routing-ui/live-scoped/arithmetic/routing.png",
+      "sha256": "1a8a12579aa219733d5731d62030490ceebfe63ecee7197ae13439a16fea7a7e",
+      "bytes": 158840
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-routing-ui/live-scoped/arithmetic/fields.png",
+      "sha256": "683220056389b42214baad5ad4641e2504596bce55119035e1cc4f0329e41dc8",
+      "bytes": 117113
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-routing-ui/live-scoped/arithmetic/before-cut.png",
+      "sha256": "7fa09f5a64a70fd654ccf3140c0783fa38bc0119ed27d5fd2c213deaaf3a66d7",
+      "bytes": 145438
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-routing-ui/live-scoped/arithmetic/cleanup.jsonl",
+      "sha256": "6dfb995e762d257b65b0dd029800fc128b6ad107e21560395fdb4b771c4a94b7",
+      "bytes": 20
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-routing-ui/live-scoped/data/goal-runs/f66fed1577bf42af8cb284b2e2df817e/state.sqlite",
+      "sha256": "79779c9c020ccb9e3706501768e762f42936e0cff66ee2fe0f54cbc664e3db36",
+      "bytes": 512000
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-routing-ui/live-scoped/data/goal-runs/f66fed1577bf42af8cb284b2e2df817e/run.json",
+      "sha256": "4910af18a67f2a7612fb4ee0ae6da6f1abff9c1530b171734830c954a175ae18",
+      "bytes": 1651
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-routing-ui/live-scoped/branch/killed",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-routing-ui/live-scoped/branch/sample.elf",
+      "sha256": "81e539b450f121467b47364893bd1a28a45abd746d93853ed0ecd0ffcee82be1",
+      "bytes": 17048
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-routing-ui/live-scoped/branch/child-evidence.png",
+      "sha256": "e29d0f2dd08053152cadddd40710dadbfeb2d41cce0898e730d84799f5aadfd2",
+      "bytes": 161211
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-routing-ui/live-scoped/branch/http-calls.jsonl",
+      "sha256": "2db6b7821cd97e0054b7c9c2c9099ace869243354dfa538e84ac6e92a996e74e",
+      "bytes": 1173
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-routing-ui/live-scoped/branch/decoder-calls.jsonl",
+      "sha256": "428065bfa357b8fdf9d511ba491ab8dacfcba3d16e1cc2656d1010afdabd77f1",
+      "bytes": 122
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-routing-ui/live-scoped/branch/ready.json",
+      "sha256": "0846dff64fad97fc27825c8875ff22324f9c20ca331697fec2852937d1feda45",
+      "bytes": 206
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-routing-ui/live-scoped/branch/native-calls.jsonl",
+      "sha256": "f6327da422e6cf57c9cf3e35221e41a42c20191ddb12552c3b029071490a5d42",
+      "bytes": 117
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-routing-ui/live-scoped/branch/sample.c",
+      "sha256": "d55bb2e14a99c8ae692f403f9061af12bd278f705d552f613e7f58694d97183c",
+      "bytes": 85
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-routing-ui/live-scoped/branch/routing.png",
+      "sha256": "a7197fa3dfe368aa72979f1945e9ba2b2ba01d3c7648e963e943a66a9705c278",
+      "bytes": 160088
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-routing-ui/live-scoped/branch/fields.png",
+      "sha256": "99cee5231544b21bc62825447b6a074d1bb64a0f1d7e44f55552a2f4e640e052",
+      "bytes": 116791
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-routing-ui/live-scoped/branch/before-cut.png",
+      "sha256": "a6c17f5eae64b18b182eba2edff2760d3d166b2be4f8be52f3b73b052e98b97b",
+      "bytes": 146456
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-routing-ui/live-scoped/branch/cleanup.jsonl",
+      "sha256": "6dfb995e762d257b65b0dd029800fc128b6ad107e21560395fdb4b771c4a94b7",
+      "bytes": 20
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-routing-ui/live-scoped/data/goal-runs/85c1f347570444f98fbfcf94564cf26c/state.sqlite",
+      "sha256": "3aade19dd93b01559a0203449fbae9b508088cd3c19ed326e875ae20b890b8be",
+      "bytes": 536576
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-routing-ui/live-scoped/data/goal-runs/85c1f347570444f98fbfcf94564cf26c/run.json",
+      "sha256": "6af57b7d6e8805e8bcdec16fe7bbdcb115514550cf13b1493971076a9c4b7d43",
+      "bytes": 1646
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-routing-ui/live-scoped/loop/killed",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-routing-ui/live-scoped/loop/sample.elf",
+      "sha256": "8fcb0afe80d53934c0e072e511249112243f5417d6e3df81320fb31cf9943178",
+      "bytes": 17136
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-routing-ui/live-scoped/loop/child-evidence.png",
+      "sha256": "b9938456f063eaaf19bd05dee6559b8d0eccb4f0464c40f65c02ddb221fb4e4e",
+      "bytes": 160758
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-routing-ui/live-scoped/loop/http-calls.jsonl",
+      "sha256": "fe4f0f766a86523d9d2cf1d66a5492ab3343afe3756d00779ed583bc3f28a2ee",
+      "bytes": 1173
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-routing-ui/live-scoped/loop/decoder-calls.jsonl",
+      "sha256": "b0fe7d34490711edcdf0a474b1b371fd95db82751535e751698f752828f137b1",
+      "bytes": 61
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-routing-ui/live-scoped/loop/ready.json",
+      "sha256": "f9227c04f77d03ef3fc7abbd3440a4c50949d912af3c8193e560c218f020ded1",
+      "bytes": 206
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-routing-ui/live-scoped/loop/native-calls.jsonl",
+      "sha256": "8c196c6c11497b97486f3f0fc15011cb7b7706f8fb8cdac49e8aab71caabd673",
+      "bytes": 117
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-routing-ui/live-scoped/loop/sample.c",
+      "sha256": "0894daa200fab82ac7c942e396921055fe0a212194325872dc525cc523ff0977",
+      "bytes": 101
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-routing-ui/live-scoped/loop/routing.png",
+      "sha256": "2a2071b9fb390768d7abdf5915e893feaa4cefe32c1c632dcbd8d4920fa830c9",
+      "bytes": 159705
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-routing-ui/live-scoped/loop/fields.png",
+      "sha256": "3101bf890d63e81409316e42168cb96d518c141b7c1ba920aee5aaa69348858b",
+      "bytes": 116952
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-routing-ui/live-scoped/loop/before-cut.png",
+      "sha256": "3910edb6a200125f91f0650f75d5d1a7d1091fab459b44e0d5c11146848fde9a",
+      "bytes": 146318
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-routing-ui/live-scoped/loop/cleanup.jsonl",
+      "sha256": "6dfb995e762d257b65b0dd029800fc128b6ad107e21560395fdb4b771c4a94b7",
+      "bytes": 20
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-routing-ui/live-scoped/data/goal-runs/9931d744afdf4ac0be37f34b8ee6542a/state.sqlite",
+      "sha256": "6f8f0face4bc96bc76cd132d0cf47ec4d9adfc471d36635d4e17075eed0b8546",
+      "bytes": 520192
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-routing-ui/live-scoped/data/goal-runs/9931d744afdf4ac0be37f34b8ee6542a/run.json",
+      "sha256": "ce29c664ad7c457c42629eb694768c10617a68eea03e7d34ee17b6d90a2fc61c",
+      "bytes": 1644
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-routing-ui/live-2.log",
+      "sha256": "0276683455f244e8219e520d38fffa4f32d270fe3263fac9ed7df41b6104a8cd",
+      "bytes": 309
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-routing-ui/live-ollama.log",
+      "sha256": "83ff2faefeec9187cae76378159ae1f385133519c96568f8f780034428e4f5b4",
+      "bytes": 992
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-routing-ui/live-scoped.log",
+      "sha256": "96b4b746c4c2ef4ee8b8ebe8856041dafe00c6b6c4a28db60771bd2c0a5c1b42",
+      "bytes": 6388
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-routing-ui/live-3.log",
+      "sha256": "c19c425810f86161f0440b5e9eaa7b34e39e78e37fdbd8c37a5b368be83e34e5",
+      "bytes": 643
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-routing-ui/live-1.log",
+      "sha256": "3f2a957f276dede83e8749dfbe016c6ddcbe68cc5185c517052b8c98e6771e64",
+      "bytes": 423
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-routing-ui/live-ollama/data/goal-runs/7d048deea3064e7bafbc9ab2e97af9cd/state.sqlite",
+      "sha256": "dd58d63b05ff1f575ae73d0e3e49cd0a875171311aca6ede1b9aaee9edaf0b8e",
+      "bytes": 700416
+    }
+  ],
+  "first_failed_live": {
+    "run_id": "df695e40dda34484b3dab29476984983",
+    "state": "approval_required",
+    "consumed": {
+      "active_ms": 2400000,
+      "attempts": 32,
+      "cost_micros": 0,
+      "model_calls": 23,
+      "tokens": 487424
+    },
+    "reason": "Later replan produced invalid claim refs; subsequent model interruption requires explicit recovery; not passed"
+  }
+}

@@ -1,5 +1,13 @@
 # REA — ana hedef ve aşamalı geliştirme yol haritası
 
+**2026-11-11 geliştirme GUI model politikası:** [Model geçişi ekranı](MODEL-ROUTING-UI.md)
+mevcut goal dialog ve CLI routing sözleşmesine bağlandı. Private/pinned policy,
+linked child run okuma, geçiş/bütçe kanıtları ve eski kayıt uyumluluğu var.
+897/897 Linux test; görünür KDE/Wayland'da üç ELF, gerçek LM Studio erişim
+hatasından Ollama Gemma'ya geçiş, SIGKILL ve iki ek tekrarsız resume doğrulandı.
+İki başarılı LLM arasında KDE kalite geçişi ve live cloud kabulü ayrı/blocked;
+ilk başarısız geniş amaçlı koşu korundu. Model indirme/deployment yok.
+
 **2026-11-11 ortak Critic geçişi:** [Kanıta bağlı Critic routing](CRITIC-MODEL-ROUTING.md)
 mevcut karar politikasına eklendi. Geçerli JSON içindeki refuted sayı/prose veya
 kanıtsız motor atfı da geçişe konu olabilir; insufficiency/unverified tek başına
