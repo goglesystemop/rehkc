@@ -1,0 +1,3480 @@
+{
+  "schema": "rea.claim-validation-evidence/1",
+  "base_commit": "bd7d5ca",
+  "date": "2026-11-11",
+  "code_identity": "2f702152d55e8c8bb34912843952f26f5dfc79d80120ab99f8fb4b610fdc944d",
+  "decoder": {
+    "method": "elf-objdump-bounded-x86/1",
+    "decoder_path": "/home/poyrazhkc/.local/bin/objdump",
+    "decoder_sha256": "204cde35b326790687e09e2d5dc6cb1f304455fce9277f98fd912cb2108f84a0"
+  },
+  "decoder_version": "GNU objdump (GNU Binutils for Ubuntu) 2.46",
+  "regression": [
+    {
+      "suite": "tool_environment",
+      "tests": 2,
+      "exit_code": 0,
+      "seconds": 0.07
+    },
+    {
+      "suite": "local_build",
+      "tests": 4,
+      "exit_code": 0,
+      "seconds": 0.05
+    },
+    {
+      "suite": "system_dependencies",
+      "tests": 11,
+      "exit_code": 0,
+      "seconds": 0.07
+    },
+    {
+      "suite": "managed_tools",
+      "tests": 11,
+      "exit_code": 0,
+      "seconds": 0.09
+    },
+    {
+      "suite": "tool_ui",
+      "tests": 2,
+      "exit_code": 0,
+      "seconds": 0.15
+    },
+    {
+      "suite": "mcp_timeouts",
+      "tests": 14,
+      "exit_code": 0,
+      "seconds": 3.08
+    },
+    {
+      "suite": "staged_analysis",
+      "tests": 27,
+      "exit_code": 0,
+      "seconds": 0.4
+    },
+    {
+      "suite": "static_inspection",
+      "tests": 13,
+      "exit_code": 0,
+      "seconds": 0.19
+    },
+    {
+      "suite": "analysis_sessions",
+      "tests": 17,
+      "exit_code": 0,
+      "seconds": 0.22
+    },
+    {
+      "suite": "analysis_progress",
+      "tests": 4,
+      "exit_code": 0,
+      "seconds": 2.61
+    },
+    {
+      "suite": "code_export",
+      "tests": 14,
+      "exit_code": 0,
+      "seconds": 0.42
+    },
+    {
+      "suite": "copilot_repetition",
+      "tests": 9,
+      "exit_code": 0,
+      "seconds": 0.1
+    },
+    {
+      "suite": "saved_code",
+      "tests": 13,
+      "exit_code": 0,
+      "seconds": 0.54
+    },
+    {
+      "suite": "function_picker",
+      "tests": 7,
+      "exit_code": 0,
+      "seconds": 0.33
+    },
+    {
+      "suite": "orchestration",
+      "tests": 21,
+      "exit_code": 0,
+      "seconds": 0.27
+    },
+    {
+      "suite": "llm_orchestration",
+      "tests": 13,
+      "exit_code": 0,
+      "seconds": 0.23
+    },
+    {
+      "suite": "model_completion",
+      "tests": 13,
+      "exit_code": 0,
+      "seconds": 0.36
+    },
+    {
+      "suite": "sandbox",
+      "tests": 31,
+      "exit_code": 0,
+      "seconds": 0.15
+    },
+    {
+      "suite": "ida",
+      "tests": 31,
+      "exit_code": 0,
+      "seconds": 0.63
+    },
+    {
+      "suite": "critic_followup",
+      "tests": 32,
+      "exit_code": 0,
+      "seconds": 0.7
+    },
+    {
+      "suite": "durable_tasks",
+      "tests": 33,
+      "exit_code": 0,
+      "seconds": 0.41
+    },
+    {
+      "suite": "durable_workflows",
+      "tests": 11,
+      "exit_code": 0,
+      "seconds": 2.02
+    },
+    {
+      "suite": "durable_engine_proof",
+      "tests": 8,
+      "exit_code": 0,
+      "seconds": 0.04
+    },
+    {
+      "suite": "lab_worker",
+      "tests": 31,
+      "exit_code": 0,
+      "seconds": 1.64
+    },
+    {
+      "suite": "lab_recovery",
+      "tests": 10,
+      "exit_code": 0,
+      "seconds": 7.01
+    },
+    {
+      "suite": "lab_execution",
+      "tests": 17,
+      "exit_code": 0,
+      "seconds": 22.81
+    },
+    {
+      "suite": "lab_registry",
+      "tests": 16,
+      "exit_code": 0,
+      "seconds": 0.08
+    },
+    {
+      "suite": "lab_ssh",
+      "tests": 14,
+      "exit_code": 0,
+      "seconds": 0.15
+    },
+    {
+      "suite": "lab_manager",
+      "tests": 12,
+      "exit_code": 0,
+      "seconds": 0.7
+    },
+    {
+      "suite": "lab_platform",
+      "tests": 21,
+      "exit_code": 0,
+      "seconds": 0.62
+    },
+    {
+      "suite": "platform_imports",
+      "tests": 2,
+      "exit_code": 0,
+      "seconds": 0.16
+    },
+    {
+      "suite": "windows_platform",
+      "tests": 7,
+      "exit_code": 0,
+      "seconds": 0.15
+    },
+    {
+      "suite": "windows_services",
+      "tests": 13,
+      "exit_code": 0,
+      "seconds": 0.21
+    },
+    {
+      "suite": "windows_ida",
+      "tests": 23,
+      "exit_code": 0,
+      "seconds": 0.23
+    },
+    {
+      "suite": "windows_tshark",
+      "tests": 23,
+      "exit_code": 0,
+      "seconds": 0.17
+    },
+    {
+      "suite": "windows_frida",
+      "tests": 14,
+      "exit_code": 0,
+      "seconds": 3.1
+    },
+    {
+      "suite": "semantic_hybrid",
+      "tests": 14,
+      "exit_code": 0,
+      "seconds": 0.11
+    },
+    {
+      "suite": "windows_package",
+      "tests": 4,
+      "exit_code": 0,
+      "seconds": 0.07
+    },
+    {
+      "suite": "windows_broker",
+      "tests": 5,
+      "exit_code": 0,
+      "seconds": 0.07
+    },
+    {
+      "suite": "windows_management",
+      "tests": 9,
+      "exit_code": 0,
+      "seconds": 0.11
+    },
+    {
+      "suite": "windows_w4d",
+      "tests": 10,
+      "exit_code": 0,
+      "seconds": 0.15
+    },
+    {
+      "suite": "windows_x64dbg",
+      "tests": 10,
+      "exit_code": 0,
+      "seconds": 0.09
+    },
+    {
+      "suite": "windows_x64dbg_advanced",
+      "tests": 16,
+      "exit_code": 0,
+      "seconds": 0.12
+    },
+    {
+      "suite": "windows_x64dbg_watchpoint",
+      "tests": 11,
+      "exit_code": 0,
+      "seconds": 0.04
+    },
+    {
+      "suite": "windows_procmon",
+      "tests": 19,
+      "exit_code": 0,
+      "seconds": 0.08
+    },
+    {
+      "suite": "windows_procmon_lifecycle",
+      "tests": 37,
+      "exit_code": 0,
+      "seconds": 0.36
+    },
+    {
+      "suite": "reference_analysis",
+      "tests": 8,
+      "exit_code": 0,
+      "seconds": 0.21
+    },
+    {
+      "suite": "reference_state",
+      "tests": 8,
+      "exit_code": 0,
+      "seconds": 0.13
+    },
+    {
+      "suite": "reference_ui",
+      "tests": 7,
+      "exit_code": 0,
+      "seconds": 2.91
+    },
+    {
+      "suite": "goal_ui",
+      "tests": 7,
+      "exit_code": 0,
+      "seconds": 0.21
+    },
+    {
+      "suite": "cleanup_runtime",
+      "tests": 4,
+      "exit_code": 0,
+      "seconds": 0.19
+    },
+    {
+      "suite": "decision_repair",
+      "tests": 26,
+      "exit_code": 0,
+      "seconds": 1.54
+    },
+    {
+      "suite": "claim_validation",
+      "tests": 20,
+      "exit_code": 0,
+      "seconds": 0.76
+    }
+  ],
+  "initial_regression": [
+    {
+      "suite": "tool_environment",
+      "tests": 2,
+      "exit_code": 0,
+      "seconds": 0.08
+    },
+    {
+      "suite": "local_build",
+      "tests": 4,
+      "exit_code": 0,
+      "seconds": 0.06
+    },
+    {
+      "suite": "system_dependencies",
+      "tests": 11,
+      "exit_code": 0,
+      "seconds": 0.07
+    },
+    {
+      "suite": "managed_tools",
+      "tests": 11,
+      "exit_code": 0,
+      "seconds": 0.09
+    },
+    {
+      "suite": "tool_ui",
+      "tests": 2,
+      "exit_code": 0,
+      "seconds": 0.16
+    },
+    {
+      "suite": "mcp_timeouts",
+      "tests": 14,
+      "exit_code": 0,
+      "seconds": 3.1
+    },
+    {
+      "suite": "staged_analysis",
+      "tests": 27,
+      "exit_code": 0,
+      "seconds": 0.41
+    },
+    {
+      "suite": "static_inspection",
+      "tests": 13,
+      "exit_code": 0,
+      "seconds": 0.2
+    },
+    {
+      "suite": "analysis_sessions",
+      "tests": 17,
+      "exit_code": 0,
+      "seconds": 0.24
+    },
+    {
+      "suite": "analysis_progress",
+      "tests": 4,
+      "exit_code": 0,
+      "seconds": 2.62
+    },
+    {
+      "suite": "code_export",
+      "tests": 14,
+      "exit_code": 0,
+      "seconds": 0.43
+    },
+    {
+      "suite": "copilot_repetition",
+      "tests": 9,
+      "exit_code": 0,
+      "seconds": 0.11
+    },
+    {
+      "suite": "saved_code",
+      "tests": 13,
+      "exit_code": 0,
+      "seconds": 0.56
+    },
+    {
+      "suite": "function_picker",
+      "tests": 7,
+      "exit_code": 0,
+      "seconds": 0.34
+    },
+    {
+      "suite": "orchestration",
+      "tests": 21,
+      "exit_code": 0,
+      "seconds": 0.27
+    },
+    {
+      "suite": "llm_orchestration",
+      "tests": 13,
+      "exit_code": 0,
+      "seconds": 0.22
+    },
+    {
+      "suite": "model_completion",
+      "tests": 13,
+      "exit_code": 0,
+      "seconds": 0.37
+    },
+    {
+      "suite": "sandbox",
+      "tests": 31,
+      "exit_code": 0,
+      "seconds": 0.14
+    },
+    {
+      "suite": "ida",
+      "tests": 31,
+      "exit_code": 1,
+      "seconds": 0.63
+    },
+    {
+      "suite": "critic_followup",
+      "tests": 32,
+      "exit_code": 0,
+      "seconds": 0.68
+    },
+    {
+      "suite": "durable_tasks",
+      "tests": 33,
+      "exit_code": 0,
+      "seconds": 0.4
+    },
+    {
+      "suite": "durable_workflows",
+      "tests": 11,
+      "exit_code": 0,
+      "seconds": 1.98
+    },
+    {
+      "suite": "durable_engine_proof",
+      "tests": 8,
+      "exit_code": 0,
+      "seconds": 0.03
+    },
+    {
+      "suite": "lab_worker",
+      "tests": 31,
+      "exit_code": 0,
+      "seconds": 1.65
+    },
+    {
+      "suite": "lab_recovery",
+      "tests": 10,
+      "exit_code": 0,
+      "seconds": 6.98
+    },
+    {
+      "suite": "lab_execution",
+      "tests": 17,
+      "exit_code": 0,
+      "seconds": 22.74
+    },
+    {
+      "suite": "lab_registry",
+      "tests": 16,
+      "exit_code": 0,
+      "seconds": 0.07
+    },
+    {
+      "suite": "lab_ssh",
+      "tests": 14,
+      "exit_code": 0,
+      "seconds": 0.14
+    },
+    {
+      "suite": "lab_manager",
+      "tests": 12,
+      "exit_code": 0,
+      "seconds": 0.69
+    },
+    {
+      "suite": "lab_platform",
+      "tests": 21,
+      "exit_code": 0,
+      "seconds": 0.62
+    },
+    {
+      "suite": "platform_imports",
+      "tests": 2,
+      "exit_code": 0,
+      "seconds": 0.15
+    },
+    {
+      "suite": "windows_platform",
+      "tests": 7,
+      "exit_code": 0,
+      "seconds": 0.14
+    },
+    {
+      "suite": "windows_services",
+      "tests": 13,
+      "exit_code": 0,
+      "seconds": 0.2
+    },
+    {
+      "suite": "windows_ida",
+      "tests": 23,
+      "exit_code": 0,
+      "seconds": 0.22
+    },
+    {
+      "suite": "windows_tshark",
+      "tests": 23,
+      "exit_code": 0,
+      "seconds": 0.18
+    },
+    {
+      "suite": "windows_frida",
+      "tests": 14,
+      "exit_code": 0,
+      "seconds": 3.1
+    },
+    {
+      "suite": "semantic_hybrid",
+      "tests": 14,
+      "exit_code": 0,
+      "seconds": 0.11
+    },
+    {
+      "suite": "windows_package",
+      "tests": 4,
+      "exit_code": 0,
+      "seconds": 0.06
+    },
+    {
+      "suite": "windows_broker",
+      "tests": 5,
+      "exit_code": 0,
+      "seconds": 0.07
+    },
+    {
+      "suite": "windows_management",
+      "tests": 9,
+      "exit_code": 0,
+      "seconds": 0.11
+    },
+    {
+      "suite": "windows_w4d",
+      "tests": 10,
+      "exit_code": 0,
+      "seconds": 0.14
+    },
+    {
+      "suite": "windows_x64dbg",
+      "tests": 10,
+      "exit_code": 0,
+      "seconds": 0.1
+    },
+    {
+      "suite": "windows_x64dbg_advanced",
+      "tests": 16,
+      "exit_code": 0,
+      "seconds": 0.13
+    },
+    {
+      "suite": "windows_x64dbg_watchpoint",
+      "tests": 11,
+      "exit_code": 0,
+      "seconds": 0.04
+    },
+    {
+      "suite": "windows_procmon",
+      "tests": 19,
+      "exit_code": 0,
+      "seconds": 0.09
+    },
+    {
+      "suite": "windows_procmon_lifecycle",
+      "tests": 37,
+      "exit_code": 0,
+      "seconds": 0.4
+    },
+    {
+      "suite": "reference_analysis",
+      "tests": 8,
+      "exit_code": 0,
+      "seconds": 0.23
+    },
+    {
+      "suite": "reference_state",
+      "tests": 8,
+      "exit_code": 0,
+      "seconds": 0.14
+    },
+    {
+      "suite": "reference_ui",
+      "tests": 7,
+      "exit_code": 0,
+      "seconds": 2.97
+    },
+    {
+      "suite": "goal_ui",
+      "tests": 7,
+      "exit_code": 0,
+      "seconds": 0.2
+    },
+    {
+      "suite": "cleanup_runtime",
+      "tests": 4,
+      "exit_code": 0,
+      "seconds": 0.18
+    },
+    {
+      "suite": "decision_repair",
+      "tests": 26,
+      "exit_code": 0,
+      "seconds": 1.56
+    },
+    {
+      "suite": "claim_validation",
+      "tests": 19,
+      "exit_code": 0,
+      "seconds": 0.76
+    }
+  ],
+  "tests_scope": "20 new methods, 48 O0/O2 formula comparisons, real ELF/objdump/SIGKILL; compiled targets never executed",
+  "live": [
+    {
+      "name": "arithmetic",
+      "run_id": "1a5e3a74a249482fb4422bc911781b3e",
+      "target": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-claim-validation/live-final/arithmetic/sample.elf",
+      "target_sha256": "dcbeed122a8464630184e3134cbb65a91926c2a3331d6c07b40764456e768d84",
+      "ghidra_evidence": [
+        38
+      ],
+      "claims": {
+        "method": "elf-objdump-bounded-x86/1",
+        "verified": 3,
+        "refuted": 2,
+        "unsupported": 0,
+        "verdicts": [
+          {
+            "evidence_ref": 43,
+            "source_decision": 24,
+            "source_role": "planner",
+            "claim": {
+              "abi": "sysv_amd64_int32_1arg",
+              "arguments": [
+                4
+              ],
+              "evidence_refs": [
+                6
+              ],
+              "expected_return": 0,
+              "kind": "function_return",
+              "procedure": "transform"
+            },
+            "status": "refuted",
+            "observed_return": 19,
+            "reason": "Independent machine-code result compared with typed claim"
+          },
+          {
+            "evidence_ref": 45,
+            "source_decision": 27,
+            "source_role": "analyst",
+            "claim": {
+              "abi": "sysv_amd64_int32_1arg",
+              "arguments": [
+                4
+              ],
+              "evidence_refs": [
+                6
+              ],
+              "expected_return": 0,
+              "kind": "function_return",
+              "procedure": "transform"
+            },
+            "status": "refuted",
+            "observed_return": 19,
+            "reason": "Independent machine-code result compared with typed claim"
+          },
+          {
+            "evidence_ref": 65,
+            "source_decision": 54,
+            "source_role": "analyst-review",
+            "claim": {
+              "abi": "sysv_amd64_int32_1arg",
+              "arguments": [
+                4
+              ],
+              "evidence_refs": [
+                38,
+                43
+              ],
+              "expected_return": 19,
+              "kind": "function_return",
+              "procedure": "transform"
+            },
+            "status": "verified",
+            "observed_return": 19,
+            "reason": "Independent machine-code result compared with typed claim"
+          },
+          {
+            "evidence_ref": 67,
+            "source_decision": 59,
+            "source_role": "critic",
+            "claim": {
+              "abi": "sysv_amd64_int32_1arg",
+              "arguments": [
+                4
+              ],
+              "evidence_refs": [
+                38,
+                43
+              ],
+              "expected_return": 19,
+              "kind": "function_return",
+              "procedure": "transform"
+            },
+            "status": "verified",
+            "observed_return": 19,
+            "reason": "Independent machine-code result compared with typed claim"
+          },
+          {
+            "evidence_ref": 76,
+            "source_decision": 73,
+            "source_role": "critic",
+            "claim": {
+              "abi": "sysv_amd64_int32_1arg",
+              "arguments": [
+                4
+              ],
+              "evidence_refs": [
+                38,
+                43
+              ],
+              "expected_return": 19,
+              "kind": "function_return",
+              "procedure": "transform"
+            },
+            "status": "verified",
+            "observed_return": 19,
+            "reason": "Independent machine-code result compared with typed claim"
+          }
+        ],
+        "overall_goal_verified": false,
+        "unstructured_text_verified": false,
+        "limitations": [
+          "One declared SysV AMD64 int32 argument/result and one input only.",
+          "Independent static instruction evaluation, not observed target execution or whole-function equivalence.",
+          "No calls, syscalls, external/global memory, unknown registers, floating point or unbounded loops.",
+          "Unstructured rationale/hypotheses remain unverified; a model sufficient assessment is not a verdict."
+        ]
+      },
+      "critic": {
+        "rationale": "The 'transform' function at 0x401106 was decompiled to 'x * 3 + 7'. For input 4, the calculation (4 * 3 + 7) yields 19. This result was previously refuted when claimed as 0 but is now verified by independent machine-code evaluation.",
+        "evidence_refs": [
+          34,
+          38,
+          43,
+          45,
+          59,
+          67
+        ],
+        "hypotheses": [
+          "The 'transform' function performs a linear arithmetic operation (3x + 7)."
+        ],
+        "actions": [],
+        "assessment": "sufficient",
+        "claims": [
+          {
+            "kind": "function_return",
+            "abi": "sysv_amd64_int32_1arg",
+            "procedure": "transform",
+            "arguments": [
+              4
+            ],
+            "expected_return": 19,
+            "evidence_refs": [
+              38,
+              43
+            ]
+          }
+        ]
+      },
+      "effective_critic_assessment": "scoped_claims_verified",
+      "counts": {
+        "model": 6,
+        "tool": 2,
+        "decoder": 5
+      },
+      "sigkill": false,
+      "repeated_resume_unchanged": true,
+      "snapshot": {
+        "run_id": "1a5e3a74a249482fb4422bc911781b3e",
+        "target": "dcbeed122a8464630184e3134cbb65a91926c2a3331d6c07b40764456e768d84",
+        "config": "4060e244f2f2a998349c45833f29772b1a5555505d2b2d3ae07b362bfa08f807",
+        "state": "completed",
+        "consumed": "{\"active_ms\":900000,\"attempts\":18,\"cost_micros\":0,\"model_calls\":6,\"tokens\":208896}",
+        "tables": {
+          "evidence": {
+            "count": 86,
+            "sha256": "12349c962e0b5a063ce48a1e6b1de56b702f018240cf5b72856adf7af1bdd3b9"
+          },
+          "durable_tasks": {
+            "count": 18,
+            "sha256": "21ebd596f39229145a852579bca8df82af50ac913198c6030adc6d32dbd4e477"
+          },
+          "durable_attempts": {
+            "count": 18,
+            "sha256": "c9ddd63eda3e49d44c5f85b7ae6c48aebbcf205e4a76bed54ce4a72c75d5e886"
+          },
+          "durable_checkpoints": {
+            "count": 23,
+            "sha256": "31a9fce3f040e39de1d6685e34c9c2697e7714ad790d206ba66874e362bef52d"
+          },
+          "durable_imports": {
+            "count": 0,
+            "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+          }
+        }
+      },
+      "goal_verified": false,
+      "status": "partial",
+      "model_identities": [
+        "{\"authentication\": \"local_no_credentials\", \"input_context_budget\": 16384, \"model\": \"gemma4-12b\", \"origin\": \"http://127.0.0.1:1234\", \"output_token_limit\": 1024, \"provider\": \"lmstudio\", \"reasoning_requested\": \"off\", \"transport\": \"/v1/chat/completions\"}"
+      ],
+      "claim_evidence": [
+        {
+          "id": 43,
+          "agent": "claim/24/0",
+          "kind": "claim_verdict",
+          "payload": {
+            "claim": {
+              "abi": "sysv_amd64_int32_1arg",
+              "arguments": [
+                4
+              ],
+              "evidence_refs": [
+                6
+              ],
+              "expected_return": 0,
+              "kind": "function_return",
+              "procedure": "transform"
+            },
+            "claim_index": 0,
+            "confidence": "bounded-static",
+            "decoder": {
+              "decoder_path": "/home/poyrazhkc/.local/bin/objdump",
+              "decoder_sha256": "204cde35b326790687e09e2d5dc6cb1f304455fce9277f98fd912cb2108f84a0",
+              "method": "elf-objdump-bounded-x86/1"
+            },
+            "disassembly": "\n/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-claim-validation/live-final/arithmetic/sample.elf:     file format elf64-x86-64\n\n\nDisassembly of section .text:\n\n0000000000401106 <transform>:\n  401106:\tf3 0f 1e fa          \tendbr64\n  40110a:\t55                   \tpush   rbp\n  40110b:\t48 89 e5             \tmov    rbp,rsp\n  40110e:\t89 7d fc             \tmov    DWORD PTR [rbp-0x4],edi\n  401111:\t8b 55 fc             \tmov    edx,DWORD PTR [rbp-0x4]\n  401114:\t89 d0                \tmov    eax,edx\n  401116:\t01 c0                \tadd    eax,eax\n  401118:\t01 d0                \tadd    eax,edx\n  40111a:\t83 c0 07             \tadd    eax,0x7\n  40111d:\t5d                   \tpop    rbp\n  40111e:\tc3                   \tret\n",
+            "disassembly_sha256": "29b6b3989378cf95fdc0758376e57aac75db7789b89d608788c121b91e77b02b",
+            "function": {
+              "bytes": "f30f1efa554889e5897dfc8b55fc89d001c001d083c0075dc3",
+              "code_sha256": "360cfb4a05b207a33022ebd9b8ce1a9498affcf78e02b9631dd69091d15f907a",
+              "entry_address": "0x401106",
+              "file_offset": 4358,
+              "symbol": "transform"
+            },
+            "limitations": [
+              "One declared SysV AMD64 int32 argument/result and one input only.",
+              "Independent static instruction evaluation, not observed target execution or whole-function equivalence.",
+              "No calls, syscalls, external/global memory, unknown registers, floating point or unbounded loops.",
+              "Unstructured rationale/hypotheses remain unverified; a model sufficient assessment is not a verdict."
+            ],
+            "method": "elf-objdump-bounded-x86/1",
+            "observed_return": 19,
+            "reason": "Independent machine-code result compared with typed claim",
+            "schema": "rea.claim-verdict/1",
+            "scope": "declared-ABI, single-input, bounded independent static evaluation",
+            "source_decision": 24,
+            "source_role": "planner",
+            "status": "refuted",
+            "steps": 11,
+            "target_sha256": "dcbeed122a8464630184e3134cbb65a91926c2a3331d6c07b40764456e768d84",
+            "trace_addresses": [
+              "0x401106",
+              "0x40110a",
+              "0x40110b",
+              "0x40110e",
+              "0x401111",
+              "0x401114",
+              "0x401116",
+              "0x401118",
+              "0x40111a",
+              "0x40111d",
+              "0x40111e"
+            ],
+            "trace_sha256": "bc6415d9781dfece8a6412b9e8e1ce8131e7066605797a55fd7b129ca0d1535e",
+            "trace_truncated": false
+          },
+          "parents": [
+            24,
+            6
+          ],
+          "timestamp_ns": 9581958509851,
+          "thread_id": 133964
+        },
+        {
+          "id": 45,
+          "agent": "claim/27/0",
+          "kind": "claim_verdict",
+          "payload": {
+            "claim": {
+              "abi": "sysv_amd64_int32_1arg",
+              "arguments": [
+                4
+              ],
+              "evidence_refs": [
+                6
+              ],
+              "expected_return": 0,
+              "kind": "function_return",
+              "procedure": "transform"
+            },
+            "claim_index": 0,
+            "confidence": "bounded-static",
+            "decoder": {
+              "decoder_path": "/home/poyrazhkc/.local/bin/objdump",
+              "decoder_sha256": "204cde35b326790687e09e2d5dc6cb1f304455fce9277f98fd912cb2108f84a0",
+              "method": "elf-objdump-bounded-x86/1"
+            },
+            "disassembly": "\n/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-claim-validation/live-final/arithmetic/sample.elf:     file format elf64-x86-64\n\n\nDisassembly of section .text:\n\n0000000000401106 <transform>:\n  401106:\tf3 0f 1e fa          \tendbr64\n  40110a:\t55                   \tpush   rbp\n  40110b:\t48 89 e5             \tmov    rbp,rsp\n  40110e:\t89 7d fc             \tmov    DWORD PTR [rbp-0x4],edi\n  401111:\t8b 55 fc             \tmov    edx,DWORD PTR [rbp-0x4]\n  401114:\t89 d0                \tmov    eax,edx\n  401116:\t01 c0                \tadd    eax,eax\n  401118:\t01 d0                \tadd    eax,edx\n  40111a:\t83 c0 07             \tadd    eax,0x7\n  40111d:\t5d                   \tpop    rbp\n  40111e:\tc3                   \tret\n",
+            "disassembly_sha256": "29b6b3989378cf95fdc0758376e57aac75db7789b89d608788c121b91e77b02b",
+            "function": {
+              "bytes": "f30f1efa554889e5897dfc8b55fc89d001c001d083c0075dc3",
+              "code_sha256": "360cfb4a05b207a33022ebd9b8ce1a9498affcf78e02b9631dd69091d15f907a",
+              "entry_address": "0x401106",
+              "file_offset": 4358,
+              "symbol": "transform"
+            },
+            "limitations": [
+              "One declared SysV AMD64 int32 argument/result and one input only.",
+              "Independent static instruction evaluation, not observed target execution or whole-function equivalence.",
+              "No calls, syscalls, external/global memory, unknown registers, floating point or unbounded loops.",
+              "Unstructured rationale/hypotheses remain unverified; a model sufficient assessment is not a verdict."
+            ],
+            "method": "elf-objdump-bounded-x86/1",
+            "observed_return": 19,
+            "reason": "Independent machine-code result compared with typed claim",
+            "schema": "rea.claim-verdict/1",
+            "scope": "declared-ABI, single-input, bounded independent static evaluation",
+            "source_decision": 27,
+            "source_role": "analyst",
+            "status": "refuted",
+            "steps": 11,
+            "target_sha256": "dcbeed122a8464630184e3134cbb65a91926c2a3331d6c07b40764456e768d84",
+            "trace_addresses": [
+              "0x401106",
+              "0x40110a",
+              "0x40110b",
+              "0x40110e",
+              "0x401111",
+              "0x401114",
+              "0x401116",
+              "0x401118",
+              "0x40111a",
+              "0x40111d",
+              "0x40111e"
+            ],
+            "trace_sha256": "bc6415d9781dfece8a6412b9e8e1ce8131e7066605797a55fd7b129ca0d1535e",
+            "trace_truncated": false
+          },
+          "parents": [
+            27,
+            6
+          ],
+          "timestamp_ns": 9582108171677,
+          "thread_id": 133964
+        },
+        {
+          "id": 65,
+          "agent": "claim/54/0",
+          "kind": "claim_verdict",
+          "payload": {
+            "claim": {
+              "abi": "sysv_amd64_int32_1arg",
+              "arguments": [
+                4
+              ],
+              "evidence_refs": [
+                38,
+                43
+              ],
+              "expected_return": 19,
+              "kind": "function_return",
+              "procedure": "transform"
+            },
+            "claim_index": 0,
+            "confidence": "bounded-static",
+            "decoder": {
+              "decoder_path": "/home/poyrazhkc/.local/bin/objdump",
+              "decoder_sha256": "204cde35b326790687e09e2d5dc6cb1f304455fce9277f98fd912cb2108f84a0",
+              "method": "elf-objdump-bounded-x86/1"
+            },
+            "disassembly": "\n/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-claim-validation/live-final/arithmetic/sample.elf:     file format elf64-x86-64\n\n\nDisassembly of section .text:\n\n0000000000401106 <transform>:\n  401106:\tf3 0f 1e fa          \tendbr64\n  40110a:\t55                   \tpush   rbp\n  40110b:\t48 89 e5             \tmov    rbp,rsp\n  40110e:\t89 7d fc             \tmov    DWORD PTR [rbp-0x4],edi\n  401111:\t8b 55 fc             \tmov    edx,DWORD PTR [rbp-0x4]\n  401114:\t89 d0                \tmov    eax,edx\n  401116:\t01 c0                \tadd    eax,eax\n  401118:\t01 d0                \tadd    eax,edx\n  40111a:\t83 c0 07             \tadd    eax,0x7\n  40111d:\t5d                   \tpop    rbp\n  40111e:\tc3                   \tret\n",
+            "disassembly_sha256": "29b6b3989378cf95fdc0758376e57aac75db7789b89d608788c121b91e77b02b",
+            "function": {
+              "bytes": "f30f1efa554889e5897dfc8b55fc89d001c001d083c0075dc3",
+              "code_sha256": "360cfb4a05b207a33022ebd9b8ce1a9498affcf78e02b9631dd69091d15f907a",
+              "entry_address": "0x401106",
+              "file_offset": 4358,
+              "symbol": "transform"
+            },
+            "limitations": [
+              "One declared SysV AMD64 int32 argument/result and one input only.",
+              "Independent static instruction evaluation, not observed target execution or whole-function equivalence.",
+              "No calls, syscalls, external/global memory, unknown registers, floating point or unbounded loops.",
+              "Unstructured rationale/hypotheses remain unverified; a model sufficient assessment is not a verdict."
+            ],
+            "method": "elf-objdump-bounded-x86/1",
+            "observed_return": 19,
+            "reason": "Independent machine-code result compared with typed claim",
+            "schema": "rea.claim-verdict/1",
+            "scope": "declared-ABI, single-input, bounded independent static evaluation",
+            "source_decision": 54,
+            "source_role": "analyst-review",
+            "status": "verified",
+            "steps": 11,
+            "target_sha256": "dcbeed122a8464630184e3134cbb65a91926c2a3331d6c07b40764456e768d84",
+            "trace_addresses": [
+              "0x401106",
+              "0x40110a",
+              "0x40110b",
+              "0x40110e",
+              "0x401111",
+              "0x401114",
+              "0x401116",
+              "0x401118",
+              "0x40111a",
+              "0x40111d",
+              "0x40111e"
+            ],
+            "trace_sha256": "bc6415d9781dfece8a6412b9e8e1ce8131e7066605797a55fd7b129ca0d1535e",
+            "trace_truncated": false
+          },
+          "parents": [
+            54,
+            38,
+            43
+          ],
+          "timestamp_ns": 9601298286221,
+          "thread_id": 133964
+        },
+        {
+          "id": 67,
+          "agent": "claim/59/0",
+          "kind": "claim_verdict",
+          "payload": {
+            "claim": {
+              "abi": "sysv_amd64_int32_1arg",
+              "arguments": [
+                4
+              ],
+              "evidence_refs": [
+                38,
+                43
+              ],
+              "expected_return": 19,
+              "kind": "function_return",
+              "procedure": "transform"
+            },
+            "claim_index": 0,
+            "confidence": "bounded-static",
+            "decoder": {
+              "decoder_path": "/home/poyrazhkc/.local/bin/objdump",
+              "decoder_sha256": "204cde35b326790687e09e2d5dc6cb1f304455fce9277f98fd912cb2108f84a0",
+              "method": "elf-objdump-bounded-x86/1"
+            },
+            "disassembly": "\n/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-claim-validation/live-final/arithmetic/sample.elf:     file format elf64-x86-64\n\n\nDisassembly of section .text:\n\n0000000000401106 <transform>:\n  401106:\tf3 0f 1e fa          \tendbr64\n  40110a:\t55                   \tpush   rbp\n  40110b:\t48 89 e5             \tmov    rbp,rsp\n  40110e:\t89 7d fc             \tmov    DWORD PTR [rbp-0x4],edi\n  401111:\t8b 55 fc             \tmov    edx,DWORD PTR [rbp-0x4]\n  401114:\t89 d0                \tmov    eax,edx\n  401116:\t01 c0                \tadd    eax,eax\n  401118:\t01 d0                \tadd    eax,edx\n  40111a:\t83 c0 07             \tadd    eax,0x7\n  40111d:\t5d                   \tpop    rbp\n  40111e:\tc3                   \tret\n",
+            "disassembly_sha256": "29b6b3989378cf95fdc0758376e57aac75db7789b89d608788c121b91e77b02b",
+            "function": {
+              "bytes": "f30f1efa554889e5897dfc8b55fc89d001c001d083c0075dc3",
+              "code_sha256": "360cfb4a05b207a33022ebd9b8ce1a9498affcf78e02b9631dd69091d15f907a",
+              "entry_address": "0x401106",
+              "file_offset": 4358,
+              "symbol": "transform"
+            },
+            "limitations": [
+              "One declared SysV AMD64 int32 argument/result and one input only.",
+              "Independent static instruction evaluation, not observed target execution or whole-function equivalence.",
+              "No calls, syscalls, external/global memory, unknown registers, floating point or unbounded loops.",
+              "Unstructured rationale/hypotheses remain unverified; a model sufficient assessment is not a verdict."
+            ],
+            "method": "elf-objdump-bounded-x86/1",
+            "observed_return": 19,
+            "reason": "Independent machine-code result compared with typed claim",
+            "schema": "rea.claim-verdict/1",
+            "scope": "declared-ABI, single-input, bounded independent static evaluation",
+            "source_decision": 59,
+            "source_role": "critic",
+            "status": "verified",
+            "steps": 11,
+            "target_sha256": "dcbeed122a8464630184e3134cbb65a91926c2a3331d6c07b40764456e768d84",
+            "trace_addresses": [
+              "0x401106",
+              "0x40110a",
+              "0x40110b",
+              "0x40110e",
+              "0x401111",
+              "0x401114",
+              "0x401116",
+              "0x401118",
+              "0x40111a",
+              "0x40111d",
+              "0x40111e"
+            ],
+            "trace_sha256": "bc6415d9781dfece8a6412b9e8e1ce8131e7066605797a55fd7b129ca0d1535e",
+            "trace_truncated": false
+          },
+          "parents": [
+            59,
+            38,
+            43
+          ],
+          "timestamp_ns": 9601464779039,
+          "thread_id": 133964
+        },
+        {
+          "id": 76,
+          "agent": "claim/73/0",
+          "kind": "claim_verdict",
+          "payload": {
+            "claim": {
+              "abi": "sysv_amd64_int32_1arg",
+              "arguments": [
+                4
+              ],
+              "evidence_refs": [
+                38,
+                43
+              ],
+              "expected_return": 19,
+              "kind": "function_return",
+              "procedure": "transform"
+            },
+            "claim_index": 0,
+            "confidence": "bounded-static",
+            "decoder": {
+              "decoder_path": "/home/poyrazhkc/.local/bin/objdump",
+              "decoder_sha256": "204cde35b326790687e09e2d5dc6cb1f304455fce9277f98fd912cb2108f84a0",
+              "method": "elf-objdump-bounded-x86/1"
+            },
+            "disassembly": "\n/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-claim-validation/live-final/arithmetic/sample.elf:     file format elf64-x86-64\n\n\nDisassembly of section .text:\n\n0000000000401106 <transform>:\n  401106:\tf3 0f 1e fa          \tendbr64\n  40110a:\t55                   \tpush   rbp\n  40110b:\t48 89 e5             \tmov    rbp,rsp\n  40110e:\t89 7d fc             \tmov    DWORD PTR [rbp-0x4],edi\n  401111:\t8b 55 fc             \tmov    edx,DWORD PTR [rbp-0x4]\n  401114:\t89 d0                \tmov    eax,edx\n  401116:\t01 c0                \tadd    eax,eax\n  401118:\t01 d0                \tadd    eax,edx\n  40111a:\t83 c0 07             \tadd    eax,0x7\n  40111d:\t5d                   \tpop    rbp\n  40111e:\tc3                   \tret\n",
+            "disassembly_sha256": "29b6b3989378cf95fdc0758376e57aac75db7789b89d608788c121b91e77b02b",
+            "function": {
+              "bytes": "f30f1efa554889e5897dfc8b55fc89d001c001d083c0075dc3",
+              "code_sha256": "360cfb4a05b207a33022ebd9b8ce1a9498affcf78e02b9631dd69091d15f907a",
+              "entry_address": "0x401106",
+              "file_offset": 4358,
+              "symbol": "transform"
+            },
+            "limitations": [
+              "One declared SysV AMD64 int32 argument/result and one input only.",
+              "Independent static instruction evaluation, not observed target execution or whole-function equivalence.",
+              "No calls, syscalls, external/global memory, unknown registers, floating point or unbounded loops.",
+              "Unstructured rationale/hypotheses remain unverified; a model sufficient assessment is not a verdict."
+            ],
+            "method": "elf-objdump-bounded-x86/1",
+            "observed_return": 19,
+            "reason": "Independent machine-code result compared with typed claim",
+            "schema": "rea.claim-verdict/1",
+            "scope": "declared-ABI, single-input, bounded independent static evaluation",
+            "source_decision": 73,
+            "source_role": "critic",
+            "status": "verified",
+            "steps": 11,
+            "target_sha256": "dcbeed122a8464630184e3134cbb65a91926c2a3331d6c07b40764456e768d84",
+            "trace_addresses": [
+              "0x401106",
+              "0x40110a",
+              "0x40110b",
+              "0x40110e",
+              "0x401111",
+              "0x401114",
+              "0x401116",
+              "0x401118",
+              "0x40111a",
+              "0x40111d",
+              "0x40111e"
+            ],
+            "trace_sha256": "bc6415d9781dfece8a6412b9e8e1ce8131e7066605797a55fd7b129ca0d1535e",
+            "trace_truncated": false
+          },
+          "parents": [
+            73,
+            38,
+            43
+          ],
+          "timestamp_ns": 9622331825181,
+          "thread_id": 133964
+        }
+      ],
+      "claim_receipts": [
+        {
+          "id": "stage-001/analysis-tool-1",
+          "attempts": 1,
+          "receipt": 40
+        },
+        {
+          "id": "claim/24/0",
+          "attempts": 1,
+          "receipt": 44
+        },
+        {
+          "id": "claim/27/0",
+          "attempts": 1,
+          "receipt": 46
+        },
+        {
+          "id": "claim/54/0",
+          "attempts": 1,
+          "receipt": 66
+        },
+        {
+          "id": "claim/59/0",
+          "attempts": 1,
+          "receipt": 68
+        },
+        {
+          "id": "claim/73/0",
+          "attempts": 1,
+          "receipt": 77
+        }
+      ],
+      "consumed": {
+        "active_ms": 900000,
+        "attempts": 18,
+        "cost_micros": 0,
+        "model_calls": 6,
+        "tokens": 208896
+      },
+      "native_cleanup": [
+        {
+          "confirmed": true,
+          "pids": [
+            135083
+          ]
+        }
+      ]
+    },
+    {
+      "name": "branch",
+      "run_id": "9ca2a142e84a45b8a497de2fbb6e595c",
+      "target": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-claim-validation/live-final/branch/sample.elf",
+      "target_sha256": "088fd52b92eb17fdd92d74f19b3033ef2fb41e1568cb5071c2d47be8bee51502",
+      "ghidra_evidence": [
+        38
+      ],
+      "claims": {
+        "method": "elf-objdump-bounded-x86/1",
+        "verified": 6,
+        "refuted": 4,
+        "unsupported": 0,
+        "verdicts": [
+          {
+            "evidence_ref": 43,
+            "source_decision": 24,
+            "source_role": "planner",
+            "claim": {
+              "abi": "sysv_amd64_int32_1arg",
+              "arguments": [
+                2
+              ],
+              "evidence_refs": [
+                6
+              ],
+              "expected_return": 0,
+              "kind": "function_return",
+              "procedure": "classify"
+            },
+            "status": "refuted",
+            "observed_return": -1,
+            "reason": "Independent machine-code result compared with typed claim"
+          },
+          {
+            "evidence_ref": 45,
+            "source_decision": 24,
+            "source_role": "planner",
+            "claim": {
+              "abi": "sysv_amd64_int32_1arg",
+              "arguments": [
+                8
+              ],
+              "evidence_refs": [
+                6
+              ],
+              "expected_return": 1,
+              "kind": "function_return",
+              "procedure": "classify"
+            },
+            "status": "refuted",
+            "observed_return": 17,
+            "reason": "Independent machine-code result compared with typed claim"
+          },
+          {
+            "evidence_ref": 47,
+            "source_decision": 27,
+            "source_role": "analyst",
+            "claim": {
+              "abi": "sysv_amd64_int32_1arg",
+              "arguments": [
+                2
+              ],
+              "evidence_refs": [
+                6
+              ],
+              "expected_return": 0,
+              "kind": "function_return",
+              "procedure": "classify"
+            },
+            "status": "refuted",
+            "observed_return": -1,
+            "reason": "Independent machine-code result compared with typed claim"
+          },
+          {
+            "evidence_ref": 49,
+            "source_decision": 27,
+            "source_role": "analyst",
+            "claim": {
+              "abi": "sysv_amd64_int32_1arg",
+              "arguments": [
+                8
+              ],
+              "evidence_refs": [
+                6
+              ],
+              "expected_return": 1,
+              "kind": "function_return",
+              "procedure": "classify"
+            },
+            "status": "refuted",
+            "observed_return": 17,
+            "reason": "Independent machine-code result compared with typed claim"
+          },
+          {
+            "evidence_ref": 69,
+            "source_decision": 58,
+            "source_role": "critic",
+            "claim": {
+              "abi": "sysv_amd64_int32_1arg",
+              "arguments": [
+                2
+              ],
+              "evidence_refs": [
+                38,
+                43
+              ],
+              "expected_return": -1,
+              "kind": "function_return",
+              "procedure": "classify"
+            },
+            "status": "verified",
+            "observed_return": -1,
+            "reason": "Independent machine-code result compared with typed claim"
+          },
+          {
+            "evidence_ref": 71,
+            "source_decision": 58,
+            "source_role": "critic",
+            "claim": {
+              "abi": "sysv_amd64_int32_1arg",
+              "arguments": [
+                8
+              ],
+              "evidence_refs": [
+                38,
+                45
+              ],
+              "expected_return": 17,
+              "kind": "function_return",
+              "procedure": "classify"
+            },
+            "status": "verified",
+            "observed_return": 17,
+            "reason": "Independent machine-code result compared with typed claim"
+          },
+          {
+            "evidence_ref": 73,
+            "source_decision": 63,
+            "source_role": "analyst-review",
+            "claim": {
+              "abi": "sysv_amd64_int32_1arg",
+              "arguments": [
+                2
+              ],
+              "evidence_refs": [
+                38
+              ],
+              "expected_return": -1,
+              "kind": "function_return",
+              "procedure": "classify"
+            },
+            "status": "verified",
+            "observed_return": -1,
+            "reason": "Independent machine-code result compared with typed claim"
+          },
+          {
+            "evidence_ref": 75,
+            "source_decision": 63,
+            "source_role": "analyst-review",
+            "claim": {
+              "abi": "sysv_amd64_int32_1arg",
+              "arguments": [
+                8
+              ],
+              "evidence_refs": [
+                38
+              ],
+              "expected_return": 17,
+              "kind": "function_return",
+              "procedure": "classify"
+            },
+            "status": "verified",
+            "observed_return": 17,
+            "reason": "Independent machine-code result compared with typed claim"
+          },
+          {
+            "evidence_ref": 80,
+            "source_decision": 78,
+            "source_role": "critic",
+            "claim": {
+              "abi": "sysv_amd64_int32_1arg",
+              "arguments": [
+                2
+              ],
+              "evidence_refs": [
+                38,
+                43,
+                69
+              ],
+              "expected_return": -1,
+              "kind": "function_return",
+              "procedure": "classify"
+            },
+            "status": "verified",
+            "observed_return": -1,
+            "reason": "Independent machine-code result compared with typed claim"
+          },
+          {
+            "evidence_ref": 82,
+            "source_decision": 78,
+            "source_role": "critic",
+            "claim": {
+              "abi": "sysv_amd64_int32_1arg",
+              "arguments": [
+                8
+              ],
+              "evidence_refs": [
+                38,
+                45,
+                71
+              ],
+              "expected_return": 17,
+              "kind": "function_return",
+              "procedure": "classify"
+            },
+            "status": "verified",
+            "observed_return": 17,
+            "reason": "Independent machine-code result compared with typed claim"
+          }
+        ],
+        "overall_goal_verified": false,
+        "unstructured_text_verified": false,
+        "limitations": [
+          "One declared SysV AMD64 int32 argument/result and one input only.",
+          "Independent static instruction evaluation, not observed target execution or whole-function equivalence.",
+          "No calls, syscalls, external/global memory, unknown registers, floating point or unbounded loops.",
+          "Unstructured rationale/hypotheses remain unverified; a model sufficient assessment is not a verdict."
+        ]
+      },
+      "critic": {
+        "rationale": "The 'classify' function implements a conditional branch: if the input x is less than 5, it returns -1; otherwise, it returns x + 9. For input 2, the result is -1. For input 8, the result is 17. Previous claims were refuted due to calculation errors and have been corrected.",
+        "evidence_refs": [
+          38,
+          43,
+          45,
+          47,
+          49,
+          58,
+          69,
+          71,
+          73,
+          75
+        ],
+        "hypotheses": [
+          "The function 'classify' implements a conditional branch where values less than 5 are mapped to -1 and values 5 or greater are incremented by 9."
+        ],
+        "actions": [],
+        "assessment": "sufficient",
+        "claims": [
+          {
+            "kind": "function_return",
+            "abi": "sysv_amd64_int32_1arg",
+            "procedure": "classify",
+            "arguments": [
+              2
+            ],
+            "expected_return": -1,
+            "evidence_refs": [
+              38,
+              43,
+              69
+            ]
+          },
+          {
+            "kind": "function_return",
+            "abi": "sysv_amd64_int32_1arg",
+            "procedure": "classify",
+            "arguments": [
+              8
+            ],
+            "expected_return": 17,
+            "evidence_refs": [
+              38,
+              45,
+              71
+            ]
+          }
+        ]
+      },
+      "effective_critic_assessment": "scoped_claims_verified",
+      "counts": {
+        "model": 5,
+        "tool": 2,
+        "decoder": 10
+      },
+      "sigkill": false,
+      "repeated_resume_unchanged": true,
+      "snapshot": {
+        "run_id": "9ca2a142e84a45b8a497de2fbb6e595c",
+        "target": "088fd52b92eb17fdd92d74f19b3033ef2fb41e1568cb5071c2d47be8bee51502",
+        "config": "d97c2baeea451518fff036cb043808a81b1e9f0fa3c4c90f14d1b8ec1759400f",
+        "state": "completed",
+        "consumed": "{\"active_ms\":900000,\"attempts\":23,\"cost_micros\":0,\"model_calls\":5,\"tokens\":174080}",
+        "tables": {
+          "evidence": {
+            "count": 92,
+            "sha256": "56645344a443c86caf48b364074ffe4782f67a8cc22950df9752433ababf3f93"
+          },
+          "durable_tasks": {
+            "count": 23,
+            "sha256": "744ff6269387fce9868912c73fba8a843bbec28668c4c7ef9f29b85fa070d6a9"
+          },
+          "durable_attempts": {
+            "count": 23,
+            "sha256": "69b02a720fcf6239a93e7512af47eb607c54500dff7b9ee8cf7f0bfbf3c4018b"
+          },
+          "durable_checkpoints": {
+            "count": 21,
+            "sha256": "361672dce8863d7d0e04e9299cf8ad36b71308240133fdbf1318d57e676e2c14"
+          },
+          "durable_imports": {
+            "count": 0,
+            "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+          }
+        }
+      },
+      "goal_verified": false,
+      "status": "partial",
+      "model_identities": [
+        "{\"authentication\": \"local_no_credentials\", \"input_context_budget\": 16384, \"model\": \"gemma4-12b\", \"origin\": \"http://127.0.0.1:1234\", \"output_token_limit\": 1024, \"provider\": \"lmstudio\", \"reasoning_requested\": \"off\", \"transport\": \"/v1/chat/completions\"}"
+      ],
+      "claim_evidence": [
+        {
+          "id": 43,
+          "agent": "claim/24/0",
+          "kind": "claim_verdict",
+          "payload": {
+            "claim": {
+              "abi": "sysv_amd64_int32_1arg",
+              "arguments": [
+                2
+              ],
+              "evidence_refs": [
+                6
+              ],
+              "expected_return": 0,
+              "kind": "function_return",
+              "procedure": "classify"
+            },
+            "claim_index": 0,
+            "confidence": "bounded-static",
+            "decoder": {
+              "decoder_path": "/home/poyrazhkc/.local/bin/objdump",
+              "decoder_sha256": "204cde35b326790687e09e2d5dc6cb1f304455fce9277f98fd912cb2108f84a0",
+              "method": "elf-objdump-bounded-x86/1"
+            },
+            "disassembly": "\n/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-claim-validation/live-final/branch/sample.elf:     file format elf64-x86-64\n\n\nDisassembly of section .text:\n\n0000000000401106 <classify>:\n  401106:\tf3 0f 1e fa          \tendbr64\n  40110a:\t55                   \tpush   rbp\n  40110b:\t48 89 e5             \tmov    rbp,rsp\n  40110e:\t89 7d fc             \tmov    DWORD PTR [rbp-0x4],edi\n  401111:\t83 7d fc 04          \tcmp    DWORD PTR [rbp-0x4],0x4\n  401115:\t7f 07                \tjg     40111e <classify+0x18>\n  401117:\tb8 ff ff ff ff       \tmov    eax,0xffffffff\n  40111c:\teb 06                \tjmp    401124 <classify+0x1e>\n  40111e:\t8b 45 fc             \tmov    eax,DWORD PTR [rbp-0x4]\n  401121:\t83 c0 09             \tadd    eax,0x9\n  401124:\t5d                   \tpop    rbp\n  401125:\tc3                   \tret\n",
+            "disassembly_sha256": "1e9c7a0ef7d1652a1ff4eb84208aefbbdc827052d9240a439efbb3fe7645915b",
+            "function": {
+              "bytes": "f30f1efa554889e5897dfc837dfc047f07b8ffffffffeb068b45fc83c0095dc3",
+              "code_sha256": "e4c2bf4fd7e0d17bb7d36b165bb04366b3c065635ad1005b1c88f9a6039fabf7",
+              "entry_address": "0x401106",
+              "file_offset": 4358,
+              "symbol": "classify"
+            },
+            "limitations": [
+              "One declared SysV AMD64 int32 argument/result and one input only.",
+              "Independent static instruction evaluation, not observed target execution or whole-function equivalence.",
+              "No calls, syscalls, external/global memory, unknown registers, floating point or unbounded loops.",
+              "Unstructured rationale/hypotheses remain unverified; a model sufficient assessment is not a verdict."
+            ],
+            "method": "elf-objdump-bounded-x86/1",
+            "observed_return": -1,
+            "reason": "Independent machine-code result compared with typed claim",
+            "schema": "rea.claim-verdict/1",
+            "scope": "declared-ABI, single-input, bounded independent static evaluation",
+            "source_decision": 24,
+            "source_role": "planner",
+            "status": "refuted",
+            "steps": 10,
+            "target_sha256": "088fd52b92eb17fdd92d74f19b3033ef2fb41e1568cb5071c2d47be8bee51502",
+            "trace_addresses": [
+              "0x401106",
+              "0x40110a",
+              "0x40110b",
+              "0x40110e",
+              "0x401111",
+              "0x401115",
+              "0x401117",
+              "0x40111c",
+              "0x401124",
+              "0x401125"
+            ],
+            "trace_sha256": "b0bf3ad33602d11cec66a22251d1a2f102c0419d4937928545e009549f47a9cc",
+            "trace_truncated": false
+          },
+          "parents": [
+            24,
+            6
+          ],
+          "timestamp_ns": 9656020593128,
+          "thread_id": 136870
+        },
+        {
+          "id": 45,
+          "agent": "claim/24/1",
+          "kind": "claim_verdict",
+          "payload": {
+            "claim": {
+              "abi": "sysv_amd64_int32_1arg",
+              "arguments": [
+                8
+              ],
+              "evidence_refs": [
+                6
+              ],
+              "expected_return": 1,
+              "kind": "function_return",
+              "procedure": "classify"
+            },
+            "claim_index": 1,
+            "confidence": "bounded-static",
+            "decoder": {
+              "decoder_path": "/home/poyrazhkc/.local/bin/objdump",
+              "decoder_sha256": "204cde35b326790687e09e2d5dc6cb1f304455fce9277f98fd912cb2108f84a0",
+              "method": "elf-objdump-bounded-x86/1"
+            },
+            "disassembly": "\n/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-claim-validation/live-final/branch/sample.elf:     file format elf64-x86-64\n\n\nDisassembly of section .text:\n\n0000000000401106 <classify>:\n  401106:\tf3 0f 1e fa          \tendbr64\n  40110a:\t55                   \tpush   rbp\n  40110b:\t48 89 e5             \tmov    rbp,rsp\n  40110e:\t89 7d fc             \tmov    DWORD PTR [rbp-0x4],edi\n  401111:\t83 7d fc 04          \tcmp    DWORD PTR [rbp-0x4],0x4\n  401115:\t7f 07                \tjg     40111e <classify+0x18>\n  401117:\tb8 ff ff ff ff       \tmov    eax,0xffffffff\n  40111c:\teb 06                \tjmp    401124 <classify+0x1e>\n  40111e:\t8b 45 fc             \tmov    eax,DWORD PTR [rbp-0x4]\n  401121:\t83 c0 09             \tadd    eax,0x9\n  401124:\t5d                   \tpop    rbp\n  401125:\tc3                   \tret\n",
+            "disassembly_sha256": "1e9c7a0ef7d1652a1ff4eb84208aefbbdc827052d9240a439efbb3fe7645915b",
+            "function": {
+              "bytes": "f30f1efa554889e5897dfc837dfc047f07b8ffffffffeb068b45fc83c0095dc3",
+              "code_sha256": "e4c2bf4fd7e0d17bb7d36b165bb04366b3c065635ad1005b1c88f9a6039fabf7",
+              "entry_address": "0x401106",
+              "file_offset": 4358,
+              "symbol": "classify"
+            },
+            "limitations": [
+              "One declared SysV AMD64 int32 argument/result and one input only.",
+              "Independent static instruction evaluation, not observed target execution or whole-function equivalence.",
+              "No calls, syscalls, external/global memory, unknown registers, floating point or unbounded loops.",
+              "Unstructured rationale/hypotheses remain unverified; a model sufficient assessment is not a verdict."
+            ],
+            "method": "elf-objdump-bounded-x86/1",
+            "observed_return": 17,
+            "reason": "Independent machine-code result compared with typed claim",
+            "schema": "rea.claim-verdict/1",
+            "scope": "declared-ABI, single-input, bounded independent static evaluation",
+            "source_decision": 24,
+            "source_role": "planner",
+            "status": "refuted",
+            "steps": 10,
+            "target_sha256": "088fd52b92eb17fdd92d74f19b3033ef2fb41e1568cb5071c2d47be8bee51502",
+            "trace_addresses": [
+              "0x401106",
+              "0x40110a",
+              "0x40110b",
+              "0x40110e",
+              "0x401111",
+              "0x401115",
+              "0x40111e",
+              "0x401121",
+              "0x401124",
+              "0x401125"
+            ],
+            "trace_sha256": "17915ca46733f9e836e6bbd2f7dcd12bf16421bb8ad48ca60d98b44719d510f6",
+            "trace_truncated": false
+          },
+          "parents": [
+            24,
+            6
+          ],
+          "timestamp_ns": 9656189252464,
+          "thread_id": 136870
+        },
+        {
+          "id": 47,
+          "agent": "claim/27/0",
+          "kind": "claim_verdict",
+          "payload": {
+            "claim": {
+              "abi": "sysv_amd64_int32_1arg",
+              "arguments": [
+                2
+              ],
+              "evidence_refs": [
+                6
+              ],
+              "expected_return": 0,
+              "kind": "function_return",
+              "procedure": "classify"
+            },
+            "claim_index": 0,
+            "confidence": "bounded-static",
+            "decoder": {
+              "decoder_path": "/home/poyrazhkc/.local/bin/objdump",
+              "decoder_sha256": "204cde35b326790687e09e2d5dc6cb1f304455fce9277f98fd912cb2108f84a0",
+              "method": "elf-objdump-bounded-x86/1"
+            },
+            "disassembly": "\n/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-claim-validation/live-final/branch/sample.elf:     file format elf64-x86-64\n\n\nDisassembly of section .text:\n\n0000000000401106 <classify>:\n  401106:\tf3 0f 1e fa          \tendbr64\n  40110a:\t55                   \tpush   rbp\n  40110b:\t48 89 e5             \tmov    rbp,rsp\n  40110e:\t89 7d fc             \tmov    DWORD PTR [rbp-0x4],edi\n  401111:\t83 7d fc 04          \tcmp    DWORD PTR [rbp-0x4],0x4\n  401115:\t7f 07                \tjg     40111e <classify+0x18>\n  401117:\tb8 ff ff ff ff       \tmov    eax,0xffffffff\n  40111c:\teb 06                \tjmp    401124 <classify+0x1e>\n  40111e:\t8b 45 fc             \tmov    eax,DWORD PTR [rbp-0x4]\n  401121:\t83 c0 09             \tadd    eax,0x9\n  401124:\t5d                   \tpop    rbp\n  401125:\tc3                   \tret\n",
+            "disassembly_sha256": "1e9c7a0ef7d1652a1ff4eb84208aefbbdc827052d9240a439efbb3fe7645915b",
+            "function": {
+              "bytes": "f30f1efa554889e5897dfc837dfc047f07b8ffffffffeb068b45fc83c0095dc3",
+              "code_sha256": "e4c2bf4fd7e0d17bb7d36b165bb04366b3c065635ad1005b1c88f9a6039fabf7",
+              "entry_address": "0x401106",
+              "file_offset": 4358,
+              "symbol": "classify"
+            },
+            "limitations": [
+              "One declared SysV AMD64 int32 argument/result and one input only.",
+              "Independent static instruction evaluation, not observed target execution or whole-function equivalence.",
+              "No calls, syscalls, external/global memory, unknown registers, floating point or unbounded loops.",
+              "Unstructured rationale/hypotheses remain unverified; a model sufficient assessment is not a verdict."
+            ],
+            "method": "elf-objdump-bounded-x86/1",
+            "observed_return": -1,
+            "reason": "Independent machine-code result compared with typed claim",
+            "schema": "rea.claim-verdict/1",
+            "scope": "declared-ABI, single-input, bounded independent static evaluation",
+            "source_decision": 27,
+            "source_role": "analyst",
+            "status": "refuted",
+            "steps": 10,
+            "target_sha256": "088fd52b92eb17fdd92d74f19b3033ef2fb41e1568cb5071c2d47be8bee51502",
+            "trace_addresses": [
+              "0x401106",
+              "0x40110a",
+              "0x40110b",
+              "0x40110e",
+              "0x401111",
+              "0x401115",
+              "0x401117",
+              "0x40111c",
+              "0x401124",
+              "0x401125"
+            ],
+            "trace_sha256": "b0bf3ad33602d11cec66a22251d1a2f102c0419d4937928545e009549f47a9cc",
+            "trace_truncated": false
+          },
+          "parents": [
+            27,
+            6
+          ],
+          "timestamp_ns": 9656349234565,
+          "thread_id": 136870
+        },
+        {
+          "id": 49,
+          "agent": "claim/27/1",
+          "kind": "claim_verdict",
+          "payload": {
+            "claim": {
+              "abi": "sysv_amd64_int32_1arg",
+              "arguments": [
+                8
+              ],
+              "evidence_refs": [
+                6
+              ],
+              "expected_return": 1,
+              "kind": "function_return",
+              "procedure": "classify"
+            },
+            "claim_index": 1,
+            "confidence": "bounded-static",
+            "decoder": {
+              "decoder_path": "/home/poyrazhkc/.local/bin/objdump",
+              "decoder_sha256": "204cde35b326790687e09e2d5dc6cb1f304455fce9277f98fd912cb2108f84a0",
+              "method": "elf-objdump-bounded-x86/1"
+            },
+            "disassembly": "\n/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-claim-validation/live-final/branch/sample.elf:     file format elf64-x86-64\n\n\nDisassembly of section .text:\n\n0000000000401106 <classify>:\n  401106:\tf3 0f 1e fa          \tendbr64\n  40110a:\t55                   \tpush   rbp\n  40110b:\t48 89 e5             \tmov    rbp,rsp\n  40110e:\t89 7d fc             \tmov    DWORD PTR [rbp-0x4],edi\n  401111:\t83 7d fc 04          \tcmp    DWORD PTR [rbp-0x4],0x4\n  401115:\t7f 07                \tjg     40111e <classify+0x18>\n  401117:\tb8 ff ff ff ff       \tmov    eax,0xffffffff\n  40111c:\teb 06                \tjmp    401124 <classify+0x1e>\n  40111e:\t8b 45 fc             \tmov    eax,DWORD PTR [rbp-0x4]\n  401121:\t83 c0 09             \tadd    eax,0x9\n  401124:\t5d                   \tpop    rbp\n  401125:\tc3                   \tret\n",
+            "disassembly_sha256": "1e9c7a0ef7d1652a1ff4eb84208aefbbdc827052d9240a439efbb3fe7645915b",
+            "function": {
+              "bytes": "f30f1efa554889e5897dfc837dfc047f07b8ffffffffeb068b45fc83c0095dc3",
+              "code_sha256": "e4c2bf4fd7e0d17bb7d36b165bb04366b3c065635ad1005b1c88f9a6039fabf7",
+              "entry_address": "0x401106",
+              "file_offset": 4358,
+              "symbol": "classify"
+            },
+            "limitations": [
+              "One declared SysV AMD64 int32 argument/result and one input only.",
+              "Independent static instruction evaluation, not observed target execution or whole-function equivalence.",
+              "No calls, syscalls, external/global memory, unknown registers, floating point or unbounded loops.",
+              "Unstructured rationale/hypotheses remain unverified; a model sufficient assessment is not a verdict."
+            ],
+            "method": "elf-objdump-bounded-x86/1",
+            "observed_return": 17,
+            "reason": "Independent machine-code result compared with typed claim",
+            "schema": "rea.claim-verdict/1",
+            "scope": "declared-ABI, single-input, bounded independent static evaluation",
+            "source_decision": 27,
+            "source_role": "analyst",
+            "status": "refuted",
+            "steps": 10,
+            "target_sha256": "088fd52b92eb17fdd92d74f19b3033ef2fb41e1568cb5071c2d47be8bee51502",
+            "trace_addresses": [
+              "0x401106",
+              "0x40110a",
+              "0x40110b",
+              "0x40110e",
+              "0x401111",
+              "0x401115",
+              "0x40111e",
+              "0x401121",
+              "0x401124",
+              "0x401125"
+            ],
+            "trace_sha256": "17915ca46733f9e836e6bbd2f7dcd12bf16421bb8ad48ca60d98b44719d510f6",
+            "trace_truncated": false
+          },
+          "parents": [
+            27,
+            6
+          ],
+          "timestamp_ns": 9656496223982,
+          "thread_id": 136870
+        },
+        {
+          "id": 69,
+          "agent": "claim/58/0",
+          "kind": "claim_verdict",
+          "payload": {
+            "claim": {
+              "abi": "sysv_amd64_int32_1arg",
+              "arguments": [
+                2
+              ],
+              "evidence_refs": [
+                38,
+                43
+              ],
+              "expected_return": -1,
+              "kind": "function_return",
+              "procedure": "classify"
+            },
+            "claim_index": 0,
+            "confidence": "bounded-static",
+            "decoder": {
+              "decoder_path": "/home/poyrazhkc/.local/bin/objdump",
+              "decoder_sha256": "204cde35b326790687e09e2d5dc6cb1f304455fce9277f98fd912cb2108f84a0",
+              "method": "elf-objdump-bounded-x86/1"
+            },
+            "disassembly": "\n/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-claim-validation/live-final/branch/sample.elf:     file format elf64-x86-64\n\n\nDisassembly of section .text:\n\n0000000000401106 <classify>:\n  401106:\tf3 0f 1e fa          \tendbr64\n  40110a:\t55                   \tpush   rbp\n  40110b:\t48 89 e5             \tmov    rbp,rsp\n  40110e:\t89 7d fc             \tmov    DWORD PTR [rbp-0x4],edi\n  401111:\t83 7d fc 04          \tcmp    DWORD PTR [rbp-0x4],0x4\n  401115:\t7f 07                \tjg     40111e <classify+0x18>\n  401117:\tb8 ff ff ff ff       \tmov    eax,0xffffffff\n  40111c:\teb 06                \tjmp    401124 <classify+0x1e>\n  40111e:\t8b 45 fc             \tmov    eax,DWORD PTR [rbp-0x4]\n  401121:\t83 c0 09             \tadd    eax,0x9\n  401124:\t5d                   \tpop    rbp\n  401125:\tc3                   \tret\n",
+            "disassembly_sha256": "1e9c7a0ef7d1652a1ff4eb84208aefbbdc827052d9240a439efbb3fe7645915b",
+            "function": {
+              "bytes": "f30f1efa554889e5897dfc837dfc047f07b8ffffffffeb068b45fc83c0095dc3",
+              "code_sha256": "e4c2bf4fd7e0d17bb7d36b165bb04366b3c065635ad1005b1c88f9a6039fabf7",
+              "entry_address": "0x401106",
+              "file_offset": 4358,
+              "symbol": "classify"
+            },
+            "limitations": [
+              "One declared SysV AMD64 int32 argument/result and one input only.",
+              "Independent static instruction evaluation, not observed target execution or whole-function equivalence.",
+              "No calls, syscalls, external/global memory, unknown registers, floating point or unbounded loops.",
+              "Unstructured rationale/hypotheses remain unverified; a model sufficient assessment is not a verdict."
+            ],
+            "method": "elf-objdump-bounded-x86/1",
+            "observed_return": -1,
+            "reason": "Independent machine-code result compared with typed claim",
+            "schema": "rea.claim-verdict/1",
+            "scope": "declared-ABI, single-input, bounded independent static evaluation",
+            "source_decision": 58,
+            "source_role": "critic",
+            "status": "verified",
+            "steps": 10,
+            "target_sha256": "088fd52b92eb17fdd92d74f19b3033ef2fb41e1568cb5071c2d47be8bee51502",
+            "trace_addresses": [
+              "0x401106",
+              "0x40110a",
+              "0x40110b",
+              "0x40110e",
+              "0x401111",
+              "0x401115",
+              "0x401117",
+              "0x40111c",
+              "0x401124",
+              "0x401125"
+            ],
+            "trace_sha256": "b0bf3ad33602d11cec66a22251d1a2f102c0419d4937928545e009549f47a9cc",
+            "trace_truncated": false
+          },
+          "parents": [
+            58,
+            38,
+            43
+          ],
+          "timestamp_ns": 9681777823433,
+          "thread_id": 136870
+        },
+        {
+          "id": 71,
+          "agent": "claim/58/1",
+          "kind": "claim_verdict",
+          "payload": {
+            "claim": {
+              "abi": "sysv_amd64_int32_1arg",
+              "arguments": [
+                8
+              ],
+              "evidence_refs": [
+                38,
+                45
+              ],
+              "expected_return": 17,
+              "kind": "function_return",
+              "procedure": "classify"
+            },
+            "claim_index": 1,
+            "confidence": "bounded-static",
+            "decoder": {
+              "decoder_path": "/home/poyrazhkc/.local/bin/objdump",
+              "decoder_sha256": "204cde35b326790687e09e2d5dc6cb1f304455fce9277f98fd912cb2108f84a0",
+              "method": "elf-objdump-bounded-x86/1"
+            },
+            "disassembly": "\n/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-claim-validation/live-final/branch/sample.elf:     file format elf64-x86-64\n\n\nDisassembly of section .text:\n\n0000000000401106 <classify>:\n  401106:\tf3 0f 1e fa          \tendbr64\n  40110a:\t55                   \tpush   rbp\n  40110b:\t48 89 e5             \tmov    rbp,rsp\n  40110e:\t89 7d fc             \tmov    DWORD PTR [rbp-0x4],edi\n  401111:\t83 7d fc 04          \tcmp    DWORD PTR [rbp-0x4],0x4\n  401115:\t7f 07                \tjg     40111e <classify+0x18>\n  401117:\tb8 ff ff ff ff       \tmov    eax,0xffffffff\n  40111c:\teb 06                \tjmp    401124 <classify+0x1e>\n  40111e:\t8b 45 fc             \tmov    eax,DWORD PTR [rbp-0x4]\n  401121:\t83 c0 09             \tadd    eax,0x9\n  401124:\t5d                   \tpop    rbp\n  401125:\tc3                   \tret\n",
+            "disassembly_sha256": "1e9c7a0ef7d1652a1ff4eb84208aefbbdc827052d9240a439efbb3fe7645915b",
+            "function": {
+              "bytes": "f30f1efa554889e5897dfc837dfc047f07b8ffffffffeb068b45fc83c0095dc3",
+              "code_sha256": "e4c2bf4fd7e0d17bb7d36b165bb04366b3c065635ad1005b1c88f9a6039fabf7",
+              "entry_address": "0x401106",
+              "file_offset": 4358,
+              "symbol": "classify"
+            },
+            "limitations": [
+              "One declared SysV AMD64 int32 argument/result and one input only.",
+              "Independent static instruction evaluation, not observed target execution or whole-function equivalence.",
+              "No calls, syscalls, external/global memory, unknown registers, floating point or unbounded loops.",
+              "Unstructured rationale/hypotheses remain unverified; a model sufficient assessment is not a verdict."
+            ],
+            "method": "elf-objdump-bounded-x86/1",
+            "observed_return": 17,
+            "reason": "Independent machine-code result compared with typed claim",
+            "schema": "rea.claim-verdict/1",
+            "scope": "declared-ABI, single-input, bounded independent static evaluation",
+            "source_decision": 58,
+            "source_role": "critic",
+            "status": "verified",
+            "steps": 10,
+            "target_sha256": "088fd52b92eb17fdd92d74f19b3033ef2fb41e1568cb5071c2d47be8bee51502",
+            "trace_addresses": [
+              "0x401106",
+              "0x40110a",
+              "0x40110b",
+              "0x40110e",
+              "0x401111",
+              "0x401115",
+              "0x40111e",
+              "0x401121",
+              "0x401124",
+              "0x401125"
+            ],
+            "trace_sha256": "17915ca46733f9e836e6bbd2f7dcd12bf16421bb8ad48ca60d98b44719d510f6",
+            "trace_truncated": false
+          },
+          "parents": [
+            58,
+            38,
+            45
+          ],
+          "timestamp_ns": 9681927486558,
+          "thread_id": 136870
+        },
+        {
+          "id": 73,
+          "agent": "claim/63/0",
+          "kind": "claim_verdict",
+          "payload": {
+            "claim": {
+              "abi": "sysv_amd64_int32_1arg",
+              "arguments": [
+                2
+              ],
+              "evidence_refs": [
+                38
+              ],
+              "expected_return": -1,
+              "kind": "function_return",
+              "procedure": "classify"
+            },
+            "claim_index": 0,
+            "confidence": "bounded-static",
+            "decoder": {
+              "decoder_path": "/home/poyrazhkc/.local/bin/objdump",
+              "decoder_sha256": "204cde35b326790687e09e2d5dc6cb1f304455fce9277f98fd912cb2108f84a0",
+              "method": "elf-objdump-bounded-x86/1"
+            },
+            "disassembly": "\n/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-claim-validation/live-final/branch/sample.elf:     file format elf64-x86-64\n\n\nDisassembly of section .text:\n\n0000000000401106 <classify>:\n  401106:\tf3 0f 1e fa          \tendbr64\n  40110a:\t55                   \tpush   rbp\n  40110b:\t48 89 e5             \tmov    rbp,rsp\n  40110e:\t89 7d fc             \tmov    DWORD PTR [rbp-0x4],edi\n  401111:\t83 7d fc 04          \tcmp    DWORD PTR [rbp-0x4],0x4\n  401115:\t7f 07                \tjg     40111e <classify+0x18>\n  401117:\tb8 ff ff ff ff       \tmov    eax,0xffffffff\n  40111c:\teb 06                \tjmp    401124 <classify+0x1e>\n  40111e:\t8b 45 fc             \tmov    eax,DWORD PTR [rbp-0x4]\n  401121:\t83 c0 09             \tadd    eax,0x9\n  401124:\t5d                   \tpop    rbp\n  401125:\tc3                   \tret\n",
+            "disassembly_sha256": "1e9c7a0ef7d1652a1ff4eb84208aefbbdc827052d9240a439efbb3fe7645915b",
+            "function": {
+              "bytes": "f30f1efa554889e5897dfc837dfc047f07b8ffffffffeb068b45fc83c0095dc3",
+              "code_sha256": "e4c2bf4fd7e0d17bb7d36b165bb04366b3c065635ad1005b1c88f9a6039fabf7",
+              "entry_address": "0x401106",
+              "file_offset": 4358,
+              "symbol": "classify"
+            },
+            "limitations": [
+              "One declared SysV AMD64 int32 argument/result and one input only.",
+              "Independent static instruction evaluation, not observed target execution or whole-function equivalence.",
+              "No calls, syscalls, external/global memory, unknown registers, floating point or unbounded loops.",
+              "Unstructured rationale/hypotheses remain unverified; a model sufficient assessment is not a verdict."
+            ],
+            "method": "elf-objdump-bounded-x86/1",
+            "observed_return": -1,
+            "reason": "Independent machine-code result compared with typed claim",
+            "schema": "rea.claim-verdict/1",
+            "scope": "declared-ABI, single-input, bounded independent static evaluation",
+            "source_decision": 63,
+            "source_role": "analyst-review",
+            "status": "verified",
+            "steps": 10,
+            "target_sha256": "088fd52b92eb17fdd92d74f19b3033ef2fb41e1568cb5071c2d47be8bee51502",
+            "trace_addresses": [
+              "0x401106",
+              "0x40110a",
+              "0x40110b",
+              "0x40110e",
+              "0x401111",
+              "0x401115",
+              "0x401117",
+              "0x40111c",
+              "0x401124",
+              "0x401125"
+            ],
+            "trace_sha256": "b0bf3ad33602d11cec66a22251d1a2f102c0419d4937928545e009549f47a9cc",
+            "trace_truncated": false
+          },
+          "parents": [
+            63,
+            38
+          ],
+          "timestamp_ns": 9682103263761,
+          "thread_id": 136870
+        },
+        {
+          "id": 75,
+          "agent": "claim/63/1",
+          "kind": "claim_verdict",
+          "payload": {
+            "claim": {
+              "abi": "sysv_amd64_int32_1arg",
+              "arguments": [
+                8
+              ],
+              "evidence_refs": [
+                38
+              ],
+              "expected_return": 17,
+              "kind": "function_return",
+              "procedure": "classify"
+            },
+            "claim_index": 1,
+            "confidence": "bounded-static",
+            "decoder": {
+              "decoder_path": "/home/poyrazhkc/.local/bin/objdump",
+              "decoder_sha256": "204cde35b326790687e09e2d5dc6cb1f304455fce9277f98fd912cb2108f84a0",
+              "method": "elf-objdump-bounded-x86/1"
+            },
+            "disassembly": "\n/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-claim-validation/live-final/branch/sample.elf:     file format elf64-x86-64\n\n\nDisassembly of section .text:\n\n0000000000401106 <classify>:\n  401106:\tf3 0f 1e fa          \tendbr64\n  40110a:\t55                   \tpush   rbp\n  40110b:\t48 89 e5             \tmov    rbp,rsp\n  40110e:\t89 7d fc             \tmov    DWORD PTR [rbp-0x4],edi\n  401111:\t83 7d fc 04          \tcmp    DWORD PTR [rbp-0x4],0x4\n  401115:\t7f 07                \tjg     40111e <classify+0x18>\n  401117:\tb8 ff ff ff ff       \tmov    eax,0xffffffff\n  40111c:\teb 06                \tjmp    401124 <classify+0x1e>\n  40111e:\t8b 45 fc             \tmov    eax,DWORD PTR [rbp-0x4]\n  401121:\t83 c0 09             \tadd    eax,0x9\n  401124:\t5d                   \tpop    rbp\n  401125:\tc3                   \tret\n",
+            "disassembly_sha256": "1e9c7a0ef7d1652a1ff4eb84208aefbbdc827052d9240a439efbb3fe7645915b",
+            "function": {
+              "bytes": "f30f1efa554889e5897dfc837dfc047f07b8ffffffffeb068b45fc83c0095dc3",
+              "code_sha256": "e4c2bf4fd7e0d17bb7d36b165bb04366b3c065635ad1005b1c88f9a6039fabf7",
+              "entry_address": "0x401106",
+              "file_offset": 4358,
+              "symbol": "classify"
+            },
+            "limitations": [
+              "One declared SysV AMD64 int32 argument/result and one input only.",
+              "Independent static instruction evaluation, not observed target execution or whole-function equivalence.",
+              "No calls, syscalls, external/global memory, unknown registers, floating point or unbounded loops.",
+              "Unstructured rationale/hypotheses remain unverified; a model sufficient assessment is not a verdict."
+            ],
+            "method": "elf-objdump-bounded-x86/1",
+            "observed_return": 17,
+            "reason": "Independent machine-code result compared with typed claim",
+            "schema": "rea.claim-verdict/1",
+            "scope": "declared-ABI, single-input, bounded independent static evaluation",
+            "source_decision": 63,
+            "source_role": "analyst-review",
+            "status": "verified",
+            "steps": 10,
+            "target_sha256": "088fd52b92eb17fdd92d74f19b3033ef2fb41e1568cb5071c2d47be8bee51502",
+            "trace_addresses": [
+              "0x401106",
+              "0x40110a",
+              "0x40110b",
+              "0x40110e",
+              "0x401111",
+              "0x401115",
+              "0x40111e",
+              "0x401121",
+              "0x401124",
+              "0x401125"
+            ],
+            "trace_sha256": "17915ca46733f9e836e6bbd2f7dcd12bf16421bb8ad48ca60d98b44719d510f6",
+            "trace_truncated": false
+          },
+          "parents": [
+            63,
+            38
+          ],
+          "timestamp_ns": 9682254096206,
+          "thread_id": 136870
+        },
+        {
+          "id": 80,
+          "agent": "claim/78/0",
+          "kind": "claim_verdict",
+          "payload": {
+            "claim": {
+              "abi": "sysv_amd64_int32_1arg",
+              "arguments": [
+                2
+              ],
+              "evidence_refs": [
+                38,
+                43,
+                69
+              ],
+              "expected_return": -1,
+              "kind": "function_return",
+              "procedure": "classify"
+            },
+            "claim_index": 0,
+            "confidence": "bounded-static",
+            "decoder": {
+              "decoder_path": "/home/poyrazhkc/.local/bin/objdump",
+              "decoder_sha256": "204cde35b326790687e09e2d5dc6cb1f304455fce9277f98fd912cb2108f84a0",
+              "method": "elf-objdump-bounded-x86/1"
+            },
+            "disassembly": "\n/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-claim-validation/live-final/branch/sample.elf:     file format elf64-x86-64\n\n\nDisassembly of section .text:\n\n0000000000401106 <classify>:\n  401106:\tf3 0f 1e fa          \tendbr64\n  40110a:\t55                   \tpush   rbp\n  40110b:\t48 89 e5             \tmov    rbp,rsp\n  40110e:\t89 7d fc             \tmov    DWORD PTR [rbp-0x4],edi\n  401111:\t83 7d fc 04          \tcmp    DWORD PTR [rbp-0x4],0x4\n  401115:\t7f 07                \tjg     40111e <classify+0x18>\n  401117:\tb8 ff ff ff ff       \tmov    eax,0xffffffff\n  40111c:\teb 06                \tjmp    401124 <classify+0x1e>\n  40111e:\t8b 45 fc             \tmov    eax,DWORD PTR [rbp-0x4]\n  401121:\t83 c0 09             \tadd    eax,0x9\n  401124:\t5d                   \tpop    rbp\n  401125:\tc3                   \tret\n",
+            "disassembly_sha256": "1e9c7a0ef7d1652a1ff4eb84208aefbbdc827052d9240a439efbb3fe7645915b",
+            "function": {
+              "bytes": "f30f1efa554889e5897dfc837dfc047f07b8ffffffffeb068b45fc83c0095dc3",
+              "code_sha256": "e4c2bf4fd7e0d17bb7d36b165bb04366b3c065635ad1005b1c88f9a6039fabf7",
+              "entry_address": "0x401106",
+              "file_offset": 4358,
+              "symbol": "classify"
+            },
+            "limitations": [
+              "One declared SysV AMD64 int32 argument/result and one input only.",
+              "Independent static instruction evaluation, not observed target execution or whole-function equivalence.",
+              "No calls, syscalls, external/global memory, unknown registers, floating point or unbounded loops.",
+              "Unstructured rationale/hypotheses remain unverified; a model sufficient assessment is not a verdict."
+            ],
+            "method": "elf-objdump-bounded-x86/1",
+            "observed_return": -1,
+            "reason": "Independent machine-code result compared with typed claim",
+            "schema": "rea.claim-verdict/1",
+            "scope": "declared-ABI, single-input, bounded independent static evaluation",
+            "source_decision": 78,
+            "source_role": "critic",
+            "status": "verified",
+            "steps": 10,
+            "target_sha256": "088fd52b92eb17fdd92d74f19b3033ef2fb41e1568cb5071c2d47be8bee51502",
+            "trace_addresses": [
+              "0x401106",
+              "0x40110a",
+              "0x40110b",
+              "0x40110e",
+              "0x401111",
+              "0x401115",
+              "0x401117",
+              "0x40111c",
+              "0x401124",
+              "0x401125"
+            ],
+            "trace_sha256": "b0bf3ad33602d11cec66a22251d1a2f102c0419d4937928545e009549f47a9cc",
+            "trace_truncated": false
+          },
+          "parents": [
+            78,
+            38,
+            43,
+            69
+          ],
+          "timestamp_ns": 9695333757924,
+          "thread_id": 136870
+        },
+        {
+          "id": 82,
+          "agent": "claim/78/1",
+          "kind": "claim_verdict",
+          "payload": {
+            "claim": {
+              "abi": "sysv_amd64_int32_1arg",
+              "arguments": [
+                8
+              ],
+              "evidence_refs": [
+                38,
+                45,
+                71
+              ],
+              "expected_return": 17,
+              "kind": "function_return",
+              "procedure": "classify"
+            },
+            "claim_index": 1,
+            "confidence": "bounded-static",
+            "decoder": {
+              "decoder_path": "/home/poyrazhkc/.local/bin/objdump",
+              "decoder_sha256": "204cde35b326790687e09e2d5dc6cb1f304455fce9277f98fd912cb2108f84a0",
+              "method": "elf-objdump-bounded-x86/1"
+            },
+            "disassembly": "\n/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-claim-validation/live-final/branch/sample.elf:     file format elf64-x86-64\n\n\nDisassembly of section .text:\n\n0000000000401106 <classify>:\n  401106:\tf3 0f 1e fa          \tendbr64\n  40110a:\t55                   \tpush   rbp\n  40110b:\t48 89 e5             \tmov    rbp,rsp\n  40110e:\t89 7d fc             \tmov    DWORD PTR [rbp-0x4],edi\n  401111:\t83 7d fc 04          \tcmp    DWORD PTR [rbp-0x4],0x4\n  401115:\t7f 07                \tjg     40111e <classify+0x18>\n  401117:\tb8 ff ff ff ff       \tmov    eax,0xffffffff\n  40111c:\teb 06                \tjmp    401124 <classify+0x1e>\n  40111e:\t8b 45 fc             \tmov    eax,DWORD PTR [rbp-0x4]\n  401121:\t83 c0 09             \tadd    eax,0x9\n  401124:\t5d                   \tpop    rbp\n  401125:\tc3                   \tret\n",
+            "disassembly_sha256": "1e9c7a0ef7d1652a1ff4eb84208aefbbdc827052d9240a439efbb3fe7645915b",
+            "function": {
+              "bytes": "f30f1efa554889e5897dfc837dfc047f07b8ffffffffeb068b45fc83c0095dc3",
+              "code_sha256": "e4c2bf4fd7e0d17bb7d36b165bb04366b3c065635ad1005b1c88f9a6039fabf7",
+              "entry_address": "0x401106",
+              "file_offset": 4358,
+              "symbol": "classify"
+            },
+            "limitations": [
+              "One declared SysV AMD64 int32 argument/result and one input only.",
+              "Independent static instruction evaluation, not observed target execution or whole-function equivalence.",
+              "No calls, syscalls, external/global memory, unknown registers, floating point or unbounded loops.",
+              "Unstructured rationale/hypotheses remain unverified; a model sufficient assessment is not a verdict."
+            ],
+            "method": "elf-objdump-bounded-x86/1",
+            "observed_return": 17,
+            "reason": "Independent machine-code result compared with typed claim",
+            "schema": "rea.claim-verdict/1",
+            "scope": "declared-ABI, single-input, bounded independent static evaluation",
+            "source_decision": 78,
+            "source_role": "critic",
+            "status": "verified",
+            "steps": 10,
+            "target_sha256": "088fd52b92eb17fdd92d74f19b3033ef2fb41e1568cb5071c2d47be8bee51502",
+            "trace_addresses": [
+              "0x401106",
+              "0x40110a",
+              "0x40110b",
+              "0x40110e",
+              "0x401111",
+              "0x401115",
+              "0x40111e",
+              "0x401121",
+              "0x401124",
+              "0x401125"
+            ],
+            "trace_sha256": "17915ca46733f9e836e6bbd2f7dcd12bf16421bb8ad48ca60d98b44719d510f6",
+            "trace_truncated": false
+          },
+          "parents": [
+            78,
+            38,
+            45,
+            71
+          ],
+          "timestamp_ns": 9695501705710,
+          "thread_id": 136870
+        }
+      ],
+      "claim_receipts": [
+        {
+          "id": "stage-001/analysis-tool-1",
+          "attempts": 1,
+          "receipt": 40
+        },
+        {
+          "id": "claim/24/0",
+          "attempts": 1,
+          "receipt": 44
+        },
+        {
+          "id": "claim/24/1",
+          "attempts": 1,
+          "receipt": 46
+        },
+        {
+          "id": "claim/27/0",
+          "attempts": 1,
+          "receipt": 48
+        },
+        {
+          "id": "claim/27/1",
+          "attempts": 1,
+          "receipt": 50
+        },
+        {
+          "id": "claim/58/0",
+          "attempts": 1,
+          "receipt": 70
+        },
+        {
+          "id": "claim/58/1",
+          "attempts": 1,
+          "receipt": 72
+        },
+        {
+          "id": "claim/63/0",
+          "attempts": 1,
+          "receipt": 74
+        },
+        {
+          "id": "claim/63/1",
+          "attempts": 1,
+          "receipt": 76
+        },
+        {
+          "id": "claim/78/0",
+          "attempts": 1,
+          "receipt": 81
+        },
+        {
+          "id": "claim/78/1",
+          "attempts": 1,
+          "receipt": 83
+        }
+      ],
+      "consumed": {
+        "active_ms": 900000,
+        "attempts": 23,
+        "cost_micros": 0,
+        "model_calls": 5,
+        "tokens": 174080
+      },
+      "native_cleanup": [
+        {
+          "confirmed": true,
+          "pids": [
+            137197
+          ]
+        }
+      ]
+    },
+    {
+      "name": "loop",
+      "run_id": "f3a83c010cff479dbf21bbcec8e77f42",
+      "target": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-repair/live-configured/loop/sample.elf",
+      "target_sha256": "8713047f9188cd0de41a24cb6b9f76d8bb6a47d985e67857b688678453b92885",
+      "ghidra_evidence": [
+        34
+      ],
+      "claims": {
+        "method": "elf-objdump-bounded-x86/1",
+        "verified": 2,
+        "refuted": 4,
+        "unsupported": 0,
+        "verdicts": [
+          {
+            "evidence_ref": 39,
+            "source_decision": 2,
+            "source_role": "critic-archive",
+            "claim": {
+              "abi": "sysv_amd64_int32_1arg",
+              "arguments": [
+                3
+              ],
+              "evidence_refs": [
+                1
+              ],
+              "expected_return": 15,
+              "kind": "function_return",
+              "procedure": "checksum"
+            },
+            "status": "refuted",
+            "observed_return": 18,
+            "reason": "Independent machine-code result compared with typed claim"
+          },
+          {
+            "evidence_ref": 41,
+            "source_decision": 26,
+            "source_role": "planner",
+            "claim": {
+              "abi": "sysv_amd64_int32_1arg",
+              "arguments": [
+                3
+              ],
+              "evidence_refs": [
+                2
+              ],
+              "expected_return": 15,
+              "kind": "function_return",
+              "procedure": "checksum"
+            },
+            "status": "refuted",
+            "observed_return": 18,
+            "reason": "Independent machine-code result compared with typed claim"
+          },
+          {
+            "evidence_ref": 43,
+            "source_decision": 29,
+            "source_role": "analyst",
+            "claim": {
+              "abi": "sysv_amd64_int32_1arg",
+              "arguments": [
+                3
+              ],
+              "evidence_refs": [
+                2,
+                26
+              ],
+              "expected_return": 15,
+              "kind": "function_return",
+              "procedure": "checksum"
+            },
+            "status": "refuted",
+            "observed_return": 18,
+            "reason": "Independent machine-code result compared with typed claim"
+          },
+          {
+            "evidence_ref": 67,
+            "source_decision": 55,
+            "source_role": "analyst-review",
+            "claim": {
+              "abi": "sysv_amd64_int32_1arg",
+              "arguments": [
+                3
+              ],
+              "evidence_refs": [
+                2,
+                26,
+                29
+              ],
+              "expected_return": 15,
+              "kind": "function_return",
+              "procedure": "checksum"
+            },
+            "status": "refuted",
+            "observed_return": 18,
+            "reason": "Independent machine-code result compared with typed claim"
+          },
+          {
+            "evidence_ref": 69,
+            "source_decision": 60,
+            "source_role": "critic",
+            "claim": {
+              "abi": "sysv_amd64_int32_1arg",
+              "arguments": [
+                3
+              ],
+              "evidence_refs": [
+                39,
+                41,
+                43
+              ],
+              "expected_return": 18,
+              "kind": "function_return",
+              "procedure": "checksum"
+            },
+            "status": "verified",
+            "observed_return": 18,
+            "reason": "Independent machine-code result compared with typed claim"
+          },
+          {
+            "evidence_ref": 74,
+            "source_decision": 72,
+            "source_role": "critic",
+            "claim": {
+              "abi": "sysv_amd64_int32_1arg",
+              "arguments": [
+                3
+              ],
+              "evidence_refs": [
+                69
+              ],
+              "expected_return": 18,
+              "kind": "function_return",
+              "procedure": "checksum"
+            },
+            "status": "verified",
+            "observed_return": 18,
+            "reason": "Independent machine-code result compared with typed claim"
+          }
+        ],
+        "overall_goal_verified": false,
+        "unstructured_text_verified": false,
+        "limitations": [
+          "One declared SysV AMD64 int32 argument/result and one input only.",
+          "Independent static instruction evaluation, not observed target execution or whole-function equivalence.",
+          "No calls, syscalls, external/global memory, unknown registers, floating point or unbounded loops.",
+          "Unstructured rationale/hypotheses remain unverified; a model sufficient assessment is not a verdict."
+        ]
+      },
+      "critic": {
+        "rationale": "The 'checksum' function was decompiled as a loop summing 'i + x' for i=0..3, which would yield 15 for input 3. However, independent machine-code evaluation (IDs 39, 41, 43) consistently refuted this, returning 18. This indicates a decompiler inaccuracy regarding the loop boundary or accumulation logic.",
+        "evidence_refs": [
+          34,
+          39,
+          41,
+          43,
+          60,
+          67,
+          69
+        ],
+        "hypotheses": [
+          "The decompiler incorrectly interpreted the loop boundary or the accumulation expression, as the machine-code evaluation yields 18 instead of 15."
+        ],
+        "actions": [],
+        "assessment": "sufficient",
+        "claims": [
+          {
+            "kind": "function_return",
+            "abi": "sysv_amd64_int32_1arg",
+            "procedure": "checksum",
+            "arguments": [
+              3
+            ],
+            "expected_return": 18,
+            "evidence_refs": [
+              69
+            ]
+          }
+        ]
+      },
+      "effective_critic_assessment": "scoped_claims_verified",
+      "counts": {
+        "model": 6,
+        "tool": 1,
+        "decoder": 6
+      },
+      "sigkill": true,
+      "repeated_resume_unchanged": true,
+      "snapshot": {
+        "run_id": "f3a83c010cff479dbf21bbcec8e77f42",
+        "target": "8713047f9188cd0de41a24cb6b9f76d8bb6a47d985e67857b688678453b92885",
+        "config": "ab896dfc8c98ecf8e22b79c1cf99f50d1bac2691c12d2e480a3dcc13186a0cb4",
+        "state": "completed",
+        "consumed": "{\"active_ms\":1800000,\"attempts\":18,\"cost_micros\":0,\"model_calls\":6,\"tokens\":208896}",
+        "tables": {
+          "evidence": {
+            "count": 84,
+            "sha256": "cffd61665da9dc3ae483dfb205dd8679535f653397c92d48030932a98a520118"
+          },
+          "durable_tasks": {
+            "count": 18,
+            "sha256": "f921d65e62bf4245cc682a211aed5bc886b2f7790f489a31a1ebfb8f95f72f72"
+          },
+          "durable_attempts": {
+            "count": 18,
+            "sha256": "733d14a931712a7d87bd95bac0efac099af3eaaa59527a3ae5087cb36a518cca"
+          },
+          "durable_checkpoints": {
+            "count": 26,
+            "sha256": "ae52174ea836183fa6675335723f2509f1c73bcf81d168862588729f0e1b2e6e"
+          },
+          "durable_imports": {
+            "count": 0,
+            "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+          }
+        }
+      },
+      "goal_verified": false,
+      "status": "partial",
+      "model_identities": [
+        "{\"authentication\": \"local_no_credentials\", \"input_context_budget\": 16384, \"model\": \"gemma4-12b\", \"origin\": \"http://127.0.0.1:1234\", \"output_token_limit\": 1024, \"provider\": \"lmstudio\", \"reasoning_requested\": \"off\", \"transport\": \"/v1/chat/completions\"}"
+      ],
+      "claim_evidence": [
+        {
+          "id": 39,
+          "agent": "claim/2/0",
+          "kind": "claim_verdict",
+          "payload": {
+            "claim": {
+              "abi": "sysv_amd64_int32_1arg",
+              "arguments": [
+                3
+              ],
+              "evidence_refs": [
+                1
+              ],
+              "expected_return": 15,
+              "kind": "function_return",
+              "procedure": "checksum"
+            },
+            "claim_index": 0,
+            "confidence": "bounded-static",
+            "decoder": {
+              "decoder_path": "/home/poyrazhkc/.local/bin/objdump",
+              "decoder_sha256": "204cde35b326790687e09e2d5dc6cb1f304455fce9277f98fd912cb2108f84a0",
+              "method": "elf-objdump-bounded-x86/1"
+            },
+            "disassembly": "\n/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-repair/live-configured/loop/sample.elf:     file format elf64-x86-64\n\n\nDisassembly of section .text:\n\n0000000000401106 <checksum>:\n  401106:\tf3 0f 1e fa          \tendbr64\n  40110a:\t55                   \tpush   rbp\n  40110b:\t48 89 e5             \tmov    rbp,rsp\n  40110e:\t89 7d ec             \tmov    DWORD PTR [rbp-0x14],edi\n  401111:\tc7 45 f8 00 00 00 00 \tmov    DWORD PTR [rbp-0x8],0x0\n  401118:\tc7 45 fc 00 00 00 00 \tmov    DWORD PTR [rbp-0x4],0x0\n  40111f:\teb 0f                \tjmp    401130 <checksum+0x2a>\n  401121:\t8b 55 ec             \tmov    edx,DWORD PTR [rbp-0x14]\n  401124:\t8b 45 fc             \tmov    eax,DWORD PTR [rbp-0x4]\n  401127:\t01 d0                \tadd    eax,edx\n  401129:\t01 45 f8             \tadd    DWORD PTR [rbp-0x8],eax\n  40112c:\t83 45 fc 01          \tadd    DWORD PTR [rbp-0x4],0x1\n  401130:\t83 7d fc 03          \tcmp    DWORD PTR [rbp-0x4],0x3\n  401134:\t7e eb                \tjle    401121 <checksum+0x1b>\n  401136:\t8b 45 f8             \tmov    eax,DWORD PTR [rbp-0x8]\n  401139:\t5d                   \tpop    rbp\n  40113a:\tc3                   \tret\n",
+            "disassembly_sha256": "a592d294e678959341b53f642b66e0f5dbc2c5d09df99ead0b2b2859437ce241",
+            "function": {
+              "bytes": "f30f1efa554889e5897decc745f800000000c745fc00000000eb0f8b55ec8b45fc01d00145f88345fc01837dfc037eeb8b45f85dc3",
+              "code_sha256": "d767fcf5b9c8f80fdf64dbd694812405614335ba376aed90c490e68a4e4a8869",
+              "entry_address": "0x401106",
+              "file_offset": 4358,
+              "symbol": "checksum"
+            },
+            "limitations": [
+              "One declared SysV AMD64 int32 argument/result and one input only.",
+              "Independent static instruction evaluation, not observed target execution or whole-function equivalence.",
+              "No calls, syscalls, external/global memory, unknown registers, floating point or unbounded loops.",
+              "Unstructured rationale/hypotheses remain unverified; a model sufficient assessment is not a verdict."
+            ],
+            "method": "elf-objdump-bounded-x86/1",
+            "observed_return": 18,
+            "reason": "Independent machine-code result compared with typed claim",
+            "schema": "rea.claim-verdict/1",
+            "scope": "declared-ABI, single-input, bounded independent static evaluation",
+            "source_decision": 2,
+            "source_role": "critic-archive",
+            "status": "refuted",
+            "steps": 40,
+            "target_sha256": "8713047f9188cd0de41a24cb6b9f76d8bb6a47d985e67857b688678453b92885",
+            "trace_addresses": [
+              "0x401106",
+              "0x40110a",
+              "0x40110b",
+              "0x40110e",
+              "0x401111",
+              "0x401118",
+              "0x40111f",
+              "0x401130",
+              "0x401134",
+              "0x401121",
+              "0x401124",
+              "0x401127",
+              "0x401129",
+              "0x40112c",
+              "0x401130",
+              "0x401134",
+              "0x401121",
+              "0x401124",
+              "0x401127",
+              "0x401129",
+              "0x40112c",
+              "0x401130",
+              "0x401134",
+              "0x401121",
+              "0x401124",
+              "0x401127",
+              "0x401129",
+              "0x40112c",
+              "0x401130",
+              "0x401134",
+              "0x401121",
+              "0x401124",
+              "0x401127",
+              "0x401129",
+              "0x40112c",
+              "0x401130",
+              "0x401134",
+              "0x401136",
+              "0x401139",
+              "0x40113a"
+            ],
+            "trace_sha256": "c99d162fff708da03e2829ce6a5703b20b970d96053cc10154a7890a5bc77841",
+            "trace_truncated": false
+          },
+          "parents": [
+            2,
+            1
+          ],
+          "timestamp_ns": 9725007087804,
+          "thread_id": 138119
+        },
+        {
+          "id": 41,
+          "agent": "claim/26/0",
+          "kind": "claim_verdict",
+          "payload": {
+            "claim": {
+              "abi": "sysv_amd64_int32_1arg",
+              "arguments": [
+                3
+              ],
+              "evidence_refs": [
+                2
+              ],
+              "expected_return": 15,
+              "kind": "function_return",
+              "procedure": "checksum"
+            },
+            "claim_index": 0,
+            "confidence": "bounded-static",
+            "decoder": {
+              "decoder_path": "/home/poyrazhkc/.local/bin/objdump",
+              "decoder_sha256": "204cde35b326790687e09e2d5dc6cb1f304455fce9277f98fd912cb2108f84a0",
+              "method": "elf-objdump-bounded-x86/1"
+            },
+            "disassembly": "\n/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-repair/live-configured/loop/sample.elf:     file format elf64-x86-64\n\n\nDisassembly of section .text:\n\n0000000000401106 <checksum>:\n  401106:\tf3 0f 1e fa          \tendbr64\n  40110a:\t55                   \tpush   rbp\n  40110b:\t48 89 e5             \tmov    rbp,rsp\n  40110e:\t89 7d ec             \tmov    DWORD PTR [rbp-0x14],edi\n  401111:\tc7 45 f8 00 00 00 00 \tmov    DWORD PTR [rbp-0x8],0x0\n  401118:\tc7 45 fc 00 00 00 00 \tmov    DWORD PTR [rbp-0x4],0x0\n  40111f:\teb 0f                \tjmp    401130 <checksum+0x2a>\n  401121:\t8b 55 ec             \tmov    edx,DWORD PTR [rbp-0x14]\n  401124:\t8b 45 fc             \tmov    eax,DWORD PTR [rbp-0x4]\n  401127:\t01 d0                \tadd    eax,edx\n  401129:\t01 45 f8             \tadd    DWORD PTR [rbp-0x8],eax\n  40112c:\t83 45 fc 01          \tadd    DWORD PTR [rbp-0x4],0x1\n  401130:\t83 7d fc 03          \tcmp    DWORD PTR [rbp-0x4],0x3\n  401134:\t7e eb                \tjle    401121 <checksum+0x1b>\n  401136:\t8b 45 f8             \tmov    eax,DWORD PTR [rbp-0x8]\n  401139:\t5d                   \tpop    rbp\n  40113a:\tc3                   \tret\n",
+            "disassembly_sha256": "a592d294e678959341b53f642b66e0f5dbc2c5d09df99ead0b2b2859437ce241",
+            "function": {
+              "bytes": "f30f1efa554889e5897decc745f800000000c745fc00000000eb0f8b55ec8b45fc01d00145f88345fc01837dfc037eeb8b45f85dc3",
+              "code_sha256": "d767fcf5b9c8f80fdf64dbd694812405614335ba376aed90c490e68a4e4a8869",
+              "entry_address": "0x401106",
+              "file_offset": 4358,
+              "symbol": "checksum"
+            },
+            "limitations": [
+              "One declared SysV AMD64 int32 argument/result and one input only.",
+              "Independent static instruction evaluation, not observed target execution or whole-function equivalence.",
+              "No calls, syscalls, external/global memory, unknown registers, floating point or unbounded loops.",
+              "Unstructured rationale/hypotheses remain unverified; a model sufficient assessment is not a verdict."
+            ],
+            "method": "elf-objdump-bounded-x86/1",
+            "observed_return": 18,
+            "reason": "Independent machine-code result compared with typed claim",
+            "schema": "rea.claim-verdict/1",
+            "scope": "declared-ABI, single-input, bounded independent static evaluation",
+            "source_decision": 26,
+            "source_role": "planner",
+            "status": "refuted",
+            "steps": 40,
+            "target_sha256": "8713047f9188cd0de41a24cb6b9f76d8bb6a47d985e67857b688678453b92885",
+            "trace_addresses": [
+              "0x401106",
+              "0x40110a",
+              "0x40110b",
+              "0x40110e",
+              "0x401111",
+              "0x401118",
+              "0x40111f",
+              "0x401130",
+              "0x401134",
+              "0x401121",
+              "0x401124",
+              "0x401127",
+              "0x401129",
+              "0x40112c",
+              "0x401130",
+              "0x401134",
+              "0x401121",
+              "0x401124",
+              "0x401127",
+              "0x401129",
+              "0x40112c",
+              "0x401130",
+              "0x401134",
+              "0x401121",
+              "0x401124",
+              "0x401127",
+              "0x401129",
+              "0x40112c",
+              "0x401130",
+              "0x401134",
+              "0x401121",
+              "0x401124",
+              "0x401127",
+              "0x401129",
+              "0x40112c",
+              "0x401130",
+              "0x401134",
+              "0x401136",
+              "0x401139",
+              "0x40113a"
+            ],
+            "trace_sha256": "c99d162fff708da03e2829ce6a5703b20b970d96053cc10154a7890a5bc77841",
+            "trace_truncated": false
+          },
+          "parents": [
+            26,
+            2
+          ],
+          "timestamp_ns": 9725444604327,
+          "thread_id": 138666
+        },
+        {
+          "id": 43,
+          "agent": "claim/29/0",
+          "kind": "claim_verdict",
+          "payload": {
+            "claim": {
+              "abi": "sysv_amd64_int32_1arg",
+              "arguments": [
+                3
+              ],
+              "evidence_refs": [
+                2,
+                26
+              ],
+              "expected_return": 15,
+              "kind": "function_return",
+              "procedure": "checksum"
+            },
+            "claim_index": 0,
+            "confidence": "bounded-static",
+            "decoder": {
+              "decoder_path": "/home/poyrazhkc/.local/bin/objdump",
+              "decoder_sha256": "204cde35b326790687e09e2d5dc6cb1f304455fce9277f98fd912cb2108f84a0",
+              "method": "elf-objdump-bounded-x86/1"
+            },
+            "disassembly": "\n/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-repair/live-configured/loop/sample.elf:     file format elf64-x86-64\n\n\nDisassembly of section .text:\n\n0000000000401106 <checksum>:\n  401106:\tf3 0f 1e fa          \tendbr64\n  40110a:\t55                   \tpush   rbp\n  40110b:\t48 89 e5             \tmov    rbp,rsp\n  40110e:\t89 7d ec             \tmov    DWORD PTR [rbp-0x14],edi\n  401111:\tc7 45 f8 00 00 00 00 \tmov    DWORD PTR [rbp-0x8],0x0\n  401118:\tc7 45 fc 00 00 00 00 \tmov    DWORD PTR [rbp-0x4],0x0\n  40111f:\teb 0f                \tjmp    401130 <checksum+0x2a>\n  401121:\t8b 55 ec             \tmov    edx,DWORD PTR [rbp-0x14]\n  401124:\t8b 45 fc             \tmov    eax,DWORD PTR [rbp-0x4]\n  401127:\t01 d0                \tadd    eax,edx\n  401129:\t01 45 f8             \tadd    DWORD PTR [rbp-0x8],eax\n  40112c:\t83 45 fc 01          \tadd    DWORD PTR [rbp-0x4],0x1\n  401130:\t83 7d fc 03          \tcmp    DWORD PTR [rbp-0x4],0x3\n  401134:\t7e eb                \tjle    401121 <checksum+0x1b>\n  401136:\t8b 45 f8             \tmov    eax,DWORD PTR [rbp-0x8]\n  401139:\t5d                   \tpop    rbp\n  40113a:\tc3                   \tret\n",
+            "disassembly_sha256": "a592d294e678959341b53f642b66e0f5dbc2c5d09df99ead0b2b2859437ce241",
+            "function": {
+              "bytes": "f30f1efa554889e5897decc745f800000000c745fc00000000eb0f8b55ec8b45fc01d00145f88345fc01837dfc037eeb8b45f85dc3",
+              "code_sha256": "d767fcf5b9c8f80fdf64dbd694812405614335ba376aed90c490e68a4e4a8869",
+              "entry_address": "0x401106",
+              "file_offset": 4358,
+              "symbol": "checksum"
+            },
+            "limitations": [
+              "One declared SysV AMD64 int32 argument/result and one input only.",
+              "Independent static instruction evaluation, not observed target execution or whole-function equivalence.",
+              "No calls, syscalls, external/global memory, unknown registers, floating point or unbounded loops.",
+              "Unstructured rationale/hypotheses remain unverified; a model sufficient assessment is not a verdict."
+            ],
+            "method": "elf-objdump-bounded-x86/1",
+            "observed_return": 18,
+            "reason": "Independent machine-code result compared with typed claim",
+            "schema": "rea.claim-verdict/1",
+            "scope": "declared-ABI, single-input, bounded independent static evaluation",
+            "source_decision": 29,
+            "source_role": "analyst",
+            "status": "refuted",
+            "steps": 40,
+            "target_sha256": "8713047f9188cd0de41a24cb6b9f76d8bb6a47d985e67857b688678453b92885",
+            "trace_addresses": [
+              "0x401106",
+              "0x40110a",
+              "0x40110b",
+              "0x40110e",
+              "0x401111",
+              "0x401118",
+              "0x40111f",
+              "0x401130",
+              "0x401134",
+              "0x401121",
+              "0x401124",
+              "0x401127",
+              "0x401129",
+              "0x40112c",
+              "0x401130",
+              "0x401134",
+              "0x401121",
+              "0x401124",
+              "0x401127",
+              "0x401129",
+              "0x40112c",
+              "0x401130",
+              "0x401134",
+              "0x401121",
+              "0x401124",
+              "0x401127",
+              "0x401129",
+              "0x40112c",
+              "0x401130",
+              "0x401134",
+              "0x401121",
+              "0x401124",
+              "0x401127",
+              "0x401129",
+              "0x40112c",
+              "0x401130",
+              "0x401134",
+              "0x401136",
+              "0x401139",
+              "0x40113a"
+            ],
+            "trace_sha256": "c99d162fff708da03e2829ce6a5703b20b970d96053cc10154a7890a5bc77841",
+            "trace_truncated": false
+          },
+          "parents": [
+            29,
+            2,
+            26
+          ],
+          "timestamp_ns": 9725602799179,
+          "thread_id": 138666
+        },
+        {
+          "id": 67,
+          "agent": "claim/55/0",
+          "kind": "claim_verdict",
+          "payload": {
+            "claim": {
+              "abi": "sysv_amd64_int32_1arg",
+              "arguments": [
+                3
+              ],
+              "evidence_refs": [
+                2,
+                26,
+                29
+              ],
+              "expected_return": 15,
+              "kind": "function_return",
+              "procedure": "checksum"
+            },
+            "claim_index": 0,
+            "confidence": "bounded-static",
+            "decoder": {
+              "decoder_path": "/home/poyrazhkc/.local/bin/objdump",
+              "decoder_sha256": "204cde35b326790687e09e2d5dc6cb1f304455fce9277f98fd912cb2108f84a0",
+              "method": "elf-objdump-bounded-x86/1"
+            },
+            "disassembly": "\n/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-repair/live-configured/loop/sample.elf:     file format elf64-x86-64\n\n\nDisassembly of section .text:\n\n0000000000401106 <checksum>:\n  401106:\tf3 0f 1e fa          \tendbr64\n  40110a:\t55                   \tpush   rbp\n  40110b:\t48 89 e5             \tmov    rbp,rsp\n  40110e:\t89 7d ec             \tmov    DWORD PTR [rbp-0x14],edi\n  401111:\tc7 45 f8 00 00 00 00 \tmov    DWORD PTR [rbp-0x8],0x0\n  401118:\tc7 45 fc 00 00 00 00 \tmov    DWORD PTR [rbp-0x4],0x0\n  40111f:\teb 0f                \tjmp    401130 <checksum+0x2a>\n  401121:\t8b 55 ec             \tmov    edx,DWORD PTR [rbp-0x14]\n  401124:\t8b 45 fc             \tmov    eax,DWORD PTR [rbp-0x4]\n  401127:\t01 d0                \tadd    eax,edx\n  401129:\t01 45 f8             \tadd    DWORD PTR [rbp-0x8],eax\n  40112c:\t83 45 fc 01          \tadd    DWORD PTR [rbp-0x4],0x1\n  401130:\t83 7d fc 03          \tcmp    DWORD PTR [rbp-0x4],0x3\n  401134:\t7e eb                \tjle    401121 <checksum+0x1b>\n  401136:\t8b 45 f8             \tmov    eax,DWORD PTR [rbp-0x8]\n  401139:\t5d                   \tpop    rbp\n  40113a:\tc3                   \tret\n",
+            "disassembly_sha256": "a592d294e678959341b53f642b66e0f5dbc2c5d09df99ead0b2b2859437ce241",
+            "function": {
+              "bytes": "f30f1efa554889e5897decc745f800000000c745fc00000000eb0f8b55ec8b45fc01d00145f88345fc01837dfc037eeb8b45f85dc3",
+              "code_sha256": "d767fcf5b9c8f80fdf64dbd694812405614335ba376aed90c490e68a4e4a8869",
+              "entry_address": "0x401106",
+              "file_offset": 4358,
+              "symbol": "checksum"
+            },
+            "limitations": [
+              "One declared SysV AMD64 int32 argument/result and one input only.",
+              "Independent static instruction evaluation, not observed target execution or whole-function equivalence.",
+              "No calls, syscalls, external/global memory, unknown registers, floating point or unbounded loops.",
+              "Unstructured rationale/hypotheses remain unverified; a model sufficient assessment is not a verdict."
+            ],
+            "method": "elf-objdump-bounded-x86/1",
+            "observed_return": 18,
+            "reason": "Independent machine-code result compared with typed claim",
+            "schema": "rea.claim-verdict/1",
+            "scope": "declared-ABI, single-input, bounded independent static evaluation",
+            "source_decision": 55,
+            "source_role": "analyst-review",
+            "status": "refuted",
+            "steps": 40,
+            "target_sha256": "8713047f9188cd0de41a24cb6b9f76d8bb6a47d985e67857b688678453b92885",
+            "trace_addresses": [
+              "0x401106",
+              "0x40110a",
+              "0x40110b",
+              "0x40110e",
+              "0x401111",
+              "0x401118",
+              "0x40111f",
+              "0x401130",
+              "0x401134",
+              "0x401121",
+              "0x401124",
+              "0x401127",
+              "0x401129",
+              "0x40112c",
+              "0x401130",
+              "0x401134",
+              "0x401121",
+              "0x401124",
+              "0x401127",
+              "0x401129",
+              "0x40112c",
+              "0x401130",
+              "0x401134",
+              "0x401121",
+              "0x401124",
+              "0x401127",
+              "0x401129",
+              "0x40112c",
+              "0x401130",
+              "0x401134",
+              "0x401121",
+              "0x401124",
+              "0x401127",
+              "0x401129",
+              "0x40112c",
+              "0x401130",
+              "0x401134",
+              "0x401136",
+              "0x401139",
+              "0x40113a"
+            ],
+            "trace_sha256": "c99d162fff708da03e2829ce6a5703b20b970d96053cc10154a7890a5bc77841",
+            "trace_truncated": false
+          },
+          "parents": [
+            55,
+            2,
+            26,
+            29
+          ],
+          "timestamp_ns": 9758397082870,
+          "thread_id": 138666
+        },
+        {
+          "id": 69,
+          "agent": "claim/60/0",
+          "kind": "claim_verdict",
+          "payload": {
+            "claim": {
+              "abi": "sysv_amd64_int32_1arg",
+              "arguments": [
+                3
+              ],
+              "evidence_refs": [
+                39,
+                41,
+                43
+              ],
+              "expected_return": 18,
+              "kind": "function_return",
+              "procedure": "checksum"
+            },
+            "claim_index": 0,
+            "confidence": "bounded-static",
+            "decoder": {
+              "decoder_path": "/home/poyrazhkc/.local/bin/objdump",
+              "decoder_sha256": "204cde35b326790687e09e2d5dc6cb1f304455fce9277f98fd912cb2108f84a0",
+              "method": "elf-objdump-bounded-x86/1"
+            },
+            "disassembly": "\n/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-repair/live-configured/loop/sample.elf:     file format elf64-x86-64\n\n\nDisassembly of section .text:\n\n0000000000401106 <checksum>:\n  401106:\tf3 0f 1e fa          \tendbr64\n  40110a:\t55                   \tpush   rbp\n  40110b:\t48 89 e5             \tmov    rbp,rsp\n  40110e:\t89 7d ec             \tmov    DWORD PTR [rbp-0x14],edi\n  401111:\tc7 45 f8 00 00 00 00 \tmov    DWORD PTR [rbp-0x8],0x0\n  401118:\tc7 45 fc 00 00 00 00 \tmov    DWORD PTR [rbp-0x4],0x0\n  40111f:\teb 0f                \tjmp    401130 <checksum+0x2a>\n  401121:\t8b 55 ec             \tmov    edx,DWORD PTR [rbp-0x14]\n  401124:\t8b 45 fc             \tmov    eax,DWORD PTR [rbp-0x4]\n  401127:\t01 d0                \tadd    eax,edx\n  401129:\t01 45 f8             \tadd    DWORD PTR [rbp-0x8],eax\n  40112c:\t83 45 fc 01          \tadd    DWORD PTR [rbp-0x4],0x1\n  401130:\t83 7d fc 03          \tcmp    DWORD PTR [rbp-0x4],0x3\n  401134:\t7e eb                \tjle    401121 <checksum+0x1b>\n  401136:\t8b 45 f8             \tmov    eax,DWORD PTR [rbp-0x8]\n  401139:\t5d                   \tpop    rbp\n  40113a:\tc3                   \tret\n",
+            "disassembly_sha256": "a592d294e678959341b53f642b66e0f5dbc2c5d09df99ead0b2b2859437ce241",
+            "function": {
+              "bytes": "f30f1efa554889e5897decc745f800000000c745fc00000000eb0f8b55ec8b45fc01d00145f88345fc01837dfc037eeb8b45f85dc3",
+              "code_sha256": "d767fcf5b9c8f80fdf64dbd694812405614335ba376aed90c490e68a4e4a8869",
+              "entry_address": "0x401106",
+              "file_offset": 4358,
+              "symbol": "checksum"
+            },
+            "limitations": [
+              "One declared SysV AMD64 int32 argument/result and one input only.",
+              "Independent static instruction evaluation, not observed target execution or whole-function equivalence.",
+              "No calls, syscalls, external/global memory, unknown registers, floating point or unbounded loops.",
+              "Unstructured rationale/hypotheses remain unverified; a model sufficient assessment is not a verdict."
+            ],
+            "method": "elf-objdump-bounded-x86/1",
+            "observed_return": 18,
+            "reason": "Independent machine-code result compared with typed claim",
+            "schema": "rea.claim-verdict/1",
+            "scope": "declared-ABI, single-input, bounded independent static evaluation",
+            "source_decision": 60,
+            "source_role": "critic",
+            "status": "verified",
+            "steps": 40,
+            "target_sha256": "8713047f9188cd0de41a24cb6b9f76d8bb6a47d985e67857b688678453b92885",
+            "trace_addresses": [
+              "0x401106",
+              "0x40110a",
+              "0x40110b",
+              "0x40110e",
+              "0x401111",
+              "0x401118",
+              "0x40111f",
+              "0x401130",
+              "0x401134",
+              "0x401121",
+              "0x401124",
+              "0x401127",
+              "0x401129",
+              "0x40112c",
+              "0x401130",
+              "0x401134",
+              "0x401121",
+              "0x401124",
+              "0x401127",
+              "0x401129",
+              "0x40112c",
+              "0x401130",
+              "0x401134",
+              "0x401121",
+              "0x401124",
+              "0x401127",
+              "0x401129",
+              "0x40112c",
+              "0x401130",
+              "0x401134",
+              "0x401121",
+              "0x401124",
+              "0x401127",
+              "0x401129",
+              "0x40112c",
+              "0x401130",
+              "0x401134",
+              "0x401136",
+              "0x401139",
+              "0x40113a"
+            ],
+            "trace_sha256": "c99d162fff708da03e2829ce6a5703b20b970d96053cc10154a7890a5bc77841",
+            "trace_truncated": false
+          },
+          "parents": [
+            60,
+            39,
+            41,
+            43
+          ],
+          "timestamp_ns": 9758554590482,
+          "thread_id": 138666
+        },
+        {
+          "id": 74,
+          "agent": "claim/72/0",
+          "kind": "claim_verdict",
+          "payload": {
+            "claim": {
+              "abi": "sysv_amd64_int32_1arg",
+              "arguments": [
+                3
+              ],
+              "evidence_refs": [
+                69
+              ],
+              "expected_return": 18,
+              "kind": "function_return",
+              "procedure": "checksum"
+            },
+            "claim_index": 0,
+            "confidence": "bounded-static",
+            "decoder": {
+              "decoder_path": "/home/poyrazhkc/.local/bin/objdump",
+              "decoder_sha256": "204cde35b326790687e09e2d5dc6cb1f304455fce9277f98fd912cb2108f84a0",
+              "method": "elf-objdump-bounded-x86/1"
+            },
+            "disassembly": "\n/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-repair/live-configured/loop/sample.elf:     file format elf64-x86-64\n\n\nDisassembly of section .text:\n\n0000000000401106 <checksum>:\n  401106:\tf3 0f 1e fa          \tendbr64\n  40110a:\t55                   \tpush   rbp\n  40110b:\t48 89 e5             \tmov    rbp,rsp\n  40110e:\t89 7d ec             \tmov    DWORD PTR [rbp-0x14],edi\n  401111:\tc7 45 f8 00 00 00 00 \tmov    DWORD PTR [rbp-0x8],0x0\n  401118:\tc7 45 fc 00 00 00 00 \tmov    DWORD PTR [rbp-0x4],0x0\n  40111f:\teb 0f                \tjmp    401130 <checksum+0x2a>\n  401121:\t8b 55 ec             \tmov    edx,DWORD PTR [rbp-0x14]\n  401124:\t8b 45 fc             \tmov    eax,DWORD PTR [rbp-0x4]\n  401127:\t01 d0                \tadd    eax,edx\n  401129:\t01 45 f8             \tadd    DWORD PTR [rbp-0x8],eax\n  40112c:\t83 45 fc 01          \tadd    DWORD PTR [rbp-0x4],0x1\n  401130:\t83 7d fc 03          \tcmp    DWORD PTR [rbp-0x4],0x3\n  401134:\t7e eb                \tjle    401121 <checksum+0x1b>\n  401136:\t8b 45 f8             \tmov    eax,DWORD PTR [rbp-0x8]\n  401139:\t5d                   \tpop    rbp\n  40113a:\tc3                   \tret\n",
+            "disassembly_sha256": "a592d294e678959341b53f642b66e0f5dbc2c5d09df99ead0b2b2859437ce241",
+            "function": {
+              "bytes": "f30f1efa554889e5897decc745f800000000c745fc00000000eb0f8b55ec8b45fc01d00145f88345fc01837dfc037eeb8b45f85dc3",
+              "code_sha256": "d767fcf5b9c8f80fdf64dbd694812405614335ba376aed90c490e68a4e4a8869",
+              "entry_address": "0x401106",
+              "file_offset": 4358,
+              "symbol": "checksum"
+            },
+            "limitations": [
+              "One declared SysV AMD64 int32 argument/result and one input only.",
+              "Independent static instruction evaluation, not observed target execution or whole-function equivalence.",
+              "No calls, syscalls, external/global memory, unknown registers, floating point or unbounded loops.",
+              "Unstructured rationale/hypotheses remain unverified; a model sufficient assessment is not a verdict."
+            ],
+            "method": "elf-objdump-bounded-x86/1",
+            "observed_return": 18,
+            "reason": "Independent machine-code result compared with typed claim",
+            "schema": "rea.claim-verdict/1",
+            "scope": "declared-ABI, single-input, bounded independent static evaluation",
+            "source_decision": 72,
+            "source_role": "critic",
+            "status": "verified",
+            "steps": 40,
+            "target_sha256": "8713047f9188cd0de41a24cb6b9f76d8bb6a47d985e67857b688678453b92885",
+            "trace_addresses": [
+              "0x401106",
+              "0x40110a",
+              "0x40110b",
+              "0x40110e",
+              "0x401111",
+              "0x401118",
+              "0x40111f",
+              "0x401130",
+              "0x401134",
+              "0x401121",
+              "0x401124",
+              "0x401127",
+              "0x401129",
+              "0x40112c",
+              "0x401130",
+              "0x401134",
+              "0x401121",
+              "0x401124",
+              "0x401127",
+              "0x401129",
+              "0x40112c",
+              "0x401130",
+              "0x401134",
+              "0x401121",
+              "0x401124",
+              "0x401127",
+              "0x401129",
+              "0x40112c",
+              "0x401130",
+              "0x401134",
+              "0x401121",
+              "0x401124",
+              "0x401127",
+              "0x401129",
+              "0x40112c",
+              "0x401130",
+              "0x401134",
+              "0x401136",
+              "0x401139",
+              "0x40113a"
+            ],
+            "trace_sha256": "c99d162fff708da03e2829ce6a5703b20b970d96053cc10154a7890a5bc77841",
+            "trace_truncated": false
+          },
+          "parents": [
+            72,
+            69
+          ],
+          "timestamp_ns": 9769424107657,
+          "thread_id": 138666
+        }
+      ],
+      "claim_receipts": [
+        {
+          "id": "stage-001/analysis-tool-0",
+          "attempts": 1,
+          "receipt": 36
+        },
+        {
+          "id": "claim/2/0",
+          "attempts": 1,
+          "receipt": 40
+        },
+        {
+          "id": "claim/26/0",
+          "attempts": 1,
+          "receipt": 42
+        },
+        {
+          "id": "claim/29/0",
+          "attempts": 1,
+          "receipt": 44
+        },
+        {
+          "id": "claim/55/0",
+          "attempts": 1,
+          "receipt": 68
+        },
+        {
+          "id": "claim/60/0",
+          "attempts": 1,
+          "receipt": 70
+        },
+        {
+          "id": "claim/72/0",
+          "attempts": 1,
+          "receipt": 75
+        }
+      ],
+      "consumed": {
+        "active_ms": 1800000,
+        "attempts": 18,
+        "cost_micros": 0,
+        "model_calls": 6,
+        "tokens": 208896
+      },
+      "native_cleanup": [
+        {
+          "confirmed": true,
+          "pids": [
+            138322
+          ]
+        }
+      ]
+    }
+  ],
+  "isolation": {
+    "unchanged": true,
+    "changed": [],
+    "entries": 104562
+  },
+  "historical_input": {
+    "report": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-repair/live-configured/loop/final.json",
+    "target": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-repair/live-configured/loop/sample.elf",
+    "origin_run": "d7541ac1ae394a81a9f1e218ff990e32",
+    "origin_evidence": 55,
+    "transcription": "Explicit test-owned mapping of historical checksum(3)=15 statement; not automated prose extraction or a new unmodified model response"
+  },
+  "limitations": [
+    "Only declared-ABI single-input ELF64 x86-64 integer claims in a bounded instruction subset.",
+    "verified is an independent static evaluation, not target execution, an ABI/prototype proof or complete equivalence.",
+    "Loop model typed result was corrected to 18 but its free-text explanation still calculated 15 and blamed Ghidra; that explanation remains unsupported.",
+    "No independent verification of arbitrary natural-language statements; claims omission gives zero typed coverage.",
+    "No real VM, cloud OAuth, Procmon or KDE GUI acceptance performed in this slice."
+  ],
+  "history": [
+    "Baseline 739/739 passed.",
+    "First full suite 757/758: expanded schema trimmed tool_result from mock IDA Critic context. Fixed minimum observation retention, added 8192-context regression.",
+    "First three live pipelines passed on pre-context-fix source; retained under live/. Final live-final/ source hashes match current app code_identity.",
+    "Final full suite 759/759; all three final live pipelines and receipt/repeated-resume checks passed."
+  ],
+  "source_files": [
+    {
+      "path": "app/rea_claim_machine.py",
+      "sha256": "3362b8d3134e7f4dd80c37bc0b7e0914c9719f540c98e340b86bce8e4e8c8a48"
+    },
+    {
+      "path": "app/rea_claims.py",
+      "sha256": "ead0ef73acb6a728c6a362b29cc38ab674813731380da1bbb0929f654a07e243"
+    },
+    {
+      "path": "app/rea_decision_repair.py",
+      "sha256": "4106cad16f381048a16e190346fc1a696efabc97bbff5684e46de1181f783cde"
+    },
+    {
+      "path": "app/rea_durable_analysis.py",
+      "sha256": "e6ecb3062dbbb1618826db18b263c9bccd7d68f98e7092c9815d425b174a0c14"
+    },
+    {
+      "path": "app/rea_llm_orchestration.py",
+      "sha256": "ffd340ea70a6f8299377000b13e93022965dbf86e488a5d33eb83231dd8f2f89"
+    },
+    {
+      "path": "tests/test_claim_validation.py",
+      "sha256": "e33e81b0871e6f0ef1a16b868323412dcca181f6b7443d319b05db2b702e4d4c"
+    },
+    {
+      "path": "tests/claim_validation_live.py",
+      "sha256": "e67f056946de63502b4d0c0fab25b57181e17a82ae7a9c9251b926cd0416d92b"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-claim-validation/baseline/linux-full.json",
+      "sha256": "fcc8700e05e8acead71d2a671b54c0c381df1b307d3e58337719f4da27abf930",
+      "bytes": 5037
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-claim-validation/regression-first/linux-full.json",
+      "sha256": "c634a7274bff0ba3d7ae365a3049dcaddebde9213e4bfc53adf730e612e54b1a",
+      "bytes": 5132
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-claim-validation/final-regression/linux-full.json",
+      "sha256": "7f3471b558b33eb2aca567869cdee93b636a8978e1d1ec4fc09f0fd4d9082751",
+      "bytes": 5135
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-claim-validation/live/proof.json",
+      "sha256": "d2870e663867932137657a8a373eae9eed8b72f745359e70b5522a2bc60e3820",
+      "bytes": 22705
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-claim-validation/live-final/proof.json",
+      "sha256": "834392ff5443a03f224aa352e6d13e86360c41c316f70951aeeba76cadd3927c",
+      "bytes": 22790
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-claim-validation/isolation.json",
+      "sha256": "9109d2d5ff74797c083550e232ba450d882051ab31b7ca6a5306a88996f2c938",
+      "bytes": 61
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-claim-validation/live-final/arithmetic/state.sqlite",
+      "sha256": "9c8af84e6ab556233253ff3ae014b6323e7c982705ac7d1612c9f8d566fccc64",
+      "bytes": 356352
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-claim-validation/live-final/arithmetic/final.json",
+      "sha256": "2b748af456992f15f964fadecdf24a4a33a0aeb298036e1a60feaea5e7a7c152",
+      "bytes": 162991
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-claim-validation/live-final/arithmetic/model-dispatch.jsonl",
+      "sha256": "c8f9c3279319f8974fd22586fb3e7809790fb81edb0df26e9f62067d92c8a549",
+      "bytes": 225
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-claim-validation/live-final/arithmetic/tool-dispatch.jsonl",
+      "sha256": "438b09920347951df871e5972fe64cab79cbded69ffa8d906db7b81fecc75891",
+      "bytes": 104
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-claim-validation/live-final/arithmetic/decoder-dispatch.jsonl",
+      "sha256": "5f3758ae14190e68be55fe75194756625e42878590270d4f10e52a61176eff1a",
+      "bytes": 1420
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-claim-validation/live-final/arithmetic/real-responses.jsonl",
+      "sha256": "186cf2ed9f75118a02b0896ca31095a60e547b97b082b11e7d29ef16bdcfc8f5",
+      "bytes": 6956
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-claim-validation/live-final/arithmetic/native-cleanup.jsonl",
+      "sha256": "ab8f58411af74bc6640e5f6e94701aa73421c607e170d9908cb5b5c03472c808",
+      "bytes": 38
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-claim-validation/live-final/branch/state.sqlite",
+      "sha256": "b347cb7f690629421842756e953655072369a39d31b02f1761127c5c175d80d7",
+      "bytes": 475136
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-claim-validation/live-final/branch/final.json",
+      "sha256": "a83fa60f8aa92a6ab19bd666360f389e61e820d970d665e2b222ed435e8c3c7a",
+      "bytes": 262009
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-claim-validation/live-final/branch/model-dispatch.jsonl",
+      "sha256": "17b3701692f6fad440691f08d53c4d37dda6848e3dc2c6e085ac6f7f713afd62",
+      "bytes": 190
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-claim-validation/live-final/branch/tool-dispatch.jsonl",
+      "sha256": "4f029eb84ade74ceffadbfc395d5818d33869ec17a2d76315b879ed2ff4f73c1",
+      "bytes": 120
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-claim-validation/live-final/branch/decoder-dispatch.jsonl",
+      "sha256": "8c1131ff43c6676da3f86373c3c27f1e82e23874a54128ae006ce4a1587bdbf0",
+      "bytes": 2800
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-claim-validation/live-final/branch/real-responses.jsonl",
+      "sha256": "b7293d4617ad9b965b6d9183100c78ef4debe361759db0290123d4f90dfc4ff5",
+      "bytes": 7016
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-claim-validation/live-final/branch/native-cleanup.jsonl",
+      "sha256": "9494460fe0aac2934e0b06049c86f1ce597a5539e23fe36bc804dc0a524cee8d",
+      "bytes": 38
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-claim-validation/live-final/loop/state.sqlite",
+      "sha256": "4c21a213e98c77e83f516936b305ce05b20c5888b9d3c55ca0fde83c03489e87",
+      "bytes": 380928
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-claim-validation/live-final/loop/final.json",
+      "sha256": "c88d71a5d274024c1451cd041659bcc94f650113231adc868bcf60ae45469ba1",
+      "bytes": 188792
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-claim-validation/live-final/loop/model-dispatch.jsonl",
+      "sha256": "347ab608020398450e0c3ef64d95707f4fa9bfffe9eb35d3b7b141bbc03f7700",
+      "bytes": 225
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-claim-validation/live-final/loop/tool-dispatch.jsonl",
+      "sha256": "2b8cde777da3a7a72d013cfded3a13147b5560dc03b44c9fcd7c03d33f786624",
+      "bytes": 59
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-claim-validation/live-final/loop/decoder-dispatch.jsonl",
+      "sha256": "709133d2486a1e5ee17f5c47b700bd9c99e54dc4f35c9c287247ab7ca203e4f7",
+      "bytes": 1692
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-claim-validation/live-final/loop/real-responses.jsonl",
+      "sha256": "e038bd02476f650dbe4865605e1a45438789686c9f98a24ad1286d1e426b3f8c",
+      "bytes": 7684
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-claim-validation/live-final/loop/native-cleanup.jsonl",
+      "sha256": "c94523f05c8bfac63c50b57f1656fad627197b3123b24b0a6127dc860bcf6724",
+      "bytes": 38
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-claim-validation/live-final/loop/before-cut.json",
+      "sha256": "e03e5276d769c8e6c42f6abdd3decb9fe58d404569f3458aedc1a7e1549616e5",
+      "bytes": 90225
+    }
+  ]
+}

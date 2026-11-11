@@ -65,6 +65,8 @@ def validate_decision(value, schema, required_refs, allowed_actions):
         raise DecisionRejected('empty_evidence_refs', True)
     if not set(required_refs) <= set(value['evidence_refs']):
         raise DecisionRejected('missing_required_causal_refs', True)
+    if any(not set(claim['evidence_refs'])<=set(value['evidence_refs']) for claim in value.get('claims',[])):
+        raise DecisionRejected('claim_refs_outside_decision', True)
     try:
         for action in value['actions']:
             validate_action(action)

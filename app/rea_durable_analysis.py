@@ -33,6 +33,12 @@ def registry_for(tools=None, model=None):
         def handler(ctx, params, work=worker):return work(ctx)
         registry.register(Operation('core.'+name,'1',EMPTY,handler,discover=local_discovery,recover=local_read_recovery))
     if model is not None:
+        from rea_claims import PARAMETERS, identity, verify
+        decoder=identity()
+        def verify_claim(ctx,params):return verify(ctx,params,decoder)
+        registry.register(Operation('core.claim_verify','1',PARAMETERS,verify_claim,
+            discover=local_discovery,recover=local_read_recovery,
+            verification='Target bytes, pinned independent decoder, declared ABI and bounded instruction evaluation'))
         registry.register(Operation('agent.decision','1',object_schema({
             'role':{'type':'string','maxLength':64},'instruction':{'type':'string','maxLength':2500},
             'required_refs':{'type':'array','items':{'type':'integer','minimum':1},'maxItems':16},
@@ -144,7 +150,9 @@ def frida_validation_agent(ctx):
 
 def configuration_for(tools=None, model=None, goal=None, rounds=2):
     config = dict(goal=goal,rounds=rounds)
-    if model is not None:config['model']=model.identity
+    if model is not None:
+        from rea_claims import identity
+        config.update(model=model.identity,claim_validator=identity())
     if tools is not None:
         if hasattr(tools,'hybrid_identity'):
             config['hybrid']=tools.hybrid_identity

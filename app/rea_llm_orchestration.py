@@ -16,6 +16,7 @@ from rea_ida import IDA_OPERATIONS, PROCEDURE, compare_static_findings
 from rea_operations import Invocation
 from rea_task_store import RecoveryRequired
 from rea_decision_repair import DecisionRejected, validate_decision, output_rejection
+from rea_claims import CLAIM, collect as collect_claims
 from rea_semantic import ACTION as CANDIDATE_ACTION, STATIC as HYBRID_STATIC, SCOPE as HYBRID_SCOPE
 from rea_semantic_fixture import HOLDOUT
 from rea_lab_frida import KIND as FRIDA_KIND, OPERATION as FRIDA_OPERATION, SCOPE as FRIDA_SCOPE
@@ -36,6 +37,8 @@ DECISION_SCHEMA = object_schema({
     'hypotheses':{'type':'array','items':{'type':'string','maxLength':240},'maxItems':3},
     'actions':{'type':'array','items':ACTION_SCHEMA,'maxItems':2},
     'assessment':{'type':'string','enum':['insufficient','sufficient']}})
+# Optional for old adapters/fixtures. Absence never implies validation coverage.
+DECISION_SCHEMA['properties']['claims']={'type':'array','items':CLAIM,'maxItems':3}
 def decision_schema(profiles=(), ida=False):
     schema=copy.deepcopy(DECISION_SCHEMA)
     if profiles:
@@ -62,6 +65,13 @@ selectively decompiles. Each engine can fail. Do not repeat attempted operation/
 A header/string result alone cannot establish a function's behavior. State unresolved limitations.
 If a strategy failed or was incomplete, suggest a substantively different allowed operation or an
 observed address to acquire missing evidence. Do not pretend an unavailable named symbol was found.
+For analyst-review and critic, put concrete function input/result assertions in claims:
+kind=function_return, abi=sysv_amd64_int32_1arg, procedure=observed symbol/address,
+arguments=[one signed int32], expected_return=signed int32, evidence_refs=source IDs.
+Use claims only for suitable ELF x86-64 integer functions, at most three. Emit [] if unsupported.
+These are your assertions, not verified facts. An independent byte-based validator will
+report verified, refuted, or unsupported. A claim_verdict is authoritative within its
+declared scope; acknowledge counterexamples. Unstructured prose is never independently verified.
 '''
 
 
@@ -206,6 +216,8 @@ class LlmAnalysis:
         self.decision_positions = {}
         self.record_position = 0
         self.comparison_position = 0
+        self.checked_claims = set()
+        self.claim_review_used = False
 
     def record(self, agent, kind, payload, parents=()):
         if self.coordinator is None:return self.master.record(agent,kind,payload,parents)
@@ -221,7 +233,7 @@ class LlmAnalysis:
 
     def snapshot(self, required_refs=()):
         entries = self.master.store.read(self.master.run_id, self.master.digest)
-        kinds = {'header_observation', 'validation', 'tool_result', 'tool_failure', 'agent_decision', 'strategy_change', 'dynamic_observation', 'sandbox_failure', 'sandbox_cleanup', 'sandbox_refused', 'static_provider_observation', 'static_engine_comparison'}
+        kinds = {'header_observation', 'validation', 'tool_result', 'tool_failure', 'agent_decision', 'strategy_change', 'dynamic_observation', 'sandbox_failure', 'sandbox_cleanup', 'sandbox_refused', 'static_provider_observation', 'static_engine_comparison', 'claim_verdict'}
         if self.capture_enabled:
             kinds.update(('capture_framing', 'packet_capture_observation'))
         if self.frida_enabled or self.hybrid_enabled:
@@ -239,6 +251,8 @@ class LlmAnalysis:
         summaries = []
         for e in selected:
             payload = e['payload']
+            if e['kind']=='claim_verdict':
+                payload={k:payload[k] for k in ('claim','status','observed_return','reason','method','scope','source_decision')}
             if e['kind']=='function_correlation':
                 payload=dict(export=payload['export']['symbol'],rva=payload['export']['rva'],
                              hypothesis=payload['static_hypothesis'],discovery=payload['discovery'])
@@ -338,7 +352,11 @@ class LlmAnalysis:
     def _decide(self, role, instruction, *, allowed_actions=None, required_refs=(), decision_key=None):
         ctx = Context(self.master, role)
         ctx.check()
-        snapshot = self.snapshot(required_refs)
+        context_refs=set(required_refs)
+        if role in ('critic','analyst-review'):
+            observations=ctx.evidence('tool_result')
+            if observations:context_refs.add(observations[-1]['id'])
+        snapshot = self.snapshot(context_refs)
         schema = copy.deepcopy(self.schema)
         if self.hybrid_enabled and role=='semantic':
             schema['properties']['actions'].update(minItems=1,maxItems=1,items=CANDIDATE_ACTION)
@@ -366,9 +384,10 @@ class LlmAnalysis:
         budget = self.model.context - self.model.output_tokens - 256
         def constrain_citations():
             schema['properties']['evidence_refs']['items']['enum']=[e['id'] for e in snapshot]
+            schema['properties']['claims']['items']['properties']['evidence_refs']['items']['enum']=[e['id'] for e in snapshot]
         constrain_citations()
         while len(json.dumps(messages()).encode()) + len(json.dumps(schema).encode()) > budget and len(snapshot)>1:
-            removable=next((i for i,e in enumerate(snapshot) if e['id'] not in required_refs),None)
+            removable=next((i for i,e in enumerate(snapshot) if e['id'] not in context_refs),None)
             if removable is None:break
             snapshot.pop(removable)
             constrain_citations()
@@ -492,6 +511,32 @@ class LlmAnalysis:
                 return None,outcome['id']
             first=outcome
         raise AssertionError('Unreachable decision repair state')
+
+    def claim_review(self,critique,critic_id):
+        summary=collect_claims(self)
+        refuted=[v['evidence_ref'] for v in summary['verdicts'] if v['status']=='refuted']
+        if not refuted or self.claim_review_used:return critique,critic_id
+        self.claim_review_used=True
+        calls=(self.coordinator.journal.run(self.master.run_id)['consumed']['model_calls']
+               if self.coordinator else getattr(self.model,'calls',0))
+        limit=getattr(self.model,'max_calls',getattr(getattr(self.model,'local',None),'max_calls',12))
+        factor=4 if getattr(self.model,'cloud',None) is not None else 2
+        enough=True
+        if self.coordinator:
+            run=self.coordinator.journal.run(self.master.run_id)
+            enough=run['consumed']['tokens']+2*factor*(self.model.context+self.model.output_tokens)<=run['budgets']['tokens']
+        if calls+2>limit or not enough or self.master.deadline-time.monotonic()<1:
+            self.record('master','claim_review_skipped',{'reason':'Existing model/token/time budget cannot fund review and optional repair'},refuted[:15])
+            return critique,critic_id
+        value,ident=self.decide('critic',
+            'Independent claim_verdict evidence refutes an earlier input/result assertion. '
+            'Re-evaluate the result, explicitly acknowledge the discrepancy and correct your numeric claims. '
+            'Recheck your arithmetic and use observed_return for the bounded binary fact. '
+            'A calculation error does not establish a decompiler defect; keep such explanations unsupported without new evidence. '
+            'Do not repeat refuted claims as true. Choose no actions. These scoped checks are not a whole-program proof.',
+            allowed_actions=[],required_refs=tuple(dict.fromkeys([critic_id,*refuted[-14:]])))
+        collect_claims(self)
+        return (value,ident) if value else (critique,critic_id)
 
     def tool_task(self, action, parent, index, *, followup=False, source_refs=()):
         validate_action(action)
@@ -709,6 +754,7 @@ class LlmAnalysis:
                 collect(self)
             if self.ida_enabled:
                 self.compare()
+            collect_claims(self)
             decisions = {}
             def review(role, instruction):
                 def work(ctx): decisions[role] = self.decide(role,instruction)
@@ -723,8 +769,12 @@ class LlmAnalysis:
             if result['status']=='aborted': return result
             previous_critic_id = last_critic_id or 0
             last_critique,last_critic_id = decisions['critic']
+            if last_critique:
+                last_critique,last_critic_id=self.claim_review(last_critique,last_critic_id)
             self.rounds_completed=turn+1
-            if last_critique and last_critique['assessment']=='sufficient':
+            current_refuted=any(v['status']=='refuted' and v['source_decision']==last_critic_id
+                                for v in collect_claims(self)['verdicts'])
+            if last_critique and last_critique['assessment']=='sufficient' and not current_refuted:
                 self.stop_reason='critic_sufficient';break
         if not self.hybrid_enabled and self.rounds_completed==self.rounds and last_critique and last_critique['assessment']=='insufficient':
             last_critique=self.complete_critic_followup(last_critique,last_critic_id,previous_critic_id)
@@ -742,7 +792,16 @@ class LlmAnalysis:
             final=dict(run_id=m.run_id,target_sha256=m.digest,status='partial',semantic=verification)
         else:
             final = m.run([validator])
-        final.update(model_decisions=self.decisions, model_failures=len(m.store.read(m.run_id,m.digest,'model_failure')) if self.coordinator is not None else self.failures,
+        claim_summary=collect_claims(self)
+        if last_critique:
+            matches=[e['id'] for e in m.store.read(m.run_id,m.digest,'agent_decision')
+                     if e['agent']=='critic' and e['payload']['decision']==last_critique]
+            if matches:last_critic_id=matches[-1]
+        current=[v for v in claim_summary['verdicts'] if v['source_decision']==last_critic_id]
+        effective=('insufficient' if any(v['status']=='refuted' for v in current) else
+                   'scoped_claims_verified' if current and all(v['status']=='verified' for v in current) else 'unverified')
+        final.update(claim_validation=claim_summary,effective_critic_assessment=effective,
+            model_decisions=self.decisions, model_failures=len(m.store.read(m.run_id,m.digest,'model_failure')) if self.coordinator is not None else self.failures,
             critic_assessment=last_critique, goal_verified=False,
             budget={'normal_rounds_limit':self.rounds,'normal_rounds_completed':self.rounds_completed,
                     'tool_calls':self.tool_calls,'max_tool_calls':2*self.rounds+1,

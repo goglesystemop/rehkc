@@ -1,5 +1,11 @@
 # REA — ana hedef ve aşamalı geliştirme yol haritası
 
+**2026-11-11 bağımsız iddia doğrulama:** [ELF input/return claim validator](CLAIM-VALIDATION.md)
+eklendi. Son kaynakla 759/759 test; gerçek model/Ghidra/objdump ile üç ELF,
+15→18 karşı örneği ve tekrarsız receipt recovery doğrulandı. Bu sınırlı bir
+statik integer/ABI alt kümesidir; genel prose, PE/diğer mimariler ve bütün
+fonksiyon eşdeğerliği doğrulanmış sayılmaz. Modelin kalan hatalı açıklaması raporlandı.
+
 **2026-11-11 karar düzeltme:** [Sınırlı geçersiz karar yeniden üretimi](DECISION-REPAIR.md)
 mevcut `agent.decision`/RunCoordinator checkpoint ve bütçelerine eklendi.
 739/739 Linux test, üç gerçek yerel model/Ghidra pipeline'ı ve tekrarsız
