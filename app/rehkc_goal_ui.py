@@ -22,6 +22,10 @@ class GoalDialog(ReferenceDialog):
             'Statik araçlar kullanılır. Hedef program çalıştırılmaz. Bulgular ve model yorumları kanıta bağlı gösterilir.')
         form=self.layout().itemAt(1).layout()
         form.labelForField(form.itemAt(3).layout()).setText('Analiz amacı')
+        form.itemAt(0).widget().setText('Hedef PE/ELF')
+        self.browse_target.clicked.disconnect()
+        self.browse_target.clicked.connect(lambda:self._choose(self.target_edit,
+            'Analiz hedefi (*.exe *.dll *.elf);;Tüm dosyalar (*)'))
         self.goal_edit=self.profile_edit
         self.goal_edit.setMaxLength(1500)
         self.browse_profile.hide()

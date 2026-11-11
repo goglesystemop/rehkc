@@ -1,0 +1,212 @@
+{
+  "schema": "rea.goal-kde-acceptance/1",
+  "date": "2026-11-11",
+  "base_commit": "9bd0d19",
+  "source_code_identity": "3c3be2980decddf695a5e7766a2e4991b37549b4bf64cb566901a8741565d2bd",
+  "passed": {
+    "run_id": "592d6929a8c649bb9c336041e110a9c8",
+    "session": "wayland",
+    "qt_platform": "wayland",
+    "exposed": true,
+    "roles": [
+      "analyst",
+      "analyst-review",
+      "critic",
+      "planner"
+    ],
+    "ghidra_evidence": [
+      32
+    ],
+    "report": {
+      "budget": {
+        "deadline_extended": false,
+        "followup_state": "not_needed",
+        "followup_used": false,
+        "max_tool_calls": 5,
+        "normal_rounds_completed": 1,
+        "normal_rounds_limit": 2,
+        "stop_reason": "critic_sufficient",
+        "tool_calls": 1
+      },
+      "critic_assessment": {
+        "actions": [
+          {
+            "operation": "ghidra_decompile",
+            "procedure": "transform"
+          }
+        ],
+        "assessment": "sufficient",
+        "evidence_refs": [
+          6,
+          32
+        ],
+        "hypotheses": [
+          "The 'transform' function contains a linear transformation x*3+7 that produces non-zero results for non-zero inputs."
+        ],
+        "rationale": "The decompile output for 'transform' explicitly shows 'return x * 3 + 7;'. This confirms the linear transformation. Since the expression evaluates to 7 when x=0 and non-zero values for other inputs, the claim that it always returns zero is false."
+      },
+      "goal_verified": false,
+      "limitations": [
+        "LLM assessments remain unverified interpretations; byte validation is scope-limited.",
+        "At most two normal rounds/four tools plus one evidence-gated critic followup/three model calls. Original deadline and adapter token budgets apply.",
+        "No target execution."
+      ],
+      "model_decisions": 4,
+      "model_failures": 0,
+      "reason": null,
+      "run_id": "592d6929a8c649bb9c336041e110a9c8",
+      "status": "partial",
+      "target_sha256": "c8c7155d9a113d9dbfc0139acaf682968e474806da27630ad095fe78763e0a59",
+      "tasks": {
+        "final-byte-validator": "completed"
+      }
+    },
+    "offline": {
+      "same_run": true,
+      "same_report": true,
+      "critic_evidence": 44,
+      "model_calls": 0,
+      "worker_launches": 0,
+      "snapshot_unchanged": true
+    },
+    "snapshot": {
+      "run_id": "592d6929a8c649bb9c336041e110a9c8",
+      "target": "c8c7155d9a113d9dbfc0139acaf682968e474806da27630ad095fe78763e0a59",
+      "config": "53c6e5507435c48083f31b92dc6d36bd5393eead7bc568f2c91206e335c1d171",
+      "state": "completed",
+      "consumed": "{\"active_ms\":1800000,\"attempts\":11,\"cost_micros\":0,\"model_calls\":4,\"tokens\":139264}",
+      "tables": {
+        "evidence": {
+          "count": 63,
+          "sha256": "d0a4f9a2a85af50345bb1201a4bf32ba7a3cdcd63ac062d35953f91d6aa54fba"
+        },
+        "durable_tasks": {
+          "count": 11,
+          "sha256": "9615bc247eb6ed0b24be3e494d7f0497732ff5cfba9a451422ff6d8ae6eaaf8a"
+        },
+        "durable_attempts": {
+          "count": 11,
+          "sha256": "e03178c4512b890feae667a9dabc7c3a2e3fb721a5e76930fc6b1060884e4fe7"
+        },
+        "durable_checkpoints": {
+          "count": 6,
+          "sha256": "e195f396ab852fa26a6967923502944297c56f53c7a698cabbc7fe5d2fdbb658"
+        },
+        "durable_imports": {
+          "count": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        }
+      }
+    },
+    "repeat_unchanged": true
+  },
+  "isolation": {
+    "unchanged": true,
+    "protected_entries": 104562,
+    "runtime": "private copied package",
+    "engine": "../orchestration-goal-kde/package/app/rea-engine",
+    "config": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-goal-kde/acceptance/config",
+    "sessions": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-goal-kde/acceptance/data/sessions"
+  },
+  "regression": {
+    "passed": 709,
+    "failed": 0,
+    "suites": 50,
+    "qt_unit_mode": "offscreen"
+  },
+  "actual_interaction": "QTest synthetic events in visible exposed windows; no human clicks",
+  "file_dialogs": "real Qt widgets on Wayland; not KDE portal dialogs",
+  "manual_user_actions": 0,
+  "known_limitations": [
+    "First native cleanup failure has not been conclusively root-caused; subsequent doctor and isolated fresh native analysis passed.",
+    "Critic sufficient is not independent equivalence proof; reports retain partial/goal_verified=false.",
+    "KDE portal file picker and physical human mouse operation are not tested."
+  ],
+  "raw_root": "../orchestration-goal-kde",
+  "artifacts": [
+    {
+      "path": "acceptance/proof.json",
+      "sha256": "eec48ef07d121907f7c1b11f89ae55295a5241f071d2b3910db8f06cc0f86324"
+    },
+    {
+      "path": "acceptance/fields.png",
+      "sha256": "0cf2c4080a665dba8c415e0615f6f64ecc828311b3cdc86cd412f1bab0385856"
+    },
+    {
+      "path": "acceptance/completed.png",
+      "sha256": "4269f3c3762554a6a140853db76dcb0103284268c2c5a9ea667f5a9ba61ca95d"
+    },
+    {
+      "path": "acceptance/offline-evidence.png",
+      "sha256": "270868974d9eb8ae29a1e27cd4d330b04d1ce3f5f92030e4ed2f09bbe6d59161"
+    },
+    {
+      "path": "acceptance/resumed.png",
+      "sha256": "3aa25efa2b433a129e25d9a276682960920f7201ead6d2a53edb0522456f4351"
+    },
+    {
+      "path": "model-context.txt",
+      "sha256": "7a34347229f61d9cbbcefdb5edcc116ee53c181dd0e04985e289fefd29adb50e"
+    },
+    {
+      "path": "model-readiness.json",
+      "sha256": "022922b69e011cef076b6c0bf5e91ac3f2739b1ac25d72b5f86e61012664d1f5"
+    },
+    {
+      "path": "model-readiness-retry.json",
+      "sha256": "86c3c79ade95850e325122b832c40b5e2cafe7e50b45d2f2643830217247738d"
+    },
+    {
+      "path": "isolation.json",
+      "sha256": "9109d2d5ff74797c083550e232ba450d882051ab31b7ca6a5306a88996f2c938"
+    },
+    {
+      "path": "protected-before.json",
+      "sha256": "d6e02bb26e5c053bf81d0a5b39d44211137cf9b2bf8df558e74d690dfa0536ad"
+    },
+    {
+      "path": "protected-after.json",
+      "sha256": "d6e02bb26e5c053bf81d0a5b39d44211137cf9b2bf8df558e74d690dfa0536ad"
+    },
+    {
+      "path": "verified-live/proof.json",
+      "sha256": "84be546b83e6d095722d5a6cd32030e5c88a1cf39df30518a86ecc72100557e9"
+    },
+    {
+      "path": "verified-live.log",
+      "sha256": "57cb6ab4c1d425e5dc338bb9ddd62fc1e9d3faa4ab31fe18721cac554ea89412"
+    },
+    {
+      "path": "live.log",
+      "sha256": "9e5452ec691f2f143a9d56c92a523e3ebbad5f519bc57052afa32556e3d422d9"
+    },
+    {
+      "path": "live-retry.log",
+      "sha256": "c5677ae16dd1ee58afd16f1e21537a250ef6543963709ad363fe7a8211be7193"
+    },
+    {
+      "path": "final-live.log",
+      "sha256": "d0786f157f2e02f8ccf3b352c57a56d0555c4dba044e4fda92d29f656dae6522"
+    },
+    {
+      "path": "doctor.json",
+      "sha256": "0bdcb14c84fb9e62e689deb257855c75551da93b35f42acbbc1fd0c26f53a2a7"
+    },
+    {
+      "path": "doctor.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "final-source/linux-full.json",
+      "sha256": "b7f079ac46566dac2609403f5e4c992652e13c1ebd7bdba88937dabb731b9bf9"
+    },
+    {
+      "path": "offline-fields.json",
+      "sha256": "55191f86c065142dfbdf1f060f9c12d531541c3c4dcec35b4f806d55572b92d6"
+    },
+    {
+      "path": "offline-settled.png",
+      "sha256": "d095b9ec343f021d938276ecb8e069c17cc7a41c4d4d9b4428b96f8730c88a53"
+    }
+  ]
+}

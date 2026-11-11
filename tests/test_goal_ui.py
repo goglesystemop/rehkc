@@ -24,6 +24,12 @@ class GoalTests(unittest.TestCase):
   state=self.root/'state.sqlite';store=EvidenceStore(state);reg=registry_for()
   c=RunCoordinator(target,store,reg,local_authority(reg),configuration={'workflow':workflow,'goal':'inspect'})
   return state,store,c
+ def test_target_picker_includes_elf_by_default(self):
+  with patch('rehkc_reference_ui.QFileDialog.getOpenFileName',return_value=('/tmp/known.elf','')) as picker:
+   self.d.browse_target.click()
+  self.assertIn('*.elf',picker.call_args.args[3].split(';;')[0])
+  self.assertEqual(self.d.target_edit.text(),'/tmp/known.elf')
+
  def test_widgets_and_opaque_argv(self):
   self.d.goal_edit.setText('a ; $(do-not-run)')
   p,args=self.d._command(['--goal',self.d.goal_edit.text()])
