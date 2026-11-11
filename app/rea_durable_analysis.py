@@ -14,8 +14,11 @@ from rea_task_store import RecoveryRequired
 EMPTY = object_schema({})
 
 
-def registry_for(tools=None, model=None):
+def registry_for(tools=None, model=None, decision_policy=None):
     registry = OperationRegistry()
+    if decision_policy is not None:
+        from rea_quality_routing import register_routing_operations
+        register_routing_operations(registry)
     from rea_lab_tshark import SCOPE
     from rea_lab_frida import SCOPE as FRIDA_SCOPE
     from rea_semantic import SCOPE as HYBRID_SCOPE

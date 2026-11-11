@@ -1,5 +1,14 @@
 # REA — ana hedef ve aşamalı geliştirme yol haritası
 
+**2026-11-11 dispatch öncesi model geçişi:** [Planning/Analysis handoff](DECISION-MODEL-ROUTING.md)
+mevcut decision checkpoint'lerine opt-in bağlandı. Child yalnız karar üretir;
+native task ana run'da kalır. Model değişimi logical kararın tek repair hakkını
+veya global model/çağrı bütçesini yenilemez. 856/856 Linux testi; üç gerçek ELF'te
+Llama/Gemma + Ghidra, üç canlı SIGKILL noktası ve tekrarsız/offline resume.
+Kontrollü citation fault'ları doğal model hatalarından ayrıdır; normal Critic
+sonuçları unverified/partial kalır. GUI policy, canlı cloud ve rol benchmark'ı
+henüz tamamlanmış değildir; model indirme yoktur.
+
 **2026-11-11 sınırlı kalite router'ı:** [Kanıta dayalı model geçişi](MODEL-QUALITY-ROUTING.md)
 mevcut RunCoordinator/TaskStore'a opt-in linked review run'ları olarak eklendi.
 Yerel-first aday, readiness, ortak bütçe, scoped bağımsız claim doğrulaması,

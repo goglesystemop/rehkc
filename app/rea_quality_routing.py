@@ -219,26 +219,44 @@ def import_evidence(child,source):
     return child.once('routing/evidence-import',work)
 
 
+def inference_key(child_id,messages,schema):
+    normalized=copy.deepcopy(messages)
+    for message in normalized:
+        try:message['content']=json.loads(message['content'])
+        except (ValueError,TypeError):pass
+    return fingerprint(dict(child=child_id,messages=normalized,schema=schema))
+
+
+def register_routing_operations(registry):
+    registry.register(Operation('routing.inference','1',object_schema(dict(request={'type':'string','minLength':64,'maxLength':64},
+        profile={'type':'string','maxLength':256})),None,effect='compute',discover=local_discovery,
+        recover=None,verification='Persistent shared reservation; uncertain remote inference requires review, never blind retry'))
+    registry.register(Operation('routing.seal','1',object_schema({}),None,discover=local_discovery))
+    registry.register(Operation('routing.prepare','1',object_schema(dict(profile={'type':'string','maxLength':256})),
+        None,effect='temporary',discover=local_discovery,recover=None,
+        verification='Installed-model inspection/load only; unknown loading outcome requires reconciliation'))
+
+
 class MeteredAdapter:
     """One persistent campaign ledger around existing inference, including repairs/probes."""
-    def __init__(self,adapter,parent,profile,child_id,policy,prepare):
+    def __init__(self,adapter,parent,profile,child_id,policy,prepare,*,reserved=False):
         self.adapter,self.parent,self.profile,self.child_id,self.policy=adapter,parent,profile,child_id,policy
         self.prepare=prepare
+        self.reserved=reserved
         for name in ('context','output_tokens','max_calls','request_timeout','model'):
             setattr(self,name,getattr(adapter,name))
     @property
     def identity(self):return self.adapter.identity
     @property
     def calls(self):return self.adapter.calls
+    def has_response(self,messages,schema):
+        key='routing-call/'+inference_key(self.child_id,messages,schema)
+        return self.parent.journal.tasks(self.parent.run_id).get(key,{}).get('state')=='completed'
     def complete(self,messages,schema=None,*,tools=None,check=lambda:None,timeout=None):
         if tools:raise RecoveryRequired('Quality review never dispatches native tools')
         # Checkpoint JSON uses canonical object order. Hash JSON content as a
         # value, not an order-sensitive serialized string, across worker restarts.
-        normalized=copy.deepcopy(messages)
-        for message in normalized:
-            try:message['content']=json.loads(message['content'])
-            except (ValueError,TypeError):pass
-        p=self.parent;request=fingerprint(dict(child=self.child_id,messages=normalized,schema=schema))
+        p=self.parent;request=inference_key(self.child_id,messages,schema)
         invocation=Invocation('routing.inference',dict(request=request,profile=self.profile['id']))
         def execute(ctx,params):
             def guard():p.master.check();check()
@@ -262,9 +280,10 @@ class MeteredAdapter:
                 child_run=self.child_id,result=result,model=self.identity))
             return result
         factor=2 if self.profile['provider']=='ollama' else 1
-        saved=p.execute('routing-call/'+request,invocation,handler=execute,charges=dict(
+        charges={} if self.reserved else dict(
             model_calls=factor,tokens=factor*(self.context+self.output_tokens),
-            cost_micros=self.profile['cost_per_call_micros']))
+            cost_micros=self.profile['cost_per_call_micros'])
+        saved=p.execute('routing-call/'+request,invocation,handler=execute,charges=charges)
         if saved['ok']:return saved['response']
         if saved['kind']=='format':raise ModelOutputError(saved['error'],saved['response'])
         raise ConnectionError('Recorded model transport failure; not automatically redispatched')
@@ -276,13 +295,7 @@ def route(target,store,source_store,source_run,policy,*,resume=None,adapter_fact
     target=Path(target).resolve(strict=True);sha=digest_file(target)
     source=source_snapshot(source_store,source_run,sha)
     registry=OperationRegistry()
-    registry.register(Operation('routing.inference','1',object_schema(dict(request={'type':'string','minLength':64,'maxLength':64},
-        profile={'type':'string','maxLength':256})),None,effect='compute',discover=local_discovery,
-        recover=None,verification='Persistent shared reservation; uncertain remote inference requires review, never blind retry'))
-    registry.register(Operation('routing.seal','1',object_schema({}),None,discover=local_discovery))
-    registry.register(Operation('routing.prepare','1',object_schema(dict(profile={'type':'string','maxLength':256})),
-        None,effect='temporary',discover=local_discovery,recover=None,
-        verification='Installed-model inspection/load only; unknown loading outcome requires reconciliation'))
+    register_routing_operations(registry)
     p=RunCoordinator(target,store,registry,local_authority(registry),run_id=resume,
         configuration=dict(workflow=SCHEMA,policy=policy,source_run=source_run,source_evidence_sha256=source['evidence_sha256']),
         window_seconds=policy['limits']['seconds'],wall_seconds=policy['limits']['seconds'],

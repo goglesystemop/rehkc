@@ -113,6 +113,9 @@ class LlmAnalysis:
         if not 1 <= rounds <= 2 or not goal or len(goal)>1500:
             raise ValueError('Invalid goal or round budget')
         self.master, self.model, self.tools = master, model, tools
+        self.decision_router = None
+        self.decision_options = {}
+        self.receipted_transport_terminal = False
         self.model_identity = copy.deepcopy(getattr(model, 'identity', None))
         self.goal, self.rounds = goal, rounds
         sandbox=getattr(tools,'sandbox',None)
@@ -337,11 +340,15 @@ class LlmAnalysis:
             required_refs=list(required_refs),constraints=json.dumps(allowed_actions,sort_keys=True)),evidence_refs=tuple(required_refs))
         def work(ctx,parameters):
             ctx.agent=role
-            result=self._decide(role,instruction,allowed_actions=allowed_actions,required_refs=required_refs,
-                decision_key=key)
+            if self.decision_router is not None and role in ('planner','analyst'):
+                result=self.decision_router.decide(self,key,role,instruction,allowed_actions,required_refs)
+            else:
+                result=self._decide(role,instruction,allowed_actions=allowed_actions,required_refs=required_refs,
+                    decision_key=key,**self.decision_options)
             if result[0] is None:
                 failures=[e for e in ctx.evidence('model_failure') if result[1] in e['parents']]
-                if failures and failures[-1]['payload'].get('retryable_transport_failure'):
+                if (failures and failures[-1]['payload'].get('retryable_transport_failure')
+                        and not self.receipted_transport_terminal):
                     raise RecoveryRequired('Model service interrupted; bounded inference retry is available on explicit resume')
             return result
         # Each dispatched response (including the one optional repair) reserves its
@@ -353,7 +360,8 @@ class LlmAnalysis:
                 else:self.decisions+=1
         return result
 
-    def _decide(self, role, instruction, *, allowed_actions=None, required_refs=(), decision_key=None):
+    def _decide(self, role, instruction, *, allowed_actions=None, required_refs=(), decision_key=None,
+                repair_admit=None,response_call=None,response_ready=None,frozen_input=None):
         ctx = Context(self.master, role)
         ctx.check()
         context_refs=set(required_refs)
@@ -414,12 +422,13 @@ class LlmAnalysis:
                     raise RecoveryRequired('Local response model/transport identity changed; repair refused')
         check()
         # Freeze the context, allowed IDs and schema for this logical decision.
-        frozen=once('input',lambda:dict(inputs=inputs,schema=schema))
+        frozen=once('input',lambda:frozen_input if frozen_input is not None else dict(inputs=inputs,schema=schema))
         inputs,schema=copy.deepcopy(frozen['inputs']),copy.deepcopy(frozen['schema'])
         first = None
         for attempt in range(2):
             check()
             if attempt:
+                if repair_admit is not None and not repair_admit():return None,first['id']
                 feedback=dict(error=first['reason'],allowed_evidence_refs=[e['id'] for e in inputs['evidence']],
                     required_evidence_refs=list(required_refs),maximum_repairs=1)
                 inputs['decision_repair']=feedback
@@ -431,7 +440,7 @@ class LlmAnalysis:
                 # A repair with a lost response is ambiguous. Never dispatch it again,
                 # even if the parent compute task is safely retried after a crash.
                 issued=saved('issued-repair') if attempt else None
-                if issued is not None:
+                if issued is not None and not (response_ready is not None and response_ready(messages(),schema)):
                     def uncertain():
                         ident=ctx.publish('model_repair_outcome',dict(role=role,state='unknown',
                             reason='Repair response lost; second repair refused'),[issued['request_id']])
@@ -458,8 +467,10 @@ class LlmAnalysis:
                     generation=c.journal.tasks(self.master.run_id)[decision_key]['attempts'] if c else 1
                     try:
                         factor=4 if getattr(self.model,'cloud',None) is not None else 2
-                        issued=once('issued-repair' if attempt else 'issued-initial-'+str(generation),issue,
-                            charges=dict(model_calls=1,tokens=factor*(self.model.context+self.model.output_tokens)))
+                        initial='issued-initial' if response_call is not None else 'issued-initial-'+str(generation)
+                        call_factor=2 if response_call is not None and getattr(self.model,'provider',None)=='ollama' else 1
+                        issued=once('issued-repair' if attempt else initial,issue,
+                            charges=dict(model_calls=call_factor,tokens=factor*(self.model.context+self.model.output_tokens)))
                     except RecoveryRequired as exc:
                         if attempt:
                             once('repair-budget-stop',lambda:ctx.publish('model_repair_outcome',
@@ -468,7 +479,7 @@ class LlmAnalysis:
                     request_id=issued['request_id']
                     response=None
                     try:
-                        response=self.model.complete(messages(),schema,check=check,
+                        response=(response_call or self.model.complete)(messages(),schema,check=check,
                             timeout=min(getattr(self.model,'request_timeout',120),max(.1,self.master.deadline-time.monotonic())))
                         check()
                         check_response(response)
@@ -860,7 +871,15 @@ def main(argv=None, *, static_ui=False):
     p.add_argument('--cloud-model',help='Existing ChatGPT-plan model; no API key used')
     p.add_argument('--quality-policy',type=Path,help='Opt-in bounded model escalation after completed local static analysis')
     p.add_argument('--quality-resume',help='Resume linked quality-routing run with the identical policy and source run')
+    p.add_argument('--decision-policy',type=Path,help='Opt-in pre-dispatch Planning/Analysis model handoff; durable local static workflow')
     a=p.parse_args(argv)
+    stage_policy=None
+    if a.decision_policy:
+        if (not (a.durable or a.resume) or a.lab_config or a.ida_config or a.hybrid_fixture or a.debug_fixture
+                or a.allow_cloud or a.cloud_model or a.cloud_excerpts or a.quality_policy):
+            p.error('Decision routing requires durable local static workflow and its own pinned transport policy')
+        from rea_decision_routing import decision_policy
+        stage_policy=decision_policy(json.loads(a.decision_policy.read_text()))
     if a.quality_resume and not a.quality_policy:p.error('--quality-resume requires --quality-policy')
     if a.quality_policy and (not (a.durable or a.resume) or a.lab_config or a.hybrid_fixture or a.debug_fixture or a.allow_cloud):
         p.error('Quality routing requires durable local static analysis; cloud authority belongs to the routing policy')
@@ -900,6 +919,7 @@ def main(argv=None, *, static_ui=False):
     coordinator=None
     try:
         model=LocalModelAdapter(a.provider,a.base,a.model,context=a.context,output_tokens=a.output_tokens)
+        if stage_policy:model.max_calls=stage_policy['limits']['model_calls']
         master=MasterOrchestrator(target,store,timeout=a.timeout)
         if a.allow_cloud:
             if not a.cloud_model:raise ValueError('--cloud-model required with --allow-cloud')
@@ -911,14 +931,21 @@ def main(argv=None, *, static_ui=False):
         if a.durable or a.resume:
             from rea_durable_analysis import registry_for,local_authority,configuration_for
             from rea_run_coordinator import RunCoordinator
-            registry=registry_for(tools,model)
+            registry=registry_for(tools,model,decision_policy=stage_policy)
             configuration=configuration_for(tools,model,a.goal)
+            if stage_policy:configuration['decision_routing']=stage_policy
             if static_ui:configuration['workflow']='rea.goal-static/1'
+            budgets={'tokens':1048576,'active_ms':14400000}
+            if stage_policy:budgets.update({k:v for k,v in stage_policy['limits'].items() if k in ('model_calls','tokens','cost_micros')})
             coordinator=RunCoordinator(target,store,registry,local_authority(registry),run_id=a.resume,
-                configuration=configuration,window_seconds=a.timeout,
-                budgets={'tokens':1048576,'active_ms':14400000})
+                configuration=configuration,window_seconds=min(a.timeout,stage_policy['limits']['seconds']) if stage_policy else a.timeout,
+                wall_seconds=stage_policy['limits']['seconds'] if stage_policy else 86400,budgets=budgets)
             master=coordinator.master
-        report=LlmAnalysis(master,model,tools,a.goal).run()
+        analysis=LlmAnalysis(master,model,tools,a.goal)
+        if stage_policy:
+            from rea_decision_routing import DecisionRouter
+            analysis.decision_router=DecisionRouter(coordinator,model,stage_policy)
+        report=analysis.run()
         closed=tools.close()
         if a.lab_config:
             report.update(lab_client_closed=closed,native_cleanup_confirmed=None,
