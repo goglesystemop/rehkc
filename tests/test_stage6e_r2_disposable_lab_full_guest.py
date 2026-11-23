@@ -1337,12 +1337,72 @@ class Stage6ER2DisposableLabFullGuestTests(unittest.TestCase):
             self.assertEqual(live_id['worker_id'], w.store.worker_id)
             self.assertEqual(live_id['guest_privilege']['authority_mode'], LAB_AUTHORITY_MODE_DISPOSABLE_FULL)
             self.assertTrue(live_id['guest_privilege']['disposable_guest_confirmed'])
+            self.assertTrue(live_id['guest_privilege']['enabled'])
             # Legacy VM116 SSH schema cannot pass disposable enrollment validation!
             with self.assertRaises(PrivilegeDenied) as c_ssh:
                 validate_disposable_lab_full_guest_enrollment({'schema': 'rea.lab-ssh-client/2'})
             self.assertEqual(c_ssh.exception.code, 'legacy_ssh_profile_not_trusted_worker')
         finally:
             w.stop()
+
+    def test_11_windows_guest_command_runner_env_and_dispatch(self):
+        """Windows guest command runner preserves System32/ComSpec/PATH, strips secrets, and dispatches on os.name=='nt'."""
+        from unittest import mock
+        import rea_lab_guest_privilege as gp_mod
+
+        fake_env = {
+            'SystemRoot': r'C:\Windows',
+            'PATH': r'C:\Windows\System32;C:\Windows',
+            'ComSpec': r'C:\Windows\System32\cmd.exe',
+            'COMPUTERNAME': 'VM108-TEST',
+            'GEMINI_API_KEY': 'AIzaFakeSecretShouldBeStripped1234567890',
+            'OPENAI_API_KEY': 'sk-FakeSecretShouldBeStripped1234567890',
+            'PVE_API_TOKEN': 'PVEAPIToken=root@pam!x=deadbeef',
+        }
+        cleaned = gp_mod._clean_windows_guest_env(fake_env)
+        self.assertEqual(cleaned.get('SystemRoot'), r'C:\Windows')
+        self.assertIn(r'C:\Windows\System32', cleaned.get('PATH', ''))
+        self.assertEqual(cleaned.get('ComSpec'), r'C:\Windows\System32\cmd.exe')
+        self.assertEqual(cleaned.get('COMPUTERNAME'), 'VM108-TEST')
+        self.assertNotIn('GEMINI_API_KEY', cleaned)
+        self.assertNotIn('OPENAI_API_KEY', cleaned)
+        self.assertNotIn('PVE_API_TOKEN', cleaned)
+
+        # Fallback defaults when env is empty
+        fallback_env = gp_mod._clean_windows_guest_env({})
+        self.assertEqual(fallback_env.get('SystemRoot'), r'C:\Windows')
+        self.assertIn(r'C:\Windows\System32', fallback_env.get('PATH', ''))
+
+        # Verify WindowsGuestPrivilegeBackend._run_argv dispatches to _default_windows_command_runner when os.name == 'nt'
+        cfg = validate_guest_privilege_config(
+            {
+                'schema': 'rea.lab-guest-privilege-profile/1',
+                'enabled': True,
+                'authority_mode': LAB_AUTHORITY_MODE_DISPOSABLE_FULL,
+                'disposable_guest_confirmed': True,
+                'host_role': 'trusted_guest_vm',
+                'guest_os_family': 'windows',
+                'pinned_machine_id': 'a' * 32,
+                'execution_root': None,
+                'elevation': {'authorized': True, 'credential_source': 'windows_service_admin_context', 'account': 'NT AUTHORITY\\SYSTEM'},
+            },
+            expected_os_family='windows',
+            target_vm_guard={'vmid': 108, 'label': 'vm108-test', 'disposable': True, 'rollback_guaranteed': False},
+            require_live_probe=True,
+        )
+        be = WindowsGuestPrivilegeBackend(cfg, command_runner=None, require_live_probe=True)
+        self.assertTrue(be.native_identity.get('enabled'))
+        called = {}
+        def _fake_win_runner(argv, **kwargs):
+            called['argv'] = argv
+            return {'exit_code': 0, 'cancelled_best_effort': False, 'timed_out': False, 'stdout': 'nt authority\\system\r\n', 'stderr': '', 'rollback_guaranteed': False}
+        with mock.patch.object(gp_mod, '_looks_like_operator_or_hypervisor_host', return_value=False), \
+             mock.patch.object(gp_mod.os, 'name', 'nt'), \
+             mock.patch.object(gp_mod, '_default_windows_command_runner', side_effect=_fake_win_runner):
+            out = be._run_argv(['cmd.exe', '/c', 'whoami'], timeout=10, elevated=True)
+        self.assertEqual(called['argv'], ['cmd.exe', '/c', 'whoami'])
+        self.assertEqual(out['exit_code'], 0)
+        self.assertIn('system', out['stdout'].lower())
 
 
 if __name__ == '__main__':
