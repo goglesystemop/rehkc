@@ -29,7 +29,48 @@ def _api_key(env_name=DEFAULT_ENV_KEY):
     key = os.environ.get(env_name, '').strip()
     if not key:
         raise ValueError(f'{env_name} ortam değişkeni tanımlı değil; doğrudan Gemini API erişimi yok')
+    if any(ord(c) <= 32 or ord(c) >= 127 for c in key):
+        raise ValueError(f'{env_name} ortam değişkeni geçersiz biçimde; doğrudan Gemini API erişimi yok')
     return key
+
+
+def _local_credential_rejection(msg, *, model, api_key_env):
+    """Map local pre-send API key configuration failures to non-fallback ProviderRejected.
+
+    Explicitly marks `request_sent=False` and `credential_state` so callers can distinguish
+    an absent/malformed local environment variable from a remote HTTP 401/403 rejection
+    without ever making the error eligible for automatic model switching (`InferenceNotSent`).
+    """
+    if 'Geçersiz Gemini API' in msg:
+        prov = {
+            'phase': 'prepared',
+            'http_status': 401,
+            'error_code': 'invalid_api_key_env',
+            'credential_state': 'invalid_env_name',
+            'request_sent': False,
+            'model': model,
+        }
+    elif 'geçersiz biçimde' in msg:
+        prov = {
+            'phase': 'prepared',
+            'http_status': 401,
+            'error_code': 'invalid_api_key_format',
+            'credential_state': 'malformed_value',
+            'request_sent': False,
+            'api_key_env': api_key_env,
+            'model': model,
+        }
+    else:
+        prov = {
+            'phase': 'prepared',
+            'http_status': 401,
+            'error_code': 'missing_api_key',
+            'credential_state': 'missing_env',
+            'request_sent': False,
+            'api_key_env': api_key_env,
+            'model': model,
+        }
+    return ProviderRejected(msg, prov)
 
 
 def _model_version_matches(requested, actual):
@@ -68,7 +109,10 @@ def _gemini_schema(schema):
 
 def gemini_catalog(api_key_env=DEFAULT_ENV_KEY, *, timeout=15):
     """List live generateContent-capable models via official Gemini REST API."""
-    key = _api_key(api_key_env)
+    try:
+        key = _api_key(api_key_env)
+    except ValueError as exc:
+        raise _local_credential_rejection(str(exc), model='*', api_key_env=api_key_env) from exc
     conn = http.client.HTTPSConnection(GEMINI_HOST, timeout=timeout)
     try:
         try:
@@ -89,7 +133,8 @@ def gemini_catalog(api_key_env=DEFAULT_ENV_KEY, *, timeout=15):
             raise ProviderRejected(
                 f'Gemini API kimlik/yetki reddedildi (HTTP {resp.status})',
                 {'phase': 'prepared', 'http_status': resp.status,
-                 'error_code': 'invalid_api_key' if resp.status == 401 else 'permission_denied'},
+                 'error_code': 'invalid_api_key' if resp.status == 401 else 'permission_denied',
+                 'credential_state': 'remote_rejected', 'request_sent': True},
             )
         if resp.status != 200:
             raise ValueError(f'Gemini API model kataloğu alınamadı (HTTP {resp.status})')
@@ -189,14 +234,16 @@ class GeminiApiAdapter:
     def prepare(self):
         try:
             models = gemini_catalog(self.api_key_env, timeout=15)
-        except (ProviderRejected, InferenceNotSent):
+        except ProviderRejected as exc:
+            if isinstance(getattr(exc, 'provenance', None), dict) and exc.provenance.get('model') == '*':
+                raise ProviderRejected(str(exc), dict(exc.provenance, model=self.model)) from exc
+            raise
+        except InferenceNotSent:
             raise
         except ValueError as exc:
             msg = str(exc)
-            if 'tanımlı değil' in msg or 'Geçersiz Gemini API' in msg:
-                raise ProviderRejected(
-                    msg, {'phase': 'prepared', 'http_status': 401, 'error_code': 'invalid_api_key', 'model': self.model}
-                ) from exc
+            if 'tanımlı değil' in msg or 'Geçersiz Gemini API' in msg or 'geçersiz biçimde' in msg:
+                raise _local_credential_rejection(msg, model=self.model, api_key_env=self.api_key_env) from exc
             raise ProviderRejected(
                 'Gemini API hazırlık hatası: ' + msg[:240],
                 {'phase': 'prepared', 'error_code': 'catalog_error', 'model': self.model},
@@ -223,9 +270,7 @@ class GeminiApiAdapter:
         try:
             key = _api_key(self.api_key_env)
         except ValueError as exc:
-            raise ProviderRejected(
-                str(exc), {'phase': 'prepared', 'http_status': 401, 'error_code': 'invalid_api_key', 'model': self.model}
-            ) from exc
+            raise _local_credential_rejection(str(exc), model=self.model, api_key_env=self.api_key_env) from exc
         payload = {
             'systemInstruction': {'parts': [{'text': projected[0]['content']}]},
             'contents': [{'role': 'user', 'parts': [{'text': projected[1]['content']}]}],
@@ -307,7 +352,8 @@ class GeminiApiAdapter:
                     raise ProviderRejected('Gemini API kullanım kotası aşıldı (HTTP 429)', prov)
                 if resp.status in (401, 403):
                     code = 'invalid_api_key' if resp.status == 401 else 'permission_denied'
-                    prov = dict(prov_base, phase='rejected', http_status=resp.status, error_code=code, model=self.model)
+                    prov = dict(prov_base, phase='rejected', http_status=resp.status, error_code=code,
+                                credential_state='remote_rejected', request_sent=True, model=self.model)
                     self._emit(prov)
                     raise ProviderRejected(f'Gemini API kimlik/yetki reddedildi (HTTP {resp.status})', prov)
                 if resp.status == 404:

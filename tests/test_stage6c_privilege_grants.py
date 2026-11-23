@@ -505,7 +505,10 @@ class Stage6CLabFullAuthorityTests(unittest.TestCase):
                 guest_identity=wf.guest_identity, reason='Revocation race test',
                 consent_acknowledged=True, gesture_source='explicit_gui_operator_gesture',
             )
-            token = self.mgr.export_worker_grant_token(grant['grant_id'], lab.transport.key)
+            token = self.mgr.export_worker_grant_token(
+                grant['grant_id'], lab.transport.key,
+                worker_session=lab.capabilities['runtime']['session'],
+            )
             ctx1 = _fake_ctx(self.run_id, self.target_sha, 'guest/inflight-1', wf.store.machine_id)
             lab.bind(ctx1.master)
 

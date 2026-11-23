@@ -22,6 +22,7 @@ Security & enforcement invariants:
   activates on an explicitly configured `host_role == 'trusted_guest_vm'` Worker — NEVER on
   `local_host`, `proxmox_host`, `hypervisor`, or passive QGA.
 """
+import base64
 import copy
 import hashlib
 import hmac
@@ -62,9 +63,53 @@ _HEX64 = re.compile(r'^[a-f0-9]{64}$')
 _SAFE_SERVICE_NAME = re.compile(r'^[A-Za-z0-9][A-Za-z0-9_.@-]{0,127}$')
 _SAFE_REG_KEY = re.compile(r'^(?:HKLM|HKCU|HKCR|HKU)\\[A-Za-z0-9_\\.\-\s]{1,220}$')
 _SAFE_OS_SETTING_KEY = re.compile(r'^[A-Za-z0-9][A-Za-z0-9_./:-]{0,127}$')
+_SAFE_WIN_OS_SETTING_PATH = re.compile(r'^(?:(?:HKLM|HKCU):[\\/])?[A-Za-z0-9][A-Za-z0-9_.\-/\\]{0,127}$')
+_SAFE_OS_SETTING_VALUE = re.compile(r'^[A-Za-z0-9_.:/@+-]{0,256}$')
+_VOLATILE_GUEST_PRIVILEGE_IDENTITY_KEYS = frozenset((
+    'network_isolation_verified',
+    'network_isolation_boundary',
+    'network_isolation_receipt_sha256',
+    'network_isolation_verifier_pubkey_sha256',
+    'network_isolation_expires_utc',
+    'network_isolation_perimeter_id',
+    'network_isolation_fixture_attestation',
+    'network_isolation_live_probe_performed',
+    'network_isolation_failure_code',
+))
 MAX_GUEST_CMD_STDOUT = 131072
 MAX_GUEST_CMD_STDERR = 65536
 MAX_GUEST_FILE_BYTES = 262144
+
+
+def static_guest_privilege_identity(identity: dict) -> dict:
+    """Return the receipt-invariant static capability/identity fields hashed into `LabService.manifest`.
+
+    Volatile attestation state (receipt hash, expiry, live/fixture probe flags, failure code)
+    is intentionally excluded from `LabService.manifest` so a live Ed25519 receipt can bind
+    `claims['worker_manifest_sha256'] == service.manifest` without SHA-256 circularity and
+    renewing a short-TTL receipt never churns the Worker manifest.
+    """
+    if not isinstance(identity, dict):
+        return {}
+    return {
+        k: copy.deepcopy(v)
+        for k, v in identity.items()
+        if k not in _VOLATILE_GUEST_PRIVILEGE_IDENTITY_KEYS
+    }
+
+
+def _ps_b64_var(var_name: str, literal_value: str) -> str:
+    """Bind a literal UTF-8 string inside PowerShell via Base64 decoding (zero expression injection)."""
+    if not re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]{0,31}', var_name):
+        raise ValueError(f'Invalid PowerShell variable name: {var_name!r}')
+    b64 = base64.b64encode(literal_value.encode('utf-8')).decode('ascii')
+    return f"${var_name}=[System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String('{b64}'))"
+
+
+def _powershell_encoded_script(script_text: str) -> list[str]:
+    """Encode a static PowerShell script as UTF-16LE `-EncodedCommand` argv (no shell interpolation)."""
+    encoded = base64.b64encode(script_text.encode('utf-16le')).decode('ascii')
+    return ['powershell.exe', '-NoProfile', '-NonInteractive', '-EncodedCommand', encoded]
 
 
 def generate_verifier_keypair_pem() -> tuple[str, str]:
@@ -167,15 +212,20 @@ def verify_network_isolation_receipt(
     expected_ssh_host_key_sha256: str | None = None,
     expected_worker_manifest_sha256: str | None = None,
     expected_network_perimeter_id: str | None = None,
+    require_live_probe: bool = False,
     now=None,
 ) -> dict:
     """Cryptographically verify a signed, time-bounded `rea.network-isolation-receipt/1` attestation.
 
     NEVER accepts self-declared booleans, arbitrary hash strings, or untrusted embedded keys.
     Fails closed on missing trusted public key, invalid Ed25519 signature, expired/future timestamp,
-    over-long TTL (>24h), or mismatching machine_id / OS / SSH host key / manifest / network perimeter.
+    over-long TTL (>24h), invalid management CIDR, or mismatching machine_id / OS / SSH host key /
+    manifest / network perimeter. When `require_live_probe=True` (enforced automatically for live
+    production Workers where `execution_root is None`), fixture attestations and omitted
+    `worker_manifest_sha256` claims are also rejected fail-closed.
     """
     import base64
+    import ipaddress
     from cryptography.exceptions import InvalidSignature
 
     pub, pub_sha, pub_pem_str = _load_trusted_verifier_pubkey(trusted_public_key_pem, trusted_public_key_path)
@@ -223,8 +273,30 @@ def verify_network_isolation_receipt(
     if not isinstance(perim, str) or not 2 <= len(perim.strip()) <= 128:
         raise PrivilegeDenied('network_isolation_perimeter_invalid', 'Geçerli network_perimeter_id gerekli')
     cidr = claims.get('proxmox_mgmt_cidr')
-    if not isinstance(cidr, str) or not 4 <= len(cidr.strip()) <= 64:
+    if not isinstance(cidr, str) or not 4 <= len(cidr.strip()) <= 64 or '/' not in cidr:
         raise PrivilegeDenied('network_isolation_perimeter_invalid', 'Geçerli proxmox_mgmt_cidr gerekli')
+    try:
+        net = ipaddress.ip_network(cidr.strip(), strict=False)
+    except ValueError as exc:
+        raise PrivilegeDenied('network_isolation_perimeter_invalid', f'Geçersiz proxmox_mgmt_cidr: {cidr!r}') from exc
+    if net.prefixlen <= 0:
+        raise PrivilegeDenied('network_isolation_perimeter_invalid', 'Geniş /0 proxmox_mgmt_cidr reddedildi')
+
+    fixture_flag = bool(claims.get('fixture_attestation', False))
+    live_probe_flag = bool(claims.get('live_network_probe_performed', False))
+    if require_live_probe:
+        if fixture_flag or not live_probe_flag or bk == 'controlled_test_isolated_fixture':
+            raise PrivilegeDenied(
+                'network_isolation_fixture_rejected_in_live_mode',
+                'Canlı konuk Worker için test fixture makbuzu kabul edilmez; gerçek canlı ağ doğrulaması '
+                '(live_network_probe_performed=True, fixture_attestation=False) gereklidir',
+            )
+        manifest_claim = claims.get('worker_manifest_sha256')
+        if not isinstance(manifest_claim, str) or not _HEX64.fullmatch(manifest_claim):
+            raise PrivilegeDenied(
+                'network_isolation_manifest_missing',
+                'Canlı ağ izolasyonu makbuzu geçerli 64-hex worker_manifest_sha256 içermelidir',
+            )
 
     # Identity & perimeter binding checks
     if claims.get('guest_machine_id') != expected_machine_id or expected_machine_id == 'local':
@@ -234,8 +306,11 @@ def verify_network_isolation_receipt(
     if expected_ssh_host_key_sha256 is not None:
         if claims.get('ssh_host_key_sha256') != expected_ssh_host_key_sha256:
             raise PrivilegeDenied('network_isolation_ssh_key_mismatch', 'Ağ izolasyonu makbuzu SSH host anahtarı ile uyuşmuyor')
-    if expected_worker_manifest_sha256 is not None and claims.get('worker_manifest_sha256'):
-        if claims.get('worker_manifest_sha256') != expected_worker_manifest_sha256:
+    manifest_claim = claims.get('worker_manifest_sha256')
+    if manifest_claim is not None:
+        if not isinstance(manifest_claim, str) or not _HEX64.fullmatch(manifest_claim):
+            raise PrivilegeDenied('network_isolation_manifest_mismatch', 'Ağ izolasyonu makbuzu geçersiz worker_manifest_sha256 içeriyor')
+        if expected_worker_manifest_sha256 is not None and manifest_claim != expected_worker_manifest_sha256:
             raise PrivilegeDenied('network_isolation_manifest_mismatch', 'Ağ izolasyonu makbuzu Worker manifest özeti ile uyuşmuyor')
     if expected_network_perimeter_id is not None and perim != expected_network_perimeter_id:
         raise PrivilegeDenied('network_isolation_perimeter_mismatch', 'Konuk ağ çevresi (network_perimeter_id) makbuzdan sonra değişti')
@@ -291,6 +366,28 @@ GUEST_OPERATIONS = (
 )
 GUEST_OBSERVATION_KIND = 'lab_guest_privilege_observation'
 
+
+def guest_op_requires_network_isolation(operation: str, parameters: dict | None = None) -> bool:
+    """Single source of truth: fail-closed network-isolation requirement for `lab.guest.*` ops.
+
+    Truly read-only operations (`file_read`, `file_list`, `package_manage(query)`, `os_config(get)`)
+    do not execute arbitrary code or mutate guest execution state. ALL operations that execute
+    commands, install/remove packages, mutate OS config/services/registry, or write/delete guest
+    files (which can enable code execution or alter guest networking/services) REQUIRE an
+    independently verified signed Ed25519 network-isolation receipt.
+    """
+    params = parameters if isinstance(parameters, dict) else {}
+    if operation in (GUEST_OP_FILE_READ, GUEST_OP_FILE_LIST):
+        return False
+    if operation == GUEST_OP_PACKAGE_MANAGE:
+        return params.get('action') != 'query'
+    if operation == GUEST_OP_OS_CONFIG:
+        return params.get('action') != 'get'
+    if operation in (GUEST_OP_COMMAND_EXEC, GUEST_OP_FILE_WRITE, GUEST_OP_FILE_DELETE):
+        return True
+    # Fail closed for any unknown operation under `lab.guest.*`.
+    return True
+
 _GRANT_CLAIMS_SCHEMA = object_schema({
     'schema': {'type': 'string', 'enum': ['rea.worker-lab-full-grant-token/1']},
     'grant_id': {'type': 'string', 'minLength': 32, 'maxLength': 32},
@@ -310,6 +407,7 @@ _GRANT_CLAIMS_SCHEMA = object_schema({
     'worker_id': {'type': 'string', 'minLength': 32, 'maxLength': 32},
     'machine_id': {'type': 'string', 'minLength': 32, 'maxLength': 32},
     'worker_manifest_sha256': {'type': 'string', 'minLength': 64, 'maxLength': 64},
+    'worker_session': {'type': 'string', 'maxLength': 64},
     'guest_os_family': {'type': 'string', 'enum': ['windows', 'linux']},
     'transport_kind': {'type': 'string', 'minLength': 1, 'maxLength': 64},
     'ssh_host_key_sha256': {'type': 'string', 'maxLength': 128},
@@ -418,6 +516,50 @@ def check_no_hypervisor_or_host_escape(operation: str, parameters: dict):
             )
 
 
+def validate_guest_operation_parameters(operation: str, params: dict, *, guest_os_family: str | None = None):
+    """Strict pre-admission parameter validation for production `lab.guest.*` ops (blocks injection before queuing)."""
+    if not isinstance(params, dict):
+        raise PrivilegeDenied('invalid_parameters', 'Geçersiz konuk işlem parametreleri')
+    if operation == GUEST_OP_OS_CONFIG:
+        kind = params.get('target_kind')
+        name = params.get('target_name', '')
+        act = params.get('action')
+        val = params.get('value', '')
+        if kind == 'service':
+            if not isinstance(name, str) or not _SAFE_SERVICE_NAME.fullmatch(name):
+                raise PrivilegeDenied('invalid_service_name', f'Geçersiz servis adı: {name!r}')
+            if act not in ('get', 'start', 'stop', 'restart'):
+                raise PrivilegeDenied('unsupported_service_action', f'Desteklenmeyen servis eylemi: {act!r}')
+        elif kind == 'registry':
+            if guest_os_family == 'linux':
+                raise PrivilegeDenied('unsupported_on_linux_guest', 'Windows kayıt defteri (registry) Linux konukta desteklenmez')
+            if not isinstance(name, str) or not _SAFE_REG_KEY.fullmatch(name):
+                raise PrivilegeDenied('invalid_registry_key', f'Geçersiz Windows kayıt defteri yolu: {name!r}')
+            key_path, _, val_name = name.rpartition('\\')
+            if not key_path or not val_name:
+                raise PrivilegeDenied('invalid_registry_key', f'Kayıt defteri yolu anahtar ve değer adı içermelidir: {name!r}')
+            if act not in ('get', 'set', 'delete'):
+                raise PrivilegeDenied('unsupported_registry_action', f'Desteklenmeyen kayıt defteri eylemi: {act!r}')
+            if act == 'set' and (not isinstance(val, str) or any(ch in val for ch in ('\x00', '\r', '\n'))):
+                raise PrivilegeDenied('invalid_registry_value', 'Kayıt defteri değerinde kontrol karakterleri yasaktır')
+        elif kind == 'os_setting':
+            if act not in ('get', 'set'):
+                raise PrivilegeDenied('unsupported_os_setting_action', f'Desteklenmeyen OS ayar eylemi: {act!r}')
+            if guest_os_family == 'windows':
+                if not isinstance(name, str) or not _SAFE_WIN_OS_SETTING_PATH.fullmatch(name) or '..' in name:
+                    raise PrivilegeDenied('invalid_os_setting', f'Geçersiz Windows OS ayar anahtarı: {name!r}')
+            else:
+                if not isinstance(name, str) or not _SAFE_OS_SETTING_KEY.fullmatch(name):
+                    raise PrivilegeDenied('invalid_os_setting', f'Geçersiz OS ayar anahtarı: {name!r}')
+            if act == 'set' and (not isinstance(val, str) or not _SAFE_OS_SETTING_VALUE.fullmatch(val)):
+                raise PrivilegeDenied(
+                    'invalid_os_setting_value',
+                    'Geçersiz OS ayar değeri (kabuk/PowerShell ifade karakterleri reddedildi)',
+                )
+        else:
+            raise PrivilegeDenied('invalid_parameters', f'Desteklenmeyen os_config target_kind: {kind!r}')
+
+
 def verify_worker_guest_grant(
     grant_token: dict,
     hmac_key: bytes,
@@ -430,6 +572,7 @@ def verify_worker_guest_grant(
     revoked_grants=(),
     min_epoch_by_run=None,
     expected_boot_nonce: str | None = None,
+    expected_worker_session: str | None = None,
     require_network_isolation: bool = False,
     now=None,
 ) -> dict:
@@ -516,6 +659,14 @@ def verify_worker_guest_grant(
 
     if expected_boot_nonce is not None and claims.get('process_boot_nonce') != expected_boot_nonce:
         raise PrivilegeDenied('restart_requires_renewal', 'Önceki süreçten kalan yetki belirteci reddedildi')
+
+    if expected_worker_session is not None:
+        ws = claims.get('worker_session')
+        if not isinstance(ws, str) or not _HEX32.fullmatch(ws) or ws != expected_worker_session:
+            raise PrivilegeDenied(
+                'worker_session_mismatch',
+                'Yetki belirteci önceki/farklı Worker oturumuna bağlı; Worker yeniden başlatması sonrası yenileme gereklidir',
+            )
 
     ts = time.time() if now is None else float(now)
     exp = claims.get('expires_ts')
@@ -793,6 +944,7 @@ def validate_guest_privilege_config(
     trusted_verifier_public_key_pem: str | None = None,
     trusted_verifier_public_key_path: str | Path | None = None,
     expected_worker_manifest_sha256: str | None = None,
+    require_live_probe: bool = True,
     now=None,
 ) -> dict:
     """Validate explicit opt-in production `guest_privilege` Worker profile (DEFAULT OFF; fail closed).
@@ -828,7 +980,23 @@ def validate_guest_privilege_config(
     if worker_machine_id is not None and worker_machine_id != pinned_mid:
         raise PrivilegeDenied('machine_id_mismatch', 'Worker machine_id pinned_machine_id ile uyuşmuyor')
 
+    exec_root = profile.get('execution_root')
+    resolved_exec_root = None
+    if exec_root is not None:
+        if not isinstance(exec_root, (str, Path)) or not str(exec_root).strip():
+            raise PrivilegeDenied('invalid_execution_root', 'Geçersiz execution_root')
+        er = Path(str(exec_root))
+        if er.is_symlink():
+            raise PrivilegeDenied('symlink_escape', 'Symlink execution_root reddedildi')
+        er_res = er.resolve()
+        er_low = str(er_res).lower()
+        if any(bad in er_low for bad in ('/etc/pve', '/home/poyrazhkc/.local/share/rehkc', '/home/poyrazhkc/.codex')):
+            raise PrivilegeDenied('host_escape_denied', 'Korunan host dizini execution_root olamaz')
+        resolved_exec_root = str(er_res)
+
     # Cryptographic Ed25519 verification of signed network-isolation receipt (NEVER accept bare bool/SHA!)
+    # `require_live_probe` defaults to True and NEVER weakens merely because `execution_root` is set;
+    # fixture attestations are ONLY permitted when an in-process test runner explicitly opts in.
     net_iso = profile.get('network_isolation')
     net_verified = False
     boundary_kind = 'unverified'
@@ -859,6 +1027,7 @@ def validate_guest_privilege_config(
                 expected_ssh_host_key_sha256=profile.get('pinned_ssh_host_key_sha256'),
                 expected_worker_manifest_sha256=expected_worker_manifest_sha256,
                 expected_network_perimeter_id=net_iso.get('expected_network_perimeter_id'),
+                require_live_probe=bool(require_live_probe),
                 now=now,
             )
             net_verified = True
@@ -878,6 +1047,17 @@ def validate_guest_privilege_config(
             net_failure_code = exc.code
             net_failure_reason = str(exc)
 
+    if trusted_verifier_public_key_pem is not None and verified_pubkey_pem is None:
+        try:
+            _, _, verified_pubkey_pem = _load_trusted_verifier_pubkey(trusted_verifier_public_key_pem, None)
+        except PrivilegeDenied:
+            pass
+    elif trusted_verifier_public_key_path is not None and verified_pubkey_pem is None:
+        try:
+            _, _, verified_pubkey_pem = _load_trusted_verifier_pubkey(None, trusted_verifier_public_key_path)
+        except PrivilegeDenied:
+            pass
+
     elev = profile.get('elevation') if isinstance(profile.get('elevation'), dict) else {}
     elev_auth = bool(elev.get('authorized') is True)
     elev_source = str(elev.get('credential_source') or '').strip()
@@ -887,20 +1067,6 @@ def validate_guest_privilege_config(
             'invalid_elevation_profile',
             'Konuk içi admin/root yetkilendirmesi için ayrı credential_source ve account belirtilmelidir',
         )
-
-    exec_root = profile.get('execution_root')
-    resolved_exec_root = None
-    if exec_root is not None:
-        if not isinstance(exec_root, (str, Path)) or not str(exec_root).strip():
-            raise PrivilegeDenied('invalid_execution_root', 'Geçersiz execution_root')
-        er = Path(str(exec_root))
-        if er.is_symlink():
-            raise PrivilegeDenied('symlink_escape', 'Symlink execution_root reddedildi')
-        er_res = er.resolve()
-        er_low = str(er_res).lower()
-        if any(bad in er_low for bad in ('/etc/pve', '/home/poyrazhkc/.local/share/rehkc', '/home/poyrazhkc/.codex')):
-            raise PrivilegeDenied('host_escape_denied', 'Korunan host dizini execution_root olamaz')
-        resolved_exec_root = str(er_res)
 
     return {
         'schema': GUEST_PRIVILEGE_PROFILE_SCHEMA,
@@ -937,7 +1103,7 @@ class _ProductionGuestBackendBase:
     sandbox = None
     ida = None
 
-    def __init__(self, validated_profile: dict, *, command_runner=None):
+    def __init__(self, validated_profile: dict, *, command_runner=None, require_live_probe: bool | None = None):
         self.profile = copy.deepcopy(validated_profile)
         self.guest_os_family = validated_profile['guest_os_family']
         self.pinned_machine_id = validated_profile['pinned_machine_id']
@@ -946,42 +1112,133 @@ class _ProductionGuestBackendBase:
         self.network_isolation_receipt = copy.deepcopy(validated_profile.get('network_isolation_receipt'))
         self.trusted_verifier_public_key_pem = validated_profile.get('trusted_verifier_public_key_pem')
         self.network_isolation_receipt_sha256 = validated_profile.get('network_isolation_receipt_sha256')
+        self.network_isolation_verifier_pubkey_sha256 = validated_profile.get('network_isolation_verifier_pubkey_sha256')
         self.network_isolation_expires_utc = int(validated_profile.get('network_isolation_expires_utc') or 0)
         self.network_isolation_perimeter_id = validated_profile.get('network_isolation_perimeter_id')
+        self.network_isolation_fixture_attestation = bool(validated_profile.get('network_isolation_fixture_attestation'))
+        self.network_isolation_live_probe_performed = bool(validated_profile.get('network_isolation_live_probe_performed'))
+        self.network_isolation_failure_code = validated_profile.get('network_isolation_failure_code')
         self.pinned_ssh_host_key_sha256 = validated_profile.get('pinned_ssh_host_key_sha256')
         self.elevation_authorized = bool(validated_profile['elevation_authorized'])
         self.elevation_account = validated_profile.get('elevation_account')
         self.execution_root = Path(validated_profile['execution_root']).resolve() if validated_profile.get('execution_root') else None
         if self.execution_root is not None:
             self.execution_root.mkdir(mode=0o700, parents=True, exist_ok=True)
-        self._command_runner = command_runner
+        self._command_runner = command_runner if callable(command_runner) else None
+        self._fixture_runner_injected = self._command_runner is not None
+        # Live-probe enforcement is NEVER disabled when real OS subprocess execution is possible
+        # (`_command_runner is None`), regardless of whether `execution_root` is set!
+        if not self._fixture_runner_injected:
+            self.requires_live_probe = True
+        elif require_live_probe is not None:
+            self.requires_live_probe = bool(require_live_probe)
+        else:
+            self.requires_live_probe = (self.execution_root is None)
+        self._bound_worker_manifest_sha256 = None
         self._lock = threading.Lock()
+        self._rebuild_identities()
+
+    def _rebuild_identities(self):
         self.native_identity = {
             'provider': f'{self.guest_os_family}-guest-privilege-production',
             'schema': GUEST_PRIVILEGE_PROFILE_SCHEMA,
             'production_backend': True,
-            'host_role': validated_profile['host_role'],
+            'host_role': self.profile['host_role'],
             'guest_os_family': self.guest_os_family,
             'pinned_machine_id': self.pinned_machine_id,
+            'pinned_ssh_host_key_sha256': self.pinned_ssh_host_key_sha256,
+            'execution_root_sandboxed': bool(self.execution_root is not None),
+            'fixture_runner_injected': bool(self._fixture_runner_injected),
             'network_isolation_verified': self.network_isolation_verified,
             'network_isolation_boundary': self.network_isolation_boundary,
             'network_isolation_receipt_sha256': self.network_isolation_receipt_sha256,
-            'network_isolation_verifier_pubkey_sha256': validated_profile.get('network_isolation_verifier_pubkey_sha256'),
+            'network_isolation_verifier_pubkey_sha256': self.network_isolation_verifier_pubkey_sha256,
             'network_isolation_expires_utc': self.network_isolation_expires_utc,
             'network_isolation_perimeter_id': self.network_isolation_perimeter_id,
-            'network_isolation_fixture_attestation': bool(validated_profile.get('network_isolation_fixture_attestation')),
-            'network_isolation_live_probe_performed': bool(validated_profile.get('network_isolation_live_probe_performed')),
-            'network_isolation_failure_code': validated_profile.get('network_isolation_failure_code'),
+            'network_isolation_fixture_attestation': self.network_isolation_fixture_attestation,
+            'network_isolation_live_probe_performed': self.network_isolation_live_probe_performed,
+            'network_isolation_failure_code': self.network_isolation_failure_code,
             'elevation_authorized': self.elevation_authorized,
             'operations': list(GUEST_OPERATIONS),
         }
+        self.static_identity = static_guest_privilege_identity(self.native_identity)
+
+    def bind_worker_manifest(self, worker_manifest_sha256: str, *, now=None):
+        """Bind the static `LabService.manifest` hash and verify any loaded receipt against it."""
+        if not isinstance(worker_manifest_sha256, str) or not _HEX64.fullmatch(worker_manifest_sha256):
+            raise PrivilegeDenied('network_isolation_manifest_mismatch', 'Geçersiz Worker manifest özeti')
+        with self._lock:
+            self._bound_worker_manifest_sha256 = worker_manifest_sha256
+            if self.network_isolation_verified:
+                try:
+                    verify_network_isolation_receipt(
+                        self.network_isolation_receipt,
+                        trusted_public_key_pem=self.trusted_verifier_public_key_pem,
+                        expected_machine_id=self.pinned_machine_id,
+                        expected_os_family=self.guest_os_family,
+                        expected_ssh_host_key_sha256=self.pinned_ssh_host_key_sha256,
+                        expected_worker_manifest_sha256=worker_manifest_sha256,
+                        expected_network_perimeter_id=self.network_isolation_perimeter_id,
+                        require_live_probe=self.requires_live_probe,
+                        now=now,
+                    )
+                except PrivilegeDenied as exc:
+                    self.network_isolation_verified = False
+                    self.network_isolation_boundary = 'unverified'
+                    self.network_isolation_receipt_sha256 = None
+                    self.network_isolation_expires_utc = 0
+                    self.network_isolation_failure_code = exc.code
+            self._rebuild_identities()
+
+    def update_network_isolation_receipt(
+        self,
+        receipt: dict,
+        *,
+        trusted_public_key_pem: str | None = None,
+        trusted_public_key_path: str | Path | None = None,
+        expected_network_perimeter_id: str | None = None,
+        now=None,
+    ) -> dict:
+        """Verify and install a fresh signed Ed25519 receipt without churning static `LabService.manifest`."""
+        with self._lock:
+            eff_pem = trusted_public_key_pem if trusted_public_key_pem is not None else self.trusted_verifier_public_key_pem
+            eff_perim = expected_network_perimeter_id if expected_network_perimeter_id is not None else self.network_isolation_perimeter_id
+            ver = verify_network_isolation_receipt(
+                receipt,
+                trusted_public_key_pem=eff_pem,
+                trusted_public_key_path=trusted_public_key_path,
+                expected_machine_id=self.pinned_machine_id,
+                expected_os_family=self.guest_os_family,
+                expected_ssh_host_key_sha256=self.pinned_ssh_host_key_sha256,
+                expected_worker_manifest_sha256=self._bound_worker_manifest_sha256,
+                expected_network_perimeter_id=eff_perim,
+                require_live_probe=self.requires_live_probe,
+                now=now,
+            )
+            self.network_isolation_verified = True
+            self.network_isolation_boundary = ver['boundary_kind']
+            self.network_isolation_receipt = copy.deepcopy(receipt)
+            self.trusted_verifier_public_key_pem = ver['trusted_public_key_pem']
+            self.network_isolation_receipt_sha256 = ver['receipt_sha256']
+            self.network_isolation_verifier_pubkey_sha256 = ver['public_key_sha256']
+            self.network_isolation_expires_utc = ver['expires_utc']
+            self.network_isolation_perimeter_id = ver['network_perimeter_id']
+            self.network_isolation_fixture_attestation = ver['fixture_attestation']
+            self.network_isolation_live_probe_performed = ver['live_network_probe_performed']
+            self.network_isolation_failure_code = None
+            self._rebuild_identities()
+            return copy.deepcopy(ver)
 
     def close(self):
         return None
 
     def _require_safe_execution_environment(self):
-        """Refuse raw live host execution if accidentally invoked on Proxmox or operator Kubuntu host."""
-        if self.execution_root is None and self._command_runner is None and _looks_like_operator_or_hypervisor_host():
+        """Refuse raw live host execution if accidentally invoked on Proxmox or operator Kubuntu host.
+
+        ALWAYS enforced whenever `self._command_runner is None` (real OS execution possible),
+        regardless of whether `self.execution_root` is set!
+        """
+        if self._command_runner is None and _looks_like_operator_or_hypervisor_host():
             raise PrivilegeDenied(
                 'host_safety_guard',
                 'Üretim konuk yürütücüsü yerel Kubuntu operatör veya Proxmox hipervizör ana makinesinde '
@@ -1002,24 +1259,38 @@ class _ProductionGuestBackendBase:
         }
 
     def _require_verified_network_isolation(self, operation: str, grant_claims: dict):
-        """Fail closed for arbitrary command / networked package ops unless signed Ed25519 receipt is valid & fresh."""
-        if (not self.network_isolation_verified
-                or not isinstance(self.network_isolation_receipt, dict)
-                or not self.trusted_verifier_public_key_pem
+        """Fail closed for mutating / code-exec-enabling ops unless signed Ed25519 receipt is valid & fresh."""
+        with self._lock:
+            verified = self.network_isolation_verified
+            receipt = copy.deepcopy(self.network_isolation_receipt)
+            pubkey_pem = self.trusted_verifier_public_key_pem
+            perim_id = self.network_isolation_perimeter_id
+            bound_manifest = self._bound_worker_manifest_sha256
+            req_live = self.requires_live_probe
+        if (not verified
+                or not isinstance(receipt, dict)
+                or not pubkey_pem
                 or grant_claims.get('guest_network_isolation_verified') is not True):
             raise PrivilegeDenied(
                 'guest_network_isolation_unverified',
                 f'{operation} engellendi: konuk-Proxmox ağ/yönetim düzlemi izolasyonu güvenilen Ed25519 imzalı '
                 'makbuzla doğrulanmadı (metin kara listesi veya salt bool gerçek güvenlik sınırı değildir)',
             )
+        expected_manifest = bound_manifest or grant_claims.get('worker_manifest_sha256')
+        if bound_manifest is not None and grant_claims.get('worker_manifest_sha256') != bound_manifest:
+            raise PrivilegeDenied(
+                'guest_identity_mismatch',
+                'Yetki belirtecindeki Worker manifest özeti bağlı Worker manifesti ile uyuşmuyor',
+            )
         ver = verify_network_isolation_receipt(
-            self.network_isolation_receipt,
-            trusted_public_key_pem=self.trusted_verifier_public_key_pem,
+            receipt,
+            trusted_public_key_pem=pubkey_pem,
             expected_machine_id=self.pinned_machine_id,
             expected_os_family=self.guest_os_family,
             expected_ssh_host_key_sha256=self.pinned_ssh_host_key_sha256,
-            expected_worker_manifest_sha256=grant_claims.get('worker_manifest_sha256'),
-            expected_network_perimeter_id=self.network_isolation_perimeter_id,
+            expected_worker_manifest_sha256=expected_manifest,
+            expected_network_perimeter_id=perim_id,
+            require_live_probe=req_live,
         )
         if grant_claims.get('network_isolation_receipt_sha256') != ver['receipt_sha256']:
             raise PrivilegeDenied(
@@ -1028,6 +1299,7 @@ class _ProductionGuestBackendBase:
             )
 
     def _resolve_guest_path(self, raw_path: str) -> Path:
+        self._require_safe_execution_environment()
         if not isinstance(raw_path, str) or not raw_path.strip() or '\x00' in raw_path:
             raise PrivilegeDenied('invalid_path', 'Geçersiz konuk dosya yolu')
         cleaned = raw_path.replace('\\', '/')
@@ -1044,7 +1316,6 @@ class _ProductionGuestBackendBase:
             if target.is_symlink():
                 raise PrivilegeDenied('symlink_escape', 'Konuk içinde symlink reddedildi')
             return target
-        self._require_safe_execution_environment()
         target = Path(raw_path)
         if target.is_symlink():
             raise PrivilegeDenied('symlink_escape', 'Konuk içinde symlink reddedildi')
@@ -1113,6 +1384,16 @@ class _ProductionGuestBackendBase:
                 list(argv), cwd=cwd, timeout=timeout, cancel_event=cancel_event, elevated=elevated,
             )
         self._require_safe_execution_environment()
+        if self.network_isolation_fixture_attestation:
+            raise PrivilegeDenied(
+                'network_isolation_fixture_rejected_in_live_mode',
+                'Fixture ağ izolasyonu makbuzu ile canlı OS alt süreci çalıştırılamaz',
+            )
+        if self.guest_os_family == 'windows' and os.name != 'nt':
+            raise PrivilegeDenied(
+                'unsupported_host_platform',
+                'Windows konuk yürütücüsü POSIX ana makinede doğrudan alt süreç çalıştıramaz',
+            )
         return _default_posix_command_runner(
             argv, cwd=cwd, timeout=timeout, cancel_event=cancel_event, elevated=elevated,
         )
@@ -1153,13 +1434,14 @@ class LinuxGuestPrivilegeBackend(_ProductionGuestBackendBase):
         elev = self._check_elevation(bool(params.get('use_guest_elevation')))
         if cancel_event.is_set():
             raise PrivilegeDenied('grant_revoked_in_flight', 'İşlem yürütme başlamadan iptal edildi')
+        if guest_op_requires_network_isolation(operation, params):
+            self._require_verified_network_isolation(operation, grant_claims)
 
         if operation in (GUEST_OP_FILE_WRITE, GUEST_OP_FILE_READ, GUEST_OP_FILE_DELETE, GUEST_OP_FILE_LIST):
             outcome = self._file_crud(operation, params, elev)
             return self._publish_observation(ctx, operation, grant_claims, outcome)
 
         if operation == GUEST_OP_COMMAND_EXEC:
-            self._require_verified_network_isolation(operation, grant_claims)
             shell = params['shell']
             if shell not in ('sh', 'bash'):
                 raise PrivilegeDenied('unsupported_shell_on_linux', f'Linux konukta desteklenmeyen kabuk: {shell!r}')
@@ -1181,8 +1463,6 @@ class LinuxGuestPrivilegeBackend(_ProductionGuestBackendBase):
             pkg = params['package_name']
             if mgr not in ('apt', 'dnf', 'pacman'):
                 raise PrivilegeDenied('unsupported_manager_on_linux', f'Linux paket yöneticisi desteklenmiyor: {mgr!r}')
-            if act in ('install', 'remove'):
-                self._require_verified_network_isolation(operation, grant_claims)
             if mgr == 'apt':
                 argv = (
                     ['apt-get', 'install', '-y', '--', pkg] if act == 'install' else
@@ -1236,6 +1516,8 @@ class LinuxGuestPrivilegeBackend(_ProductionGuestBackendBase):
                 if act == 'get':
                     argv = ['sysctl', '-n', name]
                 elif act == 'set':
+                    if not isinstance(val, str) or not _SAFE_OS_SETTING_VALUE.fullmatch(val):
+                        raise PrivilegeDenied('invalid_os_setting_value', 'Geçersiz Linux OS ayar değeri (yalnız güvenli skaler değerler kabul edilir)')
                     argv = ['sysctl', '-w', f'{name}={val}']
                 else:
                     raise PrivilegeDenied('unsupported_os_setting_action', f'Desteklenmeyen OS ayar eylemi: {act!r}')
@@ -1260,13 +1542,14 @@ class WindowsGuestPrivilegeBackend(_ProductionGuestBackendBase):
         elev = self._check_elevation(bool(params.get('use_guest_elevation')))
         if cancel_event.is_set():
             raise PrivilegeDenied('grant_revoked_in_flight', 'İşlem yürütme başlamadan iptal edildi')
+        if guest_op_requires_network_isolation(operation, params):
+            self._require_verified_network_isolation(operation, grant_claims)
 
         if operation in (GUEST_OP_FILE_WRITE, GUEST_OP_FILE_READ, GUEST_OP_FILE_DELETE, GUEST_OP_FILE_LIST):
             outcome = self._file_crud(operation, params, elev)
             return self._publish_observation(ctx, operation, grant_claims, outcome)
 
         if operation == GUEST_OP_COMMAND_EXEC:
-            self._require_verified_network_isolation(operation, grant_claims)
             shell = params['shell']
             if shell not in ('powershell', 'cmd'):
                 raise PrivilegeDenied('unsupported_shell_on_windows', f'Windows konukta desteklenmeyen kabuk: {shell!r}')
@@ -1288,8 +1571,6 @@ class WindowsGuestPrivilegeBackend(_ProductionGuestBackendBase):
             pkg = params['package_name']
             if mgr not in ('winget', 'choco', 'msi'):
                 raise PrivilegeDenied('unsupported_manager_on_windows', f'Windows paket yöneticisi desteklenmiyor: {mgr!r}')
-            if act in ('install', 'remove'):
-                self._require_verified_network_isolation(operation, grant_claims)
             if mgr == 'winget':
                 argv = (
                     ['winget.exe', 'install', '--exact', '--id', pkg, '--silent', '--accept-source-agreements', '--accept-package-agreements']
@@ -1308,7 +1589,7 @@ class WindowsGuestPrivilegeBackend(_ProductionGuestBackendBase):
                 argv = (
                     ['msiexec.exe', '/i', pkg, '/qn', '/norestart'] if act == 'install' else
                     ['msiexec.exe', '/x', pkg, '/qn', '/norestart'] if act == 'remove' else
-                    ['powershell.exe', '-NoProfile', '-NonInteractive', '-Command', f'Get-Package -Name {pkg}']
+                    _powershell_encoded_script(_ps_b64_var('pkg', pkg) + '; Get-Package -Name $pkg')
                 )
             res = self._run_argv(argv, timeout=60, cancel_event=cancel_event, elevated=elev['guest_elevation_used'])
             state = (
@@ -1338,7 +1619,7 @@ class WindowsGuestPrivilegeBackend(_ProductionGuestBackendBase):
                 elif act == 'stop':
                     argv = ['sc.exe', 'stop', name]
                 elif act == 'restart':
-                    argv = ['powershell.exe', '-NoProfile', '-NonInteractive', '-Command', f"Restart-Service -Name '{name}'"]
+                    argv = _powershell_encoded_script(_ps_b64_var('svc', name) + '; Restart-Service -Name $svc')
                 else:
                     raise PrivilegeDenied('unsupported_service_action', f'Desteklenmeyen servis eylemi: {act!r}')
             elif kind == 'registry':
@@ -1350,17 +1631,29 @@ class WindowsGuestPrivilegeBackend(_ProductionGuestBackendBase):
                 if act == 'get':
                     argv = ['reg.exe', 'query', key_path, '/v', val_name]
                 elif act == 'set':
+                    if not isinstance(val, str) or any(ch in val for ch in ('\x00', '\r', '\n')):
+                        raise PrivilegeDenied('invalid_registry_value', 'Kayıt defteri değerinde kontrol karakterleri yasaktır')
                     argv = ['reg.exe', 'add', key_path, '/v', val_name, '/t', 'REG_SZ', '/d', val, '/f']
                 elif act == 'delete':
                     argv = ['reg.exe', 'delete', key_path, '/v', val_name, '/f']
                 else:
                     raise PrivilegeDenied('unsupported_registry_action', f'Desteklenmeyen kayıt defteri eylemi: {act!r}')
             else:
-                if not _SAFE_OS_SETTING_KEY.fullmatch(name):
+                if act not in ('get', 'set'):
+                    raise PrivilegeDenied('unsupported_os_setting_action', f'Desteklenmeyen Windows OS ayar eylemi: {act!r}')
+                if not _SAFE_WIN_OS_SETTING_PATH.fullmatch(name) or '..' in name:
                     raise PrivilegeDenied('invalid_os_setting', f'Geçersiz Windows OS ayar anahtarı: {name!r}')
-                argv = ['powershell.exe', '-NoProfile', '-NonInteractive', '-Command', f'Get-ItemProperty -Path {name}'] if act == 'get' else [
-                    'powershell.exe', '-NoProfile', '-NonInteractive', '-Command', f'Set-ItemProperty -Path {name} -Value {val}'
-                ]
+                if act == 'get':
+                    argv = _powershell_encoded_script(_ps_b64_var('p', name) + '; Get-ItemProperty -LiteralPath $p')
+                else:
+                    if not isinstance(val, str) or not _SAFE_OS_SETTING_VALUE.fullmatch(val):
+                        raise PrivilegeDenied(
+                            'invalid_os_setting_value',
+                            'Geçersiz Windows OS ayar değeri (kabuk/PowerShell ifade karakterleri reddedildi)',
+                        )
+                    argv = _powershell_encoded_script(
+                        _ps_b64_var('p', name) + '; ' + _ps_b64_var('v', val) + '; Set-ItemProperty -LiteralPath $p -Value $v'
+                    )
             res = self._run_argv(argv, timeout=30, cancel_event=cancel_event, elevated=elev['guest_elevation_used'])
             outcome = {
                 'target_kind': kind, 'target_name': name, 'action': act,
@@ -1386,6 +1679,16 @@ def maybe_register_production_guest_privilege(registry, config, *, guest_os_fami
         return None
     if isinstance(raw_profile, dict) and raw_profile.get('enabled') is False:
         return None
+    raw_runner = command_runner if command_runner is not None else config.get('_guest_privilege_command_runner')
+    runner = raw_runner if callable(raw_runner) else None
+    # Live-probe enforcement is ALWAYS True unless an in-process Python test runner is injected AND
+    # an isolated execution_root is configured (and caller did not force `_require_live_probe=True`).
+    if runner is None:
+        req_live = True
+    elif config.get('_require_live_probe') is True:
+        req_live = True
+    else:
+        req_live = (raw_profile.get('execution_root') is None) if isinstance(raw_profile, dict) else True
     validated = validate_guest_privilege_config(
         raw_profile,
         expected_os_family=guest_os_family,
@@ -1393,12 +1696,12 @@ def maybe_register_production_guest_privilege(registry, config, *, guest_os_fami
         trusted_verifier_public_key_pem=config.get('trusted_verifier_public_key_pem'),
         trusted_verifier_public_key_path=config.get('trusted_verifier_public_key_path'),
         expected_worker_manifest_sha256=config.get('expected_worker_manifest_sha256'),
+        require_live_probe=req_live,
     )
-    runner = command_runner if command_runner is not None else config.get('_guest_privilege_command_runner')
     if guest_os_family == 'linux':
-        backend = LinuxGuestPrivilegeBackend(validated, command_runner=runner)
+        backend = LinuxGuestPrivilegeBackend(validated, command_runner=runner, require_live_probe=req_live)
     elif guest_os_family == 'windows':
-        backend = WindowsGuestPrivilegeBackend(validated, command_runner=runner)
+        backend = WindowsGuestPrivilegeBackend(validated, command_runner=runner, require_live_probe=req_live)
     else:
         raise PrivilegeDenied('unsupported_guest_os', f'Desteklenmeyen konuk OS: {guest_os_family!r}')
     register_guest_privilege_operations(registry, backend)
@@ -1411,6 +1714,7 @@ def register_guest_privilege_operations(registry, backend):
     Note: operations still FAIL CLOSED at Worker `submit` and `_dispatch` unless a valid
     run-bound HMAC-signed `lab_full_authority` grant token is supplied and unrevoked!
     """
+    registry.guest_privilege_backend = backend
     if getattr(backend, 'production_backend', False) and isinstance(getattr(backend, 'native_identity', None), dict):
         registry.guest_privilege_identity = copy.deepcopy(backend.native_identity)
 

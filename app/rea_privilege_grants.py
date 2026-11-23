@@ -380,6 +380,7 @@ def build_immutable_guest_identity(
     trusted_verifier_public_key_pem: str | None = None,
     trusted_verifier_public_key_path: str | Path | None = None,
     expected_network_perimeter_id: str | None = None,
+    require_live_probe: bool = True,
     display_label: str = '',
     proxmox_vm_hint: dict | None = None,
     now=None,
@@ -434,6 +435,7 @@ def build_immutable_guest_identity(
             expected_ssh_host_key_sha256=ssh_host_key_sha256,
             expected_worker_manifest_sha256=worker_manifest_sha256,
             expected_network_perimeter_id=expected_network_perimeter_id,
+            require_live_probe=bool(require_live_probe),
             now=now,
         )
         verified_net_iso = True
@@ -498,6 +500,7 @@ def guest_identity_from_lab_selection(selection: dict, *, guest_os_family: str |
                                       trusted_verifier_public_key_pem: str | None = None,
                                       trusted_verifier_public_key_path: str | Path | None = None,
                                       expected_network_perimeter_id: str | None = None,
+                                      require_live_probe: bool = True,
                                       display_label: str = '',
                                       proxmox_vm_hint: dict | None = None) -> dict:
     """Extract immutable guest identity from a verified `lab_selection` dict."""
@@ -528,6 +531,7 @@ def guest_identity_from_lab_selection(selection: dict, *, guest_os_family: str |
         trusted_verifier_public_key_pem=trusted_verifier_public_key_pem,
         trusted_verifier_public_key_path=trusted_verifier_public_key_path,
         expected_network_perimeter_id=expected_network_perimeter_id,
+        require_live_probe=bool(require_live_probe),
         display_label=display_label or str(selection.get('label', '')),
         proxmox_vm_hint=proxmox_vm_hint,
     )
@@ -824,6 +828,7 @@ class PrivilegeGrantManager:
         run_lifecycle_fence: int = 1,
         ttl_seconds: int = DEFAULT_GRANT_TTL_SECONDS,
         run_state: str = 'active',
+        require_live_probe: bool = True,
         now=None,
     ) -> dict:
         """Issue an operator-confirmed run-bound `Seçili LAB'da Tam Yetki` grant."""
@@ -849,6 +854,7 @@ class PrivilegeGrantManager:
             network_isolation_receipt=guest_identity.get('network_isolation_receipt'),
             trusted_verifier_public_key_pem=guest_identity.get('trusted_verifier_public_key_pem'),
             trusted_verifier_public_key_path=guest_identity.get('trusted_verifier_public_key_path'),
+            require_live_probe=bool(require_live_probe),
             display_label=guest_identity.get('display_label', ''),
             proxmox_vm_hint=guest_identity.get('proxmox_vm_hint'),
             now=now,
@@ -1466,7 +1472,7 @@ class PrivilegeGrantManager:
             },
         }
 
-    def export_worker_grant_token(self, grant_id: str, hmac_key: bytes) -> dict:
+    def export_worker_grant_token(self, grant_id: str, hmac_key: bytes, *, worker_session: str | None = None) -> dict:
         """Produce an HMAC-signed run-bound token for Worker-side enforcement verification."""
         if not isinstance(hmac_key, (bytes, bytearray)) or len(hmac_key) < 16:
             raise PrivilegeDenied('invalid_hmac_key', 'Worker HMAC anahtarı geçersiz')
@@ -1494,6 +1500,7 @@ class PrivilegeGrantManager:
                 'worker_id': gi['worker_id'],
                 'machine_id': gi['machine_id'],
                 'worker_manifest_sha256': gi['worker_manifest_sha256'],
+                'worker_session': str(worker_session or ''),
                 'guest_os_family': gi['guest_os_family'],
                 'transport_kind': gi['transport_kind'],
                 'ssh_host_key_sha256': gi['ssh_host_key_sha256'] or '',

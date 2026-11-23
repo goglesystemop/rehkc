@@ -1569,11 +1569,11 @@ def invoke_engineer(coordinator, purpose, *, focus_refs=(), request_nonce=None,
                 rejection_reason = 'review_only_mode_read_only'
             elif admissible and is_priv:
                 if op in ENGINEER_LAB_PRIVILEGED_OPERATIONS:
+                    from rea_lab_guest_privilege import guest_op_requires_network_isolation
                     if not priv_lab_enabled:
                         admissible = False
                         rejection_reason = 'lab_full_authority_grant_not_active'
-                    elif (op == 'lab.guest.command_exec'
-                          or (op == 'lab.guest.package_manage' and act.get('action') in ('install', 'remove'))):
+                    elif guest_op_requires_network_isolation(op, act):
                         if not priv_state.get('lab_guest_network_isolation_verified'):
                             admissible = False
                             rejection_reason = 'guest_network_isolation_unverified'

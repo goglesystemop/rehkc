@@ -25,7 +25,7 @@ os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 
 from rea_cloud_adapter import CloudConsent
 from rea_durable_analysis import configuration_for, local_authority, registry_for
-from rea_gemini_adapter import GeminiApiAdapter, GEMINI_HOST
+from rea_gemini_adapter import GeminiApiAdapter, GEMINI_HOST, gemini_catalog
 from rea_inference import InferenceNotSent, InferenceUnresolved, ProviderRejected
 from rea_lab_ida import LabIda, OP
 from rea_llm_orchestration import LlmAnalysis
@@ -34,6 +34,7 @@ from rea_model_capabilities import LEGACY, enrich_profile
 from rea_operations import Invocation, fingerprint
 from rea_orchestrator import EvidenceStore
 from rea_quality_routing import register_routing_operations
+from rea_role_models import classify_fallback_eligibility
 from rea_role_policy import (
     AUTHORITY, ROLES, SCHEMA, make_roles, reassign_role_model,
     test_model_connection, validate_policy,
@@ -98,14 +99,230 @@ def _policy(target_sha, role_to_profile, *, allow_cloud=False, fallback=None):
 
 class GeminiAdapterTests(unittest.TestCase):
     def test_missing_api_key_refuses_without_secret_leak(self):
+        """Missing API key fails closed pre-send as auth ProviderRejected (never auto-fallback InferenceNotSent) with 0 network calls."""
         sha = 'a' * 64
         adapter = GeminiApiAdapter('gemini-2.5-pro', CloudConsent(sha, allow_goal=True, allow_task_scope=True),
                                    api_key_env='ANKARE_TEST_MISSING_GEMINI_KEY')
         with patch.dict(os.environ, {}, clear=False):
             os.environ.pop('ANKARE_TEST_MISSING_GEMINI_KEY', None)
-            with self.assertRaises(InferenceNotSent) as ctx:
-                adapter.prepare()
+            with patch('rea_gemini_adapter.http.client.HTTPSConnection',
+                       side_effect=AssertionError('No network request allowed when API key is missing')):
+                with self.assertRaises(ProviderRejected) as ctx:
+                    adapter.prepare()
             self.assertIn('ANKARE_TEST_MISSING_GEMINI_KEY', str(ctx.exception))
+            self.assertEqual(ctx.exception.provenance.get('http_status'), 401)
+            self.assertEqual(ctx.exception.provenance.get('error_code'), 'missing_api_key')
+            self.assertEqual(ctx.exception.provenance.get('credential_state'), 'missing_env')
+            self.assertIs(ctx.exception.provenance.get('request_sent'), False)
+            self.assertEqual(classify_fallback_eligibility(ctx.exception), (False, 'auth_failure'))
+
+    def test_credential_and_transport_edge_matrix_without_network(self):
+        """Controlled mock matrix: env missing/empty/malformed, remote 401/403, model absent, transport errors, quota 429, no secret leak, no auto-switch on auth failure."""
+        sha = 'd' * 64
+        consent = CloudConsent(sha, allow_goal=True, allow_task_scope=True)
+        schema = object_schema({'ready': {'type': 'boolean'}})
+        msgs = [
+            {'role': 'system', 'content': 'Return JSON.'},
+            {'role': 'user', 'content': json.dumps(dict(target_sha256=sha, goal='test', role='planner', instruction='go', evidence=[]))},
+        ]
+
+        class _MockGeminiHttp:
+            def __init__(self, status=200, data=b'{}', *, fail_connect=False, fail_after_send=False):
+                self._status = status
+                self._data = data
+                self._fail_connect = fail_connect
+                self._fail_after_send = fail_after_send
+                self.sock = SimpleNamespace(settimeout=lambda t: None, shutdown=lambda h: None)
+                self.requests = []
+            def connect(self):
+                if self._fail_connect:
+                    raise OSError('connect refused')
+            def request(self, method, path, body=None, headers=None):
+                if self._fail_connect:
+                    raise OSError('connect refused')
+                self.requests.append((method, path, body, dict(headers or {})))
+            def getresponse(self):
+                if self._fail_after_send:
+                    raise OSError('connection reset mid-response')
+                return SimpleNamespace(status=self._status, read=lambda n=-1: self._data)
+            def close(self):
+                pass
+
+        # 1. Missing env in complete() -> ProviderRejected(missing_api_key, request_sent=False), 0 network calls
+        with patch.dict(os.environ, {}, clear=False):
+            os.environ.pop('ANKARE_TEST_EDGE_KEY', None)
+            ad_miss = GeminiApiAdapter('gemini-2.5-pro', consent, api_key_env='ANKARE_TEST_EDGE_KEY')
+            with patch('rea_gemini_adapter.http.client.HTTPSConnection',
+                       side_effect=AssertionError('Zero network send on missing key')):
+                with self.assertRaises(ProviderRejected) as cm_c:
+                    ad_miss.complete(msgs, schema, timeout=15)
+            self.assertIs(cm_c.exception.provenance.get('request_sent'), False)
+            self.assertEqual(cm_c.exception.provenance.get('error_code'), 'missing_api_key')
+            self.assertEqual(classify_fallback_eligibility(cm_c.exception), (False, 'auth_failure'))
+
+        # 2. Empty and whitespace-only env -> ProviderRejected(missing_api_key, request_sent=False), 0 network calls
+        for raw_val in ('', '   \t  '):
+            with self.subTest(empty_val=repr(raw_val)):
+                with patch.dict(os.environ, {'ANKARE_TEST_EDGE_KEY': raw_val}, clear=False):
+                    ad_emp = GeminiApiAdapter('gemini-2.5-pro', consent, api_key_env='ANKARE_TEST_EDGE_KEY')
+                    with patch('rea_gemini_adapter.http.client.HTTPSConnection',
+                               side_effect=AssertionError('Zero network send on empty key')):
+                        with self.assertRaises(ProviderRejected) as cm_p:
+                            ad_emp.prepare()
+                        with self.assertRaises(ProviderRejected) as cm_c:
+                            ad_emp.complete(msgs, schema, timeout=15)
+                    for raised in (cm_p.exception, cm_c.exception):
+                        self.assertIs(raised.provenance.get('request_sent'), False)
+                        self.assertEqual(raised.provenance.get('error_code'), 'missing_api_key')
+                        self.assertEqual(classify_fallback_eligibility(raised), (False, 'auth_failure'))
+
+        # 3. Malformed env variable name -> ProviderRejected(invalid_api_key_env, request_sent=False), 0 network calls
+        ad_bad_env = GeminiApiAdapter('gemini-2.5-pro', consent, api_key_env='not-a-valid-env')
+        with patch('rea_gemini_adapter.http.client.HTTPSConnection',
+                   side_effect=AssertionError('Zero network send on malformed env name')):
+            with self.assertRaises(ProviderRejected) as cm_be:
+                ad_bad_env.prepare()
+            with self.assertRaises(ProviderRejected) as cm_bec:
+                ad_bad_env.complete(msgs, schema, timeout=15)
+        for raised in (cm_be.exception, cm_bec.exception):
+            self.assertIs(raised.provenance.get('request_sent'), False)
+            self.assertEqual(raised.provenance.get('error_code'), 'invalid_api_key_env')
+            self.assertEqual(raised.provenance.get('credential_state'), 'invalid_env_name')
+            self.assertEqual(classify_fallback_eligibility(raised), (False, 'auth_failure'))
+
+        # 4. Malformed API key value (embedded newline / whitespace) -> ProviderRejected(invalid_api_key_format, request_sent=False), 0 network & 0 secret leak
+        bad_secret = 'AIzaSyMALFORMED_SECRET_999\r\nX-Inject: evil'
+        with patch.dict(os.environ, {'ANKARE_TEST_EDGE_KEY': bad_secret}, clear=False):
+            ad_bad_val = GeminiApiAdapter('gemini-2.5-pro', consent, api_key_env='ANKARE_TEST_EDGE_KEY')
+            with patch('rea_gemini_adapter.http.client.HTTPSConnection',
+                       side_effect=AssertionError('Zero network send on malformed key value')):
+                with self.assertRaises(ProviderRejected) as cm_bv:
+                    ad_bad_val.prepare()
+                with self.assertRaises(ProviderRejected) as cm_bvc:
+                    ad_bad_val.complete(msgs, schema, timeout=15)
+            for raised in (cm_bv.exception, cm_bvc.exception):
+                self.assertIs(raised.provenance.get('request_sent'), False)
+                self.assertEqual(raised.provenance.get('error_code'), 'invalid_api_key_format')
+                self.assertEqual(raised.provenance.get('credential_state'), 'malformed_value')
+                self.assertNotIn('MALFORMED_SECRET_999', str(raised))
+                self.assertNotIn('MALFORMED_SECRET_999', json.dumps(raised.provenance))
+                self.assertEqual(classify_fallback_eligibility(raised), (False, 'auth_failure'))
+
+        # 5. Remotely rejected token (HTTP 401 & 403 in prepare() and complete()) -> request_sent=True, remote_rejected, no secret leak, no fallback
+        fake_key = 'AIzaSyREMOTE_REJECTED_SECRET_123456'
+        with patch.dict(os.environ, {'ANKARE_TEST_EDGE_KEY': fake_key}, clear=False):
+            for status, exp_code in ((401, 'invalid_api_key'), (403, 'permission_denied')):
+                with self.subTest(remote_auth_status=status):
+                    ad = GeminiApiAdapter('gemini-2.5-pro', consent, api_key_env='ANKARE_TEST_EDGE_KEY')
+                    conn_p = _MockGeminiHttp(status=status, data=b'{"error":{"message":"API key invalid"}}')
+                    with patch('rea_gemini_adapter.http.client.HTTPSConnection', return_value=conn_p):
+                        with self.assertRaises(ProviderRejected) as cm_p:
+                            ad.prepare()
+                    self.assertEqual(cm_p.exception.provenance.get('http_status'), status)
+                    self.assertEqual(cm_p.exception.provenance.get('error_code'), exp_code)
+                    self.assertEqual(cm_p.exception.provenance.get('credential_state'), 'remote_rejected')
+                    self.assertIs(cm_p.exception.provenance.get('request_sent'), True)
+                    self.assertEqual(classify_fallback_eligibility(cm_p.exception), (False, 'auth_failure'))
+                    self.assertNotIn(fake_key, str(cm_p.exception))
+                    self.assertNotIn(fake_key, json.dumps(cm_p.exception.provenance))
+
+                    conn_c = _MockGeminiHttp(status=status, data=b'{"error":{"message":"API key invalid"}}')
+                    with patch('rea_gemini_adapter.http.client.HTTPSConnection', return_value=conn_c):
+                        with self.assertRaises(ProviderRejected) as cm_c:
+                            ad.complete(msgs, schema, timeout=15)
+                    self.assertEqual(cm_c.exception.provenance.get('http_status'), status)
+                    self.assertEqual(cm_c.exception.provenance.get('error_code'), exp_code)
+                    self.assertEqual(cm_c.exception.provenance.get('credential_state'), 'remote_rejected')
+                    self.assertIs(cm_c.exception.provenance.get('request_sent'), True)
+                    self.assertEqual(classify_fallback_eligibility(cm_c.exception), (False, 'auth_failure'))
+                    self.assertNotIn(fake_key, str(cm_c.exception))
+                    self.assertNotIn(fake_key, json.dumps(cm_c.exception.provenance))
+
+            # 6. Model absent in live catalog -> ProviderRejected(404, model_not_found)
+            cat_payload = json.dumps({
+                'models': [{'name': 'models/gemini-2.5-flash', 'displayName': 'Flash',
+                            'supportedGenerationMethods': ['generateContent']}]
+            }).encode()
+            ad_absent = GeminiApiAdapter('gemini-2.5-pro', consent, api_key_env='ANKARE_TEST_EDGE_KEY')
+            with patch('rea_gemini_adapter.http.client.HTTPSConnection', return_value=_MockGeminiHttp(200, cat_payload)):
+                with self.assertRaises(ProviderRejected) as cm_nf:
+                    ad_absent.prepare()
+            self.assertEqual(cm_nf.exception.provenance.get('http_status'), 404)
+            self.assertEqual(cm_nf.exception.provenance.get('error_code'), 'model_not_found')
+            self.assertEqual(classify_fallback_eligibility(cm_nf.exception), (True, 'model_not_found'))
+
+            # 7. Transport errors: pre-dispatch connect failure -> InferenceNotSent; post-dispatch drop -> InferenceUnresolved
+            ad_tr = GeminiApiAdapter('gemini-2.5-pro', consent, api_key_env='ANKARE_TEST_EDGE_KEY')
+            with patch('rea_gemini_adapter.http.client.HTTPSConnection', return_value=_MockGeminiHttp(fail_connect=True)):
+                with self.assertRaises(InferenceNotSent) as cm_ns_p:
+                    ad_tr.prepare()
+                with self.assertRaises(InferenceNotSent) as cm_ns_c:
+                    ad_tr.complete(msgs, schema, timeout=15)
+            self.assertEqual(classify_fallback_eligibility(cm_ns_p.exception), (True, 'connection_not_sent'))
+            self.assertEqual(classify_fallback_eligibility(cm_ns_c.exception), (True, 'connection_not_sent'))
+
+            with patch('rea_gemini_adapter.http.client.HTTPSConnection', return_value=_MockGeminiHttp(fail_after_send=True)):
+                with self.assertRaises(InferenceUnresolved) as cm_unres:
+                    ad_tr.complete(msgs, schema, timeout=15)
+            self.assertEqual(classify_fallback_eligibility(cm_unres.exception), (False, 'ambiguous_unresolved'))
+
+            # 8. Quota HTTP 429 in prepare() and complete() -> ProviderRejected(429, resource_exhausted)
+            ad_q = GeminiApiAdapter('gemini-2.5-pro', consent, api_key_env='ANKARE_TEST_EDGE_KEY')
+            with patch('rea_gemini_adapter.http.client.HTTPSConnection', return_value=_MockGeminiHttp(429, b'{"error":{"message":"quota"}}')):
+                with self.assertRaises(ProviderRejected) as cm_qp:
+                    ad_q.prepare()
+                with self.assertRaises(ProviderRejected) as cm_qc:
+                    ad_q.complete(msgs, schema, timeout=15)
+            for raised in (cm_qp.exception, cm_qc.exception):
+                self.assertEqual(raised.provenance.get('http_status'), 429)
+                self.assertEqual(raised.provenance.get('error_code'), 'resource_exhausted')
+                self.assertEqual(classify_fallback_eligibility(raised), (True, 'quota_exhausted'))
+
+        # 9. RoleModels with auto_fallback=True MUST NOT auto-switch away from Gemini when API key is missing!
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            target = root / 'sample.bin'
+            target.write_bytes(b'\x7fELF' + b'\x00' * 64)
+            tsha = hashlib.sha256(target.read_bytes()).hexdigest()
+            gm_prof = enrich_profile(dict(provider='gemini', base=None, model='gemini-2.5-pro',
+                                          context=65536, api_key_env='ANKARE_TEST_NO_SWITCH_KEY'))
+            lm_backup = _lm_profile('backup-local-model')
+            pol = _policy(tsha, {'planner': gm_prof}, allow_cloud=True,
+                          fallback=dict(auto_fallback=True, profile=lm_backup))
+            roles, _ = make_roles(pol, tsha)
+            store = EvidenceStore(root / 'no_switch.sqlite')
+            c = None
+            try:
+                reg = registry_for(model=roles)
+                register_routing_operations(reg)
+                cfg = dict(configuration_for(model=roles, goal='Check no auto-switch on missing cloud auth'),
+                           role_policy=pol, role_models=roles.identity)
+                c = RunCoordinator(target, store, reg, local_authority(reg), configuration=cfg)
+                roles.bind(c, lambda adapter, profile, check: adapter.prepare() if getattr(adapter, 'provider', None) == 'gemini' else dict(state='ok'))
+                with patch.dict(os.environ, {}, clear=False):
+                    os.environ.pop('ANKARE_TEST_NO_SWITCH_KEY', None)
+                    with patch('rea_gemini_adapter.http.client.HTTPSConnection',
+                               side_effect=AssertionError('Zero network send on missing key')), \
+                         patch.object(LocalModelAdapter, 'complete',
+                                      side_effect=AssertionError('Backup local model must NEVER be invoked on missing cloud auth')):
+                        with self.assertRaises(ProviderRejected):
+                            roles.complete([
+                                {'role': 'system', 'content': 'Return JSON.'},
+                                {'role': 'user', 'content': json.dumps(dict(target_sha256=tsha, goal='g', role='planner', instruction='i', evidence=[]))},
+                            ], schema)
+                blocked = store.read(c.run_id, tsha, 'role_fallback_blocked')
+                self.assertEqual(len(blocked), 1)
+                self.assertIs(blocked[0]['payload']['eligible'], False)
+                self.assertEqual(blocked[0]['payload']['category'], 'auth_failure')
+                self.assertIn(
+                    blocked[0]['payload']['block_reason'],
+                    ('ineligible_failure:auth_failure', 'primary_outcome_unknown_fail_closed'),
+                )
+                self.assertEqual(store.read(c.run_id, tsha, 'role_explicit_fallback'), [])
+            finally:
+                if c is not None:
+                    c.close()
+                store.close()
 
     def test_valid_structured_response_and_quota_429_and_network_drop(self):
         sha = 'b' * 64
