@@ -73,35 +73,43 @@ def _make_receipt(
     fixture_attestation: bool = True,
     live_network_probe_performed: bool = False,
     issued_offset: int = -10,
-    expires_offset: int = 3600,
+    expires_offset: int = 3580,
+    receipt_sequence: int = 1,
     now: int | None = None,
 ):
     ts = int(time.time()) if now is None else int(now)
-    return sign_network_isolation_receipt(
-        priv_pem,
-        {
-            'schema': NETWORK_ISOLATION_RECEIPT_SCHEMA,
-            'receipt_id': uuid.uuid4().hex,
-            'verifier_id': 'stage6d-ephemeral-local-verifier',
-            'guest_machine_id': machine_id,
-            'guest_os_family': os_family,
-            'ssh_host_key_sha256': ssh_host_key_sha256,
-            'worker_manifest_sha256': worker_manifest_sha256,
-            'network_perimeter_id': network_perimeter_id,
-            'proxmox_mgmt_cidr': proxmox_mgmt_cidr,
-            'proxmox_mgmt_unreachable_verified': True,
-            'boundary_kind': boundary_kind,
-            'issued_utc': ts + issued_offset,
-            'expires_utc': ts + expires_offset,
-            'fixture_attestation': fixture_attestation,
-            'live_network_probe_performed': live_network_probe_performed,
-        },
-    )
+    claims = {
+        'schema': NETWORK_ISOLATION_RECEIPT_SCHEMA,
+        'receipt_id': uuid.uuid4().hex,
+        'verifier_id': 'stage6d-ephemeral-local-verifier',
+        'guest_machine_id': machine_id,
+        'guest_os_family': os_family,
+        'ssh_host_key_sha256': ssh_host_key_sha256,
+        'worker_manifest_sha256': worker_manifest_sha256,
+        'network_perimeter_id': network_perimeter_id,
+        'proxmox_mgmt_cidr': proxmox_mgmt_cidr,
+        'proxmox_mgmt_unreachable_verified': True,
+        'boundary_kind': boundary_kind,
+        'issued_utc': ts + issued_offset,
+        'expires_utc': ts + expires_offset,
+        'fixture_attestation': fixture_attestation,
+        'live_network_probe_performed': live_network_probe_performed,
+    }
+    if live_network_probe_performed and not fixture_attestation:
+        claims.update({
+            'challenge_nonce': secrets.token_hex(16),
+            'measurement_evidence_sha256': secrets.token_hex(32),
+            'measurer_public_key_sha256': 'a' * 64,
+            'measurement_source': 'hypervisor_firewall_and_drop_probe',
+            'measured_utc': ts + issued_offset,
+            'receipt_sequence': receipt_sequence,
+        })
+    return sign_network_isolation_receipt(priv_pem, claims)
 
 
 def _start_worker(root: Path, target: Path, *, os_family: str = 'linux', signed_isolation: bool = True,
                   elevation_authorized: bool = False, ssh_pin: str | None = None, store_dir: Path | None = None,
-                  secret_file: Path | None = None):
+                  secret_file: Path | None = None, verifier_keypair: tuple[str, str] | None = None):
     root.mkdir(mode=0o700, parents=True, exist_ok=True)
     if secret_file is None:
         secret_file = root / 'client.key'
@@ -131,7 +139,7 @@ def _start_worker(root: Path, target: Path, *, os_family: str = 'linux', signed_
         '_guest_privilege_command_runner': _runner,
     }
     if signed_isolation:
-        priv_pem, pub_pem = generate_verifier_keypair_pem()
+        priv_pem, pub_pem = verifier_keypair if verifier_keypair is not None else generate_verifier_keypair_pem()
         receipt = _make_receipt(
             priv_pem, machine_id=store.machine_id, os_family=os_family,
             ssh_host_key_sha256=ssh_pin, network_perimeter_id=f'fixture-vlan-{os_family}',
@@ -379,7 +387,8 @@ class Stage6DLabReadinessAndHardeningTests(unittest.TestCase):
         # Phase 2: Restart Worker on the SAME LabStore -> manifest stays identical (F-01!),
         # AND _revoked_grants & _min_epoch_by_run MUST be reloaded!
         w2 = _start_worker(self.root / 'run2', self.target, os_family='linux', signed_isolation=True,
-                           ssh_pin=ssh_pin, store_dir=shared_store_dir, secret_file=shared_key)
+                           ssh_pin=ssh_pin, store_dir=shared_store_dir, secret_file=shared_key,
+                           verifier_keypair=(w1.priv_pem, w1.pub_pem))
         lab2 = LabTools(w2.profile)
         try:
             self.assertEqual(w2.service.manifest, w1_manifest)
@@ -553,7 +562,10 @@ class Stage6DLabReadinessAndHardeningTests(unittest.TestCase):
                 'guest_os_family': 'linux',
                 'pinned_machine_id': store.machine_id,
                 'pinned_ssh_host_key_sha256': ssh_pin,
-                'network_isolation': {'expected_network_perimeter_id': 'live-vlan-101'},
+                'network_isolation': {
+                    'expected_network_perimeter_id': 'live-vlan-101',
+                    'proxmox_mgmt_cidr': '10.99.0.0/24',
+                },
                 'elevation': {'authorized': False},
                 # execution_root intentionally omitted (None) -> require_live_probe=True!
             },
@@ -679,7 +691,7 @@ class Stage6DLabReadinessAndHardeningTests(unittest.TestCase):
                 worker_manifest_sha256=manifest_initial, network_perimeter_id='live-vlan-101',
                 proxmox_mgmt_cidr='10.99.0.0/24', boundary_kind='vlan_firewall_verified',
                 fixture_attestation=False, live_network_probe_performed=True,
-                issued_offset=-2, expires_offset=7200, now=now_s,
+                issued_offset=-2, expires_offset=3598, receipt_sequence=2, now=now_s,
             )
             self.assertNotEqual(fingerprint(live_rec1), fingerprint(live_rec2))
             tools.update_network_isolation_receipt(live_rec2, expected_network_perimeter_id='live-vlan-101', now=now_s)
@@ -1068,7 +1080,8 @@ class Stage6DLabReadinessAndHardeningTests(unittest.TestCase):
 
         # Restart Worker on SAME LabStore!
         w2 = _start_worker(self.root / 'f04-w2', self.target, os_family='linux', signed_isolation=True,
-                           store_dir=shared_dir, secret_file=shared_key)
+                           store_dir=shared_dir, secret_file=shared_key,
+                           verifier_keypair=(w1.priv_pem, w1.pub_pem))
         lab2 = LabTools(w2.profile)
         try:
             # 1) Prior queued `accepted` lab.guest.* op MUST be marked `reconciliation_required` (NEVER auto-dispatched)!

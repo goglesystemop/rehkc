@@ -91,10 +91,20 @@ class RunPrivilegeBridge:
     def attach_lab_client(self, lab_client):
         """Attach an active authenticated `LabClient` / `LabTools` session for this durable run."""
         self._attached_lab_client = lab_client
+        if hasattr(self.panel, 'set_attached_lab_client'):
+            self.panel.set_attached_lab_client(lab_client)
+        elif hasattr(self.panel, 'set_attached_worker_trust_pins'):
+            caps = getattr(lab_client, 'capabilities', None) if lab_client is not None else None
+            gp = caps.get('guest_privilege') if isinstance(caps, dict) and isinstance(caps.get('guest_privilege'), dict) else None
+            self.panel.set_attached_worker_trust_pins(gp)
         return lab_client
 
     def detach_lab_client(self):
         self._attached_lab_client = None
+        if hasattr(self.panel, 'set_attached_lab_client'):
+            self.panel.set_attached_lab_client(None)
+        elif hasattr(self.panel, 'set_attached_worker_trust_pins'):
+            self.panel.set_attached_worker_trust_pins(None)
 
     def _on_lab_grant_revoked(self, grant_id: str, min_epoch: int):
         client = self._attached_lab_client
@@ -324,6 +334,7 @@ class RunPrivilegeBridge:
                 out['lab_grant_id'] = verified_lab['grant_id']
                 out['lab_approval_epoch'] = verified_lab['approval_epoch']
                 out['lab_guest_identity_sha256'] = pg['guest_identity_sha256']
+                out['lab_authority_mode'] = pg.get('lab_authority_mode', 'advanced_attested_lab')
                 out['lab_guest_network_isolation_verified'] = bool(pg.get('guest_network_isolation_verified'))
                 out['lab_network_isolation_receipt_sha256'] = str(pg.get('network_isolation_receipt_sha256') or '')
             except PrivilegeDenied:
@@ -400,7 +411,12 @@ class RunPrivilegeBridge:
                 action_summary=summary,
             )
             from rea_lab_guest_privilege import guest_op_requires_network_isolation
-            need_net_iso = guest_op_requires_network_isolation(operation, action)
+            from rea_privilege_grants import LAB_AUTHORITY_MODE_DISPOSABLE_FULL
+            lab_mode = verified['guest_identity'].get('lab_authority_mode') or 'advanced_attested_lab'
+            need_net_iso = (
+                lab_mode != LAB_AUTHORITY_MODE_DISPOSABLE_FULL
+                and guest_op_requires_network_isolation(operation, action)
+            )
             if need_net_iso and verified['guest_identity'].get('guest_network_isolation_verified') is not True:
                 mgr._deny_and_audit(
                     coordinator.run_id,
