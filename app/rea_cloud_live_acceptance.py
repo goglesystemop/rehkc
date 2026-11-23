@@ -86,9 +86,11 @@ def _classify_provider_error(exc):
     status = prov.get('http_status') if isinstance(prov, dict) else None
     err_code = str(prov.get('error_code') or '').lower() if isinstance(prov, dict) else ''
     if (status in (401, 403) or '401' in msg or '403' in msg
-            or err_code in ('invalid_api_key', 'unauthorized', 'permission_denied', 'invalid_grant', 'invalid_token')
-            or 'invalid_api_key' in low or 'unauthorized' in low or 'yenilenemedi' in low):
-        return 'BLOCKED_AUTH_FAILED', status
+            or err_code in ('invalid_api_key', 'missing_api_key', 'invalid_api_key_env', 'invalid_api_key_format',
+                            'unauthorized', 'permission_denied', 'invalid_grant', 'invalid_token')
+            or 'invalid_api_key' in low or 'unauthorized' in low or 'yenilenemedi' in low
+            or 'geçersiz biçimde' in low or 'tanımlı değil' in low):
+        return 'BLOCKED_AUTH_FAILED', status or 401
     if (status == 429 or '429' in msg or 'quota' in low or 'kota' in low
             or 'resource_exhausted' in low or 'usage_limit' in err_code
             or err_code in ('resource_exhausted', 'rate_limit_exceeded', 'subscription_sharing_usage_limit_exceeded',

@@ -218,6 +218,7 @@ def _start_production_worker(root: Path, target_file: Path, *, os_family: str,
         guest_network_isolation_verified=(enable_guest_privilege and network_isolation_verified),
         network_isolation_receipt=signed_receipt,
         trusted_verifier_public_key_pem=verifier_pub_pem,
+        require_live_probe=False,
         display_label=f'prod-{os_family}',
     )
     selection = {
@@ -407,14 +408,32 @@ class Stage6CR1ProductionRegistrationTests(unittest.TestCase):
                 master=SimpleNamespace(run_id=self.run_id, digest=self.target_sha, coordinator=SimpleNamespace(owner={'pid': os.getpid()}, fence=1), check=lambda: None),
                 operation_identity={'run': self.run_id, 'task': tid, 'machine': w_lin_uniso.store.machine_id},
             )
-            # File CRUD works on real filesystem inside execution_root
-            p_w = lab_uniso.execute_guest_privileged(
-                mk_ctx('lin/fw'), GUEST_OP_FILE_WRITE,
-                {'path': '/work/hello.txt', 'content': 'linux-prod-ok', 'overwrite': True, 'use_guest_elevation': False},
+            # Truly read-only file ops work inside execution_root; mutating file_write / os_config / command_exec / package install FAIL CLOSED!
+            (w_lin_uniso.exec_root / 'work').mkdir(parents=True, exist_ok=True)
+            (w_lin_uniso.exec_root / 'work' / 'seed.txt').write_text('linux-readonly-ok', encoding='utf-8')
+            p_r = lab_uniso.execute_guest_privileged(
+                mk_ctx('lin/fr'), GUEST_OP_FILE_READ,
+                {'path': '/work/seed.txt', 'max_bytes': 128, 'use_guest_elevation': False},
                 grant_manager=self.mgr, grant_id=g['grant_id'], guest_identity=w_lin_uniso.guest_identity,
             )
-            self.assertEqual(p_w['receipt']['state'], 'completed')
-            self.assertEqual((w_lin_uniso.exec_root / 'work' / 'hello.txt').read_text(encoding='utf-8'), 'linux-prod-ok')
+            self.assertEqual(p_r['receipt']['state'], 'completed')
+            self.assertEqual(p_r['body']['result']['text'], 'linux-readonly-ok')
+
+            with self.assertRaises(PrivilegeDenied) as cm_fw:
+                lab_uniso.execute_guest_privileged(
+                    mk_ctx('lin/fw-blocked'), GUEST_OP_FILE_WRITE,
+                    {'path': '/work/hello.txt', 'content': 'linux-prod-blocked', 'overwrite': True, 'use_guest_elevation': False},
+                    grant_manager=self.mgr, grant_id=g['grant_id'], guest_identity=w_lin_uniso.guest_identity,
+                )
+            self.assertEqual(cm_fw.exception.code, 'guest_network_isolation_unverified')
+
+            with self.assertRaises(PrivilegeDenied) as cm_os:
+                lab_uniso.execute_guest_privileged(
+                    mk_ctx('lin/os-blocked'), GUEST_OP_OS_CONFIG,
+                    {'target_kind': 'service', 'target_name': 'guest-agent', 'action': 'restart', 'value': '', 'use_guest_elevation': False},
+                    grant_manager=self.mgr, grant_id=g['grant_id'], guest_identity=w_lin_uniso.guest_identity,
+                )
+            self.assertEqual(cm_os.exception.code, 'guest_network_isolation_unverified')
 
             # Arbitrary command MUST FAIL CLOSED even for a benign command (`echo hi`) when network isolation is unverified!
             with self.assertRaises(PrivilegeDenied) as cm_net:
@@ -450,6 +469,7 @@ class Stage6CR1ProductionRegistrationTests(unittest.TestCase):
                 guest_identity=w_lin_iso.guest_identity,
                 reason='Verified isolated Linux guest Worker test',
                 consent_acknowledged=True, gesture_source='explicit_gui_operator_gesture',
+                require_live_probe=False,
             )
             mk_ctx2 = lambda tid: SimpleNamespace(
                 master=SimpleNamespace(run_id=run2, digest=self.target_sha, coordinator=SimpleNamespace(owner={'pid': os.getpid()}, fence=1), check=lambda: None),
@@ -506,6 +526,7 @@ class Stage6CR1ProductionRegistrationTests(unittest.TestCase):
                 guest_identity=w_win.guest_identity,
                 reason='Verified isolated Windows guest Worker test',
                 consent_acknowledged=True, gesture_source='explicit_gui_operator_gesture',
+                require_live_probe=False,
             )
             mk_ctx3 = lambda tid: SimpleNamespace(
                 master=SimpleNamespace(run_id=run3, digest=self.target_sha, coordinator=SimpleNamespace(owner={'pid': os.getpid()}, fence=1), check=lambda: None),
@@ -625,6 +646,7 @@ class Stage6CR1EndToEndGuiRuntimeAndDurableAuditTests(unittest.TestCase):
                     guest_network_isolation_verified=True,
                     network_isolation_receipt=w_lin.network_isolation_receipt,
                     trusted_verifier_public_key_pem=w_lin.verifier_pub_pem,
+                    require_live_probe=False,
                 )
                 # Still DEFAULT OFF after binding durable run!
                 self.assertFalse(pp.lab_full_checkbox.isChecked())
@@ -964,6 +986,7 @@ print(json.dumps(out, ensure_ascii=False))
                     guest_network_isolation_verified=True,
                     network_isolation_receipt=w_receipt,
                     trusted_verifier_public_key_pem=w_pub,
+                    require_live_probe=False,
                 )
                 pp.lab_full_checkbox.setChecked(True)
                 active_g = pp.manager.active_grant(GRANT_TYPE_LAB_FULL, run_id)

@@ -100,10 +100,28 @@ class RunPrivilegeBridge:
         client = self._attached_lab_client
         if client is not None and hasattr(client, 'revoke_guest_privilege'):
             try:
-                return client.revoke_guest_privilege(grant_id, min_epoch=min_epoch)
+                res = client.revoke_guest_privilege(grant_id, min_epoch=min_epoch)
+                if isinstance(res, dict):
+                    res.setdefault('remote_confirmed', bool(res.get('revoked')))
+                    res.setdefault('worker_reachable', bool(res.get('revoked')))
+                return res
             except Exception as exc:
-                return {'revoked': False, 'error': str(exc)[:200]}
-        return {'revoked': False, 'reason': 'no_attached_lab_client'}
+                return {
+                    'revoked': False,
+                    'remote_confirmed': False,
+                    'worker_reachable': False,
+                    'rollback_guaranteed': False,
+                    'cancellation_semantics': 'local_only_worker_not_confirmed',
+                    'error': str(exc)[:200],
+                }
+        return {
+            'revoked': False,
+            'remote_confirmed': False,
+            'worker_reachable': False,
+            'rollback_guaranteed': False,
+            'cancellation_semantics': 'local_only_worker_not_confirmed',
+            'reason': 'no_attached_lab_client',
+        }
 
     def _require_bound_manager(self):
         mgr = getattr(self.panel, 'manager', None)
@@ -381,10 +399,8 @@ class RunPrivilegeBridge:
                 run_state=run_ctx['run_state'],
                 action_summary=summary,
             )
-            need_net_iso = (
-                operation == 'lab.guest.command_exec'
-                or (operation == 'lab.guest.package_manage' and action.get('action') in ('install', 'remove'))
-            )
+            from rea_lab_guest_privilege import guest_op_requires_network_isolation
+            need_net_iso = guest_op_requires_network_isolation(operation, action)
             if need_net_iso and verified['guest_identity'].get('guest_network_isolation_verified') is not True:
                 mgr._deny_and_audit(
                     coordinator.run_id,

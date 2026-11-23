@@ -40,6 +40,22 @@ def operation_id(worker_id, run, task, operation, target, parameters):
     return fingerprint(dict(worker=worker_id,run=run,task=task,operation=operation,target=target,parameters=parameters))
 
 
+def _manifest_backend_identity(backend_identity):
+    """Strip volatile guest-privilege receipt/expiry/probe fields from the static `LabService.manifest` preimage."""
+    if not isinstance(backend_identity, dict) or not backend_identity:
+        return {}
+    from rea_lab_guest_privilege import GUEST_PRIVILEGE_PROFILE_SCHEMA, static_guest_privilege_identity
+    cleaned = {}
+    for k, v in backend_identity.items():
+        if k == 'guest_privilege' and isinstance(v, dict):
+            cleaned[k] = static_guest_privilege_identity(v)
+        elif k == 'native_backend' and isinstance(v, dict) and v.get('schema') == GUEST_PRIVILEGE_PROFILE_SCHEMA:
+            cleaned[k] = static_guest_privilege_identity(v)
+        else:
+            cleaned[k] = v
+    return cleaned
+
+
 class LabService:
     def __init__(self, store, registry, targets, clients, *, workers=2,backend_identity=None,execution_identity=None,start_dispatcher=True,ready=True):
         if not 1<=workers<=4:raise ValueError('Lab Worker concurrency must be 1–4')
@@ -52,10 +68,39 @@ class LabService:
         if execution_identity is not None:
             self.execution=execution_identity;store.execution_identity=execution_identity
         public_grants={name:{k:v for k,v in grant.items() if k!='token_file'} for name,grant in clients.items()}
+        manifest_backend=_manifest_backend_identity(self.backend_identity)
         self.manifest=fingerprint(dict(registry=registry.manifest,targets={k:str(v) for k,v in self.targets.items()},
-                                       authorities=public_grants,backend=backend_identity or {}))
+                                       authorities=public_grants,backend=manifest_backend))
+        self._guest_privilege_backend=getattr(registry,'guest_privilege_backend',None)
+        if getattr(self._guest_privilege_backend,'production_backend',False):
+            self._guest_privilege_backend.bind_worker_manifest(self.manifest)
+            if isinstance(self.backend_identity.get('guest_privilege'),dict):
+                self.backend_identity=dict(self.backend_identity,guest_privilege=dict(self._guest_privilege_backend.native_identity))
         self.stop=threading.Event();self.wake=threading.Event();self.active={};self.nonces={};self.mutex=threading.RLock()
         self._revoked_grants=set();self._min_epoch_by_run={};self._active_cancel_events={};self._op_grant_meta={}
+        with store.lock:
+            for (seq, ev_name, raw_rev) in store.db.execute(
+                "SELECT seq, event, payload FROM lab_events WHERE operation IS NULL "
+                "AND event IN ('privilege_revoked','privilege_epoch_ratchet') ORDER BY seq"
+            ).fetchall():
+                try:
+                    rev_doc=json.loads(raw_rev)
+                except Exception as exc:
+                    raise RecoveryRequired(f'Corrupted {ev_name} JSON at seq={seq}; refusing unsafe startup') from exc
+                if not isinstance(rev_doc,dict):
+                    raise RecoveryRequired(f'Malformed {ev_name} payload at seq={seq}; refusing unsafe startup')
+                rrun=rev_doc.get('run')
+                repoch=rev_doc.get('min_epoch')
+                if not isinstance(rrun,str) or not re.fullmatch('[a-f0-9]{32}',rrun):
+                    raise RecoveryRequired(f'Malformed {ev_name} run_id at seq={seq}; refusing unsafe startup')
+                if type(repoch) is not int or repoch<1:
+                    raise RecoveryRequired(f'Malformed {ev_name} min_epoch at seq={seq}; refusing unsafe startup')
+                if ev_name=='privilege_revoked':
+                    rgid=rev_doc.get('grant_id')
+                    if not isinstance(rgid,str) or not re.fullmatch('[a-f0-9]{32}',rgid):
+                        raise RecoveryRequired(f'Malformed privilege_revoked grant_id at seq={seq}; refusing unsafe startup')
+                    self._revoked_grants.add(rgid)
+                self._min_epoch_by_run[rrun]=max(self._min_epoch_by_run.get(rrun,0),repoch)
         self.ready=threading.Event()
         if ready:self.ready.set()
         self.pool=ThreadPoolExecutor(max_workers=workers,thread_name_prefix='rea-lab-native');self.workers=workers
@@ -73,6 +118,9 @@ class LabService:
     def mark_unready(self):self.ready.clear();self.wake.set()
 
     def _guest_privilege_meta(self):
+        be = getattr(self, '_guest_privilege_backend', None)
+        if getattr(be, 'production_backend', False) and isinstance(getattr(be, 'native_identity', None), dict):
+            return dict(be.native_identity)
         gp = self.backend_identity.get('guest_privilege')
         if isinstance(gp, dict):
             return gp
@@ -151,34 +199,49 @@ class LabService:
                 raise ValueError('Invalid privilege revocation arguments')
             queued_cancelled=[];inflight_signalled=[]
             with self.mutex:
-                self._revoked_grants.add(gid)
-                self._min_epoch_by_run[run]=max(self._min_epoch_by_run.get(run,0),min_epoch)
-                with self.store.lock:
-                    qrows=self.store.db.execute("SELECT id FROM lab_operations WHERE run=? AND realm=? AND state='accepted'",(run,realm)).fetchall()
-                for (qop,) in qrows:
-                    qrow=self.store.operation(qop)
-                    qdoc=qrow['input']
-                    if not qdoc['operation'].startswith('lab.guest.'):continue
-                    qtok=qdoc.get('parameters',{}).get('grant_token',{})
-                    qclaims=qtok.get('claims',{}) if isinstance(qtok,dict) else {}
-                    if qclaims.get('grant_id')==gid or int(qclaims.get('approval_epoch',0))<self._min_epoch_by_run[run]:
-                        try:
-                            self.store.cancel_queued(qop,run,realm,holder,fence)
+                new_min_epoch=max(self._min_epoch_by_run.get(run,0),min_epoch)
+                # Atomically persist revocation + cancel matching queued ops in ONE SQLite transaction
+                # BEFORE mutating in-memory state, signalling in-flight work, or acknowledging RPC.
+                with self.store.transaction():
+                    self.store._fenced(run,realm,holder,fence)
+                    qrows=self.store.db.execute(
+                        "SELECT id FROM lab_operations WHERE run=? AND realm=? AND state='accepted'",
+                        (run,realm),
+                    ).fetchall()
+                    now_ts=time.time()
+                    for (qop,) in qrows:
+                        qrow=self.store.operation(qop)
+                        qdoc=qrow['input']
+                        if not qdoc['operation'].startswith('lab.guest.'):continue
+                        qtok=qdoc.get('parameters',{}).get('grant_token',{})
+                        qclaims=qtok.get('claims',{}) if isinstance(qtok,dict) else {}
+                        qepoch_raw=qclaims.get('approval_epoch')
+                        qepoch=qepoch_raw if type(qepoch_raw) is int else 0
+                        if qclaims.get('grant_id')==gid or qepoch<new_min_epoch:
+                            self.store.db.execute(
+                                "UPDATE lab_operations SET state='cancelled',ended=? WHERE id=? AND state='accepted'",
+                                (now_ts,qop),
+                            )
+                            self.store._event(qop,'cancelled',dict(
+                                reason='privilege revoked before dispatch',
+                                grant_id=gid,min_epoch=new_min_epoch,
+                            ))
                             queued_cancelled.append(qop)
-                        except Exception:
-                            pass
+                    self.store._event(None,'privilege_revoked',dict(
+                        run=run,grant_id=gid,min_epoch=new_min_epoch,
+                        queued_cancelled=queued_cancelled,
+                        rollback_guaranteed=False,
+                    ))
+                # Durable commit succeeded; now update in-memory gates & signal active in-flight work.
+                self._revoked_grants.add(gid)
+                self._min_epoch_by_run[run]=new_min_epoch
                 for active_op,ev in list(self._active_cancel_events.items()):
                     meta=self._op_grant_meta.get(active_op)
-                    if meta and meta[0]==run and (meta[1]==gid or meta[2]<self._min_epoch_by_run[run]):
+                    if meta and meta[0]==run and (meta[1]==gid or meta[2]<new_min_epoch):
                         ev.set()
                         inflight_signalled.append(active_op)
-            self.store.event(None,'privilege_revoked',dict(
-                run=run,grant_id=gid,min_epoch=self._min_epoch_by_run[run],
-                queued_cancelled=queued_cancelled,inflight_signalled=inflight_signalled,
-                rollback_guaranteed=False,
-            ))
             return dict(
-                revoked=True,grant_id=gid,min_epoch=self._min_epoch_by_run[run],
+                revoked=True,remote_confirmed=True,grant_id=gid,min_epoch=new_min_epoch,
                 queued_cancelled=queued_cancelled,in_flight_signalled=inflight_signalled,
                 new_work_blocked=True,rollback_guaranteed=False,
                 cancellation_semantics='best_effort_local_signal_only_remote_rollback_not_guaranteed',
@@ -226,9 +289,9 @@ class LabService:
                     admit(provider['request'],doc['operation'],doc['task_id'],doc['parameters'])
             if doc['operation'].startswith('lab.guest.'):
                 from rea_lab_guest_privilege import (
-                    GUEST_OP_COMMAND_EXEC,
-                    GUEST_OP_PACKAGE_MANAGE,
                     check_no_hypervisor_or_host_escape,
+                    guest_op_requires_network_isolation,
+                    validate_guest_operation_parameters,
                     verify_worker_guest_grant,
                 )
                 with self.mutex:
@@ -239,20 +302,23 @@ class LabService:
                 if is_prod_guest and gp_meta.get('pinned_machine_id')!=self.store.machine_id:
                     raise PermissionError('Guest privilege profile pinned_machine_id mismatch')
                 need_net_iso=bool(
-                    is_prod_guest and (
-                        doc['operation']==GUEST_OP_COMMAND_EXEC
-                        or (doc['operation']==GUEST_OP_PACKAGE_MANAGE and doc['parameters'].get('action') in ('install','remove'))
-                    )
+                    is_prod_guest and guest_op_requires_network_isolation(doc['operation'], doc['parameters'])
                 )
                 if need_net_iso and gp_meta.get('network_isolation_verified') is not True:
                     raise PermissionError('Guest network isolation not cryptographically verified on Worker profile')
                 check_no_hypervisor_or_host_escape(doc['operation'], doc['parameters'])
+                if is_prod_guest:
+                    validate_guest_operation_parameters(
+                        doc['operation'], doc['parameters'],
+                        guest_os_family=gp_meta.get('guest_os_family'),
+                    )
                 verified_claims = verify_worker_guest_grant(
                     doc['parameters'].get('grant_token'),
                     self.keys[client],
                     expected_worker_id=self.store.worker_id,
                     expected_machine_id=self.store.machine_id,
                     expected_manifest_sha256=self.manifest,
+                    expected_worker_session=self.store.session,
                     run_id=run,
                     target_sha256=doc['target_sha256'],
                     revoked_grants=revoked_snap,
@@ -260,9 +326,19 @@ class LabService:
                     require_network_isolation=need_net_iso,
                 )
                 if need_net_iso:
-                    if (verified_claims.get('network_isolation_receipt_sha256') != gp_meta.get('network_isolation_receipt_sha256')
+                    if getattr(self._guest_privilege_backend, 'production_backend', False):
+                        self._guest_privilege_backend._require_verified_network_isolation(doc['operation'], verified_claims)
+                    elif (verified_claims.get('network_isolation_receipt_sha256') != gp_meta.get('network_isolation_receipt_sha256')
                             or time.time() >= int(gp_meta.get('network_isolation_expires_utc') or 0)):
                         raise PermissionError('Worker network-isolation receipt mismatch or expired')
+                # Durable monotonic per-run epoch ratchet: admitting epoch E durably blocks older epochs < E.
+                claim_epoch = verified_claims['approval_epoch']
+                with self.mutex:
+                    if claim_epoch > self._min_epoch_by_run.get(run, 0):
+                        self.store.event(None, 'privilege_epoch_ratchet', dict(
+                            run=run, min_epoch=claim_epoch, grant_id=verified_claims['grant_id'],
+                        ))
+                        self._min_epoch_by_run[run] = claim_epoch
             if doc['operation_id']!=operation_id(self.store.worker_id,run,doc['task_id'],doc['operation'],doc['target_sha256'],doc['parameters']):
                 raise ValueError('Invalid operation ID')
             resource=self.registry.operations[doc['operation']].resource
@@ -292,8 +368,12 @@ class LabService:
                         qtok=doc.get('parameters',{}).get('grant_token',{})
                         qclaims=qtok.get('claims',{}) if isinstance(qtok,dict) else {}
                         qgid=qclaims.get('grant_id')
-                        qepoch=int(qclaims.get('approval_epoch',0)) if isinstance(qclaims.get('approval_epoch'),int) else 0
-                        if qgid in self._revoked_grants or qepoch<self._min_epoch_by_run.get(doc['run_id'],0):
+                        qepoch_raw=qclaims.get('approval_epoch')
+                        qepoch=qepoch_raw if type(qepoch_raw) is int else 0
+                        qws=qclaims.get('worker_session')
+                        if (qgid in self._revoked_grants
+                                or qepoch<self._min_epoch_by_run.get(doc['run_id'],0)
+                                or qws!=self.store.session):
                             try:
                                 self.store.cancel_queued(ident)
                             except Exception:
@@ -322,12 +402,12 @@ class LabService:
         try:
             if op.id.startswith('lab.guest.'):
                 from rea_lab_guest_privilege import (
-                    GUEST_OP_COMMAND_EXEC,
-                    GUEST_OP_PACKAGE_MANAGE,
                     check_no_hypervisor_or_host_escape,
+                    guest_op_requires_network_isolation,
                     verify_worker_guest_grant,
                 )
-                admitted_row=self.store.db.execute("SELECT payload FROM lab_events WHERE operation=? AND event='accepted' ORDER BY seq LIMIT 1",(ident,)).fetchone()
+                with self.store.lock:
+                    admitted_row=self.store.db.execute("SELECT payload FROM lab_events WHERE operation=? AND event='accepted' ORDER BY seq LIMIT 1",(ident,)).fetchone()
                 principal=json.loads(admitted_row[0]).get('principal') if admitted_row else None
                 key=self.keys.get(principal)
                 if key is None:
@@ -338,10 +418,7 @@ class LabService:
                 gp_meta=self._guest_privilege_meta()
                 is_prod_guest=bool(gp_meta and gp_meta.get('production_backend'))
                 need_net_iso=bool(
-                    is_prod_guest and (
-                        op.id==GUEST_OP_COMMAND_EXEC
-                        or (op.id==GUEST_OP_PACKAGE_MANAGE and doc['parameters'].get('action') in ('install','remove'))
-                    )
+                    is_prod_guest and guest_op_requires_network_isolation(op.id, doc['parameters'])
                 )
                 check_no_hypervisor_or_host_escape(op.id, doc['parameters'])
                 claims=verify_worker_guest_grant(
@@ -350,6 +427,7 @@ class LabService:
                     expected_worker_id=self.store.worker_id,
                     expected_machine_id=self.store.machine_id,
                     expected_manifest_sha256=self.manifest,
+                    expected_worker_session=self.store.session,
                     run_id=doc['run_id'],
                     target_sha256=doc['target_sha256'],
                     revoked_grants=revoked_snap,
@@ -357,7 +435,9 @@ class LabService:
                     require_network_isolation=need_net_iso,
                 )
                 if need_net_iso:
-                    if (claims.get('network_isolation_receipt_sha256') != gp_meta.get('network_isolation_receipt_sha256')
+                    if getattr(self._guest_privilege_backend, 'production_backend', False):
+                        self._guest_privilege_backend._require_verified_network_isolation(op.id, claims)
+                    elif (claims.get('network_isolation_receipt_sha256') != gp_meta.get('network_isolation_receipt_sha256')
                             or time.time() >= int(gp_meta.get('network_isolation_expires_utc') or 0)):
                         raise PermissionError('Worker network-isolation receipt mismatch or expired')
                 ctx.verified_lab_full_grant=claims

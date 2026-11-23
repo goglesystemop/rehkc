@@ -304,6 +304,7 @@ def _start_linux_prod_worker(root: Path, target_file: Path, *, signed_isolation:
         guest_network_isolation_verified=signed_isolation,
         network_isolation_receipt=receipt,
         trusted_verifier_public_key_pem=pub_pem,
+        require_live_probe=False,
         display_label='stage6cr2-linux-guest',
     )
     selection = {
@@ -696,6 +697,7 @@ class Stage6CR2Blocker2RealEngineerFlowTests(unittest.TestCase):
                 guest_network_isolation_verified=True,
                 network_isolation_receipt=w_lin.receipt,
                 trusted_verifier_public_key_pem=w_lin.pub_pem,
+                require_live_probe=False,
             )
 
             # 1) DEFAULT OFF: Both grants OFF -> model schema must NOT include lab.guest.* or self_dev.*!
@@ -948,10 +950,10 @@ class Stage6CR2Blocker2RealEngineerFlowTests(unittest.TestCase):
                     validate_engineer_action(bad_priv, allow_privileged=True)
 
             # 3) Enable LAB grant on UNVERIFIED network guest:
-            #    Model proposes lab.guest.command_exec (inadmissible!) AND lab.guest.file_write (admissible).
+            #    Model proposes lab.guest.command_exec (inadmissible!) AND read-only lab.guest.file_list (admissible, then revoked).
             pp.lab_full_checkbox.setChecked(True)
             mode_resp['payload'] = {
-                'diagnosis': 'Proposing guest command (must fail network isolation) and file write.',
+                'diagnosis': 'Proposing guest command (must fail network isolation) and read-only file list.',
                 'critique': 'Testing unverified network isolation and revocation boundaries.',
                 'evidence_refs': [seed_ref],
                 'proposed_actions': [
@@ -970,13 +972,11 @@ class Stage6CR2Blocker2RealEngineerFlowTests(unittest.TestCase):
                     },
                     {
                         'action': {
-                            'operation': GUEST_OP_FILE_WRITE,
-                            'path': '/work/will-be-revoked.txt',
-                            'content': 'never-written',
-                            'overwrite': True,
+                            'operation': 'lab.guest.file_list',
+                            'path': '/work',
                             'use_guest_elevation': False,
                         },
-                        'purpose': 'File write that will be revoked before execution',
+                        'purpose': 'Read-only file list that will be revoked before execution',
                         'expected_evidence': 'Blocked after revoke',
                         'evidence_refs': [seed_ref],
                     },
@@ -993,14 +993,40 @@ class Stage6CR2Blocker2RealEngineerFlowTests(unittest.TestCase):
             with self.assertRaises(RecoveryRequired):
                 record_engineer_action_decision(state_path, coord.run_id, p_ref, 0, 'approved', coordinator=coord)
 
-            # Action 1 (file_write) is approved by operator, THEN operator revokes LAB GUI grant -> execution MUST FAIL CLOSED!
+            # Mutating file_write on unverified network guest MUST ALSO be marked inadmissible!
+            mode_resp['payload'] = {
+                'diagnosis': 'Proposing mutating file_write on unverified network guest.',
+                'critique': 'Must be marked inadmissible without signed network isolation.',
+                'evidence_refs': [seed_ref],
+                'proposed_actions': [
+                    {
+                        'action': {
+                            'operation': GUEST_OP_FILE_WRITE,
+                            'path': '/work/will-be-blocked-netiso.txt',
+                            'content': 'never-written',
+                            'overwrite': True,
+                            'use_guest_elevation': False,
+                        },
+                        'purpose': 'Attempt mutating file write on unverified network guest',
+                        'expected_evidence': 'Should be marked inadmissible without network isolation',
+                        'evidence_refs': [seed_ref],
+                    },
+                ],
+                'recommended_next_steps': ['Verify isolation first.'],
+                'limitations': ['Unverified network isolation.'],
+            }
+            r_fw_blk = invoke_engineer(coord, 'Test unverified net file_write', focus_refs=[seed_ref], request_nonce='neg-1b', privilege_bridge=dlg.privilege_bridge)
+            self.assertFalse(r_fw_blk['proposal']['proposed_actions'][0]['admissible'])
+            self.assertEqual(r_fw_blk['proposal']['proposed_actions'][0]['rejection_reason'], 'guest_network_isolation_unverified')
+
+            # Action 1 (read-only file_list) is approved by operator, THEN operator revokes LAB GUI grant -> execution MUST FAIL CLOSED!
             dec1 = record_engineer_action_decision(state_path, coord.run_id, p_ref, 1, 'approved', coordinator=coord)
             pp.lab_revoke_button.click()
             self.assertFalse(pp.lab_full_checkbox.isChecked())
             with self.assertRaises(PrivilegeDenied) as cm_rev:
                 execute_engineer_action(coord, tools, p_ref, 1, approval_ref=dec1['decision_ref'], privilege_bridge=dlg.privilege_bridge)
             self.assertEqual(cm_rev.exception.code, 'default_off')
-            self.assertFalse((w_uniso.exec_root / 'work' / 'will-be-revoked.txt').exists())
+            self.assertFalse((w_uniso.exec_root / 'work' / 'will-be-blocked-netiso.txt').exists())
 
             # 4) Cross-grant bleed: Enable ONLY Self-Dev (LAB stays OFF) -> approved LAB proposal action 1 MUST STILL FAIL CLOSED!
             pp.self_dev_workspace_edit.setText(str(self.isolated_ws))

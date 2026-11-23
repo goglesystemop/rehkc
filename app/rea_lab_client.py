@@ -371,6 +371,15 @@ class LabTools:
         with ctx.master.coordinator.journal.transaction():
             return self._import(ctx,dict(operation=invocation.operation),packet,invocation.evidence_refs)['result']
 
+    def refresh_capabilities(self):
+        """Re-fetch live Worker capabilities (e.g. rotated receipt) while verifying immutable pins stay unchanged."""
+        current = self.transport.call('capabilities', {})
+        for k in ('worker_id', 'machine_id', 'manifest_sha256'):
+            if current.get(k) != self.capabilities.get(k):
+                raise RecoveryRequired(f'Lab Worker immutable identity changed ({k})')
+        self.capabilities = current
+        return current
+
     def execute_guest_privileged(
         self,
         ctx,
@@ -386,9 +395,8 @@ class LabTools:
         """Enforce run-bound `Seçili LAB'da Tam Yetki` at client+Worker boundary before executing `lab.guest.*`."""
         from rea_lab_guest_privilege import (
             GUEST_OPERATIONS,
-            GUEST_OP_COMMAND_EXEC,
-            GUEST_OP_PACKAGE_MANAGE,
             check_no_hypervisor_or_host_escape,
+            guest_op_requires_network_isolation,
         )
         from rea_operations import Invocation
         from rea_privilege_grants import GRANT_TYPE_LAB_FULL, PrivilegeDenied
@@ -407,10 +415,7 @@ class LabTools:
         check_no_hypervisor_or_host_escape(operation, parameters)
         gp_caps = self.capabilities.get('guest_privilege') if isinstance(self.capabilities.get('guest_privilege'), dict) else None
         if gp_caps and gp_caps.get('production_backend'):
-            needs_net_iso = (
-                operation == GUEST_OP_COMMAND_EXEC
-                or (operation == GUEST_OP_PACKAGE_MANAGE and (parameters or {}).get('action') in ('install', 'remove'))
-            )
+            needs_net_iso = guest_op_requires_network_isolation(operation, parameters)
             if needs_net_iso and (
                 gp_caps.get('network_isolation_verified') is not True
                 or not isinstance(guest_identity, dict)
@@ -440,7 +445,10 @@ class LabTools:
                 'guest_identity_mismatch',
                 'Canlı Worker kimliği yetkilendirilen konuk kimliğiyle uyuşmuyor',
             )
-        token = grant_manager.export_worker_grant_token(grant_id, self.transport.key)
+        worker_session = (self.capabilities.get('runtime') or {}).get('session', '')
+        token = grant_manager.export_worker_grant_token(
+            grant_id, self.transport.key, worker_session=worker_session,
+        )
         self.bind(ctx.master)
         identity = getattr(ctx, 'operation_identity', None)
         if not identity or not identity.get('task'):
@@ -493,8 +501,18 @@ class LabTools:
     def revoke_guest_privilege(self, grant_id, *, min_epoch=1):
         """Propagate immediate grant revocation to the Worker to cancel queued & signal in-flight work."""
         if not self.bound or self.lost.is_set():
-            return {'revoked': False, 'reason': 'not_bound'}
-        return self._call('revoke_privilege', grant_id=grant_id, min_epoch=int(min_epoch))
+            return {
+                'revoked': False,
+                'remote_confirmed': False,
+                'worker_reachable': False,
+                'rollback_guaranteed': False,
+                'cancellation_semantics': 'local_only_worker_not_confirmed',
+                'reason': 'transport_lost' if self.lost.is_set() else 'not_bound',
+            }
+        res = self._call('revoke_privilege', grant_id=grant_id, min_epoch=int(min_epoch))
+        if isinstance(res, dict):
+            res = dict(res, remote_confirmed=bool(res.get('revoked')), worker_reachable=True)
+        return res
 
     def register_durable_operations(self, registry, *, prefix='analysis.'):
         if prefix not in ('analysis.','lab.package.','lab.service.','lab.portable.','lab.guest.',HASH_OPERATION):

@@ -132,6 +132,7 @@ class PrivilegeGrantsPanel(QGroupBox):
         self._lab_hypervisor = None
         self._lab_guest_identity = None
         self._lab_transport_support = None
+        self._lab_require_live_probe = True
         self._pending_dev_request = None
         self._historical_audit_events = []
         self._lab_revoke_hooks = []
@@ -375,7 +376,8 @@ class PrivilegeGrantsPanel(QGroupBox):
                         ssh_host_key_sha256=None, worker_authenticated=True,
                         guest_network_isolation_verified=None, network_isolation_attestation=None,
                         network_isolation_receipt=None, trusted_verifier_public_key_pem=None,
-                        trusted_verifier_public_key_path=None, expected_network_perimeter_id=None):
+                        trusted_verifier_public_key_path=None, expected_network_perimeter_id=None,
+                        require_live_probe: bool = True):
         """Update selected LAB context; changing/clearing LAB immediately revokes active LAB grant ONLY."""
         old_gid = self._lab_guest_identity.get('guest_identity_sha256') if isinstance(self._lab_guest_identity, dict) else None
         self._lab_selection = copy.deepcopy(selection) if isinstance(selection, dict) else None
@@ -383,6 +385,7 @@ class PrivilegeGrantsPanel(QGroupBox):
         self._lab_hypervisor = copy.deepcopy(hypervisor) if isinstance(hypervisor, dict) else None
         self._lab_guest_identity = None
         self._lab_transport_support = None
+        self._lab_require_live_probe = bool(require_live_probe)
 
         if self._lab_selection is not None:
             tk = transport_kind or 'worker_hmac_rpc'
@@ -406,6 +409,7 @@ class PrivilegeGrantsPanel(QGroupBox):
                         trusted_verifier_public_key_pem=trusted_verifier_public_key_pem,
                         trusted_verifier_public_key_path=trusted_verifier_public_key_path,
                         expected_network_perimeter_id=expected_network_perimeter_id,
+                        require_live_probe=self._lab_require_live_probe,
                         proxmox_vm_hint=self._lab_hypervisor,
                     )
                 except PrivilegeDenied as exc:
@@ -612,6 +616,7 @@ class PrivilegeGrantsPanel(QGroupBox):
                 actor='operator',
                 run_lifecycle_fence=real_fence,
                 run_state=real_state,
+                require_live_probe=self._lab_require_live_probe,
             )
             self.audit_status_label.setText(
                 f"ETKİN: Seçili LAB'da Tam Yetki verildi (grant={grant['grant_id'][:10]}… · "

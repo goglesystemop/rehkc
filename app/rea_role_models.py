@@ -26,6 +26,9 @@ AUTH_ERROR_CODES=frozenset((
     'unauthorized',
     'authentication_error',
     'invalid_api_key',
+    'missing_api_key',
+    'invalid_api_key_env',
+    'invalid_api_key_format',
     'invalid_grant',
     'invalid_token',
     'forbidden',
@@ -124,8 +127,12 @@ def classify_fallback_eligibility(exc):
                 and not prov.get('response_id')):
             return True,'quota_exhausted'
         return False,'ambiguous_unresolved'
-    if isinstance(exc,ValueError) and 'budget exceeded' in str(exc).lower():
-        return False,'context_or_request_invalid'
+    if isinstance(exc,ValueError):
+        low=str(exc).lower()
+        if ('budget exceeded' in low
+                or ('context' in low and ('exceeded' in low or 'limit' in low))
+                or ('token' in low and ('exceeded' in low or 'budget' in low))):
+            return False,'context_or_request_invalid'
     return False,'non_fallback_error'
 
 

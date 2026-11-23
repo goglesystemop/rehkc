@@ -65,6 +65,18 @@ class LabStore:
             interrupted=[r[0] for r in self.db.execute("SELECT id FROM lab_operations WHERE state='running'")]
             self.db.execute("UPDATE lab_operations SET state='unknown',error='Worker interrupted; native outcome unconfirmed' WHERE state='running'")
             for operation in interrupted:self._event(operation,'unknown',{'reason':'worker restart; no final receipt'})
+            for (qop_id, raw_in) in self.db.execute("SELECT id, input FROM lab_operations WHERE state='accepted'").fetchall():
+                try:
+                    qdoc = json.loads(raw_in)
+                    qop_name = qdoc.get('operation', '') if isinstance(qdoc, dict) else 'lab.guest.'
+                except Exception:
+                    qop_name = 'lab.guest.'
+                if isinstance(qop_name, str) and qop_name.startswith('lab.guest.'):
+                    self.db.execute(
+                        "UPDATE lab_operations SET state='reconciliation_required',error='Worker restarted; queued guest privileged operation requires renewal' WHERE id=?",
+                        (qop_id,),
+                    )
+                    self._event(qop_id, 'reconciliation_required', {'reason': 'worker restart; queued privileged guest operation not auto-dispatched'})
             self._event(None,'worker_started',{'session':self.session})
 
     @contextmanager

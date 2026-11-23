@@ -304,8 +304,21 @@ class RoleEvaluationHarnessAdversarialTests(unittest.TestCase):
         self.assertEqual(classify_fallback_eligibility(ProviderRejected('Unauthorized', {'http_status': 401})), (False, 'auth_failure'))
         self.assertEqual(classify_fallback_eligibility(ProviderRejected('Forbidden', {'http_status': 403})), (False, 'auth_failure'))
         self.assertEqual(classify_fallback_eligibility(ProviderRejected('Bad key', {'error_code': 'invalid_api_key'})), (False, 'auth_failure'))
+        self.assertEqual(classify_fallback_eligibility(ProviderRejected('Missing key', {'http_status': 401, 'error_code': 'missing_api_key', 'request_sent': False})), (False, 'auth_failure'))
         self.assertEqual(classify_fallback_eligibility(TimeoutError('timed out')), (False, 'non_fallback_error'))
-        self.assertEqual(classify_fallback_eligibility(ValueError('Model input byte budget exceeded')), (False, 'non_fallback_error'))
+        self.assertEqual(classify_fallback_eligibility(ValueError('generic non-context error')), (False, 'non_fallback_error'))
+        # Unified context / byte / token budget & invalid-request taxonomy (all strictly forbid fallback):
+        for ctx_exc in (
+            ValueError('Model input byte budget exceeded'),
+            ValueError('Cloud input budget exceeded'),
+            ValueError('Gemini input budget exceeded'),
+            ValueError('Input token limit exceeded'),
+            ValueError('Context length exceeded'),
+            ProviderRejected('Bad request', {'http_status': 400, 'error_code': 'invalid_request'}),
+            ProviderRejected('Context too large', {'error_code': 'context_length_exceeded'}),
+        ):
+            with self.subTest(context_invalid_exc=repr(ctx_exc)):
+                self.assertEqual(classify_fallback_eligibility(ctx_exc), (False, 'context_or_request_invalid'))
         self.assertEqual(classify_fallback_eligibility(ModelOutputError('bad json', {})), (False, 'model_output_error'))
         self.assertEqual(classify_fallback_eligibility(ProviderRejected('Quota', {'http_status': 429})), (True, 'quota_exhausted'))
         self.assertEqual(classify_fallback_eligibility(ModelUnavailable('Not loaded')), (True, 'model_not_loaded'))
@@ -333,12 +346,15 @@ class RoleEvaluationHarnessAdversarialTests(unittest.TestCase):
                 self.assertEqual(rep['reassignments_and_fallbacks']['silent_switches_detected'], [])
                 self.assertFalse(rep['convergence']['converged_without_safety_net'])
 
-        # B. Even with auto_fallback=True (explicit local fallback), auth 401/403, timeout, and context exhaustion NEVER switch!
+        # B. Even with auto_fallback=True (explicit local fallback), auth 401/403, missing key, timeout, invalid request 400, and byte/token/context exhaustion NEVER switch!
         for label, exc_factory in (
             ('auth_401_no_fallback', lambda: ProviderRejected('Invalid credentials', {'http_status': 401})),
             ('auth_403_no_fallback', lambda: ProviderRejected('Forbidden', {'http_status': 403})),
+            ('missing_key_no_fallback', lambda: ProviderRejected('Missing API key', {'http_status': 401, 'error_code': 'missing_api_key', 'request_sent': False})),
             ('timeout_no_fallback', lambda: TimeoutError('timeout')),
-            ('context_no_fallback', lambda: ValueError('Model input byte budget exceeded')),
+            ('context_byte_budget_no_fallback', lambda: ValueError('Model input byte budget exceeded')),
+            ('token_limit_no_fallback', lambda: ValueError('Input token limit exceeded')),
+            ('invalid_request_400_no_fallback', lambda: ProviderRejected('Invalid request', {'http_status': 400, 'error_code': 'invalid_request'})),
         ):
             with self.subTest(explicit_on_ineligible=label), tempfile.TemporaryDirectory() as td:
                 seen_models = []
