@@ -137,12 +137,15 @@ class LabTools:
         portable = document['operation'].startswith('lab.portable.') or document['operation']==PORTABLE_ANALYSIS
         management = document['operation'].startswith('lab.package.')
         broker = document['operation'].startswith('lab.service.')
+        guest_priv = document['operation'].startswith('lab.guest.')
         if broker:
             from rea_lab_service_broker_policy import KIND as SERVICE_KIND
+        if guest_priv:
+            from rea_lab_guest_privilege import GUEST_OBSERVATION_KIND
         if management:
             from rea_lab_windows_admin import KIND as PACKAGE_KIND
         file_hash=document['operation']==HASH_OPERATION
-        expected_kind = ('windows_input_hash' if file_hash else (PORTABLE_KIND if document['operation']==PORTABLE_ANALYSIS else PORTABLE_PACKAGE_KIND) if portable else SERVICE_KIND if broker else PACKAGE_KIND if management else HOLDOUT_KIND if holdout else FRIDA_KIND if frida else EXTENDED_KIND if extended else DEBUG_KIND if debugger else 'packet_capture_observation' if tshark else
+        expected_kind = ('windows_input_hash' if file_hash else GUEST_OBSERVATION_KIND if guest_priv else (PORTABLE_KIND if document['operation']==PORTABLE_ANALYSIS else PORTABLE_PACKAGE_KIND) if portable else SERVICE_KIND if broker else PACKAGE_KIND if management else HOLDOUT_KIND if holdout else FRIDA_KIND if frida else EXTENDED_KIND if extended else DEBUG_KIND if debugger else 'packet_capture_observation' if tshark else
                          'static_provider_observation')
         known=set()
         for event in events:
@@ -368,8 +371,133 @@ class LabTools:
         with ctx.master.coordinator.journal.transaction():
             return self._import(ctx,dict(operation=invocation.operation),packet,invocation.evidence_refs)['result']
 
+    def execute_guest_privileged(
+        self,
+        ctx,
+        operation,
+        parameters,
+        *,
+        grant_manager,
+        grant_id,
+        guest_identity,
+        run_lifecycle_fence=None,
+        run_state='active',
+    ):
+        """Enforce run-bound `Seçili LAB'da Tam Yetki` at client+Worker boundary before executing `lab.guest.*`."""
+        from rea_lab_guest_privilege import (
+            GUEST_OPERATIONS,
+            GUEST_OP_COMMAND_EXEC,
+            GUEST_OP_PACKAGE_MANAGE,
+            check_no_hypervisor_or_host_escape,
+        )
+        from rea_operations import Invocation
+        from rea_privilege_grants import GRANT_TYPE_LAB_FULL, PrivilegeDenied
+        if operation not in GUEST_OPERATIONS:
+            raise PrivilegeDenied('unknown_guest_operation', f'Kayıtlı olmayan konuk tam yetki işlemi: {operation!r}')
+        if operation not in self.capabilities.get('operations', {}):
+            raise PrivilegeDenied(
+                'unsupported_transport',
+                f'Seçili LAB Worker bu tam yetki işlemini ({operation}) sunmuyor (fail-closed)',
+            )
+        if not hasattr(self.transport, 'key'):
+            raise PrivilegeDenied(
+                'unsupported_transport',
+                'Taşıma kanalı Worker HMAC yetki belirteci imzalamayı desteklemiyor (fail-closed)',
+            )
+        check_no_hypervisor_or_host_escape(operation, parameters)
+        gp_caps = self.capabilities.get('guest_privilege') if isinstance(self.capabilities.get('guest_privilege'), dict) else None
+        if gp_caps and gp_caps.get('production_backend'):
+            needs_net_iso = (
+                operation == GUEST_OP_COMMAND_EXEC
+                or (operation == GUEST_OP_PACKAGE_MANAGE and (parameters or {}).get('action') in ('install', 'remove'))
+            )
+            if needs_net_iso and (
+                gp_caps.get('network_isolation_verified') is not True
+                or not isinstance(guest_identity, dict)
+                or guest_identity.get('guest_network_isolation_verified') is not True
+                or not guest_identity.get('network_isolation_receipt_sha256')
+                or guest_identity.get('network_isolation_receipt_sha256') != gp_caps.get('network_isolation_receipt_sha256')
+                or time.time() >= int(gp_caps.get('network_isolation_expires_utc') or 0)
+            ):
+                raise PrivilegeDenied(
+                    'guest_network_isolation_unverified',
+                    f'{operation} istemci/Worker kapısında engellendi: güvenilen Ed25519 imzalı ve güncel ağ izolasyonu makbuzu doğrulanmadı',
+                )
+        grant = grant_manager.verify_lab_full_grant(
+            grant_id,
+            run_id=ctx.master.run_id,
+            target_sha256=ctx.master.digest,
+            guest_identity=guest_identity,
+            run_lifecycle_fence=run_lifecycle_fence,
+            run_state=run_state,
+            action_summary={'operation': operation, 'machine_id': self.capabilities['machine_id']},
+        )
+        # Verify live Worker identity matches pinned guest_identity before sending any privileged RPC.
+        if (self.capabilities['worker_id'] != grant['guest_identity']['worker_id']
+                or self.capabilities['machine_id'] != grant['guest_identity']['machine_id']
+                or self.capabilities['manifest_sha256'] != grant['guest_identity']['worker_manifest_sha256']):
+            raise PrivilegeDenied(
+                'guest_identity_mismatch',
+                'Canlı Worker kimliği yetkilendirilen konuk kimliğiyle uyuşmuyor',
+            )
+        token = grant_manager.export_worker_grant_token(grant_id, self.transport.key)
+        self.bind(ctx.master)
+        identity = getattr(ctx, 'operation_identity', None)
+        if not identity or not identity.get('task'):
+            raise RecoveryRequired('Missing durable operation identity')
+        params_with_token = dict(parameters or {}, grant_token=token)
+        invocation = Invocation(operation, params_with_token, machine=self.capabilities['machine_id'])
+        document = self.document(ctx.master, identity['task'], invocation)
+        op_id = document['operation_id']
+
+        def _revoke_on_worker():
+            return self.revoke_guest_privilege(grant_id, min_epoch=grant['approval_epoch'] + 1)
+
+        grant_manager.register_inflight(grant_id, op_id, _revoke_on_worker)
+        grant_manager.record_audit_event(
+            ctx.master.run_id, grant_id, GRANT_TYPE_LAB_FULL, 'action_dispatched',
+            {
+                'operation': operation,
+                'operation_id': op_id,
+                'machine_id': self.capabilities['machine_id'],
+                'worker_id': self.capabilities['worker_id'],
+                'parameters': {k: v for k, v in (parameters or {}).items() if k != 'grant_token'},
+            },
+            approval_epoch=grant['approval_epoch'], actor='lab-client', target_sha256=ctx.master.digest,
+        )
+        try:
+            self._call('submit', document=document)
+            packet = self.wait(ctx.master, document)
+        except BaseException as exc:
+            grant_manager.record_audit_event(
+                ctx.master.run_id, grant_id, GRANT_TYPE_LAB_FULL, 'action_failed',
+                {'operation': operation, 'operation_id': op_id, 'error': str(exc)[:300]},
+                approval_epoch=grant['approval_epoch'], actor='lab-client', target_sha256=ctx.master.digest,
+            )
+            raise
+        finally:
+            grant_manager.unregister_inflight(grant_id, op_id)
+
+        grant_manager.record_audit_event(
+            ctx.master.run_id, grant_id, GRANT_TYPE_LAB_FULL, 'action_completed',
+            {
+                'operation': operation,
+                'operation_id': op_id,
+                'state': packet['receipt']['state'],
+                'receipt_sha256': packet['receipt_sha256'],
+            },
+            approval_epoch=grant['approval_epoch'], actor='lab-client', target_sha256=ctx.master.digest,
+        )
+        return packet
+
+    def revoke_guest_privilege(self, grant_id, *, min_epoch=1):
+        """Propagate immediate grant revocation to the Worker to cancel queued & signal in-flight work."""
+        if not self.bound or self.lost.is_set():
+            return {'revoked': False, 'reason': 'not_bound'}
+        return self._call('revoke_privilege', grant_id=grant_id, min_epoch=int(min_epoch))
+
     def register_durable_operations(self, registry, *, prefix='analysis.'):
-        if prefix not in ('analysis.','lab.package.','lab.service.','lab.portable.',HASH_OPERATION):
+        if prefix not in ('analysis.','lab.package.','lab.service.','lab.portable.','lab.guest.',HASH_OPERATION):
             raise ValueError('Unknown Lab operation family')
         if prefix==HASH_OPERATION and getattr(self.transport,'profile',{}).get('schema')!=PERMANENT_SCHEMA:
             raise ValueError('File hash requires the permanent Worker enrollment')

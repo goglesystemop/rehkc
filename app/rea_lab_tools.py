@@ -712,10 +712,14 @@ class LabInterventionTools:
     def __init__(self, enrollment_path, binding, base_tools, *, ssh_transport=None,
                  protected_paths=(), allowed_write_roots=(),
                  enable_x64dbg_gui=False, gui_transport=None, gui_ready=False, gui_discovery=None,
-                 guest_os_context=None):
+                 guest_os_context=None, privilege_manager=None, privilege_grant_id=None,
+                 guest_identity=None):
         self.enrollment = Path(enrollment_path).absolute() if enrollment_path is not None else None
         self.binding = copy.deepcopy(binding)
         self.base = base_tools
+        self.privilege_manager = privilege_manager
+        self.privilege_grant_id = privilege_grant_id
+        self.guest_identity = copy.deepcopy(guest_identity) if isinstance(guest_identity, dict) else None
         self.ida = getattr(base_tools, 'ida', None)
         self.lab = getattr(base_tools, 'lab', base_tools if hasattr(base_tools, 'transport') else None)
         worker_meta = copy.deepcopy((binding or {}).get('worker') or {})
@@ -829,8 +833,10 @@ class LabInterventionTools:
         self._pinned_tool_hashes[tool_id] = sha256.lower()
 
     @classmethod
-    def from_selected_lab(cls, enrollment_path, binding, base_tools=None, *, protected_paths=(), allowed_write_roots=(),
-                          enable_x64dbg_gui=False, gui_ready=False, gui_discovery=None, guest_os_context=None):
+    def from_selected_lab(cls, enrollment_path, binding, base_tools=None, *, ssh_transport=None,
+                          protected_paths=(), allowed_write_roots=(),
+                          enable_x64dbg_gui=False, gui_ready=False, gui_discovery=None, guest_os_context=None,
+                          privilege_manager=None, privilege_grant_id=None, guest_identity=None):
         """Verify selected LAB enrollment and attach LAB geniş tool execution over existing SSH transport."""
         from rea_lab_client import LabTools
         if guest_os_context is not None:
@@ -865,10 +871,12 @@ class LabInterventionTools:
                 base_tools.close()
                 raise
         try:
-            return cls(enrollment_path, binding, base_tools,
+            return cls(enrollment_path, binding, base_tools, ssh_transport=ssh_transport,
                        protected_paths=protected_paths, allowed_write_roots=allowed_write_roots,
                        enable_x64dbg_gui=enable_x64dbg_gui, gui_ready=gui_ready, gui_discovery=gui_discovery,
-                       guest_os_context=guest_os_context)
+                       guest_os_context=guest_os_context,
+                       privilege_manager=privilege_manager, privilege_grant_id=privilege_grant_id,
+                       guest_identity=guest_identity)
         except BaseException:
             if owns_base:
                 base_tools.close()
@@ -1029,6 +1037,8 @@ class LabInterventionTools:
             return self.base.execute(ctx, action)
         validate_lab_tool_action(action)
         self._enforce_paths(action)
+        from rea_lab_guest_privilege import check_no_hypervisor_or_host_escape
+        check_no_hypervisor_or_host_escape(op, action)
         identity_ctx = getattr(ctx, 'operation_identity', None)
         if (not isinstance(identity_ctx, dict)
                 or identity_ctx.get('machine') != self.static_context['machine_id']
@@ -1037,6 +1047,15 @@ class LabInterventionTools:
         coordinator = ctx.master.coordinator
         if coordinator is None:
             raise RecoveryRequired('LAB tool operations require RunCoordinator')
+        if self.privilege_manager is not None:
+            self.privilege_manager.verify_lab_full_grant(
+                self.privilege_grant_id,
+                run_id=coordinator.run_id,
+                target_sha256=ctx.master.digest,
+                guest_identity=self.guest_identity,
+                run_lifecycle_fence=coordinator.fence,
+                action_summary={'operation': op, 'machine_id': self.static_context['machine_id']},
+            )
         from rea_role_policy import require_role_lab_intervention
         grant = require_role_lab_intervention(coordinator, ctx, action)
         self.bind(ctx.master)

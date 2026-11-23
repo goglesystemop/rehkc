@@ -159,6 +159,9 @@ def _reconstruct_coordinator(job_dir, *, timeout=180):
     if engineer_policy_doc.get('mode') == MODE_SCOPED_CODE_EDIT:
         from rea_engineer_code_edit import register_engineer_code_edit_operations
         register_engineer_code_edit_operations(registry)
+    elif engineer_policy_doc.get('mode') == 'bounded_action':
+        from rea_engineer_gateway import register_engineer_privilege_operations
+        register_engineer_privilege_operations(registry)
 
     rounds = record.get('lab_x64dbg_gui', {}).get('rounds', 2) if record.get('lab_x64dbg_gui', {}).get('enabled') else 2
     configuration = configuration_for(tools, model, record['goal'], rounds=rounds, task_contract=contract_document)

@@ -2065,6 +2065,9 @@ def main(argv=None, *, static_ui=False):
             if engineer_policy_doc is not None and engineer_policy_doc.get('mode') == 'scoped_code_edit':
                 from rea_engineer_code_edit import register_engineer_code_edit_operations
                 register_engineer_code_edit_operations(registry)
+            elif engineer_policy_doc is not None and engineer_policy_doc.get('mode') == 'bounded_action':
+                from rea_engineer_gateway import register_engineer_privilege_operations
+                register_engineer_privilege_operations(registry)
             configuration=configuration_for(tools,model,a.goal,rounds=a.rounds,task_contract=contract_document)
             if lab_binding is not None:
                 configuration.update(lab_selection=lab_binding,review_order='analysis_before_critic')

@@ -116,7 +116,10 @@ def windows_backend(config):
         tools = WindowsTshark(config['tshark'], config['targets'], config['root'], get_platform())
         tools.register(registry)
         return tools, registry
-    if not config.get('ida'):return None,registry
+    if not config.get('ida'):
+        from rea_lab_guest_privilege import maybe_register_production_guest_privilege
+        guest_backend = maybe_register_production_guest_privilege(registry, config, guest_os_family='windows')
+        return guest_backend, registry
     value=validate_ida_profile(config['ida'],config['targets'])
     provider=IdaProvider(**value,state_dir=Path(config['root'])/'ida-state',allow_open=False)
     tools=WindowsIdaTools(provider)
@@ -137,4 +140,6 @@ def windows_backend(config):
         procedure={'type':'string','enum':['']} if name=='ida_functions' else {'type':'string','pattern':PROCEDURE,'maxLength':256}
         registry.register(replace(op,schema=object_schema({'procedure':procedure}),handler=execute,discover=provider_ready,
             resource='ida-borrowed-'+fingerprint(value['instances']),implementation=''))
+    from rea_lab_guest_privilege import maybe_register_production_guest_privilege
+    maybe_register_production_guest_privilege(registry, config, guest_os_family='windows')
     return tools,registry

@@ -177,6 +177,82 @@ ENGINEER_BOUNDED_OPERATIONS = frozenset(
 )
 assert ENGINEER_BOUNDED_OPERATIONS <= ALLOWED_TASK_OPERATIONS
 
+# Stage 6C-R2: Privileged Yardımcı Mühendis operation families.
+# CRITICAL INVARIANT: These are NEVER added to ENGINEER_BOUNDED_OPERATIONS,
+# ALLOWED_TASK_OPERATIONS, or AgentTools.OPERATIONS. They are DEFAULT OFF and
+# require BOTH an active operator-confirmed run-bound GUI privilege grant in
+# RunPrivilegeBridge AND a separate per-action operator approval record.
+ENGINEER_LAB_PRIVILEGED_OPERATIONS = (
+    'lab.guest.file_read',
+    'lab.guest.file_write',
+    'lab.guest.file_delete',
+    'lab.guest.file_list',
+    'lab.guest.command_exec',
+    'lab.guest.package_manage',
+    'lab.guest.os_config',
+)
+ENGINEER_SELF_DEV_OPERATIONS = (
+    'self_dev.file_read',
+    'self_dev.file_write',
+    'self_dev.file_delete',
+    'self_dev.command_exec',
+)
+ENGINEER_PRIVILEGED_OPERATIONS = frozenset(
+    ENGINEER_LAB_PRIVILEGED_OPERATIONS + ENGINEER_SELF_DEV_OPERATIONS
+)
+assert ENGINEER_PRIVILEGED_OPERATIONS.isdisjoint(ENGINEER_BOUNDED_OPERATIONS)
+assert ENGINEER_PRIVILEGED_OPERATIONS.isdisjoint(ALLOWED_TASK_OPERATIONS)
+
+ENGINEER_PRIVILEGED_OP_ID = 'engineer.execute_privileged'
+
+
+def required_grant_type_for_engineer_operation(op_name: str):
+    """Return the exact privilege grant type required for a privileged engineer op, or None for static ops."""
+    from rea_privilege_grants import GRANT_TYPE_LAB_FULL, GRANT_TYPE_SELF_DEV
+    if op_name in ENGINEER_LAB_PRIVILEGED_OPERATIONS:
+        return GRANT_TYPE_LAB_FULL
+    if op_name in ENGINEER_SELF_DEV_OPERATIONS:
+        return GRANT_TYPE_SELF_DEV
+    return None
+
+
+def register_engineer_privilege_operations(registry):
+    """Register the durable `engineer.execute_privileged` operation in a RunCoordinator registry."""
+    from rea_model_adapter import object_schema
+    from rea_operations import Operation
+    from rea_privilege_grants import GRANT_TYPE_LAB_FULL, GRANT_TYPE_SELF_DEV
+    from rea_run_coordinator import local_discovery
+
+    if ENGINEER_PRIVILEGED_OP_ID in registry.operations:
+        return
+    registry.register(Operation(
+        ENGINEER_PRIVILEGED_OP_ID,
+        '1',
+        object_schema({
+            'proposal_ref': {'type': 'integer', 'minimum': 1},
+            'action_index': {'type': 'integer', 'minimum': 0},
+            'approval_ref': {'type': 'integer', 'minimum': 1},
+            'grant_type': {'type': 'string', 'enum': [GRANT_TYPE_LAB_FULL, GRANT_TYPE_SELF_DEV]},
+            'grant_id': {'type': 'string', 'minLength': 8, 'maxLength': 64},
+            'operation': {'type': 'string', 'enum': list(ENGINEER_LAB_PRIVILEGED_OPERATIONS + ENGINEER_SELF_DEV_OPERATIONS)},
+            'action_sha256': {'type': 'string', 'pattern': r'^[a-f0-9]{64}$'},
+        }),
+        None,
+        effect='persistent',
+        resource='engineer_privileged',
+        max_attempts=1,
+        discover=local_discovery,
+        recover=None,
+        verification=(
+            'Operator-approved Assistant Engineer proposal + active run-bound GUI privilege grant + '
+            'Worker HMAC RPC / bubblewrap sandbox'
+        ),
+        rollback=(
+            'In-guest or isolated-worktree mutation; revocation blocks queued/future work without '
+            'guaranteeing remote rollback'
+        ),
+    ))
+
 CLOUD_PROVIDERS = frozenset(('chatgpt', 'gemini', 'antigravity'))
 LOCAL_PROVIDERS = frozenset(('lmstudio', 'ollama'))
 SUPPORTED_ENGINEER_PROVIDERS = frozenset(('lmstudio', 'ollama', 'chatgpt', 'gemini', 'antigravity'))
@@ -579,11 +655,167 @@ def _check_string_safety(field_name, value):
             raise ValueError(f'Güvenlik reddi ({field_name}): korunan sınır veya yasak komut kalıbı ({bad})')
 
 
-def validate_engineer_action(action):
-    """Strictly validate a single typed Yardımcı Mühendis proposed action."""
+def _validate_privileged_lab_action(action: dict) -> dict:
+    from rea_lab_guest_privilege import (
+        GUEST_OP_COMMAND_EXEC,
+        GUEST_OP_FILE_DELETE,
+        GUEST_OP_FILE_LIST,
+        GUEST_OP_FILE_READ,
+        GUEST_OP_FILE_WRITE,
+        GUEST_OP_OS_CONFIG,
+        GUEST_OP_PACKAGE_MANAGE,
+        check_no_hypervisor_or_host_escape,
+    )
+    op = action['operation']
+    # Model may NEVER supply grant tokens, grant IDs, or switch guest/worker identity!
+    forbidden_keys = {'grant_token', 'grant_id', 'worker_id', 'machine_id', 'lab_id', 'guest_identity'}
+    if forbidden_keys & set(action):
+        raise ValueError('Model yetki belirteci veya konuk kimliği belirleyemez/değiştiremez')
+    params = {k: v for k, v in action.items() if k != 'operation'}
+    if 'use_guest_elevation' in params and type(params['use_guest_elevation']) is not bool:
+        raise ValueError('use_guest_elevation alanı bool olmalıdır')
+    if op in (GUEST_OP_FILE_DELETE, GUEST_OP_FILE_LIST):
+        if set(params) != {'path', 'use_guest_elevation'}:
+            raise ValueError(f'{op} için geçersiz parametre kümesi')
+        p = params.get('path')
+        if not isinstance(p, str) or not 1 <= len(p) <= 512 or '\x00' in p or '..' in p.replace('\\', '/').split('/'):
+            raise ValueError('Geçersiz konuk dosya yolu')
+    elif op == GUEST_OP_FILE_READ:
+        if set(params) != {'path', 'max_bytes', 'use_guest_elevation'}:
+            raise ValueError('lab.guest.file_read için geçersiz parametre kümesi')
+        p = params.get('path')
+        if not isinstance(p, str) or not 1 <= len(p) <= 512 or '\x00' in p or '..' in p.replace('\\', '/').split('/'):
+            raise ValueError('Geçersiz konuk okuma yolu')
+        mb = params.get('max_bytes')
+        if type(mb) is not int or not 1 <= mb <= 262144:
+            raise ValueError('max_bytes 1–262144 tam sayı olmalıdır')
+    elif op == GUEST_OP_FILE_WRITE:
+        if set(params) != {'path', 'content', 'overwrite', 'use_guest_elevation'}:
+            raise ValueError('lab.guest.file_write için geçersiz parametre kümesi')
+        p = params.get('path')
+        c = params.get('content')
+        if not isinstance(p, str) or not 1 <= len(p) <= 512 or '\x00' in p or '..' in p.replace('\\', '/').split('/'):
+            raise ValueError('Geçersiz konuk yazma dosya yolu')
+        if not isinstance(c, str) or len(c.encode('utf-8')) > 262144:
+            raise ValueError('Geçersiz konuk dosya içeriği')
+        if type(params.get('overwrite')) is not bool:
+            raise ValueError('overwrite alanı bool olmalıdır')
+    elif op == GUEST_OP_COMMAND_EXEC:
+        if set(params) != {'shell', 'command', 'working_dir', 'timeout_seconds', 'use_guest_elevation'}:
+            raise ValueError('lab.guest.command_exec için geçersiz parametre kümesi')
+        if params.get('shell') not in ('powershell', 'cmd', 'sh', 'bash'):
+            raise ValueError('Desteklenmeyen konuk kabuğu')
+        cmd = params.get('command')
+        if not isinstance(cmd, str) or not 1 <= len(cmd) <= 8192 or '\x00' in cmd:
+            raise ValueError('Geçersiz konuk komutu')
+        wd = params.get('working_dir')
+        if not isinstance(wd, str) or len(wd) > 512 or '\x00' in wd or '..' in wd.replace('\\', '/').split('/'):
+            raise ValueError('Geçersiz konuk çalışma dizini')
+        ts = params.get('timeout_seconds')
+        if type(ts) is not int or not 1 <= ts <= 120:
+            raise ValueError('timeout_seconds 1–120 tam sayı olmalıdır')
+    elif op == GUEST_OP_PACKAGE_MANAGE:
+        if set(params) != {'action', 'package_name', 'manager', 'use_guest_elevation'}:
+            raise ValueError('lab.guest.package_manage için geçersiz parametre kümesi')
+        if params.get('manager') not in ('apt', 'dnf', 'pacman', 'choco', 'winget', 'msi', 'fixture'):
+            raise ValueError('Desteklenmeyen paket yöneticisi')
+        if params.get('action') not in ('install', 'remove', 'query'):
+            raise ValueError('Desteklenmeyen paket eylemi')
+        pkg = params.get('package_name')
+        if not isinstance(pkg, str) or not re.fullmatch(r'^[A-Za-z0-9][A-Za-z0-9._+-]{0,127}$', pkg):
+            raise ValueError('Geçersiz paket adı')
+    elif op == GUEST_OP_OS_CONFIG:
+        if set(params) != {'target_kind', 'target_name', 'action', 'value', 'use_guest_elevation'}:
+            raise ValueError('lab.guest.service_or_config için geçersiz parametre kümesi')
+        if params.get('target_kind') not in ('service', 'registry', 'os_setting'):
+            raise ValueError('Desteklenmeyen servis/ayar türü')
+        if params.get('action') not in ('get', 'set', 'start', 'stop', 'restart', 'delete'):
+            raise ValueError('Desteklenmeyen servis/ayar eylemi')
+        tn = params.get('target_name')
+        if not isinstance(tn, str) or not 1 <= len(tn) <= 256 or _SHELL_META_RE.search(tn):
+            raise ValueError('Geçersiz servis/ayar hedef adı')
+        val = params.get('value')
+        if not isinstance(val, str) or len(val) > 4096 or '\x00' in val:
+            raise ValueError('Geçersiz servis/ayar değeri')
+    else:
+        raise ValueError(f'Bilinmeyen konuk işlemi: {op!r}')
+    check_no_hypervisor_or_host_escape(op, params)
+    return copy.deepcopy(action)
+
+
+def _validate_privileged_self_dev_action(action: dict) -> dict:
+    from rea_self_dev_executor import _FORBIDDEN_CMD_BINARIES, _FORBIDDEN_GIT_SUBCOMMANDS
+    op = action['operation']
+    # Model may NEVER supply workspace_root, destination_root, grant_id, or request promotion!
+    forbidden_keys = {'workspace_root', 'destination_root', 'grant_id', 'promotion_action', 'separate_promotion_approval'}
+    if forbidden_keys & set(action):
+        raise ValueError('Model geliştirme çalışma alanını değiştiremez veya canlıya aktarım (promotion) isteyemez')
+    params = {k: v for k, v in action.items() if k != 'operation'}
+
+    def _check_rel_path(rp):
+        if not isinstance(rp, str) or not 1 <= len(rp) <= 512 or '\x00' in rp:
+            raise ValueError('Geçersiz göreli dosya yolu')
+        if rp.startswith(('/', '\\')) or ':' in rp.split('/')[0]:
+            raise ValueError('Self-Dev yolu yalnız onaylı izole çalışma alanına göreli olabilir')
+        parts = Path(rp.replace('\\', '/')).parts
+        if any(seg in ('..', '.git') for seg in parts):
+            raise ValueError('Self-Dev yolunda ".." veya ".git" yasaktır')
+        low = rp.lower()
+        if any(bad in low for bad in ('/etc/pve', '.codex', '.ssh', '.local/share/rehkc', 'ankare-product-stage')):
+            raise ValueError('Korunan host/arşiv yolu Self-Dev hedefi olamaz')
+
+    if op in ('self_dev.file_read', 'self_dev.file_delete'):
+        if set(params) != {'rel_path'}:
+            raise ValueError(f'{op} yalnız rel_path parametresi kabul eder')
+        _check_rel_path(params['rel_path'])
+    elif op == 'self_dev.file_write':
+        if set(params) != {'rel_path', 'content'}:
+            raise ValueError('self_dev.file_write yalnız rel_path ve content parametrelerini kabul eder')
+        _check_rel_path(params['rel_path'])
+        if not isinstance(params['content'], str) or len(params['content'].encode('utf-8')) > 262144:
+            raise ValueError('Geçersiz Self-Dev dosya içeriği')
+    elif op == 'self_dev.command_exec':
+        if set(params) - {'argv', 'cwd_rel', 'timeout_seconds'}:
+            raise ValueError('self_dev.command_exec için beklenmeyen parametre')
+        argv = params.get('argv')
+        if (not isinstance(argv, list) or not 1 <= len(argv) <= 64
+                or any(not isinstance(a, str) or not a or len(a) > 1024 or '\x00' in a for a in argv)):
+            raise ValueError('Geçersiz Self-Dev komut argv listesi')
+        prog_base = Path(argv[0]).name.lower()
+        if prog_base in _FORBIDDEN_CMD_BINARIES:
+            raise ValueError(f'İzin verilmeyen Self-Dev sandbox ikilisi: {prog_base!r}')
+        if prog_base == 'git':
+            subcmd = next((a for a in argv[1:] if not a.startswith('-')), '')
+            if subcmd in _FORBIDDEN_GIT_SUBCOMMANDS:
+                raise ValueError(f'Yasak git alt komutu (canlı aktarım/yayın yasak): git {subcmd}')
+        if 'cwd_rel' in params:
+            cwd_rel = params['cwd_rel']
+            if cwd_rel != '':
+                _check_rel_path(cwd_rel)
+        if 'timeout_seconds' in params:
+            ts = params['timeout_seconds']
+            if type(ts) is not int or not 1 <= ts <= 120:
+                raise ValueError('Self-Dev timeout_seconds 1–120 tam sayı olmalıdır')
+    else:
+        raise ValueError(f'Bilinmeyen Self-Dev işlemi: {op!r}')
+    return copy.deepcopy(action)
+
+
+def validate_engineer_action(action, *, allow_privileged: bool = False):
+    """Strictly validate a single typed Yardımcı Mühendis proposed action.
+
+    When `allow_privileged=False` (default), strictly rejects `lab.guest.*` and `self_dev.*`
+    so static bounded analysis remains completely unchanged.
+    When `allow_privileged=True`, validates typed `lab.guest.*` and `self_dev.*` proposals
+    WITHOUT ever delegating them to `AgentTools.validate_action`.
+    """
     if not isinstance(action, dict):
         raise ValueError('Önerilen işlem bir JSON nesnesi olmalıdır')
     op = action.get('operation')
+    if allow_privileged and isinstance(op, str) and op in ENGINEER_PRIVILEGED_OPERATIONS:
+        if op in ENGINEER_LAB_PRIVILEGED_OPERATIONS:
+            return _validate_privileged_lab_action(action)
+        return _validate_privileged_self_dev_action(action)
     if not isinstance(op, str) or op not in ENGINEER_BOUNDED_OPERATIONS or op not in ALLOWED_TASK_OPERATIONS:
         raise ValueError(f'İşlem ({op!r}) Yardımcı Mühendis sınırlı izin listesi dışında')
     for k, v in action.items():
@@ -602,8 +834,14 @@ def validate_engineer_action(action):
     return copy.deepcopy(action)
 
 
-def engineer_response_schema(allowed_operations, visible_evidence_ids, *, mode=MODE_REVIEW_ONLY):
-    """Build strict JSON Schema for Yardımcı Mühendis responses (ZERO ambient tools)."""
+def engineer_response_schema(allowed_operations, visible_evidence_ids, *, mode=MODE_REVIEW_ONLY,
+                             privileged_lab_enabled: bool = False,
+                             privileged_self_dev_enabled: bool = False):
+    """Build strict JSON Schema for Yardımcı Mühendis responses (ZERO ambient tools).
+
+    Privileged `lab.guest.*` and `self_dev.*` proposal branches are included ONLY when the
+    corresponding run-bound GUI privilege grant is explicitly active (`default OFF`).
+    """
     from rea_model_adapter import object_schema
 
     id_schema = (
@@ -649,6 +887,68 @@ def engineer_response_schema(allowed_operations, visible_evidence_ids, *, mode=M
             'operation': {'type': 'string', 'enum': linux_ops},
             'procedure': {'type': 'string', 'maxLength': 256},
         }))
+
+    if mode == MODE_BOUNDED_ACTION and privileged_lab_enabled:
+        action_branches.extend([
+            object_schema({
+                'operation': {'type': 'string', 'enum': ['lab.guest.file_delete', 'lab.guest.file_list']},
+                'path': {'type': 'string', 'minLength': 1, 'maxLength': 512},
+                'use_guest_elevation': {'type': 'boolean'},
+            }),
+            object_schema({
+                'operation': {'type': 'string', 'enum': ['lab.guest.file_read']},
+                'path': {'type': 'string', 'minLength': 1, 'maxLength': 512},
+                'max_bytes': {'type': 'integer', 'minimum': 1, 'maximum': 262144},
+                'use_guest_elevation': {'type': 'boolean'},
+            }),
+            object_schema({
+                'operation': {'type': 'string', 'enum': ['lab.guest.file_write']},
+                'path': {'type': 'string', 'minLength': 1, 'maxLength': 512},
+                'content': {'type': 'string', 'maxLength': 262144},
+                'overwrite': {'type': 'boolean'},
+                'use_guest_elevation': {'type': 'boolean'},
+            }),
+            object_schema({
+                'operation': {'type': 'string', 'enum': ['lab.guest.command_exec']},
+                'shell': {'type': 'string', 'enum': ['powershell', 'cmd', 'sh', 'bash']},
+                'command': {'type': 'string', 'minLength': 1, 'maxLength': 8192},
+                'working_dir': {'type': 'string', 'maxLength': 512},
+                'timeout_seconds': {'type': 'integer', 'minimum': 1, 'maximum': 120},
+                'use_guest_elevation': {'type': 'boolean'},
+            }),
+            object_schema({
+                'operation': {'type': 'string', 'enum': ['lab.guest.package_manage']},
+                'action': {'type': 'string', 'enum': ['install', 'remove', 'query']},
+                'package_name': {'type': 'string', 'minLength': 1, 'maxLength': 128, 'pattern': r'^[A-Za-z0-9][A-Za-z0-9._+-]{0,127}$'},
+                'manager': {'type': 'string', 'enum': ['apt', 'dnf', 'pacman', 'choco', 'winget', 'msi', 'fixture']},
+                'use_guest_elevation': {'type': 'boolean'},
+            }),
+            object_schema({
+                'operation': {'type': 'string', 'enum': ['lab.guest.os_config']},
+                'target_kind': {'type': 'string', 'enum': ['service', 'registry', 'os_setting']},
+                'target_name': {'type': 'string', 'minLength': 1, 'maxLength': 256},
+                'action': {'type': 'string', 'enum': ['get', 'set', 'start', 'stop', 'restart', 'delete']},
+                'value': {'type': 'string', 'maxLength': 4096},
+                'use_guest_elevation': {'type': 'boolean'},
+            }),
+        ])
+
+    if mode == MODE_BOUNDED_ACTION and privileged_self_dev_enabled:
+        action_branches.extend([
+            object_schema({
+                'operation': {'type': 'string', 'enum': ['self_dev.file_read', 'self_dev.file_delete']},
+                'rel_path': {'type': 'string', 'minLength': 1, 'maxLength': 512},
+            }),
+            object_schema({
+                'operation': {'type': 'string', 'enum': ['self_dev.file_write']},
+                'rel_path': {'type': 'string', 'minLength': 1, 'maxLength': 512},
+                'content': {'type': 'string', 'maxLength': 262144},
+            }),
+            object_schema({
+                'operation': {'type': 'string', 'enum': ['self_dev.command_exec']},
+                'argv': {'type': 'array', 'items': {'type': 'string', 'minLength': 1, 'maxLength': 1024}, 'minItems': 1, 'maxItems': 64},
+            }),
+        ])
 
     if action_branches:
         action_schema = {'anyOf': action_branches} if len(action_branches) > 1 else action_branches[0]
@@ -898,11 +1198,15 @@ def _compact_evidence_for_engineer(entries, focus_refs, context_budget):
 
 
 def invoke_engineer(coordinator, purpose, *, focus_refs=(), request_nonce=None,
-                    check=lambda: None, timeout=None):
+                    check=lambda: None, timeout=None, privilege_bridge=None):
     """Invoke Yardımcı Mühendis once through RunCoordinator + MeteredAdapter (ZERO ambient tools).
 
     Persists an immutable `engineer_proposal` evidence row. NEVER executes any tool.
     NEVER performs automatic model switching on 429/401/403/timeout/unavailability.
+    When `privilege_bridge` is supplied AND an operator-confirmed GUI privilege grant is
+    active on this exact `(run_id, target_sha256, fence)`, the structured proposal schema
+    allows typed `lab.guest.*` / `self_dev.*` proposals that STILL require separate
+    per-action operator approval + RunPrivilegeBridge re-verification before execution.
     """
     from rea_quality_routing import MeteredAdapter, inference_key
     from rea_role_models import classify_fallback_eligibility
@@ -976,6 +1280,28 @@ def invoke_engineer(coordinator, purpose, *, focus_refs=(), request_nonce=None,
             if act.get('operation'):
                 already_attempted.append([act.get('operation'), act.get('procedure', '')])
 
+    # Inspect active operator-confirmed GUI privilege grants (DEFAULT OFF if absent/inactive/mismatched).
+    priv_state = {
+        'lab_grant_active': False,
+        'lab_grant_id': None,
+        'lab_approval_epoch': 0,
+        'lab_guest_identity_sha256': None,
+        'lab_guest_network_isolation_verified': False,
+        'lab_network_isolation_receipt_sha256': '',
+        'self_dev_grant_active': False,
+        'self_dev_grant_id': None,
+        'self_dev_approval_epoch': 0,
+        'self_dev_workspace_sha256': None,
+        'self_dev_workspace_root': None,
+        'self_dev_os_sandbox_available': False,
+    }
+    if (policy['mode'] == MODE_BOUNDED_ACTION
+            and privilege_bridge is not None
+            and hasattr(privilege_bridge, 'inspect_active_grants_for_coordinator')):
+        priv_state = privilege_bridge.inspect_active_grants_for_coordinator(coordinator)
+    priv_lab_enabled = bool(priv_state.get('lab_grant_active'))
+    priv_sd_enabled = bool(priv_state.get('self_dev_grant_active'))
+
     scratch_context = None
     if is_code_edit:
         from rea_engineer_code_edit import collect_scratch_context_for_model
@@ -1027,15 +1353,41 @@ def invoke_engineer(coordinator, purpose, *, focus_refs=(), request_nonce=None,
                 base_ops = [op for op in base_ops if op in at]
             schema_ops = base_ops
 
-        schema = engineer_response_schema(schema_ops, snapshot_ids, mode=policy['mode'])
+        schema = engineer_response_schema(
+            schema_ops,
+            snapshot_ids,
+            mode=policy['mode'],
+            privileged_lab_enabled=priv_lab_enabled,
+            privileged_self_dev_enabled=priv_sd_enabled,
+        )
+        priv_ops_note = []
+        allowed_action_descriptors = [{'operation': op} for op in schema_ops]
+        if priv_lab_enabled:
+            priv_ops_note.append(
+                'Active operator LAB full-authority grant for selected guest ONLY '
+                f"(network_isolation_verified={priv_state['lab_guest_network_isolation_verified']}): "
+                'typed lab.guest.* proposals allowed; model NEVER selects guest, NEVER supplies tokens, '
+                'and NEVER self-approves.'
+            )
+            allowed_action_descriptors.extend({'operation': op} for op in ENGINEER_LAB_PRIVILEGED_OPERATIONS)
+        if priv_sd_enabled:
+            priv_ops_note.append(
+                'Active operator Self-Dev grant for approved isolated workspace ONLY '
+                f"(os_sandbox_available={priv_state['self_dev_os_sandbox_available']}): "
+                'typed self_dev.* proposals allowed; model NEVER selects workspace, NEVER promotes/merges/pushes, '
+                'and NEVER self-approves.'
+            )
+            allowed_action_descriptors.extend({'operation': op} for op in ENGINEER_SELF_DEV_OPERATIONS)
         mode_instruction = (
             'MODE=review_only (READ-ONLY ADVICE). Provide diagnosis, critique, and advisory next steps. '
             'No tool will be executed automatically.'
             if policy['mode'] == MODE_REVIEW_ONLY else
-            'MODE=bounded_action (OPERATOR-APPROVED BOUNDED OPS ONLY). Provide diagnosis, critique, and at most '
+            'MODE=bounded_action (OPERATOR-APPROVED OPS ONLY). Provide diagnosis, critique, and at most '
             '2 concrete typed proposals strictly from the schema allowlist. Every action requires explicit '
             'operator confirmation before execution.'
         )
+        if priv_ops_note:
+            mode_instruction = mode_instruction + '\n' + '\n'.join(priv_ops_note)
         user_envelope = {
             'target_sha256': coordinator.master.digest,
             'goal': cfg.get('goal', ''),
@@ -1050,7 +1402,7 @@ def invoke_engineer(coordinator, purpose, *, focus_refs=(), request_nonce=None,
             'already_attempted': already_attempted[-16:],
             'decision_constraints': {
                 'required_evidence_refs': clean_focus[:8],
-                'allowed_actions': [{'operation': op} for op in schema_ops],
+                'allowed_actions': allowed_action_descriptors,
             },
         }
         messages = [
@@ -1194,6 +1546,13 @@ def invoke_engineer(coordinator, purpose, *, focus_refs=(), request_nonce=None,
         for idx, prop in enumerate(value.get('proposed_actions') or ()):
             act = copy.deepcopy(prop['action'])
             prop_refs = list(prop.get('evidence_refs') or ())
+            op = act.get('operation')
+            req_grant = required_grant_type_for_engineer_operation(op) if isinstance(op, str) else None
+            is_priv = req_grant is not None
+            action_category = (
+                'lab_privileged' if op in ENGINEER_LAB_PRIVILEGED_OPERATIONS else
+                ('self_dev_privileged' if op in ENGINEER_SELF_DEV_OPERATIONS else 'static_bounded')
+            )
             admissible = True
             rejection_reason = None
             if any(type(r) is not int or r not in visible_set for r in prop_refs):
@@ -1201,22 +1560,38 @@ def invoke_engineer(coordinator, purpose, *, focus_refs=(), request_nonce=None,
                 rejection_reason = 'foreign_or_missing_evidence_ref'
             else:
                 try:
-                    validate_engineer_action(act)
+                    validate_engineer_action(act, allow_privileged=is_priv)
                 except Exception as act_exc:
                     admissible = False
                     rejection_reason = str(act_exc)[:240]
             if admissible and policy['mode'] == MODE_REVIEW_ONLY:
                 admissible = False
                 rejection_reason = 'review_only_mode_read_only'
+            elif admissible and is_priv:
+                if op in ENGINEER_LAB_PRIVILEGED_OPERATIONS:
+                    if not priv_lab_enabled:
+                        admissible = False
+                        rejection_reason = 'lab_full_authority_grant_not_active'
+                    elif (op == 'lab.guest.command_exec'
+                          or (op == 'lab.guest.package_manage' and act.get('action') in ('install', 'remove'))):
+                        if not priv_state.get('lab_guest_network_isolation_verified'):
+                            admissible = False
+                            rejection_reason = 'guest_network_isolation_unverified'
+                elif op in ENGINEER_SELF_DEV_OPERATIONS:
+                    if not priv_sd_enabled:
+                        admissible = False
+                        rejection_reason = 'ankare_self_dev_grant_not_active'
+                    elif op == 'self_dev.command_exec' and not priv_state.get('self_dev_os_sandbox_available'):
+                        admissible = False
+                        rejection_reason = 'os_sandbox_unavailable'
             elif admissible:
-                op = act.get('operation')
                 if op not in policy['allowed_operations']:
                     admissible = False
                     rejection_reason = f'operation_not_in_engineer_allowlist:{op}'
                 elif run_allowed_tools is not None and op not in run_allowed_tools:
                     admissible = False
                     rejection_reason = f'operation_not_in_run_allowed_tools:{op}'
-            validated_proposals.append({
+            entry_item = {
                 'action_index': idx,
                 'action': act,
                 'action_sha256': fingerprint(act),
@@ -1225,7 +1600,11 @@ def invoke_engineer(coordinator, purpose, *, focus_refs=(), request_nonce=None,
                 'evidence_refs': prop_refs,
                 'admissible': admissible,
                 'rejection_reason': rejection_reason,
-            })
+            }
+            if is_priv:
+                entry_item['action_category'] = action_category
+                entry_item['required_grant_type'] = req_grant
+            validated_proposals.append(entry_item)
 
     cap_summary = profile_capability_summary(active_profile, transfer=transfer)
     ts = datetime.now(timezone.utc).isoformat()
@@ -1313,10 +1692,11 @@ def invoke_engineer(coordinator, purpose, *, focus_refs=(), request_nonce=None,
 
 
 def record_engineer_action_decision(state_path, run_id, proposal_ref, action_index, decision,
-                                    *, reason='operator_gui_decision'):
+                                    *, reason='operator_gui_decision', coordinator=None):
     """Persist an immutable operator approval or denial for a concrete Yardımcı Mühendis proposal item.
 
     Stored strictly separately from the proposal itself and from any tool execution result.
+    When `coordinator` is supplied, validates ownership & fence directly inside the active session.
     """
     from rea_orchestrator import EvidenceStore
 
@@ -1340,7 +1720,11 @@ def record_engineer_action_decision(state_path, run_id, proposal_ref, action_ind
             run = journal.run(run_id)
             if run['state'] in ('completed', 'cancelled'):
                 raise RecoveryRequired('Tamamlanmış veya iptal edilmiş RUN içinde öneri kararı kaydedilemez')
-            if run['owner'] and owner_alive(run['owner']) is not False:
+            if coordinator is not None:
+                if coordinator.run_id != run_id:
+                    raise RecoveryRequired('Koordinatör RUN_ID uyuşmazlığı')
+                journal._owned(run_id, coordinator.owner, coordinator.fence)
+            elif run['owner'] and owner_alive(run['owner']) is not False:
                 raise RecoveryRequired('Görev şu an çalışıyor; öneri kararı için önce duraklatın')
             cfg = run['document']['configuration']['configuration']
             raw_policy = cfg.get('engineer_policy')
@@ -1372,6 +1756,8 @@ def record_engineer_action_decision(state_path, run_id, proposal_ref, action_ind
             action_sha = fingerprint(action)
             if item.get('action_sha256') != action_sha:
                 raise RecoveryRequired('Öneri işlem SHA-256 bütünlüğü bozulmuş')
+            req_grant = required_grant_type_for_engineer_operation(action.get('operation', ''))
+            is_priv = req_grant is not None
 
             # Check prior decisions for this exact (proposal_ref, action_index).
             prior_decisions = [
@@ -1391,11 +1777,12 @@ def record_engineer_action_decision(state_path, run_id, proposal_ref, action_ind
                         'Güvenlik/izin kapısından geçemeyen öneri onaylanamaz: '
                         + str(item.get('rejection_reason') or 'inadmissible')
                     )
-                validate_engineer_action(action)
-                if action['operation'] not in policy['allowed_operations']:
-                    raise RecoveryRequired('İşlem Yardımcı Mühendis izin listesi dışında')
-                if cfg.get('allowed_tools') and action['operation'] not in cfg['allowed_tools']:
-                    raise RecoveryRequired('İşlem görevin izinli analiz araçları (allowed_tools) dışında')
+                validate_engineer_action(action, allow_privileged=is_priv)
+                if not is_priv:
+                    if action['operation'] not in policy['allowed_operations']:
+                        raise RecoveryRequired('İşlem Yardımcı Mühendis izin listesi dışında')
+                    if cfg.get('allowed_tools') and action['operation'] not in cfg['allowed_tools']:
+                        raise RecoveryRequired('İşlem görevin izinli analiz araçları (allowed_tools) dışında')
                 existing_ok = next((e for e in prior_decisions if e['payload'].get('decision') == 'approved'), None)
                 if existing_ok is not None:
                     return {
@@ -1423,6 +1810,8 @@ def record_engineer_action_decision(state_path, run_id, proposal_ref, action_ind
                 'reason': reason.strip(),
                 'operator_authorized': True,
             }
+            if is_priv:
+                dec_payload['required_grant_type'] = req_grant
             ev_id = store.append(run_id, run['target'], 'operator', 'engineer_action_decision', dec_payload, [proposal_ref])
             journal._event(
                 run_id, None, f'engineer_action_{decision}',
@@ -1449,17 +1838,22 @@ def record_engineer_action_decision(state_path, run_id, proposal_ref, action_ind
         store.close()
 
 
-def admit_engineer_action(coordinator, proposal_ref, action_index, *, approval_ref=None):
-    """Fail-closed runtime policy gate for any bounded Yardımcı Mühendis action execution.
+def admit_engineer_action(coordinator, proposal_ref, action_index, *, approval_ref=None, privilege_bridge=None):
+    """Fail-closed runtime policy gate for any bounded or privileged Yardımcı Mühendis action execution.
 
     Always records an immutable `engineer_action_audit` row (admitted or denied).
+    Privileged `lab.guest.*` and `self_dev.*` actions additionally require BOTH an active
+    operator-confirmed GUI grant verified through `privilege_bridge` AND separate per-action
+    operator approval (`engineer_action_decision`).
     """
+    from rea_privilege_grants import PrivilegeDenied
+
     run_row = coordinator.journal.run(coordinator.run_id)
     cfg = run_row['document']['configuration']['configuration']
     raw_policy = cfg.get('engineer_policy')
     ts = datetime.now(timezone.utc).isoformat()
 
-    def _audit(decision, reason, *, op_name=None, act_sha=None, parents=()):
+    def _audit(decision, reason, *, op_name=None, act_sha=None, parents=(), extra=None):
         payload = {
             'schema': 'rea.engineer-audit/1',
             'run_id': coordinator.run_id,
@@ -1477,6 +1871,8 @@ def admit_engineer_action(coordinator, proposal_ref, action_index, *, approval_r
             'protected_boundaries': list(PROTECTED_BOUNDARIES),
             'non_bypassable_gates': list(NON_BYPASSABLE_GATES),
         }
+        if isinstance(extra, dict):
+            payload.update(extra)
         try:
             return coordinator.master.record('engineer-policy-gate', 'engineer_action_audit', payload, list(parents))
         except Exception:
@@ -1524,22 +1920,26 @@ def admit_engineer_action(coordinator, proposal_ref, action_index, *, approval_r
     action = copy.deepcopy(item['action'])
     action_sha = fingerprint(action)
     op_name = action.get('operation')
+    req_grant = required_grant_type_for_engineer_operation(op_name or '')
+    is_priv = req_grant is not None
+
     if item.get('action_sha256') != action_sha or item.get('admissible') is not True:
         _audit('denied', 'proposal_not_admissible_or_tampered', op_name=op_name, act_sha=action_sha, parents=[proposal_ref])
         raise RecoveryRequired('Öneri işlem bütünlüğü veya kabul durumu geçersiz')
     try:
-        validate_engineer_action(action)
+        validate_engineer_action(action, allow_privileged=is_priv)
     except Exception as exc:
         _audit('denied', str(exc)[:240], op_name=op_name, act_sha=action_sha, parents=[proposal_ref])
         raise RecoveryRequired(str(exc)) from exc
-    if op_name not in policy['allowed_operations']:
-        _audit('denied', f'operation_outside_engineer_allowlist:{op_name}', op_name=op_name, act_sha=action_sha, parents=[proposal_ref])
-        raise RecoveryRequired(f'İşlem ({op_name}) Yardımcı Mühendis izin listesi dışında')
-    if cfg.get('allowed_tools') and op_name not in cfg['allowed_tools']:
-        _audit('denied', f'operation_outside_run_allowed_tools:{op_name}', op_name=op_name, act_sha=action_sha, parents=[proposal_ref])
-        raise RecoveryRequired(f'İşlem ({op_name}) görevin izinli araç listesi dışında')
+    if not is_priv:
+        if op_name not in policy['allowed_operations']:
+            _audit('denied', f'operation_outside_engineer_allowlist:{op_name}', op_name=op_name, act_sha=action_sha, parents=[proposal_ref])
+            raise RecoveryRequired(f'İşlem ({op_name}) Yardımcı Mühendis izin listesi dışında')
+        if cfg.get('allowed_tools') and op_name not in cfg['allowed_tools']:
+            _audit('denied', f'operation_outside_run_allowed_tools:{op_name}', op_name=op_name, act_sha=action_sha, parents=[proposal_ref])
+            raise RecoveryRequired(f'İşlem ({op_name}) görevin izinli araç listesi dışında')
 
-    # Check operator approval & ensure no denial exists.
+    # Check distinct operator approval & ensure no denial exists.
     matching_decisions = [
         e for e in entries
         if e['kind'] == 'engineer_action_decision'
@@ -1561,8 +1961,43 @@ def admit_engineer_action(coordinator, proposal_ref, action_index, *, approval_r
         raise RecoveryRequired('Yardımcı Mühendis işlemi için açık operatör onayı eksik')
     chosen_approval = approvals[-1]
 
-    # OS-first LAB verification gate for remote operations.
-    if op_name in (set(IDA_SAFE_OPERATIONS) | set(LINUX_LAB_SAFE_OPERATIONS) | set(WINDOWS_LAB_READONLY_OPERATIONS)):
+    verified_priv_grant = None
+    audit_extra = {}
+    if is_priv:
+        if privilege_bridge is None or not hasattr(privilege_bridge, 'verify_active_grant_for_engineer'):
+            _audit('denied', 'missing_privilege_bridge', op_name=op_name, act_sha=action_sha,
+                   parents=[proposal_ref, chosen_approval['id']], extra={'required_grant_type': req_grant})
+            raise PrivilegeDenied(
+                'missing_privilege_bridge',
+                f'Yetkili Yardımcı Mühendis işlemi ({op_name}) için aktif GUI RunPrivilegeBridge bağlantısı gereklidir',
+            )
+        try:
+            verified_priv_grant = privilege_bridge.verify_active_grant_for_engineer(
+                coordinator,
+                required_grant_type=req_grant,
+                operation=op_name,
+                action=action,
+            )
+        except PrivilegeDenied as exc:
+            _audit('denied', exc.code, op_name=op_name, act_sha=action_sha,
+                   parents=[proposal_ref, chosen_approval['id']],
+                   extra={'required_grant_type': req_grant, 'detail': str(exc)[:240]})
+            raise
+        audit_extra = {
+            'required_grant_type': req_grant,
+            'privilege_grant_id': verified_priv_grant['grant_id'],
+            'privilege_approval_epoch': verified_priv_grant['approval_epoch'],
+            'privilege_fence': verified_priv_grant['run_lifecycle_fence'],
+        }
+        if 'guest_identity' in verified_priv_grant:
+            audit_extra['guest_identity_sha256'] = verified_priv_grant['guest_identity']['guest_identity_sha256']
+            audit_extra['guest_network_isolation_verified'] = bool(
+                verified_priv_grant['guest_identity'].get('guest_network_isolation_verified')
+            )
+        if 'isolated_workspace' in verified_priv_grant:
+            audit_extra['workspace_sha256'] = verified_priv_grant['isolated_workspace']['workspace_sha256']
+    # OS-first LAB verification gate for remote static operations.
+    elif op_name in (set(IDA_SAFE_OPERATIONS) | set(LINUX_LAB_SAFE_OPERATIONS) | set(WINDOWS_LAB_READONLY_OPERATIONS)):
         gos = cfg.get('lab_guest_os')
         if not isinstance(gos, dict) or gos.get('trusted') is not True:
             _audit('denied', 'missing_verified_guest_os_context', op_name=op_name, act_sha=action_sha,
@@ -1599,14 +2034,19 @@ def admit_engineer_action(coordinator, proposal_ref, action_index, *, approval_r
         reservation = coordinator.once(budget_key, _reserve_action)
     except BudgetExhausted as exc:
         _audit('denied', 'engineer_action_budget_exhausted', op_name=op_name, act_sha=action_sha,
-               parents=[proposal_ref, chosen_approval['id']])
+               parents=[proposal_ref, chosen_approval['id']], extra=audit_extra or None)
         raise
 
-    audit_ref = _audit(
-        'admitted', 'operator_approved_bounded_engineer_action',
-        op_name=op_name, act_sha=action_sha, parents=[proposal_ref, chosen_approval['id']],
+    audit_reason = (
+        f'operator_approved_privileged_engineer_action:{req_grant}'
+        if is_priv else 'operator_approved_bounded_engineer_action'
     )
-    return {
+    audit_ref = _audit(
+        'admitted', audit_reason,
+        op_name=op_name, act_sha=action_sha, parents=[proposal_ref, chosen_approval['id']],
+        extra=audit_extra or None,
+    )
+    out = {
         'schema': 'rea.engineer-action-grant/1',
         'admitted': True,
         'audit_ref': audit_ref,
@@ -1617,23 +2057,171 @@ def admit_engineer_action(coordinator, proposal_ref, action_index, *, approval_r
         'action_sha256': action_sha,
         'policy_sha256': policy_sha,
         'reservation': reservation,
+        'privileged': is_priv,
+        'required_grant_type': req_grant,
     }
+    if verified_priv_grant is not None:
+        out['privilege_grant'] = verified_priv_grant
+    return out
 
 
-def execute_engineer_action(coordinator, tools, proposal_ref, action_index, *, approval_ref=None):
-    """Execute one operator-approved bounded Yardımcı Mühendis action idempotently through RunCoordinator.
+def execute_engineer_action(coordinator, tools, proposal_ref, action_index, *, approval_ref=None,
+                            privilege_bridge=None, lab_client=None):
+    """Execute one operator-approved Yardımcı Mühendis action idempotently through RunCoordinator.
 
-    Enforces admit_engineer_action + admit_native + RunCoordinator.execute() idempotency.
-    Reuses existing AgentTools / LabTools registry operations; NEVER spawns arbitrary shell commands.
+    - Standard bounded static actions route through `admit_engineer_action` + `admit_native` + `tools.execute`.
+    - Privileged `lab.guest.*` / `self_dev.*` actions route through `admit_engineer_action` +
+      `RunCoordinator.execute('engineer.execute_privileged')` + `RunPrivilegeBridge` -> real
+      `LabClient.execute_guest_privileged` (Worker HMAC RPC) or `SelfDevExecutor` (`bubblewrap`),
+      NEVER through `AgentTools.execute`.
     Persists tool_result AND a separate `engineer_action_result` row; never mutates prior Critic/goal_verified.
     """
+    from rea_privilege_grants import GRANT_TYPE_LAB_FULL, GRANT_TYPE_SELF_DEV, redact_audit_payload
     from rea_role_policy import admit_native
 
-    grant = admit_engineer_action(coordinator, proposal_ref, action_index, approval_ref=approval_ref)
+    grant = admit_engineer_action(
+        coordinator, proposal_ref, action_index,
+        approval_ref=approval_ref, privilege_bridge=privilege_bridge,
+    )
     action = grant['action']
     action_sha = grant['action_sha256']
     eff_approval_ref = grant['approval_ref']
     task_id = f'engineer-action/{proposal_ref}/{action_index}/{action_sha[:16]}'
+
+    if grant.get('privileged'):
+        req_grant = grant['required_grant_type']
+        priv_grant = grant['privilege_grant']
+        op_name = action['operation']
+        params = {k: v for k, v in action.items() if k != 'operation'}
+        invocation = Invocation(
+            ENGINEER_PRIVILEGED_OP_ID,
+            {
+                'proposal_ref': proposal_ref,
+                'action_index': action_index,
+                'approval_ref': eff_approval_ref,
+                'grant_type': req_grant,
+                'grant_id': priv_grant['grant_id'],
+                'operation': op_name,
+                'action_sha256': action_sha,
+            },
+            machine='local',
+            evidence_refs=(proposal_ref, eff_approval_ref),
+            idempotency_key=task_id,
+        )
+
+        def _privileged_handler(ctx, _parameters):
+            ctx.agent = ENGINEER_ROLE
+            ctx.decision_evidence = proposal_ref
+            # Re-verify active GUI grant immediately before real backend dispatch (catches mid-flight revocation).
+            live_grant = privilege_bridge.verify_active_grant_for_engineer(
+                coordinator,
+                required_grant_type=req_grant,
+                operation=op_name,
+                action=action,
+            )
+            if req_grant == GRANT_TYPE_LAB_FULL:
+                raw_result = privilege_bridge.execute_lab_guest_action(
+                    op_name,
+                    params,
+                    lab_client=lab_client,
+                    task_id=task_id,
+                    coordinator=coordinator,
+                )
+                limitation_note = (
+                    'Operator-approved privileged Assistant Engineer in-guest LAB action via Worker HMAC RPC; '
+                    'remote rollback is not guaranteed and does not override Critic.'
+                )
+            elif req_grant == GRANT_TYPE_SELF_DEV:
+                if op_name == 'self_dev.file_write':
+                    raw_result = privilege_bridge.execute_self_dev_edit(
+                        params['rel_path'], params['content'], op='write', coordinator=coordinator,
+                    )
+                elif op_name == 'self_dev.file_read':
+                    raw_result = privilege_bridge.execute_self_dev_edit(
+                        params['rel_path'], None, op='read', coordinator=coordinator,
+                    )
+                elif op_name == 'self_dev.file_delete':
+                    raw_result = privilege_bridge.execute_self_dev_edit(
+                        params['rel_path'], None, op='delete', coordinator=coordinator,
+                    )
+                elif op_name == 'self_dev.command_exec':
+                    raw_result = privilege_bridge.execute_self_dev_command(
+                        params['argv'],
+                        cwd_rel=params.get('cwd_rel', ''),
+                        timeout_seconds=params.get('timeout_seconds', 30),
+                        coordinator=coordinator,
+                    )
+                else:
+                    raise RecoveryRequired(f'Desteklenmeyen Self-Dev mühendis işlemi: {op_name}')
+                limitation_note = (
+                    'Operator-approved privileged Assistant Engineer Self-Dev action inside isolated workspace '
+                    '(O_NOFOLLOW / bubblewrap); promotion/merge to main remains separately gated and does not override Critic.'
+                )
+            else:
+                raise RecoveryRequired(f'Bilinmeyen yetki türü: {req_grant!r}')
+
+            safe_result = redact_audit_payload(raw_result)
+            tool_ref = ctx.publish(
+                'tool_result',
+                {
+                    'action': redact_audit_payload(action),
+                    'result': safe_result,
+                    'status': 'observed',
+                    'source': ENGINEER_ROLE,
+                    'privileged_grant_type': req_grant,
+                    'privilege_grant_id': live_grant['grant_id'],
+                    'privilege_approval_epoch': live_grant['approval_epoch'],
+                    'engineer_proposal_ref': proposal_ref,
+                    'engineer_approval_ref': eff_approval_ref,
+                    'limitations': [limitation_note],
+                },
+                [proposal_ref, eff_approval_ref],
+            )
+            res_payload = {
+                'schema': 'rea.engineer-action-result/1',
+                'run_id': coordinator.run_id,
+                'target_sha256': coordinator.master.digest,
+                'timestamp_utc': datetime.now(timezone.utc).isoformat(),
+                'proposal_ref': proposal_ref,
+                'action_index': action_index,
+                'approval_ref': eff_approval_ref,
+                'audit_ref': grant['audit_ref'],
+                'tool_result_ref': tool_ref,
+                'privileged_grant_type': req_grant,
+                'privilege_grant_id': live_grant['grant_id'],
+                'privilege_approval_epoch': live_grant['approval_epoch'],
+                'action': redact_audit_payload(action),
+                'action_sha256': action_sha,
+                'status': 'executed',
+                'replaces_critic': False,
+                'modifies_goal_verified': False,
+            }
+            eng_res_ref = ctx.publish(
+                'engineer_action_result',
+                res_payload,
+                [proposal_ref, eff_approval_ref, tool_ref],
+            )
+            return {
+                'schema': 'rea.engineer-execute-receipt/1',
+                'run_id': coordinator.run_id,
+                'target_sha256': coordinator.master.digest,
+                'task_id': task_id,
+                'proposal_ref': proposal_ref,
+                'action_index': action_index,
+                'approval_ref': eff_approval_ref,
+                'tool_result_ref': tool_ref,
+                'engineer_result_ref': eng_res_ref,
+                'privileged_grant_type': req_grant,
+                'privilege_grant_id': live_grant['grant_id'],
+                'privilege_approval_epoch': live_grant['approval_epoch'],
+                'action': redact_audit_payload(action),
+                'action_sha256': action_sha,
+                'result': safe_result,
+                'status': 'executed',
+            }
+
+        return coordinator.execute(task_id, invocation, handler=_privileged_handler)
+
     machine_id = getattr(tools, 'static_context', {}).get('machine_id', 'local')
     params = {k: v for k, v in action.items() if k != 'operation'}
     invocation = Invocation(

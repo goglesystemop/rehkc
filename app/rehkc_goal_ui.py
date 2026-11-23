@@ -28,6 +28,7 @@ from rea_engineer_gateway import (
     ALL_ENGINEER_MODES,
     DEFERRED_FULL_MODE_TICKET,
     ENGINEER_MODES,
+    ENGINEER_PRIVILEGED_OPERATIONS,
     LOCAL_SAFE_OPERATIONS as ENGINEER_LOCAL_SAFE_OPS,
     MAX_ACTIONS_DEFAULT as ENGINEER_MAX_ACTIONS_DEFAULT,
     MAX_ACTIONS_MAX as ENGINEER_MAX_ACTIONS_MAX,
@@ -40,6 +41,8 @@ from rea_engineer_gateway import (
     MODE_REVIEW_ONLY as ENGINEER_MODE_REVIEW,
     MODE_SCOPED_CODE_EDIT as ENGINEER_MODE_SCOPED_EDIT,
     default_engineer_policy,
+    execute_engineer_action,
+    invoke_engineer,
     probe_engineer_providers,
     reassign_engineer_model,
     record_engineer_action_decision,
@@ -68,6 +71,8 @@ from rea_task_contract import ContractViolation
 from rea_task_store import cancel_run, request_safe_pause
 from rehkc_task_form import TaskRequirementsForm
 from rehkc_lab_ui import LabDialog
+from rehkc_privilege_panel import PrivilegeGrantsPanel
+from rea_privilege_runtime import RunPrivilegeBridge, read_authoritative_run_context
 
 TOOL_PERMISSION_TIPS = {
     'headers': 'Salt-okunur başlık önyüklemesi (PE/ELF · native bütçeden düşmez).',
@@ -443,6 +448,13 @@ class GoalDialog(ReferenceDialog):
         codex_layout.addWidget(self.codex_intervention_status)
         self._update_codex_intervention_notice()
         form.addRow(self.codex_intervention_group)
+        # Stage 6C / 6C-R1: Two independent default-OFF run-bound privilege grants wired to real runtime bridge.
+        self.privilege_panel=PrivilegeGrantsPanel(self)
+        self.privilege_bridge=RunPrivilegeBridge(self.privilege_panel)
+        self.privilege_panel.grantsChanged.connect(self._update_readiness_view)
+        self.target_edit.textChanged.connect(self._sync_privilege_target_context)
+        form.addRow(self.privilege_panel)
+        self._sync_privilege_target_context()
         # Pre-run connection / capability / permission readiness summary view (strictly local state, zero extra probes).
         self.readiness_group=QGroupBox('Ön Hazırlık ve Yetki Özeti (Sunucu · Model · Araçlar · Worker · İzinler)')
         readiness_layout=QVBoxLayout(self.readiness_group)
@@ -601,10 +613,88 @@ class GoalDialog(ReferenceDialog):
 
     def closeEvent(self,event):
         self._cancel_startup_catalog_refresh()
+        if hasattr(self,'privilege_panel'):
+            self.privilege_panel.close_resources()
         if self.engineer_running:
             self.engineer_process.terminate()
             self.engineer_process.waitForFinished(2000)
         super().closeEvent(event)
+
+    def attach_lab_client(self, lab_client):
+        """Attach an authenticated LAB Worker client to the active GUI privilege runtime bridge."""
+        return self.privilege_bridge.attach_lab_client(lab_client)
+
+    def execute_authorized_lab_guest_action(self, operation, parameters, *, task_id=None, lab_client=None, coordinator=None):
+        """Execute a real Worker-enforced `lab.guest.*` operation gated by the GUI panel's active LAB grant."""
+        return self.privilege_bridge.execute_lab_guest_action(
+            operation, parameters, lab_client=lab_client, task_id=task_id, coordinator=coordinator,
+        )
+
+    def build_authorized_lab_intervention_tools(self, enrollment_path, binding, base_tools=None, **kwargs):
+        """Construct `LabInterventionTools` bound to the GUI panel's active `lab_full_authority` grant."""
+        return self.privilege_bridge.build_lab_intervention_tools(
+            enrollment_path, binding, base_tools=base_tools, **kwargs,
+        )
+
+    def submit_engineer_dev_request(self, *, proposed_feature_or_fix, reason, intended_workspace,
+                                    proposed_files, scope_summary, requested_by='assistant-engineer'):
+        """Record a Yardımcı Mühendis development need in durable audit & show GUI banner (never self-approves)."""
+        return self.privilege_bridge.submit_engineer_dev_request(
+            proposed_feature_or_fix=proposed_feature_or_fix,
+            reason=reason,
+            intended_workspace=intended_workspace,
+            proposed_files=proposed_files,
+            scope_summary=scope_summary,
+            requested_by=requested_by,
+        )
+
+    def execute_authorized_self_dev_edit(self, rel_path, content=None, *, op='write'):
+        """Execute a real isolated self-dev source edit gated by the GUI panel's active Self-Dev grant."""
+        return self.privilege_bridge.execute_self_dev_edit(rel_path, content, op=op)
+
+    def execute_authorized_self_dev_command(self, argv, *, cwd_rel='', timeout_seconds=30):
+        """Execute a real bubblewrap-sandboxed build/test command gated by the GUI panel's active Self-Dev grant."""
+        return self.privilege_bridge.execute_self_dev_command(
+            argv, cwd_rel=cwd_rel, timeout_seconds=timeout_seconds,
+        )
+
+    def request_authorized_self_dev_promotion(self, destination_root, *, promotion_action='merge_to_main',
+                                              separate_promotion_approval=None):
+        """Gate self-dev promotion separately from the GUI Self-Dev checkbox."""
+        return self.privilege_bridge.request_self_dev_promotion(
+            destination_root,
+            promotion_action=promotion_action,
+            separate_promotion_approval=separate_promotion_approval,
+        )
+
+    def _sync_privilege_target_context(self):
+        if not hasattr(self,'privilege_panel'):
+            return
+        raw=self.target_edit.text().strip()
+        digest=None
+        if raw:
+            try:
+                p=Path(raw)
+                if p.is_file() and not p.is_symlink() and p.stat().st_size<=128*1024*1024:
+                    from rea_analysis import digest_file
+                    digest=digest_file(p)
+            except OSError:
+                digest=None
+        if self.job_dir is not None and self.state_path is not None and self.run_id:
+            run_state=self.snapshot.get('state') if isinstance(self.snapshot,dict) else 'waiting'
+            self.privilege_panel.bind_durable_run(
+                job_dir=self.job_dir,
+                state_path=self.state_path,
+                run_id=self.run_id,
+                target_sha256=digest,
+                run_state=run_state,
+            )
+        else:
+            self.privilege_panel.set_task_context(
+                run_id=self.run_id,
+                target_sha256=digest,
+                run_state='unstarted',
+            )
 
     def _controls(self):
         super()._controls()
@@ -732,6 +822,8 @@ class GoalDialog(ReferenceDialog):
         if hasattr(self,'role_panel'):
             self.role_panel.set_lab_context(selection,ida=ida,lab_tools=lab_tools,x64dbg_gui=x64dbg_gui,
                                             hypervisor=self.lab_hypervisor,guest_os=self.lab_guest_os)
+        if hasattr(self,'privilege_panel'):
+            self.privilege_panel.set_lab_context(selection,guest_os=self.lab_guest_os,hypervisor=self.lab_hypervisor)
         self._update_tool_allowlist_note()
         self._controls()
 
@@ -1081,6 +1173,77 @@ class GoalDialog(ReferenceDialog):
                 self.engineer_action_status.setText('Yardımcı Mühendis yanıtı alındı; SQLite günlüğünü inceleyin.')
         self._controls()
 
+    def _has_active_live_privilege_grant(self):
+        if not hasattr(self,'privilege_panel') or not self.run_id:
+            return False
+        mgr=getattr(self.privilege_panel,'manager',None)
+        if mgr is None:
+            return False
+        from rea_privilege_grants import GRANT_TYPE_LAB_FULL, GRANT_TYPE_SELF_DEV
+        return bool(
+            mgr.active_grant(GRANT_TYPE_LAB_FULL,self.run_id) is not None
+            or mgr.active_grant(GRANT_TYPE_SELF_DEV,self.run_id) is not None
+        )
+
+    def invoke_assistant_engineer_in_session(self,coordinator,purpose,*,focus_refs=(),request_nonce=None):
+        """Invoke Yardımcı Mühendis in-session bound to THIS GoalDialog's live RunPrivilegeBridge."""
+        res=invoke_engineer(
+            coordinator,
+            purpose,
+            focus_refs=focus_refs,
+            request_nonce=request_nonce,
+            privilege_bridge=self.privilege_bridge,
+        )
+        self._refresh()
+        self.engineer_action_status.setText(
+            f"Yardımcı Mühendis önerisi kaydedildi: #{res.get('proposal_ref')} "
+            f"({res.get('provider')}/{res.get('model')}; sıfır araç çalıştırıldı)."
+        )
+        return res
+
+    def execute_privileged_engineer_action_in_session(self,proposal_ref,action_index,*,reason='operator_gui_approved',
+                                                      coordinator=None,tools=None,lab_client=None):
+        """Record distinct operator approval and execute an approved privileged Yardımcı Mühendis action via RunPrivilegeBridge."""
+        from rea_engineer_cli import _reconstruct_coordinator
+        owned_store=owned_coord=owned_tools=None
+        try:
+            if coordinator is None:
+                if not self.job_dir or not self.state_path or not self.run_id:
+                    raise ValueError('Kalıcı görev bağlı değil')
+                owned_store,owned_coord,owned_tools,_prior= _reconstruct_coordinator(self.job_dir)
+                coord=owned_coord
+                eff_tools=owned_tools if tools is None else tools
+                # Keep privilege panel synced with reconstructed fence if needed only when unchanged.
+            else:
+                coord=coordinator
+                eff_tools=tools
+            dec=record_engineer_action_decision(
+                self.state_path,self.run_id,proposal_ref,action_index,'approved',
+                reason=reason,coordinator=coord,
+            )
+            res=execute_engineer_action(
+                coord,eff_tools,proposal_ref,action_index,
+                approval_ref=dec['decision_ref'],
+                privilege_bridge=self.privilege_bridge,
+                lab_client=lab_client,
+            )
+        finally:
+            if owned_coord is not None:
+                try:owned_coord.close(completed=False,reason='in_session_privileged_engineer_step_done')
+                except Exception:pass
+            if owned_tools is not None and hasattr(owned_tools,'close'):
+                try:owned_tools.close()
+                except Exception:pass
+            if owned_store is not None:
+                try:owned_store.close()
+                except Exception:pass
+        self._refresh()
+        self.engineer_action_status.setText(
+            f"Onaylı yetkili işlem tamamlandı: {res.get('action',{}).get('operation')} "
+            f"(onay #{dec['decision_ref']} · araç kanıtı #{res.get('tool_result_ref')} · mühendis sonuç #{res.get('engineer_result_ref')})."
+        )
+        return res
+
     def invoke_assistant_engineer(self,*,purpose=None,focus_refs=None,nonce=None):
         if self.is_running or self.engineer_running or not self.job_dir or not self.run_id:
             return False
@@ -1094,11 +1257,40 @@ class GoalDialog(ReferenceDialog):
         if not text:
             text='Mevcut kanıtları, eksikleri ve varsa çelişkileri incele; sonraki güvenli adımı öner.'
             self.engineer_purpose_edit.setText(text)
+        focus_list=[]
         focus_str=''
         if focus_refs is not None:
-            focus_str=','.join(str(int(x)) for x in focus_refs)
+            focus_list=[int(x) for x in focus_refs]
+            focus_str=','.join(str(x) for x in focus_list)
         elif self.engineer_focus_edit.text().strip():
             focus_str=self.engineer_focus_edit.text().strip()
+            for part in focus_str.split(','):
+                if part.strip():
+                    focus_list.append(int(part.strip()))
+        # When an operator-confirmed live GUI privilege grant is active in this process, invoke in-session
+        # so the in-memory RunPrivilegeBridge grant (bound to PROCESS_BOOT_NONCE) is visible without persisting live grants!
+        if self._has_active_live_privilege_grant():
+            from rea_engineer_cli import _reconstruct_coordinator
+            store=coord=tools=None
+            try:
+                store,coord,tools,_prior=_reconstruct_coordinator(self.job_dir)
+                self.invoke_assistant_engineer_in_session(
+                    coord,text,focus_refs=focus_list,request_nonce=nonce,
+                )
+                return True
+            except Exception as exc:
+                self.engineer_action_status.setText(('Yardımcı Mühendis başarısız: '+str(exc))[:320])
+                return False
+            finally:
+                if coord is not None:
+                    try:coord.close(completed=False,reason='in_session_engineer_invoke_done')
+                    except Exception:pass
+                if tools is not None and hasattr(tools,'close'):
+                    try:tools.close()
+                    except Exception:pass
+                if store is not None:
+                    try:store.close()
+                    except Exception:pass
         self._engineer_output=b'';self._engineer_errors=b'';self._engineer_op_kind='invoke'
         argv=['invoke','--job-dir',str(self.job_dir),'--purpose',text]
         if focus_str:
@@ -1165,7 +1357,11 @@ class GoalDialog(ReferenceDialog):
                 can_base and row.get('status') in ('pending_operator','approved_pending_apply','inadmissible')
             )
         else:
-            self.engineer_approve_button.setText('Seçili öneriyi onayla ve çalıştır')
+            op_name=(row.get('action') or {}).get('operation') if isinstance(row,dict) else None
+            is_priv_row=bool(op_name in ENGINEER_PRIVILEGED_OPERATIONS)
+            self.engineer_approve_button.setText(
+                'Seçili yetkili öneriyi onayla ve çalıştır' if is_priv_row else 'Seçili öneriyi onayla ve çalıştır'
+            )
             can_approve=bool(
                 can_base and is_bounded and row.get('admissible') is True
                 and row.get('status') in ('pending_operator','approved_pending_exec')
@@ -1234,6 +1430,17 @@ class GoalDialog(ReferenceDialog):
             self.engineer_process.start()
             self._controls()
             return True
+        row_op=(row.get('action') or {}).get('operation')
+        if row_op in ENGINEER_PRIVILEGED_OPERATIONS:
+            try:
+                self.execute_privileged_engineer_action_in_session(
+                    row['proposal_ref'],row['action_index'],reason=reason,
+                )
+                return True
+            except Exception as exc:
+                self.engineer_action_status.setText('Yetkili işlem reddedildi: '+str(exc))
+                self._refresh()
+                return False
         try:
             dec=record_engineer_action_decision(
                 self.state_path,self.run_id,row['proposal_ref'],row['action_index'],'approved',reason=reason,
@@ -1414,7 +1621,9 @@ class GoalDialog(ReferenceDialog):
                 vals=(f"#{r['proposal_ref']}[P{r['patch_index']}]",f"{r.get('provider')}/{r.get('model')}",op_s,r.get('purpose',''),elig_s,st_s)
             else:
                 act_obj=r.get('action') or {}
-                op_s=act_obj.get('operation','?') + (f"({act_obj.get('procedure')})" if act_obj.get('procedure') else '')
+                req_g=r.get('required_grant_type')
+                badge=('[LAB Tam Yetki] ' if req_g=='lab_full_authority' else ('[Self-Dev] ' if req_g=='ankare_self_development' else ''))
+                op_s=badge + act_obj.get('operation','?') + (f"({act_obj.get('procedure')})" if act_obj.get('procedure') else '')
                 elig_s='UYGUN' if r.get('admissible') else f"ENGELLİ: {r.get('rejection_reason') or 'inadmissible'}"
                 refs_b=[]
                 if r.get('decision_refs'):
@@ -1591,6 +1800,7 @@ class GoalDialog(ReferenceDialog):
             per_role_fallbacks=getattr(self.role_panel,'role_fallback_preferences',None),
             provider_health=self.role_panel.provider_health_snapshot(),
             engineer_status=self._engineer_status_summary(),
+            privilege_grants_status=self.privilege_panel.status_summary() if hasattr(self,'privilege_panel') else None,
         )
         self.readiness_label.setText(summary['text'])
         if self.snapshot is None and hasattr(self,'monitor_budget_label'):
@@ -1769,6 +1979,12 @@ class GoalDialog(ReferenceDialog):
         self._state_corrupted=False
         try:
             res=cancel_run(self.state_path,self.run_id,reason='operator_gui_cancel')
+            if hasattr(self,'privilege_panel'):
+                self.privilege_panel.set_task_context(
+                    run_id=self.run_id,
+                    target_sha256=(self.snapshot.get('target_sha256') if isinstance(self.snapshot,dict) else None),
+                    run_state='cancelled',
+                )
             self._refresh()
             ev_ref=res.get('evidence_ref')
             suffix=f' (kanıt #{ev_ref})' if ev_ref else ''
@@ -1802,6 +2018,8 @@ class GoalDialog(ReferenceDialog):
             for cb in self.tool_allowlist_checks.values():cb.setChecked(True)
         if hasattr(self,'codex_intervention_box'):
             self.codex_intervention_box.setChecked(False)
+        if hasattr(self,'privilege_panel'):
+            self.privilege_panel.reset_for_new_task()
         if hasattr(self,'engineer_mode_combo'):
             self.engineer_mode_combo.blockSignals(True)
             self.engineer_mode_combo.setCurrentIndex(0)
@@ -2148,7 +2366,17 @@ class GoalDialog(ReferenceDialog):
             if engineer_policy is not None:
                 self.record.update(engineer_policy=engineer_policy,engineer_policy_sha256=fingerprint(engineer_policy))
                 self._write_pinned_json('engineer_policy','engineer-policy.json')
-            self._write_record();self._launch()
+            self._write_record()
+            if hasattr(self,'privilege_panel'):
+                from rea_analysis import digest_file
+                self.privilege_panel.bind_durable_run(
+                    job_dir=self.job_dir,
+                    state_path=self.state_path,
+                    run_id=None,
+                    target_sha256=digest_file(target),
+                    run_state='waiting',
+                )
+            self._launch()
         except (ValueError,OSError,ContractViolation,RuntimeError) as exc:self.status_label.setText('Başlatılamadı: '+str(exc))
         self._controls()
 
@@ -2310,6 +2538,13 @@ class GoalDialog(ReferenceDialog):
                     self.native_dispatch_spin.setValue(saved_ndl if saved_ndl is not None else NATIVE_DISPATCH_DEFAULT)
                 if has_codex:
                     self.codex_intervention_box.setChecked(bool(record['codex_intervention'].get('enabled',False)))
+                if hasattr(self,'privilege_panel'):
+                    self.privilege_panel.load_reopened_run(
+                        self.state_path,
+                        self.run_id or '',
+                        target_sha256=(state['target_sha256'] if state else None),
+                        run_state=(state['state'] if state else 'reopened'),
+                    )
                 if has_engineer and hasattr(self,'engineer_mode_combo'):
                     ep_rec=record['engineer_policy']
                     idx_m=self.engineer_mode_combo.findData(ep_rec.get('mode',ENGINEER_MODE_OFF))
@@ -2560,6 +2795,24 @@ class GoalDialog(ReferenceDialog):
             self._render_role_monitor(state)
             self._render_engineer_panel(state)
             self._render_blocked_guidance(state)
+            if hasattr(self,'privilege_panel'):
+                real_fence=None
+                real_state=state.get('state','waiting')
+                try:
+                    auth_ctx=read_authoritative_run_context(self.state_path,expected_run_id=self.run_id)
+                    real_fence=auth_ctx['run_lifecycle_fence']
+                    real_state=auth_ctx['run_state']
+                except Exception:
+                    pass
+                self.privilege_panel.bind_durable_run(
+                    job_dir=self.job_dir,
+                    state_path=self.state_path,
+                    run_id=self.run_id,
+                    target_sha256=state.get('target_sha256'),
+                    run_state=real_state,
+                    run_fence=real_fence,
+                    reopened=bool(self._restoring_record),
+                )
             if self._deferred_reassignments and not self.is_running:
                 self._apply_deferred_reassignments(state)
             report=state['report']

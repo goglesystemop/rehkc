@@ -22,6 +22,12 @@ def validate_action(action):
     from rea_lab_tools import LAB_TOOL_OPERATIONS, validate_lab_tool_action
     from rea_lab_x64dbg_gui import X64DBG_GUI_OPERATIONS, validate_x64dbg_gui_action
     from rea_lab_linux_tools import LINUX_STATIC_OPERATIONS, validate_linux_static_action
+    if isinstance(action,dict):
+        op_raw = str(action.get('operation') or '')
+        if op_raw.startswith(('lab.guest.', 'self_dev.')):
+            raise PermissionError(
+                f'Privileged operation {op_raw!r} is strictly refused via local static AgentTools adapter'
+            )
     if isinstance(action,dict) and action.get('operation') in LINUX_STATIC_OPERATIONS:
         return validate_linux_static_action(action)
     if isinstance(action,dict) and action.get('operation') in LAB_TOOL_OPERATIONS:

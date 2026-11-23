@@ -1133,6 +1133,8 @@ def summarize_engineer_activity(state):
                 'action_index': a_idx,
                 'action': item.get('action') or {},
                 'action_sha256': item.get('action_sha256'),
+                'action_category': item.get('action_category', 'static_bounded'),
+                'required_grant_type': item.get('required_grant_type'),
                 'purpose': item.get('purpose', ''),
                 'expected_evidence': item.get('expected_evidence', ''),
                 'evidence_refs': list(item.get('evidence_refs') or ()),
@@ -1441,7 +1443,7 @@ def build_prerun_readiness_summary(*, provider, base, model, lmstudio_state=None
                                    lab_context=None, codex_status=None,
                                    auto_fallback=False, cloud_transfer=None,
                                    per_role_fallbacks=None, provider_health=None,
-                                   engineer_status=None):
+                                   engineer_status=None, privilege_grants_status=None):
     """Build honest pre-run readiness summary strictly from local/archived state (zero network probes)."""
     lines = []
     # 1. Model server & selected models
@@ -1538,6 +1540,16 @@ def build_prerun_readiness_summary(*, provider, base, model, lmstudio_state=None
             ops_bit = f" · izinli={','.join(eng_ops)}" if eng_ops else ' · salt-okunur'
         eng_txt = f"{engineer_status.get('mode')} · {eng_mod}{ops_bit} (auto_fallback=OFF)"
     lines.append(f'İzin sınırları: Bulut aktarım={cloud_txt} · Otomatik yedek={fb_txt} · Yardımcı Mühendis={eng_txt} · Codex/Bican={codex_txt}')
+    if isinstance(privilege_grants_status, dict):
+        lab_p = privilege_grants_status.get('lab_full_authority') or {}
+        dev_p = privilege_grants_status.get('ankare_self_development') or {}
+        lab_s = f"AÇIK (epoch={lab_p.get('approval_epoch')})" if lab_p.get('enabled') else (
+            f"KAPALI ({lab_p.get('blocked_reason')})" if lab_p.get('blocked_reason') else 'KAPALI (varsayılan)'
+        )
+        dev_s = f"AÇIK ({dev_p.get('enforcement_mode','?')}, terfi=KAPALI)" if dev_p.get('enabled') else (
+            f"KAPALI ({dev_p.get('blocked_reason')})" if dev_p.get('blocked_reason') else 'KAPALI (varsayılan)'
+        )
+        lines.append(f"Görev içi ayrı yetkiler: Seçili LAB'da Tam Yetki={lab_s} · AnkaRe'yi Geliştirme Yetkisi={dev_s}")
 
     # 5. Readiness verdict / failures
     issues = list(validation_issues or ())
@@ -1609,3 +1621,115 @@ def build_blocked_guidance(state):
         actions.append('Kalıcı olarak sonlandırmak için "Görevi iptal et" düğmesini kullanın.')
         return dict(blocked=True, reason=reason_text, actions=actions)
     return dict(blocked=False, reason='', actions=[])
+
+
+def _resolve_privilege_audit_candidates(path):
+    """Return ordered candidate durable privilege-audit SQLite paths (refusing symlinks)."""
+    if path is None or not str(path).strip():
+        return []
+    p = Path(path)
+    if p.is_symlink():
+        raise ValueError('Symlink privilege audit path refused')
+    candidates = []
+    if p.is_dir():
+        candidates.append(p / 'privilege-audit.sqlite')
+        candidates.append(p / 'state.sqlite')
+    elif p.name == 'state.sqlite':
+        candidates.append(p.parent / 'privilege-audit.sqlite')
+        candidates.append(p)
+    else:
+        candidates.append(p)
+    out = []
+    seen = set()
+    for c in candidates:
+        if c.is_symlink():
+            continue
+        key = str(c)
+        if key not in seen:
+            seen.add(key)
+            out.append(c)
+    return out
+
+
+def read_privilege_audit_summary(path, run_id=None, *, limit=100):
+    """Read durable historical Stage 6C privilege audit trail read-only (NEVER revives live privileges).
+
+    Accepts a durable job directory, `state.sqlite` (automatically discovering sibling
+    `privilege-audit.sqlite` with fallback to `state.sqlite` for legacy/test DBs), or a
+    direct `privilege-audit.sqlite` path. Handles missing/older/failed runs gracefully.
+    """
+    from rea_operations import fingerprint
+
+    for candidate in _resolve_privilege_audit_candidates(path):
+        if not candidate.exists():
+            continue
+        try:
+            with _reader(candidate) as db:
+                tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+                if 'privilege_grant_events' not in tables and 'engineer_dev_requests' not in tables:
+                    continue
+                events = []
+                if 'privilege_grant_events' in tables:
+                    if run_id is not None:
+                        ev_rows = db.execute(
+                            'SELECT seq, run_id, grant_id, grant_type, event_kind, approval_epoch, actor, '
+                            'payload_json, payload_sha256, created_utc '
+                            'FROM privilege_grant_events WHERE run_id=? ORDER BY seq DESC LIMIT ?',
+                            (run_id, int(limit)),
+                        ).fetchall()
+                    else:
+                        ev_rows = db.execute(
+                            'SELECT seq, run_id, grant_id, grant_type, event_kind, approval_epoch, actor, '
+                            'payload_json, payload_sha256, created_utc '
+                            'FROM privilege_grant_events ORDER BY seq DESC LIMIT ?',
+                            (int(limit),),
+                        ).fetchall()
+                    for r in reversed(ev_rows):
+                        payload = json.loads(r['payload_json'])
+                        if r['payload_sha256'] and fingerprint(payload) != r['payload_sha256']:
+                            raise ValueError(f"Privilege audit integrity mismatch at seq={r['seq']}")
+                        events.append({
+                            'seq': r['seq'],
+                            'run_id': r['run_id'],
+                            'grant_id': r['grant_id'],
+                            'grant_type': r['grant_type'],
+                            'event_kind': r['event_kind'],
+                            'approval_epoch': r['approval_epoch'],
+                            'actor': r['actor'],
+                            'payload': payload,
+                            'created_utc': r['created_utc'],
+                        })
+                dev_requests = []
+                if 'engineer_dev_requests' in tables:
+                    if run_id is not None:
+                        req_rows = db.execute(
+                            'SELECT request_id, status, payload_json, payload_sha256, resolution_reason '
+                            'FROM engineer_dev_requests WHERE run_id=? ORDER BY created_utc ASC',
+                            (run_id,),
+                        ).fetchall()
+                    else:
+                        req_rows = db.execute(
+                            'SELECT request_id, status, payload_json, payload_sha256, resolution_reason '
+                            'FROM engineer_dev_requests ORDER BY created_utc ASC',
+                        ).fetchall()
+                    for rr in req_rows:
+                        d = json.loads(rr['payload_json'])
+                        if rr['payload_sha256'] and fingerprint(d) != rr['payload_sha256']:
+                            raise ValueError(f"Engineer dev request integrity mismatch for {rr['request_id']}")
+                        d['status'] = rr['status']
+                        d['resolution_reason'] = rr['resolution_reason']
+                        dev_requests.append(d)
+                return {
+                    'events': events,
+                    'dev_requests': dev_requests,
+                    'audit_db_path': str(candidate),
+                    'live_grants_restored': False,
+                }
+        except (FileNotFoundError, sqlite3.Error, ValueError, OSError):
+            continue
+    return {
+        'events': [],
+        'dev_requests': [],
+        'audit_db_path': None,
+        'live_grants_restored': False,
+    }
