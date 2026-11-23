@@ -56,6 +56,75 @@ PRIVILEGE_AUDIT_FILENAME = 'privilege-audit.sqlite'
 
 GRANT_TYPE_LAB_FULL = 'lab_full_authority'
 GRANT_TYPE_SELF_DEV = 'ankare_self_development'
+LAB_AUTHORITY_MODE_DISPOSABLE_FULL = 'disposable_lab_full_guest'
+LAB_AUTHORITY_MODE_ADVANCED_ATTESTED = 'advanced_attested_lab'
+ALLOWED_LAB_AUTHORITY_MODES = frozenset((
+    LAB_AUTHORITY_MODE_DISPOSABLE_FULL,
+    LAB_AUTHORITY_MODE_ADVANCED_ATTESTED,
+))
+PROTECTED_LAB_VMIDS = frozenset((114, 116))
+PROTECTED_LAB_LABEL_TOKENS = ('vm114', 'vm-114', 'vm_114', 'remnux', 'codex', 'vm116', 'vm-116', 'vm_116')
+
+
+def parse_canonical_vmid(raw_vmid, *, field_name: str = 'vmid') -> int | None:
+    """Parse a VMID as a canonical positive integer, handling numeric strings like '114' or '0116'."""
+    if raw_vmid is None:
+        return None
+    if type(raw_vmid) is bool:
+        raise PrivilegeDenied('invalid_target_vm_guard', f'Geçersiz {field_name} (bool reddedildi)')
+    if type(raw_vmid) is int:
+        if raw_vmid <= 0:
+            raise PrivilegeDenied('invalid_target_vm_guard', f'Geçersiz pozitif olmayan {field_name}: {raw_vmid!r}')
+        return raw_vmid
+    if isinstance(raw_vmid, str):
+        s = raw_vmid.strip()
+        if not s:
+            return None
+        low = s.lower()
+        if any(tok in low for tok in PROTECTED_LAB_LABEL_TOKENS):
+            raise PrivilegeDenied('protected_vm_forbidden', f'Korunan VM kimliği/etiketi reddedildi ({field_name}={raw_vmid!r})')
+        if not re.fullmatch(r'[0-9]{1,9}', s):
+            raise PrivilegeDenied('invalid_target_vm_guard', f'Geçersiz sayısal olmayan {field_name}: {raw_vmid!r}')
+        val = int(s, 10)
+        if val <= 0:
+            raise PrivilegeDenied('invalid_target_vm_guard', f'Geçersiz pozitif olmayan {field_name}: {raw_vmid!r}')
+        return val
+    raise PrivilegeDenied('invalid_target_vm_guard', f'Geçersiz {field_name} türü: {type(raw_vmid).__name__}')
+
+
+def assert_not_protected_lab_vm(*, vmid=None, labels=(), proxmox_vm_hint: dict | None = None) -> int | None:
+    """Enforce protected VM114/VM116 & label denylist unconditionally across ALL authority modes (S6E-R2-F03)."""
+    parsed_vmid = parse_canonical_vmid(vmid, field_name='vmid') if vmid is not None else None
+    hint_vmid = None
+    all_labels = list(labels or ())
+    if isinstance(proxmox_vm_hint, dict):
+        if proxmox_vm_hint.get('vmid') is not None:
+            hint_vmid = parse_canonical_vmid(proxmox_vm_hint.get('vmid'), field_name='proxmox_vm_hint.vmid')
+        for k in ('name', 'vm_name', 'label', 'hostname', 'display_name', 'notes', 'last_observed_name'):
+            v = proxmox_vm_hint.get(k)
+            if isinstance(v, str) and v.strip():
+                all_labels.append(v)
+    if parsed_vmid is not None and hint_vmid is not None and parsed_vmid != hint_vmid:
+        raise PrivilegeDenied(
+            'conflicting_vm_metadata',
+            f'Çelişkili VMID meta verisi reddedildi ({parsed_vmid} != {hint_vmid})',
+        )
+    eff_vmid = parsed_vmid if parsed_vmid is not None else hint_vmid
+    if eff_vmid in PROTECTED_LAB_VMIDS:
+        raise PrivilegeDenied(
+            'protected_vm_forbidden',
+            f'VM{eff_vmid} korunan LAB makinesidir (VM114/VM116); hiçbir tam yetki modunda hedef alınamaz',
+        )
+    for raw_lbl in all_labels:
+        if not isinstance(raw_lbl, str):
+            continue
+        low = raw_lbl.strip().lower()
+        if low and any(tok in low for tok in PROTECTED_LAB_LABEL_TOKENS):
+            raise PrivilegeDenied(
+                'protected_vm_forbidden',
+                f'Korunan VM etiketi (VM114/REMnux/Codex/VM116) reddedildi: {raw_lbl!r}',
+            )
+    return eff_vmid
 VALID_GRANT_TYPES = frozenset((GRANT_TYPE_LAB_FULL, GRANT_TYPE_SELF_DEV))
 
 GRANT_UI_TITLES = {
@@ -380,6 +449,10 @@ def build_immutable_guest_identity(
     trusted_verifier_public_key_pem: str | None = None,
     trusted_verifier_public_key_path: str | Path | None = None,
     expected_network_perimeter_id: str | None = None,
+    expected_proxmox_mgmt_cidr: str | None = None,
+    expected_verifier_pubkey_sha256: str | None = None,
+    expected_measurer_pubkey_sha256: str | None = None,
+    lab_authority_mode: str = LAB_AUTHORITY_MODE_ADVANCED_ATTESTED,
     require_live_probe: bool = True,
     display_label: str = '',
     proxmox_vm_hint: dict | None = None,
@@ -411,6 +484,13 @@ def build_immutable_guest_identity(
             raise PrivilegeDenied('invalid_guest_identity', 'Geçersiz SSH host_key_sha256 pini')
     if type(guest_network_isolation_verified) is not bool:
         raise PrivilegeDenied('invalid_guest_identity', 'guest_network_isolation_verified bool olmalıdır')
+    eff_mode = str(lab_authority_mode or LAB_AUTHORITY_MODE_ADVANCED_ATTESTED).strip().lower()
+    if eff_mode not in ALLOWED_LAB_AUTHORITY_MODES:
+        raise PrivilegeDenied('invalid_lab_authority_mode', f'Desteklenmeyen LAB yetki modu: {lab_authority_mode!r}')
+    canonical_hint_vmid = assert_not_protected_lab_vm(
+        labels=(display_label,),
+        proxmox_vm_hint=proxmox_vm_hint,
+    )
     support = assess_lab_transport_support(
         transport_kind,
         worker_authenticated=worker_authenticated,
@@ -419,12 +499,16 @@ def build_immutable_guest_identity(
     if not support['supported']:
         raise PrivilegeDenied('unsupported_transport', support['reason'], details=support)
 
-    # Cryptographic Ed25519 verification of signed network-isolation receipt (NEVER accept bare bool!)
+    # Mode-aware network-isolation verification:
+    # - `disposable_lab_full_guest`: simple operator-authorized disposable VM full-guest mode (NO external
+    #   Ed25519 receipt/verifier/HSM required; host/Proxmox/VM114/VM116 isolation relies on Proxmox VM/network setup).
+    # - `advanced_attested_lab`: optional high-assurance mode requiring signed Ed25519 receipt verification.
     verified_net_iso = False
     verified_receipt_sha = ''
     verified_expires_utc = 0
     verified_meta = None
-    if guest_network_isolation_verified or network_isolation_receipt is not None:
+    verified_pubkey_pem = None
+    if eff_mode == LAB_AUTHORITY_MODE_ADVANCED_ATTESTED and (guest_network_isolation_verified or network_isolation_receipt is not None):
         from rea_lab_guest_privilege import verify_network_isolation_receipt
         ver = verify_network_isolation_receipt(
             network_isolation_receipt,
@@ -435,17 +519,24 @@ def build_immutable_guest_identity(
             expected_ssh_host_key_sha256=ssh_host_key_sha256,
             expected_worker_manifest_sha256=worker_manifest_sha256,
             expected_network_perimeter_id=expected_network_perimeter_id,
+            expected_proxmox_mgmt_cidr=expected_proxmox_mgmt_cidr,
+            expected_public_key_sha256=expected_verifier_pubkey_sha256,
+            expected_measurer_public_key_sha256=expected_measurer_pubkey_sha256,
             require_live_probe=bool(require_live_probe),
             now=now,
         )
         verified_net_iso = True
         verified_receipt_sha = ver['receipt_sha256']
         verified_expires_utc = ver['expires_utc']
+        verified_pubkey_pem = ver['trusted_public_key_pem']
         verified_meta = {
             'receipt_sha256': ver['receipt_sha256'],
             'receipt_id': ver['receipt_id'],
+            'receipt_sequence': ver.get('receipt_sequence', 0),
             'verifier_id': ver['verifier_id'],
             'public_key_sha256': ver['public_key_sha256'],
+            'public_key_file_pin': copy.deepcopy(ver.get('public_key_file_pin')),
+            'measurer_public_key_sha256': ver.get('measurer_public_key_sha256'),
             'boundary_kind': ver['boundary_kind'],
             'network_perimeter_id': ver['network_perimeter_id'],
             'proxmox_mgmt_cidr': ver['proxmox_mgmt_cidr'],
@@ -453,6 +544,8 @@ def build_immutable_guest_identity(
             'expires_utc': ver['expires_utc'],
             'fixture_attestation': ver['fixture_attestation'],
             'live_network_probe_performed': ver['live_network_probe_performed'],
+            'attestation_classification': ver.get('attestation_classification', 'unverified'),
+            'live_eligible': bool(ver.get('live_eligible', False)),
         }
 
     core = {
@@ -466,15 +559,21 @@ def build_immutable_guest_identity(
         'ssh_host_key_sha256': ssh_host_key_sha256,
         'guest_network_isolation_verified': verified_net_iso,
     }
+    if eff_mode == LAB_AUTHORITY_MODE_DISPOSABLE_FULL:
+        core['lab_authority_mode'] = LAB_AUTHORITY_MODE_DISPOSABLE_FULL
     ident = dict(core)
+    ident['lab_authority_mode'] = eff_mode
     ident['guest_identity_sha256'] = fingerprint(core)
     ident['network_isolation_receipt_sha256'] = verified_receipt_sha
     ident['network_isolation_expires_utc'] = verified_expires_utc
+    ident['rollback_guaranteed'] = False
+    if eff_mode == LAB_AUTHORITY_MODE_DISPOSABLE_FULL:
+        ident['host_isolation_model'] = 'proxmox_network_and_vm_boundary_only'
     if verified_meta is not None:
         ident['network_isolation_attestation'] = verified_meta
         ident['network_isolation_receipt'] = copy.deepcopy(network_isolation_receipt)
-        if trusted_verifier_public_key_pem is not None:
-            ident['trusted_verifier_public_key_pem'] = trusted_verifier_public_key_pem
+        if verified_pubkey_pem is not None:
+            ident['trusted_verifier_public_key_pem'] = verified_pubkey_pem
         if trusted_verifier_public_key_path is not None:
             ident['trusted_verifier_public_key_path'] = str(trusted_verifier_public_key_path)
     elif isinstance(network_isolation_attestation, dict):
@@ -484,7 +583,7 @@ def build_immutable_guest_identity(
     if isinstance(proxmox_vm_hint, dict):
         ident['proxmox_vm_hint'] = {
             'node': str(proxmox_vm_hint.get('node', ''))[:64],
-            'vmid': proxmox_vm_hint.get('vmid') if type(proxmox_vm_hint.get('vmid')) is int else None,
+            'vmid': canonical_hint_vmid,
             'name': str(proxmox_vm_hint.get('name', proxmox_vm_hint.get('last_observed_name', '')))[:120],
             'hypervisor_control_granted': False,
         }
@@ -500,6 +599,10 @@ def guest_identity_from_lab_selection(selection: dict, *, guest_os_family: str |
                                       trusted_verifier_public_key_pem: str | None = None,
                                       trusted_verifier_public_key_path: str | Path | None = None,
                                       expected_network_perimeter_id: str | None = None,
+                                      expected_proxmox_mgmt_cidr: str | None = None,
+                                      expected_verifier_pubkey_sha256: str | None = None,
+                                      expected_measurer_pubkey_sha256: str | None = None,
+                                      lab_authority_mode: str = LAB_AUTHORITY_MODE_ADVANCED_ATTESTED,
                                       require_live_probe: bool = True,
                                       display_label: str = '',
                                       proxmox_vm_hint: dict | None = None) -> dict:
@@ -531,6 +634,10 @@ def guest_identity_from_lab_selection(selection: dict, *, guest_os_family: str |
         trusted_verifier_public_key_pem=trusted_verifier_public_key_pem,
         trusted_verifier_public_key_path=trusted_verifier_public_key_path,
         expected_network_perimeter_id=expected_network_perimeter_id,
+        expected_proxmox_mgmt_cidr=expected_proxmox_mgmt_cidr,
+        expected_verifier_pubkey_sha256=expected_verifier_pubkey_sha256,
+        expected_measurer_pubkey_sha256=expected_measurer_pubkey_sha256,
+        lab_authority_mode=lab_authority_mode,
         require_live_probe=bool(require_live_probe),
         display_label=display_label or str(selection.get('label', '')),
         proxmox_vm_hint=proxmox_vm_hint,
@@ -839,6 +946,26 @@ class PrivilegeGrantManager:
         if not isinstance(guest_identity, dict) or not guest_identity.get('guest_identity_sha256'):
             raise PrivilegeDenied('no_selected_lab', 'Değişmez konuk VM kimliği doğrulanmadan LAB tam yetkisi açılamaz')
         # Re-validate guest identity immutably (never trust pre-computed digest blindly).
+        att_meta = (
+            guest_identity.get('network_isolation_attestation')
+            if isinstance(guest_identity.get('network_isolation_attestation'), dict)
+            else {}
+        )
+        # S6E-F05: If loaded from a verifier key file with recorded (st_dev, st_ino, sha256) pin,
+        # verify the pinned file was NOT swapped/mutated on disk before issuing the grant!
+        file_pin = att_meta.get('public_key_file_pin') if isinstance(att_meta.get('public_key_file_pin'), dict) else None
+        if guest_identity.get('guest_network_isolation_verified') and file_pin and file_pin.get('path'):
+            from rea_lab_guest_privilege import _load_trusted_verifier_pubkey
+            _, disk_sha, _, disk_pin = _load_trusted_verifier_pubkey(None, file_pin['path'])
+            if (not disk_pin
+                    or disk_pin['st_dev'] != file_pin.get('st_dev')
+                    or disk_pin['st_ino'] != file_pin.get('st_ino')
+                    or not hmac.compare_digest(disk_sha, str(file_pin.get('sha256') or ''))):
+                raise PrivilegeDenied(
+                    'verifier_key_file_mutated',
+                    'Sabitlenen doğrulayıcı genel anahtar dosyası (dev/inode/SHA-256) doğrulama sonrası değiştirildi',
+                )
+        eff_mode = guest_identity.get('lab_authority_mode') or LAB_AUTHORITY_MODE_ADVANCED_ATTESTED
         verified_guest = build_immutable_guest_identity(
             lab_id=guest_identity.get('lab_id', ''),
             enrollment_sha256=guest_identity.get('enrollment_sha256', ''),
@@ -853,7 +980,15 @@ class PrivilegeGrantManager:
             network_isolation_attestation=guest_identity.get('network_isolation_attestation'),
             network_isolation_receipt=guest_identity.get('network_isolation_receipt'),
             trusted_verifier_public_key_pem=guest_identity.get('trusted_verifier_public_key_pem'),
-            trusted_verifier_public_key_path=guest_identity.get('trusted_verifier_public_key_path'),
+            trusted_verifier_public_key_path=(
+                None if guest_identity.get('trusted_verifier_public_key_pem') is not None
+                else guest_identity.get('trusted_verifier_public_key_path')
+            ),
+            expected_network_perimeter_id=att_meta.get('network_perimeter_id') if guest_identity.get('guest_network_isolation_verified') else None,
+            expected_proxmox_mgmt_cidr=att_meta.get('proxmox_mgmt_cidr') if guest_identity.get('guest_network_isolation_verified') else None,
+            expected_verifier_pubkey_sha256=att_meta.get('public_key_sha256') if guest_identity.get('guest_network_isolation_verified') else None,
+            expected_measurer_pubkey_sha256=att_meta.get('measurer_public_key_sha256') if guest_identity.get('guest_network_isolation_verified') else None,
+            lab_authority_mode=eff_mode,
             require_live_probe=bool(require_live_probe),
             display_label=guest_identity.get('display_label', ''),
             proxmox_vm_hint=guest_identity.get('proxmox_vm_hint'),
@@ -1206,6 +1341,8 @@ class PrivilegeGrantManager:
             'ssh_host_key_sha256': guest_identity.get('ssh_host_key_sha256'),
             'guest_network_isolation_verified': bool(guest_identity.get('guest_network_isolation_verified', False)),
         }
+        if (guest_identity.get('lab_authority_mode') or LAB_AUTHORITY_MODE_ADVANCED_ATTESTED) == LAB_AUTHORITY_MODE_DISPOSABLE_FULL:
+            live_core['lab_authority_mode'] = LAB_AUTHORITY_MODE_DISPOSABLE_FULL
         if fingerprint(live_core) != pinned['guest_identity_sha256']:
             self._deny_and_audit(
                 run_id, grant_id, GRANT_TYPE_LAB_FULL, 'guest_identity_mismatch',
@@ -1507,6 +1644,7 @@ class PrivilegeGrantManager:
                 'guest_network_isolation_verified': bool(gi.get('guest_network_isolation_verified', False)),
                 'network_isolation_receipt_sha256': str(gi.get('network_isolation_receipt_sha256') or ''),
                 'network_isolation_expires_utc': int(gi.get('network_isolation_expires_utc') or 0),
+                'lab_authority_mode': str(gi.get('lab_authority_mode') or LAB_AUTHORITY_MODE_ADVANCED_ATTESTED),
                 'capabilities': list(g['capabilities']),
                 'hard_exclusions': list(g['hard_exclusions']),
                 'issued_ts': int(g['issued_ts']),

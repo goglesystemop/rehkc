@@ -39,9 +39,13 @@ import time
 from rea_model_adapter import object_schema, validate
 from rea_operations import Operation, canonical, fingerprint
 from rea_privilege_grants import (
+    ALLOWED_LAB_AUTHORITY_MODES,
     ALLOWED_OPERATOR_GESTURE_SOURCES,
     GRANT_TYPE_LAB_FULL,
+    LAB_AUTHORITY_MODE_ADVANCED_ATTESTED,
+    LAB_AUTHORITY_MODE_DISPOSABLE_FULL,
     LAB_HARD_EXCLUSIONS,
+    PROTECTED_LAB_VMIDS,
     PrivilegeDenied,
     redact_audit_payload,
     redact_secrets_in_text,
@@ -50,14 +54,27 @@ from rea_privilege_grants import (
 GUEST_PRIVILEGE_PROFILE_SCHEMA = 'rea.lab-guest-privilege-profile/1'
 NETWORK_ISOLATION_RECEIPT_SCHEMA = 'rea.network-isolation-receipt/1'
 MAX_NETWORK_ISOLATION_TTL_SECONDS = 86400
+MAX_LIVE_RECEIPT_TTL_SECONDS = 3600
+MAX_MEASUREMENT_AGE_SECONDS = 120
 ALLOWED_TRUSTED_GUEST_HOST_ROLE = 'trusted_guest_vm'
 FORBIDDEN_HOST_ROLES = frozenset(('local_host', 'proxmox_host', 'hypervisor', 'qga', 'qga_passive', 'unknown', ''))
-ALLOWED_NETWORK_ISOLATION_BOUNDARIES = frozenset((
+FIXTURE_NETWORK_ISOLATION_BOUNDARY = 'controlled_test_isolated_fixture'
+LIVE_NETWORK_ISOLATION_BOUNDARIES = frozenset((
     'vlan_firewall_verified',
     'isolated_vswitch_no_mgmt_route',
     'host_firewall_verified_no_proxmox_mgmt',
-    'controlled_test_isolated_fixture',
 ))
+ALLOWED_NETWORK_ISOLATION_BOUNDARIES = frozenset((
+    *LIVE_NETWORK_ISOLATION_BOUNDARIES,
+    FIXTURE_NETWORK_ISOLATION_BOUNDARY,
+))
+ALLOWED_INDEPENDENT_MEASUREMENT_SOURCES = frozenset((
+    'hypervisor_firewall_and_drop_probe',
+    'independent_vlan_probe_vantage',
+))
+ATTESTATION_CLASS_LIVE = 'independently_measured_live'
+ATTESTATION_CLASS_FIXTURE = 'test_fixture_only'
+ATTESTATION_CLASS_UNVERIFIED = 'unverified'
 _HEX32 = re.compile(r'^[a-f0-9]{32}$')
 _HEX64 = re.compile(r'^[a-f0-9]{64}$')
 _SAFE_SERVICE_NAME = re.compile(r'^[A-Za-z0-9][A-Za-z0-9_.@-]{0,127}$')
@@ -69,11 +86,15 @@ _VOLATILE_GUEST_PRIVILEGE_IDENTITY_KEYS = frozenset((
     'network_isolation_verified',
     'network_isolation_boundary',
     'network_isolation_receipt_sha256',
+    'network_isolation_receipt_id',
+    'network_isolation_receipt_sequence',
     'network_isolation_verifier_pubkey_sha256',
     'network_isolation_expires_utc',
     'network_isolation_perimeter_id',
+    'network_isolation_proxmox_mgmt_cidr',
     'network_isolation_fixture_attestation',
     'network_isolation_live_probe_performed',
+    'network_isolation_attestation_classification',
     'network_isolation_failure_code',
 ))
 MAX_GUEST_CMD_STDOUT = 131072
@@ -147,8 +168,11 @@ def public_key_sha256_from_pem(public_key_pem: str | bytes) -> str:
 
 
 def sign_network_isolation_receipt(private_key_pem: str | bytes, claims: dict) -> dict:
-    """Sign a canonical `rea.network-isolation-receipt/1` claims dict with an Ed25519 verifier private key."""
-    import base64
+    """Sign a canonical `rea.network-isolation-receipt/1` claims dict with an Ed25519 verifier private key.
+
+    Used by optional `advanced_attested_lab` mode and offline tests. Default `disposable_lab_full_guest`
+    mode does NOT require signed network-isolation receipts.
+    """
     from cryptography.hazmat.primitives import serialization
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
@@ -171,26 +195,194 @@ def sign_network_isolation_receipt(private_key_pem: str | bytes, claims: dict) -
     }
 
 
+def open_regular_file_nofollow_dirfd(
+    path,
+    *,
+    max_bytes: int,
+    missing_code: str,
+    unsafe_mode_code: str,
+    size_code: str,
+    require_private_mode: bool = True,
+) -> tuple[bytes, os.stat_result, Path]:
+    """Safely open & read a regular file step-by-step using dir_fd + O_DIRECTORY | O_NOFOLLOW (zero TOCTOU).
+
+    Rejects relative paths, '..' traversal, NUL/control characters, symlinked parent or leaf components,
+    non-regular files, wrong UID, unsafe permissions (0o077 for private mode, 0o022 otherwise), and oversize files.
+    """
+    import errno as _errno
+
+    if not isinstance(path, (str, Path)) or not str(path).strip():
+        raise PrivilegeDenied(missing_code, 'Dosya yolu boş olamaz')
+    raw_str = str(path)
+    if '\x00' in raw_str or any(ord(ch) < 32 for ch in raw_str):
+        raise PrivilegeDenied('invalid_path', 'Dosya yolunda kontrol/NUL karakteri yasaktır')
+    p = Path(raw_str)
+    if not p.is_absolute():
+        raise PrivilegeDenied('invalid_path', 'Güven dosyası yolu mutlak olmalıdır (göreli yol yasak)')
+    if '..' in p.parts:
+        raise PrivilegeDenied('path_traversal', 'Dosya yolunda ".." geçişi yasaktır')
+    parts = p.parts[1:]
+    if not parts:
+        raise PrivilegeDenied('invalid_path', 'Kök dizin normal dosya olarak okunamaz')
+
+    dir_flags = os.O_RDONLY
+    if hasattr(os, 'O_DIRECTORY'):
+        dir_flags |= os.O_DIRECTORY
+    if hasattr(os, 'O_NOFOLLOW'):
+        dir_flags |= os.O_NOFOLLOW
+    leaf_flags = os.O_RDONLY
+    if hasattr(os, 'O_NOFOLLOW'):
+        leaf_flags |= os.O_NOFOLLOW
+
+    cur_fd = os.open(p.anchor or '/', os.O_RDONLY | (os.O_DIRECTORY if hasattr(os, 'O_DIRECTORY') else 0))
+    fd = None
+    try:
+        for comp in parts[:-1]:
+            try:
+                nxt_fd = os.open(comp, dir_flags, dir_fd=cur_fd)
+            except FileNotFoundError as exc:
+                raise PrivilegeDenied(missing_code, f'Dosya dizin bileşeni bulunamadı: {p.name}') from exc
+            except OSError as exc:
+                if exc.errno in (_errno.ELOOP,):
+                    raise PrivilegeDenied('symlink_escape', f'Symlink dizin bileşeni reddedildi: {comp}') from exc
+                if exc.errno in (_errno.ENOTDIR,):
+                    # On Linux, O_DIRECTORY|O_NOFOLLOW on a symlink returns ELOOP or ENOTDIR depending on kernel/fs.
+                    try:
+                        st_chk = os.lstat(comp, dir_fd=cur_fd)
+                        if stat.S_ISLNK(st_chk.st_mode):
+                            raise PrivilegeDenied('symlink_escape', f'Symlink dizin bileşeni reddedildi: {comp}') from exc
+                    except PrivilegeDenied:
+                        raise
+                    except OSError:
+                        pass
+                    raise PrivilegeDenied('invalid_path', f'Dizin beklenirken dosya/özel düğüm bulundu: {comp}') from exc
+                raise PrivilegeDenied(missing_code, f'Dizin bileşeni açılamadı: {exc}') from exc
+            os.close(cur_fd)
+            cur_fd = nxt_fd
+
+        leaf = parts[-1]
+        try:
+            fd = os.open(leaf, leaf_flags, dir_fd=cur_fd)
+        except FileNotFoundError as exc:
+            raise PrivilegeDenied(missing_code, f'Dosya bulunamadı: {p.name}') from exc
+        except OSError as exc:
+            if exc.errno in (_errno.ELOOP,):
+                raise PrivilegeDenied('symlink_escape', f'Symlink dosyası reddedildi: {p.name}') from exc
+            raise PrivilegeDenied(missing_code, f'Dosya açılamadı: {exc}') from exc
+    finally:
+        try:
+            os.close(cur_fd)
+        except OSError:
+            pass
+
+    try:
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode):
+            raise PrivilegeDenied('invalid_path', 'Yalnız normal dosya kabul edilir (dizin/FIFO/aygıt reddedildi)')
+        if hasattr(os, 'getuid') and st.st_uid != os.getuid():
+            raise PrivilegeDenied(unsafe_mode_code, 'Dosya sahibi mevcut kullanıcı değil')
+        if require_private_mode:
+            if st.st_mode & 0o077:
+                raise PrivilegeDenied(
+                    unsafe_mode_code,
+                    'Güvenilen doğrulayıcı genel anahtar dosyası yalnızca sahibe özel (0600/0400) olmalıdır',
+                )
+        else:
+            if st.st_mode & 0o022:
+                raise PrivilegeDenied(
+                    unsafe_mode_code,
+                    'Grup veya herkese yazılabilir güven dosyası reddedildi',
+                )
+        if st.st_size <= 0 or st.st_size > max_bytes:
+            raise PrivilegeDenied(size_code, f'Dosya boyutu geçersiz (1–{max_bytes} bayt olmalıdır)')
+        data = b''
+        while len(data) <= max_bytes:
+            chunk = os.read(fd, max_bytes + 1 - len(data))
+            if not chunk:
+                break
+            data += chunk
+        if not data or len(data) > max_bytes:
+            raise PrivilegeDenied(size_code, f'Dosya boyutu sınırı ({max_bytes} bayt) aşıldı')
+        return data, st, p
+    finally:
+        os.close(fd)
+
+
+def classify_network_isolation_claims(claims: dict) -> dict:
+    """Single canonical classifier distinguishing independently measured LIVE receipts from test fixtures.
+
+    A receipt is classified `independently_measured_live` (`live_eligible=True`) ONLY when ALL
+    live measurement-binding, approved independent source, freshness, sequence >= 1, and
+    short-TTL (<= 3600s) invariants hold. Mere boolean flags NEVER qualify as live!
+    """
+    if not isinstance(claims, dict):
+        return {'classification': ATTESTATION_CLASS_UNVERIFIED, 'live_eligible': False}
+    fixture_flag = claims.get('fixture_attestation')
+    live_flag = claims.get('live_network_probe_performed')
+    boundary = claims.get('boundary_kind')
+    if fixture_flag is True and live_flag is False and boundary == FIXTURE_NETWORK_ISOLATION_BOUNDARY:
+        return {'classification': ATTESTATION_CLASS_FIXTURE, 'live_eligible': False}
+
+    issued = claims.get('issued_utc')
+    expires = claims.get('expires_utc')
+    measured = claims.get('measured_utc')
+    seq = claims.get('receipt_sequence')
+    manifest = claims.get('worker_manifest_sha256')
+    c_nonce = claims.get('challenge_nonce')
+    ev_sha = claims.get('measurement_evidence_sha256')
+    m_src = claims.get('measurement_source')
+    m_pub_sha = claims.get('measurer_public_key_sha256')
+
+    if (
+        fixture_flag is False
+        and live_flag is True
+        and boundary in LIVE_NETWORK_ISOLATION_BOUNDARIES
+        and isinstance(manifest, str) and _HEX64.fullmatch(manifest)
+        and isinstance(c_nonce, str) and _HEX32.fullmatch(c_nonce)
+        and isinstance(ev_sha, str) and _HEX64.fullmatch(ev_sha)
+        and isinstance(m_pub_sha, str) and _HEX64.fullmatch(m_pub_sha)
+        and isinstance(m_src, str) and m_src in ALLOWED_INDEPENDENT_MEASUREMENT_SOURCES
+        and type(issued) is int and type(expires) is int
+        and 1 <= (expires - issued) <= MAX_LIVE_RECEIPT_TTL_SECONDS
+        and type(measured) is int
+        and measured <= issued + 15
+        and (issued - measured) <= MAX_MEASUREMENT_AGE_SECONDS
+        and type(seq) is int and seq >= 1
+    ):
+        return {'classification': ATTESTATION_CLASS_LIVE, 'live_eligible': True}
+    return {'classification': ATTESTATION_CLASS_UNVERIFIED, 'live_eligible': False}
+
+
 def _load_trusted_verifier_pubkey(trusted_public_key_pem=None, trusted_public_key_path=None):
     from cryptography.hazmat.primitives import serialization
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
+    file_pin = None
     if trusted_public_key_pem is not None:
         raw_pem = trusted_public_key_pem.encode('ascii') if isinstance(trusted_public_key_pem, str) else bytes(trusted_public_key_pem)
     elif trusted_public_key_path is not None and str(trusted_public_key_path).strip():
-        p = Path(str(trusted_public_key_path))
-        if p.is_symlink():
-            raise PrivilegeDenied('symlink_escape', f'Symlink doğrulayıcı genel anahtar dosyası reddedildi: {p}')
-        if not p.exists() or not p.is_file():
-            raise PrivilegeDenied('network_isolation_verifier_key_missing', f'Güvenilen doğrulayıcı genel anahtarı bulunamadı: {p}')
-        st = os.lstat(p)
-        if st.st_mode & 0o002:
-            raise PrivilegeDenied('unsafe_verifier_key_file', f'Herkese yazılabilir genel anahtar dosyası reddedildi: {p}')
-        raw_pem = p.read_bytes()
+        raw_pem, st, p = open_regular_file_nofollow_dirfd(
+            trusted_public_key_path,
+            max_bytes=8192,
+            missing_code='network_isolation_verifier_key_missing',
+            unsafe_mode_code='unsafe_verifier_key_file',
+            size_code='verifier_key_file_size_invalid',
+            require_private_mode=True,
+        )
+        file_pin = {
+            'path': str(p),
+            'st_dev': int(st.st_dev),
+            'st_ino': int(st.st_ino),
+        }
     else:
         raise PrivilegeDenied(
             'network_isolation_verifier_key_missing',
             'Bağımsız güvenilen doğrulayıcı Ed25519 genel anahtarı sağlanmadı; kendi beyan edilen ağ izolasyonu kabul edilmez',
+        )
+    if b'PRIVATE KEY-----' in raw_pem:
+        raise PrivilegeDenied(
+            'private_key_in_public_slot',
+            'Özel anahtar (PRIVATE KEY) genel anahtar alanına yüklenemez',
         )
     try:
         pub = serialization.load_pem_public_key(raw_pem)
@@ -199,7 +391,10 @@ def _load_trusted_verifier_pubkey(trusted_public_key_pem=None, trusted_public_ke
     if not isinstance(pub, Ed25519PublicKey):
         raise PrivilegeDenied('network_isolation_invalid_pubkey', 'Yalnız Ed25519 genel anahtarı desteklenir')
     pub_raw = pub.public_bytes(encoding=serialization.Encoding.Raw, format=serialization.PublicFormat.Raw)
-    return pub, hashlib.sha256(pub_raw).hexdigest(), raw_pem.decode('ascii')
+    pub_sha = hashlib.sha256(pub_raw).hexdigest()
+    if file_pin is not None:
+        file_pin['sha256'] = pub_sha
+    return pub, pub_sha, raw_pem.decode('ascii'), file_pin
 
 
 def verify_network_isolation_receipt(
@@ -212,23 +407,32 @@ def verify_network_isolation_receipt(
     expected_ssh_host_key_sha256: str | None = None,
     expected_worker_manifest_sha256: str | None = None,
     expected_network_perimeter_id: str | None = None,
+    expected_public_key_sha256: str | None = None,
+    expected_measurer_public_key_sha256: str | None = None,
+    expected_proxmox_mgmt_cidr: str | None = None,
+    max_ttl_seconds: int | None = None,
     require_live_probe: bool = False,
     now=None,
 ) -> dict:
     """Cryptographically verify a signed, time-bounded `rea.network-isolation-receipt/1` attestation.
 
-    NEVER accepts self-declared booleans, arbitrary hash strings, or untrusted embedded keys.
-    Fails closed on missing trusted public key, invalid Ed25519 signature, expired/future timestamp,
-    over-long TTL (>24h), invalid management CIDR, or mismatching machine_id / OS / SSH host key /
-    manifest / network perimeter. When `require_live_probe=True` (enforced automatically for live
-    production Workers where `execution_root is None`), fixture attestations and omitted
-    `worker_manifest_sha256` claims are also rejected fail-closed.
+    NEVER accepts self-declared booleans, arbitrary hash strings, untrusted embedded keys, or
+    unmeasured live receipts. When `require_live_probe=True`, enforces ONE canonical strict live
+    measurement-binding contract: `challenge_nonce` (32-hex), `measurement_evidence_sha256` (64-hex),
+    `measurer_public_key_sha256` (64-hex), approved independent `measurement_source`, fresh
+    `measured_utc`, `receipt_sequence >= 1`, `worker_manifest_sha256` (64-hex), and TTL <= 3600s.
     """
     import base64
     import ipaddress
     from cryptography.exceptions import InvalidSignature
 
-    pub, pub_sha, pub_pem_str = _load_trusted_verifier_pubkey(trusted_public_key_pem, trusted_public_key_path)
+    pub, pub_sha, pub_pem_str, file_pin = _load_trusted_verifier_pubkey(trusted_public_key_pem, trusted_public_key_path)
+    if expected_public_key_sha256 is not None and str(expected_public_key_sha256).strip():
+        pin = str(expected_public_key_sha256).strip().lower()
+        if not _HEX64.fullmatch(pin):
+            raise PrivilegeDenied('network_isolation_pubkey_pin_invalid', 'Beklenen genel anahtar parmak izi 64-hex SHA-256 olmalıdır')
+        if not hmac.compare_digest(pub_sha, pin):
+            raise PrivilegeDenied('network_isolation_pubkey_pin_mismatch', 'Doğrulayıcı genel anahtar parmak izi sabitlenen pin ile uyuşmuyor')
     if not isinstance(receipt, dict) or set(receipt) != {'claims', 'signature_alg', 'signature_b64'}:
         raise PrivilegeDenied(
             'network_isolation_receipt_missing',
@@ -281,11 +485,44 @@ def verify_network_isolation_receipt(
         raise PrivilegeDenied('network_isolation_perimeter_invalid', f'Geçersiz proxmox_mgmt_cidr: {cidr!r}') from exc
     if net.prefixlen <= 0:
         raise PrivilegeDenied('network_isolation_perimeter_invalid', 'Geniş /0 proxmox_mgmt_cidr reddedildi')
+    if expected_proxmox_mgmt_cidr is not None and str(expected_proxmox_mgmt_cidr).strip():
+        try:
+            exp_net = ipaddress.ip_network(str(expected_proxmox_mgmt_cidr).strip(), strict=False)
+        except ValueError as exc:
+            raise PrivilegeDenied('network_isolation_perimeter_invalid', f'Geçersiz beklenen proxmox_mgmt_cidr: {expected_proxmox_mgmt_cidr!r}') from exc
+        if exp_net.prefixlen <= 0:
+            raise PrivilegeDenied('network_isolation_perimeter_invalid', 'Geniş /0 beklenen proxmox_mgmt_cidr reddedildi')
+        if str(net) != str(exp_net):
+            raise PrivilegeDenied(
+                'network_isolation_cidr_mismatch',
+                f'Makbuzdaki proxmox_mgmt_cidr ({net}) beklenen yönetim ağı ({exp_net}) ile uyuşmuyor',
+            )
+
+    # Time-bounded freshness checks (prevent replay / stale attestation)
+    issued = claims.get('issued_utc')
+    expires = claims.get('expires_utc')
+    if type(issued) is not int or type(expires) is not int:
+        raise PrivilegeDenied('network_isolation_timestamp_invalid', 'issued_utc ve expires_utc tamsayı UNIX zaman damgası olmalıdır')
 
     fixture_flag = bool(claims.get('fixture_attestation', False))
     live_probe_flag = bool(claims.get('live_network_probe_performed', False))
+
+    eff_max_ttl = MAX_LIVE_RECEIPT_TTL_SECONDS if require_live_probe else MAX_NETWORK_ISOLATION_TTL_SECONDS
+    if max_ttl_seconds is not None:
+        if type(max_ttl_seconds) is not int or not 1 <= max_ttl_seconds <= MAX_NETWORK_ISOLATION_TTL_SECONDS:
+            raise PrivilegeDenied('network_isolation_ttl_invalid', 'Geçersiz max_ttl_seconds sınırı')
+        eff_max_ttl = min(eff_max_ttl, max_ttl_seconds)
+    ttl = expires - issued
+    if ttl <= 0 or ttl > eff_max_ttl:
+        raise PrivilegeDenied('network_isolation_ttl_invalid', f'Ağ izolasyonu makbuzu TTL süresi 1–{eff_max_ttl} sn olmalıdır')
+    ts = int(time.time() if now is None else now)
+    if issued > ts + 60:
+        raise PrivilegeDenied('network_isolation_future_dated', 'Gelecek tarihli ağ izolasyonu makbuzu reddedildi')
+    if ts >= expires:
+        raise PrivilegeDenied('network_isolation_expired', 'Ağ izolasyonu makbuzunun süresi dolmuş (stale/replay reddedildi)')
+
     if require_live_probe:
-        if fixture_flag or not live_probe_flag or bk == 'controlled_test_isolated_fixture':
+        if fixture_flag or not live_probe_flag or bk == FIXTURE_NETWORK_ISOLATION_BOUNDARY:
             raise PrivilegeDenied(
                 'network_isolation_fixture_rejected_in_live_mode',
                 'Canlı konuk Worker için test fixture makbuzu kabul edilmez; gerçek canlı ağ doğrulaması '
@@ -296,6 +533,41 @@ def verify_network_isolation_receipt(
             raise PrivilegeDenied(
                 'network_isolation_manifest_missing',
                 'Canlı ağ izolasyonu makbuzu geçerli 64-hex worker_manifest_sha256 içermelidir',
+            )
+        m_src = claims.get('measurement_source')
+        if not isinstance(m_src, str) or m_src not in ALLOWED_INDEPENDENT_MEASUREMENT_SOURCES:
+            raise PrivilegeDenied(
+                'untrusted_measurement_source',
+                f'Canlı makbuz onaylı bağımsız ölçüm kaynağı içermelidir (reddedilen: {m_src!r})',
+            )
+        c_nonce = claims.get('challenge_nonce')
+        ev_sha = claims.get('measurement_evidence_sha256')
+        m_pub_sha = claims.get('measurer_public_key_sha256')
+        if (not isinstance(c_nonce, str) or not _HEX32.fullmatch(c_nonce)
+                or not isinstance(ev_sha, str) or not _HEX64.fullmatch(ev_sha)
+                or not isinstance(m_pub_sha, str) or not _HEX64.fullmatch(m_pub_sha)):
+            raise PrivilegeDenied(
+                'network_isolation_measurement_binding_missing',
+                'Canlı makbuz geçerli challenge_nonce (32-hex), measurement_evidence_sha256 (64-hex) ve measurer_public_key_sha256 (64-hex) içermelidir',
+            )
+        if expected_measurer_public_key_sha256 is not None and str(expected_measurer_public_key_sha256).strip():
+            mpin = str(expected_measurer_public_key_sha256).strip().lower()
+            if not _HEX64.fullmatch(mpin) or not hmac.compare_digest(m_pub_sha, mpin):
+                raise PrivilegeDenied(
+                    'measurer_pubkey_pin_mismatch',
+                    'Canlı makbuzdaki sensör genel anahtar parmak izi sabitlenen pin ile uyuşmuyor',
+                )
+        m_utc = claims.get('measured_utc')
+        if type(m_utc) is not int or m_utc > issued + 15 or (issued - m_utc) > MAX_MEASUREMENT_AGE_SECONDS:
+            raise PrivilegeDenied(
+                'measurement_stale',
+                'Canlı makbuz measured_utc zaman damgası eksik, geçersiz veya bayat',
+            )
+        seq = claims.get('receipt_sequence')
+        if type(seq) is not int or seq < 1:
+            raise PrivilegeDenied(
+                'network_isolation_sequence_invalid',
+                'Canlı makbuz geçerli receipt_sequence >= 1 tamsayısı içermelidir',
             )
 
     # Identity & perimeter binding checks
@@ -315,34 +587,31 @@ def verify_network_isolation_receipt(
     if expected_network_perimeter_id is not None and perim != expected_network_perimeter_id:
         raise PrivilegeDenied('network_isolation_perimeter_mismatch', 'Konuk ağ çevresi (network_perimeter_id) makbuzdan sonra değişti')
 
-    # Time-bounded freshness checks (prevent replay / stale attestation)
-    issued = claims.get('issued_utc')
-    expires = claims.get('expires_utc')
-    if type(issued) is not int or type(expires) is not int:
-        raise PrivilegeDenied('network_isolation_timestamp_invalid', 'issued_utc ve expires_utc tamsayı UNIX zaman damgası olmalıdır')
-    ttl = expires - issued
-    if ttl <= 0 or ttl > MAX_NETWORK_ISOLATION_TTL_SECONDS:
-        raise PrivilegeDenied('network_isolation_ttl_invalid', f'Ağ izolasyonu makbuzu TTL süresi 1–{MAX_NETWORK_ISOLATION_TTL_SECONDS} sn olmalıdır')
-    ts = int(time.time() if now is None else now)
-    if issued > ts + 60:
-        raise PrivilegeDenied('network_isolation_future_dated', 'Gelecek tarihli ağ izolasyonu makbuzu reddedildi')
-    if ts >= expires:
-        raise PrivilegeDenied('network_isolation_expired', 'Ağ izolasyonu makbuzunun süresi dolmuş (stale/replay reddedildi)')
-
+    cls_info = classify_network_isolation_claims(claims)
+    seq_val = claims.get('receipt_sequence')
     return {
         'verified': True,
         'receipt_sha256': fingerprint(receipt),
         'receipt_id': rid,
+        'receipt_sequence': seq_val if type(seq_val) is int and seq_val >= 1 else 0,
         'verifier_id': claims['verifier_id'].strip(),
         'public_key_sha256': pub_sha,
         'trusted_public_key_pem': pub_pem_str,
+        'public_key_file_pin': copy.deepcopy(file_pin),
+        'measurer_public_key_sha256': claims.get('measurer_public_key_sha256'),
+        'measurement_source': claims.get('measurement_source'),
+        'measured_utc': claims.get('measured_utc'),
+        'challenge_nonce': claims.get('challenge_nonce'),
+        'measurement_evidence_sha256': claims.get('measurement_evidence_sha256'),
         'boundary_kind': bk,
         'network_perimeter_id': perim,
-        'proxmox_mgmt_cidr': cidr,
+        'proxmox_mgmt_cidr': str(net),
         'issued_utc': issued,
         'expires_utc': expires,
-        'fixture_attestation': bool(claims.get('fixture_attestation', False)),
-        'live_network_probe_performed': bool(claims.get('live_network_probe_performed', False)),
+        'fixture_attestation': fixture_flag,
+        'live_network_probe_performed': live_probe_flag,
+        'attestation_classification': cls_info['classification'],
+        'live_eligible': cls_info['live_eligible'],
         'claims': copy.deepcopy(claims),
     }
 
@@ -414,11 +683,13 @@ _GRANT_CLAIMS_SCHEMA = object_schema({
     'guest_network_isolation_verified': {'type': 'boolean'},
     'network_isolation_receipt_sha256': {'type': 'string', 'maxLength': 64},
     'network_isolation_expires_utc': {'type': 'integer', 'minimum': 0},
+    'lab_authority_mode': {'type': 'string', 'enum': ['disposable_lab_full_guest', 'advanced_attested_lab']},
     'capabilities': {'type': 'array', 'items': {'type': 'string', 'maxLength': 64}, 'maxItems': 16},
     'hard_exclusions': {'type': 'array', 'items': {'type': 'string', 'maxLength': 64}, 'maxItems': 16},
     'issued_ts': {'type': 'integer', 'minimum': 0},
     'expires_ts': {'type': 'integer', 'minimum': 1},
 })
+_GRANT_CLAIMS_SCHEMA['required'] = [k for k in _GRANT_CLAIMS_SCHEMA['required'] if k != 'lab_authority_mode']
 _GRANT_TOKEN_SCHEMA = object_schema({
     'claims': _GRANT_CLAIMS_SCHEMA,
     'mac': {'type': 'string', 'minLength': 64, 'maxLength': 64},
@@ -573,6 +844,7 @@ def verify_worker_guest_grant(
     min_epoch_by_run=None,
     expected_boot_nonce: str | None = None,
     expected_worker_session: str | None = None,
+    expected_authority_mode: str | None = None,
     require_network_isolation: bool = False,
     now=None,
 ) -> dict:
@@ -617,8 +889,16 @@ def verify_worker_guest_grant(
     if claims.get('worker_manifest_sha256') != expected_manifest_sha256:
         raise PrivilegeDenied('guest_identity_mismatch', 'Worker manifest özeti değişmiş; yetki geçersiz')
 
-    # Verify immutable guest_identity_sha256 matches the claims' cryptographic fields!
-    recomputed_guest = fingerprint({
+    # Verify immutable guest_identity_sha256 & authority_mode match the claims' cryptographic fields!
+    claim_mode = str(claims.get('lab_authority_mode') or LAB_AUTHORITY_MODE_ADVANCED_ATTESTED).strip().lower()
+    if claim_mode not in ALLOWED_LAB_AUTHORITY_MODES:
+        raise PrivilegeDenied('invalid_lab_authority_mode', f'Geçersiz yetki modu: {claim_mode!r}')
+    if expected_authority_mode is not None and claim_mode != expected_authority_mode:
+        raise PrivilegeDenied(
+            'authority_mode_mismatch',
+            f'Yetki belirteci modu ({claim_mode}) Worker yetki modu ({expected_authority_mode}) ile uyuşmuyor',
+        )
+    core_for_digest = {
         'lab_id': claims.get('lab_id'),
         'enrollment_sha256': claims.get('enrollment_sha256'),
         'worker_id': claims.get('worker_id'),
@@ -628,7 +908,10 @@ def verify_worker_guest_grant(
         'transport_kind': claims.get('transport_kind'),
         'ssh_host_key_sha256': (claims.get('ssh_host_key_sha256') or None),
         'guest_network_isolation_verified': bool(claims.get('guest_network_isolation_verified', False)),
-    })
+    }
+    if claim_mode == LAB_AUTHORITY_MODE_DISPOSABLE_FULL:
+        core_for_digest['lab_authority_mode'] = LAB_AUTHORITY_MODE_DISPOSABLE_FULL
+    recomputed_guest = fingerprint(core_for_digest)
     if claims.get('guest_identity_sha256') != recomputed_guest:
         raise PrivilegeDenied('guest_identity_tampered', 'Konuk kimlik parmak izi uyuşmuyor')
 
@@ -943,18 +1226,24 @@ def validate_guest_privilege_config(
     worker_machine_id: str | None = None,
     trusted_verifier_public_key_pem: str | None = None,
     trusted_verifier_public_key_path: str | Path | None = None,
+    expected_verifier_pubkey_sha256: str | None = None,
+    expected_measurer_pubkey_sha256: str | None = None,
     expected_worker_manifest_sha256: str | None = None,
+    target_vm_guard: dict | None = None,
     require_live_probe: bool = True,
     now=None,
 ) -> dict:
     """Validate explicit opt-in production `guest_privilege` Worker profile (DEFAULT OFF; fail closed).
 
-    CRITICAL SECURITY INVARIANT (Stage 6C-R2):
-    Self-declared booleans (`verified: True`) or arbitrary hex strings (`attestation_sha256: 'b'*64`)
-    are NEVER accepted as proof of guest-network isolation. `network_isolation_verified` becomes True
-    ONLY when a signed, time-bounded Ed25519 `rea.network-isolation-receipt/1` verifies cleanly
-    against an independently provisioned trusted verifier public key pinned to this exact guest.
+    CRITICAL SECURITY INVARIANTS (Stage 6C-R2 / Stage 6E-R1):
+    - Self-declared booleans (`verified: True`) or arbitrary hex strings (`attestation_sha256: 'b'*64`)
+      are NEVER accepted as proof of guest-network isolation.
+    - Independently configured pins (`expected_verifier_pubkey_sha256`, `expected_measurer_pubkey_sha256`,
+      `expected_network_perimeter_id`, `proxmox_mgmt_cidr`) are validated and persisted immutably at
+      config load even when starting without an initial receipt, and CANNOT be overwritten at runtime.
     """
+    import ipaddress
+
     if not isinstance(profile, dict):
         raise PrivilegeDenied('invalid_guest_privilege_profile', 'guest_privilege yapılandırması sözlük olmalıdır')
     if profile.get('schema') != GUEST_PRIVILEGE_PROFILE_SCHEMA:
@@ -980,6 +1269,48 @@ def validate_guest_privilege_config(
     if worker_machine_id is not None and worker_machine_id != pinned_mid:
         raise PrivilegeDenied('machine_id_mismatch', 'Worker machine_id pinned_machine_id ile uyuşmuyor')
 
+    authority_mode = str(profile.get('authority_mode') or LAB_AUTHORITY_MODE_ADVANCED_ATTESTED).strip().lower()
+    if authority_mode not in ALLOWED_LAB_AUTHORITY_MODES:
+        raise PrivilegeDenied('invalid_lab_authority_mode', f'Desteklenmeyen authority_mode: {authority_mode!r}')
+    from rea_privilege_grants import assert_not_protected_lab_vm, parse_canonical_vmid
+    profile_labels = [
+        profile.get(k) for k in ('label', 'vm_name', 'name', 'display_label', 'hostname', 'notes')
+        if isinstance(profile.get(k), str) and profile.get(k).strip()
+    ]
+    prof_vmid = assert_not_protected_lab_vm(vmid=profile.get('vmid'), labels=profile_labels)
+    guard_doc = target_vm_guard if target_vm_guard is not None else profile.get('target_vm_guard')
+    if guard_doc is not None:
+        if not isinstance(guard_doc, dict):
+            raise PrivilegeDenied('invalid_target_vm_guard', 'target_vm_guard sözlük olmalıdır')
+        guard_vmid = parse_canonical_vmid(guard_doc.get('vmid'), field_name='target_vm_guard.vmid')
+        if guard_vmid is None:
+            raise PrivilegeDenied('invalid_target_vm_guard', 'target_vm_guard geçerli pozitif tamsayı vmid içermelidir')
+        assert_not_protected_lab_vm(
+            vmid=guard_vmid,
+            proxmox_vm_hint=guard_doc,
+        )
+        if prof_vmid is not None and prof_vmid != guard_vmid:
+            raise PrivilegeDenied(
+                'conflicting_vm_metadata',
+                f'guest_privilege.vmid ({prof_vmid}) ile target_vm_guard.vmid ({guard_vmid}) uyuşmuyor',
+            )
+        if guard_doc.get('disposable') is not True:
+            raise PrivilegeDenied(
+                'non_disposable_vm_forbidden',
+                'target_vm_guard.disposable=True olmadan tam konuk yetkisi kaydedilemez',
+            )
+        if guard_doc.get('rollback_guaranteed') is not False:
+            raise PrivilegeDenied(
+                'invalid_rollback_claim',
+                'target_vm_guard.rollback_guaranteed kesinlikle False olmalıdır',
+            )
+    disposable_confirmed = bool(profile.get('disposable_guest_confirmed') is True)
+    if authority_mode == LAB_AUTHORITY_MODE_DISPOSABLE_FULL and not disposable_confirmed:
+        raise PrivilegeDenied(
+            'disposable_guest_confirmation_required',
+            'disposable_lab_full_guest modu için disposable_guest_confirmed=True açıkça beyan edilmelidir',
+        )
+
     exec_root = profile.get('execution_root')
     resolved_exec_root = None
     if exec_root is not None:
@@ -994,69 +1325,122 @@ def validate_guest_privilege_config(
             raise PrivilegeDenied('host_escape_denied', 'Korunan host dizini execution_root olamaz')
         resolved_exec_root = str(er_res)
 
-    # Cryptographic Ed25519 verification of signed network-isolation receipt (NEVER accept bare bool/SHA!)
-    # `require_live_probe` defaults to True and NEVER weakens merely because `execution_root` is set;
-    # fixture attestations are ONLY permitted when an in-process test runner explicitly opts in.
-    net_iso = profile.get('network_isolation')
+    # Extract & validate immutable configured trust pins BEFORE checking any optional initial receipt (S6E-F02)
+    net_iso = profile.get('network_isolation') if isinstance(profile.get('network_isolation'), dict) else {}
+    pinned_perimeter_id = None
+    raw_perim = net_iso.get('expected_network_perimeter_id')
+    if raw_perim is not None and str(raw_perim).strip():
+        if not isinstance(raw_perim, str) or not 2 <= len(raw_perim.strip()) <= 128:
+            raise PrivilegeDenied('network_isolation_perimeter_invalid', 'Geçersiz expected_network_perimeter_id')
+        pinned_perimeter_id = raw_perim.strip()
+
+    pinned_mgmt_cidr = None
+    raw_cidr = net_iso.get('proxmox_mgmt_cidr')
+    if raw_cidr is not None and str(raw_cidr).strip():
+        if not isinstance(raw_cidr, str) or '/' not in raw_cidr:
+            raise PrivilegeDenied('network_isolation_perimeter_invalid', f'Geçersiz proxmox_mgmt_cidr: {raw_cidr!r}')
+        try:
+            cnet = ipaddress.ip_network(raw_cidr.strip(), strict=False)
+        except ValueError as exc:
+            raise PrivilegeDenied('network_isolation_perimeter_invalid', f'Geçersiz proxmox_mgmt_cidr: {raw_cidr!r}') from exc
+        if cnet.prefixlen <= 0:
+            raise PrivilegeDenied('network_isolation_perimeter_invalid', 'Geniş /0 proxmox_mgmt_cidr reddedildi')
+        pinned_mgmt_cidr = str(cnet)
+
+    pinned_verifier_pubkey_sha256 = None
+    if expected_verifier_pubkey_sha256 is not None and str(expected_verifier_pubkey_sha256).strip():
+        pin_s = str(expected_verifier_pubkey_sha256).strip().lower()
+        if not _HEX64.fullmatch(pin_s):
+            raise PrivilegeDenied('network_isolation_pubkey_pin_invalid', 'Geçerli 64-hex trusted_verifier_public_key_sha256 gerekli')
+        pinned_verifier_pubkey_sha256 = pin_s
+
+    pinned_measurer_pubkey_sha256 = None
+    if expected_measurer_pubkey_sha256 is not None and str(expected_measurer_pubkey_sha256).strip():
+        mpin_s = str(expected_measurer_pubkey_sha256).strip().lower()
+        if not _HEX64.fullmatch(mpin_s):
+            raise PrivilegeDenied('measurer_pubkey_pin_mismatch', 'Geçerli 64-hex trusted_measurer_public_key_sha256 gerekli')
+        pinned_measurer_pubkey_sha256 = mpin_s
+
+    # Load and pin the out-of-band verifier public key when supplied (optional advanced_attested_lab mode).
+    verified_pubkey_pem = None
+    loaded_pubkey_sha = None
+    loaded_pubkey_file_pin = None
+    if trusted_verifier_public_key_pem is not None or (trusted_verifier_public_key_path is not None and str(trusted_verifier_public_key_path).strip()):
+        _, loaded_pubkey_sha, verified_pubkey_pem, loaded_pubkey_file_pin = _load_trusted_verifier_pubkey(
+            trusted_verifier_public_key_pem, trusted_verifier_public_key_path,
+        )
+        if pinned_verifier_pubkey_sha256 is not None and not hmac.compare_digest(loaded_pubkey_sha, pinned_verifier_pubkey_sha256):
+            raise PrivilegeDenied(
+                'network_isolation_pubkey_pin_mismatch',
+                'Worker trusted_verifier_public_key_sha256 pini yüklenen genel anahtarla uyuşmuyor (fail-closed başlangıç reddi)',
+            )
+        if pinned_verifier_pubkey_sha256 is None:
+            pinned_verifier_pubkey_sha256 = loaded_pubkey_sha
+
     net_verified = False
-    boundary_kind = 'unverified'
+    boundary_kind = (
+        'disposable_guest_no_software_attestation'
+        if authority_mode == LAB_AUTHORITY_MODE_DISPOSABLE_FULL
+        else 'unverified'
+    )
     receipt_sha = None
+    receipt_id = None
+    receipt_sequence = 0
     verifier_pubkey_sha = None
     verified_expires_utc = 0
-    verified_perimeter_id = None
+    verified_perimeter_id = pinned_perimeter_id
+    verified_mgmt_cidr = pinned_mgmt_cidr
     verified_receipt = None
-    verified_pubkey_pem = None
     fixture_attestation = False
     live_probe = False
-    net_failure_code = 'network_isolation_receipt_missing'
-    net_failure_reason = 'İmzalı ağ izolasyonu makbuzu veya güvenilen Ed25519 genel anahtarı yok (fail-closed)'
+    attestation_class = ATTESTATION_CLASS_UNVERIFIED
+    net_failure_code = None if authority_mode == LAB_AUTHORITY_MODE_DISPOSABLE_FULL else 'network_isolation_receipt_missing'
+    net_failure_reason = (
+        None
+        if authority_mode == LAB_AUTHORITY_MODE_DISPOSABLE_FULL
+        else 'İmzalı ağ izolasyonu makbuzu veya güvenilen Ed25519 genel anahtarı yok (fail-closed)'
+    )
 
-    if isinstance(net_iso, dict) and isinstance(net_iso.get('receipt'), dict):
-        # CRITICAL SECURITY INVARIANT: The trusted verifier public key MUST come from
-        # independent out-of-band verifier/Worker provisioning (parameters), NEVER from
-        # inside the untrusted profile['network_isolation'] block itself.
-        eff_pub_pem = trusted_verifier_public_key_pem
-        eff_pub_path = trusted_verifier_public_key_path
+    eff_max_ttl = MAX_LIVE_RECEIPT_TTL_SECONDS if require_live_probe else MAX_NETWORK_ISOLATION_TTL_SECONDS
+
+    if authority_mode == LAB_AUTHORITY_MODE_ADVANCED_ATTESTED and isinstance(net_iso.get('receipt'), dict):
+        # Optional high-assurance mode: enforce configured pins on live startup and verify Ed25519 receipt.
         try:
             ver = verify_network_isolation_receipt(
                 net_iso['receipt'],
-                trusted_public_key_pem=eff_pub_pem,
-                trusted_public_key_path=eff_pub_path,
+                trusted_public_key_pem=verified_pubkey_pem,
                 expected_machine_id=pinned_mid,
                 expected_os_family=fam,
                 expected_ssh_host_key_sha256=profile.get('pinned_ssh_host_key_sha256'),
                 expected_worker_manifest_sha256=expected_worker_manifest_sha256,
-                expected_network_perimeter_id=net_iso.get('expected_network_perimeter_id'),
+                expected_network_perimeter_id=pinned_perimeter_id,
+                expected_public_key_sha256=pinned_verifier_pubkey_sha256,
+                expected_measurer_public_key_sha256=pinned_measurer_pubkey_sha256,
+                expected_proxmox_mgmt_cidr=pinned_mgmt_cidr,
+                max_ttl_seconds=eff_max_ttl,
                 require_live_probe=bool(require_live_probe),
                 now=now,
             )
             net_verified = True
             boundary_kind = ver['boundary_kind']
             receipt_sha = ver['receipt_sha256']
+            receipt_id = ver['receipt_id']
+            receipt_sequence = ver['receipt_sequence']
             verifier_pubkey_sha = ver['public_key_sha256']
             verified_expires_utc = ver['expires_utc']
-            verified_perimeter_id = ver['network_perimeter_id']
+            verified_perimeter_id = pinned_perimeter_id if pinned_perimeter_id is not None else ver['network_perimeter_id']
+            verified_mgmt_cidr = pinned_mgmt_cidr if pinned_mgmt_cidr is not None else ver['proxmox_mgmt_cidr']
             verified_receipt = copy.deepcopy(net_iso['receipt'])
             verified_pubkey_pem = ver['trusted_public_key_pem']
             fixture_attestation = ver['fixture_attestation']
             live_probe = ver['live_network_probe_performed']
+            attestation_class = ver['attestation_classification']
             net_failure_code = None
             net_failure_reason = None
         except PrivilegeDenied as exc:
             net_verified = False
             net_failure_code = exc.code
             net_failure_reason = str(exc)
-
-    if trusted_verifier_public_key_pem is not None and verified_pubkey_pem is None:
-        try:
-            _, _, verified_pubkey_pem = _load_trusted_verifier_pubkey(trusted_verifier_public_key_pem, None)
-        except PrivilegeDenied:
-            pass
-    elif trusted_verifier_public_key_path is not None and verified_pubkey_pem is None:
-        try:
-            _, _, verified_pubkey_pem = _load_trusted_verifier_pubkey(None, trusted_verifier_public_key_path)
-        except PrivilegeDenied:
-            pass
 
     elev = profile.get('elevation') if isinstance(profile.get('elevation'), dict) else {}
     elev_auth = bool(elev.get('authorized') is True)
@@ -1072,20 +1456,37 @@ def validate_guest_privilege_config(
         'schema': GUEST_PRIVILEGE_PROFILE_SCHEMA,
         'enabled': True,
         'production_backend': True,
+        'authority_mode': authority_mode,
+        'disposable_guest_confirmed': disposable_confirmed,
+        'host_isolation_model': (
+            'proxmox_network_and_vm_boundary_only'
+            if authority_mode == LAB_AUTHORITY_MODE_DISPOSABLE_FULL
+            else 'signed_network_isolation_receipt'
+        ),
+        'rollback_guaranteed': False,
         'host_role': ALLOWED_TRUSTED_GUEST_HOST_ROLE,
         'guest_os_family': fam,
         'pinned_machine_id': pinned_mid,
         'pinned_ssh_host_key_sha256': profile.get('pinned_ssh_host_key_sha256'),
+        'pinned_verifier_pubkey_sha256': pinned_verifier_pubkey_sha256,
+        'pinned_measurer_pubkey_sha256': pinned_measurer_pubkey_sha256,
+        'pinned_network_perimeter_id': pinned_perimeter_id,
+        'pinned_proxmox_mgmt_cidr': pinned_mgmt_cidr,
+        'verifier_pubkey_file_pin': loaded_pubkey_file_pin,
         'network_isolation_verified': net_verified,
         'network_isolation_boundary': boundary_kind,
         'network_isolation_receipt_sha256': receipt_sha,
+        'network_isolation_receipt_id': receipt_id,
+        'network_isolation_receipt_sequence': receipt_sequence,
         'network_isolation_verifier_pubkey_sha256': verifier_pubkey_sha,
         'network_isolation_expires_utc': verified_expires_utc,
         'network_isolation_perimeter_id': verified_perimeter_id,
+        'network_isolation_proxmox_mgmt_cidr': verified_mgmt_cidr,
         'network_isolation_receipt': verified_receipt,
         'trusted_verifier_public_key_pem': verified_pubkey_pem,
         'network_isolation_fixture_attestation': fixture_attestation,
         'network_isolation_live_probe_performed': live_probe,
+        'network_isolation_attestation_classification': attestation_class,
         'network_isolation_failure_code': net_failure_code,
         'network_isolation_failure_reason': net_failure_reason,
         'elevation_authorized': elev_auth,
@@ -1103,22 +1504,37 @@ class _ProductionGuestBackendBase:
     sandbox = None
     ida = None
 
-    def __init__(self, validated_profile: dict, *, command_runner=None, require_live_probe: bool | None = None):
+    def __init__(self, validated_profile: dict, *, command_runner=None, require_live_probe: bool | None = None,
+                 receipt_ledger=None):
         self.profile = copy.deepcopy(validated_profile)
+        self.authority_mode = validated_profile.get('authority_mode', LAB_AUTHORITY_MODE_ADVANCED_ATTESTED)
+        self.disposable_guest_confirmed = bool(validated_profile.get('disposable_guest_confirmed', False))
         self.guest_os_family = validated_profile['guest_os_family']
         self.pinned_machine_id = validated_profile['pinned_machine_id']
+        self.pinned_ssh_host_key_sha256 = validated_profile.get('pinned_ssh_host_key_sha256')
+        # Immutable configured trust pins (for optional advanced_attested_lab mode)
+        self.pinned_verifier_pubkey_sha256 = validated_profile.get('pinned_verifier_pubkey_sha256')
+        self.pinned_measurer_pubkey_sha256 = validated_profile.get('pinned_measurer_pubkey_sha256')
+        self.pinned_network_perimeter_id = validated_profile.get('pinned_network_perimeter_id')
+        self.pinned_proxmox_mgmt_cidr = validated_profile.get('pinned_proxmox_mgmt_cidr')
+        self.trusted_verifier_public_key_pem = validated_profile.get('trusted_verifier_public_key_pem')
+
         self.network_isolation_verified = bool(validated_profile['network_isolation_verified'])
         self.network_isolation_boundary = validated_profile['network_isolation_boundary']
         self.network_isolation_receipt = copy.deepcopy(validated_profile.get('network_isolation_receipt'))
-        self.trusted_verifier_public_key_pem = validated_profile.get('trusted_verifier_public_key_pem')
         self.network_isolation_receipt_sha256 = validated_profile.get('network_isolation_receipt_sha256')
+        self.network_isolation_receipt_id = validated_profile.get('network_isolation_receipt_id')
+        self.network_isolation_receipt_sequence = int(validated_profile.get('network_isolation_receipt_sequence') or 0)
         self.network_isolation_verifier_pubkey_sha256 = validated_profile.get('network_isolation_verifier_pubkey_sha256')
         self.network_isolation_expires_utc = int(validated_profile.get('network_isolation_expires_utc') or 0)
         self.network_isolation_perimeter_id = validated_profile.get('network_isolation_perimeter_id')
+        self.network_isolation_proxmox_mgmt_cidr = validated_profile.get('network_isolation_proxmox_mgmt_cidr')
         self.network_isolation_fixture_attestation = bool(validated_profile.get('network_isolation_fixture_attestation'))
         self.network_isolation_live_probe_performed = bool(validated_profile.get('network_isolation_live_probe_performed'))
+        self.network_isolation_attestation_classification = validated_profile.get(
+            'network_isolation_attestation_classification', ATTESTATION_CLASS_UNVERIFIED,
+        )
         self.network_isolation_failure_code = validated_profile.get('network_isolation_failure_code')
-        self.pinned_ssh_host_key_sha256 = validated_profile.get('pinned_ssh_host_key_sha256')
         self.elevation_authorized = bool(validated_profile['elevation_authorized'])
         self.elevation_account = validated_profile.get('elevation_account')
         self.execution_root = Path(validated_profile['execution_root']).resolve() if validated_profile.get('execution_root') else None
@@ -1134,29 +1550,58 @@ class _ProductionGuestBackendBase:
             self.requires_live_probe = bool(require_live_probe)
         else:
             self.requires_live_probe = (self.execution_root is None)
+        self._max_receipt_ttl_seconds = (
+            MAX_LIVE_RECEIPT_TTL_SECONDS if self.requires_live_probe else MAX_NETWORK_ISOLATION_TTL_SECONDS
+        )
         self._bound_worker_manifest_sha256 = None
+        self._receipt_ledger = receipt_ledger
         self._lock = threading.Lock()
         self._rebuild_identities()
+
+    def bind_receipt_ledger(self, ledger):
+        """Attach a durable SQLite anti-replay / anti-rollback / revocation ledger to this Worker backend."""
+        with self._lock:
+            self._receipt_ledger = ledger
+
+    def _binding_key(self, manifest_sha: str | None = None) -> str:
+        man = manifest_sha or self._bound_worker_manifest_sha256 or ''
+        return f'{self.pinned_machine_id}:{man}'
 
     def _rebuild_identities(self):
         self.native_identity = {
             'provider': f'{self.guest_os_family}-guest-privilege-production',
             'schema': GUEST_PRIVILEGE_PROFILE_SCHEMA,
             'production_backend': True,
+            'authority_mode': self.authority_mode,
+            'disposable_guest_confirmed': self.disposable_guest_confirmed,
+            'host_isolation_model': (
+                'proxmox_network_and_vm_boundary_only'
+                if self.authority_mode == LAB_AUTHORITY_MODE_DISPOSABLE_FULL
+                else 'signed_network_isolation_receipt'
+            ),
+            'rollback_guaranteed': False,
             'host_role': self.profile['host_role'],
             'guest_os_family': self.guest_os_family,
             'pinned_machine_id': self.pinned_machine_id,
             'pinned_ssh_host_key_sha256': self.pinned_ssh_host_key_sha256,
+            'pinned_verifier_pubkey_sha256': self.pinned_verifier_pubkey_sha256,
+            'pinned_measurer_pubkey_sha256': self.pinned_measurer_pubkey_sha256,
+            'pinned_network_perimeter_id': self.pinned_network_perimeter_id,
+            'pinned_proxmox_mgmt_cidr': self.pinned_proxmox_mgmt_cidr,
             'execution_root_sandboxed': bool(self.execution_root is not None),
             'fixture_runner_injected': bool(self._fixture_runner_injected),
             'network_isolation_verified': self.network_isolation_verified,
             'network_isolation_boundary': self.network_isolation_boundary,
             'network_isolation_receipt_sha256': self.network_isolation_receipt_sha256,
+            'network_isolation_receipt_id': self.network_isolation_receipt_id,
+            'network_isolation_receipt_sequence': self.network_isolation_receipt_sequence,
             'network_isolation_verifier_pubkey_sha256': self.network_isolation_verifier_pubkey_sha256,
             'network_isolation_expires_utc': self.network_isolation_expires_utc,
             'network_isolation_perimeter_id': self.network_isolation_perimeter_id,
+            'network_isolation_proxmox_mgmt_cidr': self.network_isolation_proxmox_mgmt_cidr,
             'network_isolation_fixture_attestation': self.network_isolation_fixture_attestation,
             'network_isolation_live_probe_performed': self.network_isolation_live_probe_performed,
+            'network_isolation_attestation_classification': self.network_isolation_attestation_classification,
             'network_isolation_failure_code': self.network_isolation_failure_code,
             'elevation_authorized': self.elevation_authorized,
             'operations': list(GUEST_OPERATIONS),
@@ -1164,72 +1609,174 @@ class _ProductionGuestBackendBase:
         self.static_identity = static_guest_privilege_identity(self.native_identity)
 
     def bind_worker_manifest(self, worker_manifest_sha256: str, *, now=None):
-        """Bind the static `LabService.manifest` hash and verify any loaded receipt against it."""
+        """Bind the static `LabService.manifest` hash and verify any loaded receipt against all immutable pins."""
         if not isinstance(worker_manifest_sha256, str) or not _HEX64.fullmatch(worker_manifest_sha256):
             raise PrivilegeDenied('network_isolation_manifest_mismatch', 'Geçersiz Worker manifest özeti')
         with self._lock:
             self._bound_worker_manifest_sha256 = worker_manifest_sha256
             if self.network_isolation_verified:
                 try:
-                    verify_network_isolation_receipt(
+                    ver = verify_network_isolation_receipt(
                         self.network_isolation_receipt,
                         trusted_public_key_pem=self.trusted_verifier_public_key_pem,
                         expected_machine_id=self.pinned_machine_id,
                         expected_os_family=self.guest_os_family,
                         expected_ssh_host_key_sha256=self.pinned_ssh_host_key_sha256,
                         expected_worker_manifest_sha256=worker_manifest_sha256,
-                        expected_network_perimeter_id=self.network_isolation_perimeter_id,
+                        expected_network_perimeter_id=self.pinned_network_perimeter_id,
+                        expected_public_key_sha256=self.pinned_verifier_pubkey_sha256,
+                        expected_measurer_public_key_sha256=self.pinned_measurer_pubkey_sha256,
+                        expected_proxmox_mgmt_cidr=self.pinned_proxmox_mgmt_cidr,
+                        max_ttl_seconds=self._max_receipt_ttl_seconds,
                         require_live_probe=self.requires_live_probe,
                         now=now,
                     )
+                    if self._receipt_ledger is not None:
+                        self._receipt_ledger.record_install(
+                            binding_key=self._binding_key(worker_manifest_sha256),
+                            receipt_id=ver['receipt_id'],
+                            receipt_sha256=ver['receipt_sha256'],
+                            issued_utc=ver['issued_utc'],
+                            receipt_sequence=ver['receipt_sequence'],
+                            require_sequence=self.requires_live_probe,
+                            allow_same_active=True,
+                        )
                 except PrivilegeDenied as exc:
                     self.network_isolation_verified = False
                     self.network_isolation_boundary = 'unverified'
                     self.network_isolation_receipt_sha256 = None
+                    self.network_isolation_receipt_id = None
+                    self.network_isolation_receipt_sequence = 0
                     self.network_isolation_expires_utc = 0
+                    self.network_isolation_attestation_classification = ATTESTATION_CLASS_UNVERIFIED
                     self.network_isolation_failure_code = exc.code
             self._rebuild_identities()
+
+    def revoke_network_isolation_receipt(self, receipt_id: str, *, reason: str = 'operator_revoked'):
+        """Durably revoke a receipt_id and immediately deactivate isolation if it is currently active."""
+        with self._lock:
+            if self._receipt_ledger is not None:
+                self._receipt_ledger.revoke_receipt(receipt_id, reason=reason)
+            if self.network_isolation_receipt_id == receipt_id:
+                self.network_isolation_verified = False
+                self.network_isolation_boundary = 'unverified'
+                self.network_isolation_receipt = None
+                self.network_isolation_receipt_sha256 = None
+                self.network_isolation_receipt_id = None
+                self.network_isolation_receipt_sequence = 0
+                self.network_isolation_expires_utc = 0
+                self.network_isolation_attestation_classification = ATTESTATION_CLASS_UNVERIFIED
+                self.network_isolation_failure_code = 'network_isolation_receipt_revoked'
+                self._rebuild_identities()
 
     def update_network_isolation_receipt(
         self,
         receipt: dict,
         *,
         trusted_public_key_pem: str | None = None,
+        trusted_verifier_public_key_pem: str | None = None,
         trusted_public_key_path: str | Path | None = None,
         expected_network_perimeter_id: str | None = None,
+        expected_proxmox_mgmt_cidr: str | None = None,
         now=None,
     ) -> dict:
-        """Verify and install a fresh signed Ed25519 receipt without churning static `LabService.manifest`."""
+        """Verify and install a fresh signed Ed25519 receipt without churning static `LabService.manifest`.
+
+        S6E-F02 / S6E-F04 invariants:
+        - Configured verifier trust root, perimeter ID, and Proxmox management CIDR pins are IMMUTABLE
+          and CANNOT be overwritten at runtime.
+        - Enforces durable anti-replay / anti-rollback / revocation ledger progression before activating.
+        """
         with self._lock:
-            eff_pem = trusted_public_key_pem if trusted_public_key_pem is not None else self.trusted_verifier_public_key_pem
-            eff_perim = expected_network_perimeter_id if expected_network_perimeter_id is not None else self.network_isolation_perimeter_id
+            if not self.trusted_verifier_public_key_pem or not self.pinned_verifier_pubkey_sha256:
+                raise PrivilegeDenied(
+                    'network_isolation_verifier_key_missing',
+                    'Worker başlangıcında bant dışı güvenilen doğrulayıcı genel anahtarı sabitlenmedi; çalışma zamanında anahtar enjekte edilemez',
+                )
+            cand_pem = trusted_public_key_pem if trusted_public_key_pem is not None else trusted_verifier_public_key_pem
+            if cand_pem is not None or trusted_public_key_path is not None:
+                _, cand_sha, _, _ = _load_trusted_verifier_pubkey(cand_pem, trusted_public_key_path)
+                if not hmac.compare_digest(cand_sha, self.pinned_verifier_pubkey_sha256):
+                    raise PrivilegeDenied(
+                        'trust_root_overwrite_forbidden',
+                        'Worker sabitli doğrulayıcı genel anahtarı çalışma zamanında değiştirilemez',
+                    )
+            if expected_network_perimeter_id is not None and self.pinned_network_perimeter_id is not None:
+                if expected_network_perimeter_id.strip() != self.pinned_network_perimeter_id:
+                    raise PrivilegeDenied(
+                        'perimeter_pin_overwrite_forbidden',
+                        'Worker sabitli network_perimeter_id çalışma zamanında değiştirilemez',
+                    )
+            if expected_proxmox_mgmt_cidr is not None and self.pinned_proxmox_mgmt_cidr is not None:
+                import ipaddress
+                if str(ipaddress.ip_network(expected_proxmox_mgmt_cidr.strip(), strict=False)) != self.pinned_proxmox_mgmt_cidr:
+                    raise PrivilegeDenied(
+                        'cidr_pin_overwrite_forbidden',
+                        'Worker sabitli proxmox_mgmt_cidr çalışma zamanında değiştirilemez',
+                    )
+            if self.requires_live_probe:
+                if not self.pinned_network_perimeter_id or not self.pinned_proxmox_mgmt_cidr:
+                    raise PrivilegeDenied(
+                        'worker_isolation_pins_incomplete',
+                        'Canlı Worker profili expected_network_perimeter_id ve proxmox_mgmt_cidr pinlerini başlangıçta sabitlemelidir',
+                    )
+                if self._receipt_ledger is None:
+                    raise PrivilegeDenied(
+                        'receipt_ledger_unavailable',
+                        'Canlı Worker makbuz yenileme için kalıcı anti-replay/rollback defteri bağlı olmalıdır',
+                    )
+
+            eff_perim = self.pinned_network_perimeter_id or expected_network_perimeter_id
+            eff_cidr = self.pinned_proxmox_mgmt_cidr or expected_proxmox_mgmt_cidr
             ver = verify_network_isolation_receipt(
                 receipt,
-                trusted_public_key_pem=eff_pem,
-                trusted_public_key_path=trusted_public_key_path,
+                trusted_public_key_pem=self.trusted_verifier_public_key_pem,
                 expected_machine_id=self.pinned_machine_id,
                 expected_os_family=self.guest_os_family,
                 expected_ssh_host_key_sha256=self.pinned_ssh_host_key_sha256,
                 expected_worker_manifest_sha256=self._bound_worker_manifest_sha256,
                 expected_network_perimeter_id=eff_perim,
+                expected_public_key_sha256=self.pinned_verifier_pubkey_sha256,
+                expected_measurer_public_key_sha256=self.pinned_measurer_pubkey_sha256,
+                expected_proxmox_mgmt_cidr=eff_cidr,
+                max_ttl_seconds=self._max_receipt_ttl_seconds,
                 require_live_probe=self.requires_live_probe,
                 now=now,
             )
+            if self._receipt_ledger is not None:
+                self._receipt_ledger.record_install(
+                    binding_key=self._binding_key(),
+                    receipt_id=ver['receipt_id'],
+                    receipt_sha256=ver['receipt_sha256'],
+                    issued_utc=ver['issued_utc'],
+                    receipt_sequence=ver['receipt_sequence'],
+                    require_sequence=self.requires_live_probe,
+                    allow_same_active=True,
+                )
             self.network_isolation_verified = True
             self.network_isolation_boundary = ver['boundary_kind']
             self.network_isolation_receipt = copy.deepcopy(receipt)
-            self.trusted_verifier_public_key_pem = ver['trusted_public_key_pem']
             self.network_isolation_receipt_sha256 = ver['receipt_sha256']
+            self.network_isolation_receipt_id = ver['receipt_id']
+            self.network_isolation_receipt_sequence = ver['receipt_sequence']
             self.network_isolation_verifier_pubkey_sha256 = ver['public_key_sha256']
             self.network_isolation_expires_utc = ver['expires_utc']
             self.network_isolation_perimeter_id = ver['network_perimeter_id']
+            self.network_isolation_proxmox_mgmt_cidr = ver['proxmox_mgmt_cidr']
             self.network_isolation_fixture_attestation = ver['fixture_attestation']
             self.network_isolation_live_probe_performed = ver['live_network_probe_performed']
+            self.network_isolation_attestation_classification = ver['attestation_classification']
             self.network_isolation_failure_code = None
             self._rebuild_identities()
             return copy.deepcopy(ver)
 
     def close(self):
+        with self._lock:
+            if self._receipt_ledger is not None and hasattr(self._receipt_ledger, 'close'):
+                try:
+                    self._receipt_ledger.close()
+                except Exception:
+                    pass
         return None
 
     def _require_safe_execution_environment(self):
@@ -1259,14 +1806,34 @@ class _ProductionGuestBackendBase:
         }
 
     def _require_verified_network_isolation(self, operation: str, grant_claims: dict):
-        """Fail closed for mutating / code-exec-enabling ops unless signed Ed25519 receipt is valid & fresh."""
+        """Enforce authority mode boundary: disposable_lab_full_guest (direct after run grant) vs advanced_attested_lab (signed receipt)."""
         with self._lock:
+            auth_mode = self.authority_mode
             verified = self.network_isolation_verified
             receipt = copy.deepcopy(self.network_isolation_receipt)
             pubkey_pem = self.trusted_verifier_public_key_pem
-            perim_id = self.network_isolation_perimeter_id
+            pubkey_sha = self.pinned_verifier_pubkey_sha256
+            measurer_sha = self.pinned_measurer_pubkey_sha256
+            perim_id = self.pinned_network_perimeter_id or self.network_isolation_perimeter_id
+            mgmt_cidr = self.pinned_proxmox_mgmt_cidr or self.network_isolation_proxmox_mgmt_cidr
             bound_manifest = self._bound_worker_manifest_sha256
             req_live = self.requires_live_probe
+            max_ttl = self._max_receipt_ttl_seconds
+            ledger = self._receipt_ledger
+        grant_mode = str(grant_claims.get('lab_authority_mode') or LAB_AUTHORITY_MODE_ADVANCED_ATTESTED).strip().lower()
+        if grant_mode != auth_mode:
+            raise PrivilegeDenied(
+                'authority_mode_mismatch',
+                f'Yetki modu ({grant_mode}) Worker yetki modu ({auth_mode}) ile uyuşmuyor',
+            )
+        if bound_manifest is not None and grant_claims.get('worker_manifest_sha256') != bound_manifest:
+            raise PrivilegeDenied(
+                'guest_identity_mismatch',
+                'Yetki belirtecindeki Worker manifest özeti bağlı Worker manifesti ile uyuşmuyor',
+            )
+        if auth_mode == LAB_AUTHORITY_MODE_DISPOSABLE_FULL:
+            self._require_safe_execution_environment()
+            return
         if (not verified
                 or not isinstance(receipt, dict)
                 or not pubkey_pem
@@ -1277,11 +1844,6 @@ class _ProductionGuestBackendBase:
                 'makbuzla doğrulanmadı (metin kara listesi veya salt bool gerçek güvenlik sınırı değildir)',
             )
         expected_manifest = bound_manifest or grant_claims.get('worker_manifest_sha256')
-        if bound_manifest is not None and grant_claims.get('worker_manifest_sha256') != bound_manifest:
-            raise PrivilegeDenied(
-                'guest_identity_mismatch',
-                'Yetki belirtecindeki Worker manifest özeti bağlı Worker manifesti ile uyuşmuyor',
-            )
         ver = verify_network_isolation_receipt(
             receipt,
             trusted_public_key_pem=pubkey_pem,
@@ -1290,8 +1852,18 @@ class _ProductionGuestBackendBase:
             expected_ssh_host_key_sha256=self.pinned_ssh_host_key_sha256,
             expected_worker_manifest_sha256=expected_manifest,
             expected_network_perimeter_id=perim_id,
+            expected_public_key_sha256=pubkey_sha,
+            expected_measurer_public_key_sha256=measurer_sha,
+            expected_proxmox_mgmt_cidr=mgmt_cidr,
+            max_ttl_seconds=max_ttl,
             require_live_probe=req_live,
         )
+        if ledger is not None:
+            ledger.verify_active(
+                binding_key=self._binding_key(expected_manifest),
+                receipt_id=ver['receipt_id'],
+                receipt_sha256=ver['receipt_sha256'],
+            )
         if grant_claims.get('network_isolation_receipt_sha256') != ver['receipt_sha256']:
             raise PrivilegeDenied(
                 'guest_network_isolation_unverified',
@@ -1689,13 +2261,22 @@ def maybe_register_production_guest_privilege(registry, config, *, guest_os_fami
         req_live = True
     else:
         req_live = (raw_profile.get('execution_root') is None) if isinstance(raw_profile, dict) else True
+    top_guard = config.get('target_vm_guard')
+    if top_guard is None and config.get('schema') in ('rea.disposable-lab-full-guest-server/1', 'rea.trusted-guest-worker-server/1'):
+        raise PrivilegeDenied('missing_target_vm_guard', 'Sunucu yapılandırmasında target_vm_guard bloğu zorunludur')
+    if top_guard is not None and isinstance(raw_profile, dict) and raw_profile.get('target_vm_guard') is not None:
+        if top_guard != raw_profile.get('target_vm_guard'):
+            raise PrivilegeDenied('conflicting_vm_metadata', 'Üst düzey target_vm_guard ile guest_privilege.target_vm_guard uyuşmuyor')
     validated = validate_guest_privilege_config(
         raw_profile,
         expected_os_family=guest_os_family,
         worker_machine_id=worker_machine_id,
         trusted_verifier_public_key_pem=config.get('trusted_verifier_public_key_pem'),
         trusted_verifier_public_key_path=config.get('trusted_verifier_public_key_path'),
+        expected_verifier_pubkey_sha256=config.get('trusted_verifier_public_key_sha256'),
+        expected_measurer_pubkey_sha256=config.get('trusted_measurer_public_key_sha256'),
         expected_worker_manifest_sha256=config.get('expected_worker_manifest_sha256'),
+        target_vm_guard=top_guard,
         require_live_probe=req_live,
     )
     if guest_os_family == 'linux':

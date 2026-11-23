@@ -16,14 +16,28 @@ from rea_orchestrator import Context
 
 class LabTools:
     def __init__(self, profile):
-        if profile.get('schema') in ('rea.lab-ssh-client/1',PERMANENT_SCHEMA):
+        from rea_lab_trusted_worker_readiness import (
+            DISPOSABLE_LAB_ENROLLMENT_SCHEMA,
+            TRUSTED_WORKER_ENROLLMENT_SCHEMA,
+            build_lab_transport_profile_from_trusted_enrollment,
+        )
+        if not isinstance(profile, dict):
+            raise ValueError('Invalid Lab client configuration')
+        schema = profile.get('schema')
+        if schema in ('rea.lab-ssh-client/1',PERMANENT_SCHEMA):
             from rea_lab_ssh_transport import SshLabTransport
             self.transport=SshLabTransport(profile)
+            expected_wid=profile['expected_worker_id']
         else:
-            if set(profile)-{'endpoint','client_id','token_file','expected_worker_id','ca_file','expected_server_sid'}:raise ValueError('Unknown Lab client configuration')
-            self.transport=LabTransport(**profile)
+            if schema in (DISPOSABLE_LAB_ENROLLMENT_SCHEMA, TRUSTED_WORKER_ENROLLMENT_SCHEMA):
+                transport_profile=build_lab_transport_profile_from_trusted_enrollment(profile)
+            else:
+                if set(profile)-{'endpoint','client_id','token_file','expected_worker_id','ca_file','expected_server_sid','expected_ca_cert_sha256','expected_server_cert_sha256','min_tls_version'}:raise ValueError('Unknown Lab client configuration')
+                transport_profile=profile
+            self.transport=LabTransport(**transport_profile)
+            expected_wid=transport_profile['expected_worker_id']
         self.capabilities=self.transport.call('capabilities',{})
-        if self.capabilities['worker_id']!=profile['expected_worker_id']:raise RecoveryRequired('Wrong Lab Worker')
+        if self.capabilities['worker_id']!=expected_wid:raise RecoveryRequired('Wrong Lab Worker')
         self.worker_identity={k:self.capabilities[k] for k in ('protocol','worker_id','machine_id','manifest_sha256')}
         self.worker_identity['endpoint']=self.transport.endpoint;self.worker_identity['client_id']=self.transport.client_id
         if hasattr(self.transport,'registry'):
@@ -40,8 +54,17 @@ class LabTools:
 
     @classmethod
     def from_config(cls, path):
+        from rea_lab_trusted_worker_readiness import (
+            DISPOSABLE_LAB_ENROLLMENT_SCHEMA,
+            TRUSTED_WORKER_ENROLLMENT_SCHEMA,
+        )
         profile=json.loads(Path(path).read_text())
-        if profile.get('schema') in ('rea.lab-ssh-client/1',PERMANENT_SCHEMA):
+        if isinstance(profile, dict) and profile.get('schema') in (
+            'rea.lab-ssh-client/1',
+            PERMANENT_SCHEMA,
+            DISPOSABLE_LAB_ENROLLMENT_SCHEMA,
+            TRUSTED_WORKER_ENROLLMENT_SCHEMA,
+        ):
             from rea_lab_registry import load_json
             profile=load_json(path,True)
         return cls(profile)
@@ -399,7 +422,12 @@ class LabTools:
             guest_op_requires_network_isolation,
         )
         from rea_operations import Invocation
-        from rea_privilege_grants import GRANT_TYPE_LAB_FULL, PrivilegeDenied
+        from rea_privilege_grants import (
+            GRANT_TYPE_LAB_FULL,
+            LAB_AUTHORITY_MODE_ADVANCED_ATTESTED,
+            LAB_AUTHORITY_MODE_DISPOSABLE_FULL,
+            PrivilegeDenied,
+        )
         if operation not in GUEST_OPERATIONS:
             raise PrivilegeDenied('unknown_guest_operation', f'Kayıtlı olmayan konuk tam yetki işlemi: {operation!r}')
         if operation not in self.capabilities.get('operations', {}):
@@ -415,19 +443,37 @@ class LabTools:
         check_no_hypervisor_or_host_escape(operation, parameters)
         gp_caps = self.capabilities.get('guest_privilege') if isinstance(self.capabilities.get('guest_privilege'), dict) else None
         if gp_caps and gp_caps.get('production_backend'):
-            needs_net_iso = guest_op_requires_network_isolation(operation, parameters)
-            if needs_net_iso and (
-                gp_caps.get('network_isolation_verified') is not True
-                or not isinstance(guest_identity, dict)
-                or guest_identity.get('guest_network_isolation_verified') is not True
-                or not guest_identity.get('network_isolation_receipt_sha256')
-                or guest_identity.get('network_isolation_receipt_sha256') != gp_caps.get('network_isolation_receipt_sha256')
-                or time.time() >= int(gp_caps.get('network_isolation_expires_utc') or 0)
-            ):
+            worker_mode = gp_caps.get('authority_mode') or LAB_AUTHORITY_MODE_ADVANCED_ATTESTED
+            grant_mode = (
+                guest_identity.get('lab_authority_mode')
+                if isinstance(guest_identity, dict) and guest_identity.get('lab_authority_mode')
+                else LAB_AUTHORITY_MODE_ADVANCED_ATTESTED
+            )
+            if grant_mode != worker_mode:
                 raise PrivilegeDenied(
-                    'guest_network_isolation_unverified',
-                    f'{operation} istemci/Worker kapısında engellendi: güvenilen Ed25519 imzalı ve güncel ağ izolasyonu makbuzu doğrulanmadı',
+                    'authority_mode_mismatch',
+                    f'Konuk yetki modu uyuşmuyor (istemci={grant_mode!r}, Worker={worker_mode!r})',
                 )
+            if worker_mode == LAB_AUTHORITY_MODE_DISPOSABLE_FULL:
+                if gp_caps.get('disposable_guest_confirmed') is not True:
+                    raise PrivilegeDenied(
+                        'disposable_guest_unconfirmed',
+                        'Worker profili tek kullanımlık konuk LAB olarak onaylı değil (fail-closed)',
+                    )
+            else:
+                needs_net_iso = guest_op_requires_network_isolation(operation, parameters)
+                if needs_net_iso and (
+                    gp_caps.get('network_isolation_verified') is not True
+                    or not isinstance(guest_identity, dict)
+                    or guest_identity.get('guest_network_isolation_verified') is not True
+                    or not guest_identity.get('network_isolation_receipt_sha256')
+                    or guest_identity.get('network_isolation_receipt_sha256') != gp_caps.get('network_isolation_receipt_sha256')
+                    or time.time() >= int(gp_caps.get('network_isolation_expires_utc') or 0)
+                ):
+                    raise PrivilegeDenied(
+                        'guest_network_isolation_unverified',
+                        f'{operation} istemci/Worker kapısında engellendi: güvenilen Ed25519 imzalı ve güncel ağ izolasyonu makbuzu doğrulanmadı',
+                    )
         grant = grant_manager.verify_lab_full_grant(
             grant_id,
             run_id=ctx.master.run_id,

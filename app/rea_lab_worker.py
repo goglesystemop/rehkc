@@ -73,6 +73,13 @@ class LabService:
                                        authorities=public_grants,backend=manifest_backend))
         self._guest_privilege_backend=getattr(registry,'guest_privilege_backend',None)
         if getattr(self._guest_privilege_backend,'production_backend',False):
+            if getattr(self._guest_privilege_backend,'authority_mode','advanced_attested_lab')!='disposable_lab_full_guest':
+                from rea_lab_isolation_verifier import DurableReceiptLedger
+                ledger_path=Path(store.root)/'isolation-receipt-ledger.sqlite'
+                try:
+                    self._guest_privilege_backend.bind_receipt_ledger(DurableReceiptLedger(ledger_path))
+                except Exception as exc:
+                    raise RecoveryRequired(f'Corrupted/unreadable isolation receipt ledger; refusing unsafe startup: {exc}') from exc
             self._guest_privilege_backend.bind_worker_manifest(self.manifest)
             if isinstance(self.backend_identity.get('guest_privilege'),dict):
                 self.backend_identity=dict(self.backend_identity,guest_privilege=dict(self._guest_privilege_backend.native_identity))
@@ -299,10 +306,14 @@ class LabService:
                     epoch_snap=dict(self._min_epoch_by_run)
                 gp_meta=self._guest_privilege_meta()
                 is_prod_guest=bool(gp_meta and gp_meta.get('production_backend'))
+                authority_mode=(gp_meta.get('authority_mode') or 'advanced_attested_lab') if isinstance(gp_meta,dict) else None
+                is_disposable_full=bool(is_prod_guest and authority_mode=='disposable_lab_full_guest')
                 if is_prod_guest and gp_meta.get('pinned_machine_id')!=self.store.machine_id:
                     raise PermissionError('Guest privilege profile pinned_machine_id mismatch')
+                if is_disposable_full and gp_meta.get('disposable_guest_confirmed') is not True:
+                    raise PermissionError('Disposable LAB guest confirmation missing on Worker profile')
                 need_net_iso=bool(
-                    is_prod_guest and guest_op_requires_network_isolation(doc['operation'], doc['parameters'])
+                    is_prod_guest and not is_disposable_full and guest_op_requires_network_isolation(doc['operation'], doc['parameters'])
                 )
                 if need_net_iso and gp_meta.get('network_isolation_verified') is not True:
                     raise PermissionError('Guest network isolation not cryptographically verified on Worker profile')
@@ -324,8 +335,11 @@ class LabService:
                     revoked_grants=revoked_snap,
                     min_epoch_by_run=epoch_snap,
                     require_network_isolation=need_net_iso,
+                    expected_authority_mode=(authority_mode if is_prod_guest else None),
                 )
-                if need_net_iso:
+                if is_disposable_full and getattr(self._guest_privilege_backend, 'production_backend', False):
+                    self._guest_privilege_backend._require_verified_network_isolation(doc['operation'], verified_claims)
+                elif need_net_iso:
                     if getattr(self._guest_privilege_backend, 'production_backend', False):
                         self._guest_privilege_backend._require_verified_network_isolation(doc['operation'], verified_claims)
                     elif (verified_claims.get('network_isolation_receipt_sha256') != gp_meta.get('network_isolation_receipt_sha256')
@@ -417,8 +431,10 @@ class LabService:
                     epoch_snap=dict(self._min_epoch_by_run)
                 gp_meta=self._guest_privilege_meta()
                 is_prod_guest=bool(gp_meta and gp_meta.get('production_backend'))
+                authority_mode=(gp_meta.get('authority_mode') or 'advanced_attested_lab') if isinstance(gp_meta,dict) else None
+                is_disposable_full=bool(is_prod_guest and authority_mode=='disposable_lab_full_guest')
                 need_net_iso=bool(
-                    is_prod_guest and guest_op_requires_network_isolation(op.id, doc['parameters'])
+                    is_prod_guest and not is_disposable_full and guest_op_requires_network_isolation(op.id, doc['parameters'])
                 )
                 check_no_hypervisor_or_host_escape(op.id, doc['parameters'])
                 claims=verify_worker_guest_grant(
@@ -433,8 +449,11 @@ class LabService:
                     revoked_grants=revoked_snap,
                     min_epoch_by_run=epoch_snap,
                     require_network_isolation=need_net_iso,
+                    expected_authority_mode=(authority_mode if is_prod_guest else None),
                 )
-                if need_net_iso:
+                if is_disposable_full and getattr(self._guest_privilege_backend, 'production_backend', False):
+                    self._guest_privilege_backend._require_verified_network_isolation(op.id, claims)
+                elif need_net_iso:
                     if getattr(self._guest_privilege_backend, 'production_backend', False):
                         self._guest_privilege_backend._require_verified_network_isolation(op.id, claims)
                     elif (claims.get('network_isolation_receipt_sha256') != gp_meta.get('network_isolation_receipt_sha256')
@@ -464,6 +483,9 @@ class LabService:
         self.stop.set();self.wake.set()
         if self.dispatcher.ident is not None:self.dispatcher.join(timeout=2)
         self.pool.shutdown(wait=True)
+        if getattr(self._guest_privilege_backend,'production_backend',False):
+            try:self._guest_privilege_backend.close()
+            except Exception:pass
 
 
 def serve(service, endpoint, *, cert=None, key=None):

@@ -1048,6 +1048,20 @@ class LabInterventionTools:
         if coordinator is None:
             raise RecoveryRequired('LAB tool operations require RunCoordinator')
         if self.privilege_manager is not None:
+            from rea_privilege_grants import LAB_AUTHORITY_MODE_DISPOSABLE_FULL, PrivilegeDenied
+            if isinstance(self.guest_identity, dict) and self.guest_identity.get('lab_authority_mode') == LAB_AUTHORITY_MODE_DISPOSABLE_FULL:
+                base_caps = getattr(self.base, 'capabilities', None) if self.base is not None else None
+                base_gp = base_caps.get('guest_privilege') if isinstance(base_caps, dict) and isinstance(base_caps.get('guest_privilege'), dict) else None
+                if (self.base is None
+                        or not hasattr(getattr(self.base, 'transport', None), 'key')
+                        or not isinstance(base_gp, dict)
+                        or base_gp.get('production_backend') is not True
+                        or base_gp.get('authority_mode') != LAB_AUTHORITY_MODE_DISPOSABLE_FULL
+                        or base_gp.get('disposable_guest_confirmed') is not True):
+                    raise PrivilegeDenied(
+                        'disposable_guest_confirmation_required',
+                        'Tek kullanımlık tam konuk yetkisi doğrulanmış tek kullanımlık Worker HMAC oturumu gerektirir (SSH/onaysız hedef reddedildi)',
+                    )
             self.privilege_manager.verify_lab_full_grant(
                 self.privilege_grant_id,
                 run_id=coordinator.run_id,

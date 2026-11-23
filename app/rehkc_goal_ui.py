@@ -624,6 +624,46 @@ class GoalDialog(ReferenceDialog):
         """Attach an authenticated LAB Worker client to the active GUI privilege runtime bridge."""
         return self.privilege_bridge.attach_lab_client(lab_client)
 
+    def detach_lab_client(self):
+        """Detach the LAB Worker client and clear its live capability trust pins from the GUI panel."""
+        return self.privilege_bridge.detach_lab_client()
+
+    def load_lab_network_isolation_artifacts(
+        self,
+        *,
+        public_key_path,
+        receipt_path,
+        expected_pubkey_sha256=None,
+        expected_network_perimeter_id=None,
+        expected_proxmox_mgmt_cidr=None,
+        expected_measurer_pubkey_sha256=None,
+        require_live_probe=None,
+        now=None,
+    ):
+        """Read-only opt-in loading of operator-chosen verifier PEM + signed receipt into PrivilegeGrantsPanel.
+
+        NEVER automatically enables `Seçili LAB'da Tam Yetki`; operator confirmation stays strictly separate.
+        """
+        res = self.privilege_panel.load_network_isolation_trust_artifacts(
+            public_key_path=public_key_path,
+            receipt_path=receipt_path,
+            expected_pubkey_sha256=expected_pubkey_sha256,
+            expected_network_perimeter_id=expected_network_perimeter_id,
+            expected_proxmox_mgmt_cidr=expected_proxmox_mgmt_cidr,
+            expected_measurer_pubkey_sha256=expected_measurer_pubkey_sha256,
+            require_live_probe=require_live_probe,
+            now=now,
+        )
+        self._update_readiness_view()
+        self._controls()
+        return res
+
+    def clear_lab_network_isolation_artifacts(self):
+        """Clear loaded verifier PEM & signed receipt from PrivilegeGrantsPanel without enabling any grant."""
+        self.privilege_panel.clear_network_isolation_trust_artifacts()
+        self._update_readiness_view()
+        self._controls()
+
     def execute_authorized_lab_guest_action(self, operation, parameters, *, task_id=None, lab_client=None, coordinator=None):
         """Execute a real Worker-enforced `lab.guest.*` operation gated by the GUI panel's active LAB grant."""
         return self.privilege_bridge.execute_lab_guest_action(
@@ -792,7 +832,7 @@ class GoalDialog(ReferenceDialog):
                           dialog.ida,dialog.lab_tools,dialog.x64dbg_gui,
                           hypervisor=dialog.hypervisor_context,guest_os=dialog.guest_os_context)
 
-    def _set_lab(self, selection, ida=None, lab_tools=None, x64dbg_gui=None, hypervisor=None, guest_os=None):
+    def _set_lab(self, selection, ida=None, lab_tools=None, x64dbg_gui=None, hypervisor=None, guest_os=None, lab_authority_mode=None):
         self.lab_selection=selection
         self.lab_ida_profile=ida
         self.lab_discovered_tools=lab_tools
@@ -823,7 +863,10 @@ class GoalDialog(ReferenceDialog):
             self.role_panel.set_lab_context(selection,ida=ida,lab_tools=lab_tools,x64dbg_gui=x64dbg_gui,
                                             hypervisor=self.lab_hypervisor,guest_os=self.lab_guest_os)
         if hasattr(self,'privilege_panel'):
-            self.privilege_panel.set_lab_context(selection,guest_os=self.lab_guest_os,hypervisor=self.lab_hypervisor)
+            self.privilege_panel.set_lab_context(
+                selection,guest_os=self.lab_guest_os,hypervisor=self.lab_hypervisor,
+                lab_authority_mode=lab_authority_mode,
+            )
         self._update_tool_allowlist_note()
         self._controls()
 

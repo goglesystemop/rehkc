@@ -1286,6 +1286,7 @@ def invoke_engineer(coordinator, purpose, *, focus_refs=(), request_nonce=None,
         'lab_grant_id': None,
         'lab_approval_epoch': 0,
         'lab_guest_identity_sha256': None,
+        'lab_authority_mode': 'advanced_attested_lab',
         'lab_guest_network_isolation_verified': False,
         'lab_network_isolation_receipt_sha256': '',
         'self_dev_grant_active': False,
@@ -1365,7 +1366,8 @@ def invoke_engineer(coordinator, purpose, *, focus_refs=(), request_nonce=None,
         if priv_lab_enabled:
             priv_ops_note.append(
                 'Active operator LAB full-authority grant for selected guest ONLY '
-                f"(network_isolation_verified={priv_state['lab_guest_network_isolation_verified']}): "
+                f"(authority_mode={priv_state.get('lab_authority_mode', 'advanced_attested_lab')}, "
+                f"network_isolation_verified={priv_state['lab_guest_network_isolation_verified']}): "
                 'typed lab.guest.* proposals allowed; model NEVER selects guest, NEVER supplies tokens, '
                 'and NEVER self-approves.'
             )
@@ -1570,10 +1572,12 @@ def invoke_engineer(coordinator, purpose, *, focus_refs=(), request_nonce=None,
             elif admissible and is_priv:
                 if op in ENGINEER_LAB_PRIVILEGED_OPERATIONS:
                     from rea_lab_guest_privilege import guest_op_requires_network_isolation
+                    from rea_privilege_grants import LAB_AUTHORITY_MODE_DISPOSABLE_FULL
+                    lab_mode = priv_state.get('lab_authority_mode') or 'advanced_attested_lab'
                     if not priv_lab_enabled:
                         admissible = False
                         rejection_reason = 'lab_full_authority_grant_not_active'
-                    elif guest_op_requires_network_isolation(op, act):
+                    elif lab_mode != LAB_AUTHORITY_MODE_DISPOSABLE_FULL and guest_op_requires_network_isolation(op, act):
                         if not priv_state.get('lab_guest_network_isolation_verified'):
                             admissible = False
                             rejection_reason = 'guest_network_isolation_unverified'

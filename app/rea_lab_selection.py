@@ -28,24 +28,35 @@ SHA256 = re.compile('[a-f0-9]{64}')
 
 def enrollment(path):
     """Read the existing private documents and fingerprint the effective route."""
+    from rea_lab_trusted_worker_readiness import (
+        DISPOSABLE_LAB_ENROLLMENT_SCHEMA,
+        TRUSTED_WORKER_ENROLLMENT_SCHEMA,
+        build_lab_transport_profile_from_trusted_enrollment,
+    )
     path = Path(path).absolute()
-    profile = load_json(path, private=True)
-    if not isinstance(profile, dict):
+    raw_profile = load_json(path, private=True)
+    if not isinstance(raw_profile, dict):
         raise ValueError('Invalid Lab enrollment')
     registry = None
-    if profile.get('schema') in ('rea.lab-ssh-client/1', PERMANENT_SCHEMA):
+    schema = raw_profile.get('schema')
+    if schema in ('rea.lab-ssh-client/1', PERMANENT_SCHEMA):
+        profile = raw_profile
         registry = SshLabTransport(profile).registry
         # W1 registry identity and Worker machine identity belong to different
         # registries. The route pin binds both. The SSH transport independently
         # checks the Worker identity and the SSH host key against their pins.
         locator = registry['lab_id']
+    elif schema in (DISPOSABLE_LAB_ENROLLMENT_SCHEMA, TRUSTED_WORKER_ENROLLMENT_SCHEMA):
+        profile = build_lab_transport_profile_from_trusted_enrollment(raw_profile)
+        locator = profile['expected_worker_id']
     else:
+        profile = raw_profile
         from urllib.parse import urlsplit
         endpoint = urlsplit(profile.get('endpoint', ''))
         if endpoint.scheme != 'https' or not endpoint.hostname:
             raise ValueError('Saved remote LAB requires enrolled SSH or authenticated HTTPS')
         locator = profile['expected_worker_id']
-    return profile, locator, fingerprint(dict(enrollment=profile, ssh_registry=registry))
+    return profile, locator, fingerprint(dict(enrollment=raw_profile, ssh_registry=registry))
 
 
 def worker_identity(lab):
@@ -71,6 +82,19 @@ def worker_identity(lab):
     details = normalize_worker_os_details(inventory.get('os_details'))
     if details is not None:
         result['os_details'] = details
+    gp = cap.get('guest_privilege')
+    if isinstance(gp, dict) and gp.get('production_backend') is True:
+        gp_summary = {
+            'production_backend': True,
+            'authority_mode': str(gp.get('authority_mode') or 'advanced_attested_lab'),
+            'disposable_guest_confirmed': bool(gp.get('disposable_guest_confirmed') is True),
+            'enabled': bool(gp.get('enabled') is True),
+        }
+        for pk in ('pinned_verifier_pubkey_sha256', 'pinned_network_perimeter_id', 'pinned_proxmox_mgmt_cidr'):
+            pv = gp.get(pk)
+            if isinstance(pv, str) and pv.strip():
+                gp_summary[pk] = pv.strip()
+        result['guest_privilege'] = gp_summary
     return result
 
 
@@ -87,6 +111,10 @@ def _worker_identities_match(live, pinned):
     # when both live and pinned carry os_details, require exact equality.
     if 'os_details' in pinned and 'os_details' in live:
         if live.get('os_details') != pinned.get('os_details'):
+            return False
+    # Never allow a binding to claim guest_privilege metadata that the authenticated live Worker does not match.
+    if 'guest_privilege' in pinned:
+        if live.get('guest_privilege') != pinned.get('guest_privilege'):
             return False
     return True
 
