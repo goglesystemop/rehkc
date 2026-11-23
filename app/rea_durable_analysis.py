@@ -108,9 +108,14 @@ def local_authority(registry, selected_lab=None):
     operations=list(registry.operations)
     grants={'local':{'operations':operations,'privileges':privileges}}
     if selected_lab is not None:
-        remote=[name for name in operations if name.startswith('analysis.')]
+        remote=[name for name in operations if name.startswith(('analysis.', 'lab.guest.'))]
         grants['local']['operations']=[name for name in operations if name not in remote]
-        grants[selected_lab]={'operations':remote,'privileges':['user']}
+        remote_privs=['user']
+        for name in remote:
+            rop=registry.operations.get(name)
+            if rop is not None and rop.privilege not in remote_privs:
+                remote_privs.append(rop.privilege)
+        grants[selected_lab]={'operations':remote,'privileges':remote_privs}
     return Authority('local-operator',grants)
 
 

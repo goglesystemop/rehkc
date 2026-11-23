@@ -52,7 +52,17 @@ from rea_operations import canonical, fingerprint
 PRIVILEGE_GRANT_SCHEMA = 'rea.privilege-grant/1'
 ENGINEER_DEV_REQUEST_SCHEMA = 'rea.engineer-dev-request/1'
 PROMOTION_APPROVAL_SCHEMA = 'rea.self-dev-promotion-approval/1'
+TRUSTED_LAB_POLICY_SCHEMA = 'rea.lab-trusted-full-guest/1'
 PRIVILEGE_AUDIT_FILENAME = 'privilege-audit.sqlite'
+
+TRUSTED_LAB_ALL_ROLES = (
+    'planner',
+    'analyst',
+    'analyst-review',
+    'critic',
+    'assistant-engineer',
+)
+TRUSTED_LAB_POLICY_MODE = 'operator_trusted_lab_full_guest'
 
 GRANT_TYPE_LAB_FULL = 'lab_full_authority'
 GRANT_TYPE_SELF_DEV = 'ankare_self_development'
@@ -1806,4 +1816,520 @@ class PrivilegeGrantManager:
                 'payload_sha256': r['payload_sha256'],
                 'created_utc': r['created_utc'],
             })
+        return out
+
+    def issue_lab_full_grant_from_trusted_lab_policy(
+        self,
+        *,
+        run_id: str,
+        target_sha256: str,
+        trust_store: 'TrustedLabPolicyStore',
+        enrollment_path,
+        enrollment_sha256: str,
+        lab_id: str,
+        live_capabilities: dict,
+        run_lifecycle_fence: int = 1,
+        run_state: str = 'active',
+        ttl_seconds: int = DEFAULT_GRANT_TTL_SECONDS,
+        vmid=None,
+        proxmox_vm_hint: dict | None = None,
+        labels=(),
+        now=None,
+    ) -> dict:
+        """Mint an ordinary fresh per-run, session-bound `lab_full_authority` grant from a verified per-LAB trust pin.
+
+        - Re-verifies the 0o600 per-LAB `rea.lab-trusted-full-guest/1` record against live authenticated
+          Worker capabilities, enrollment SHA-256, and protected VM114/VM116 hard guard.
+        - Preserves the original Worker HMAC token schema and `ALLOWED_OPERATOR_GESTURE_SOURCES` unchanged
+          by forwarding the operator's recorded explicit gesture source (`explicit_gui_operator_gesture` or
+          `explicit_cli_operator_gesture`), while auditing `authorization_source='operator_trusted_lab_policy'`
+          and `trusted_lab_policy_id` durably in `<job_dir>/privilege-audit.sqlite`.
+        - Fails closed on untrusted, revoked, tampered, protected, or drifted LABs.
+        """
+        if not isinstance(trust_store, TrustedLabPolicyStore):
+            raise PrivilegeDenied('invalid_trust_store', 'Geçerli TrustedLabPolicyStore gereklidir')
+        record, verified_guest = trust_store.verify_for_live_worker(
+            enrollment_path=enrollment_path,
+            enrollment_sha256=enrollment_sha256,
+            lab_id=lab_id,
+            live_capabilities=live_capabilities,
+            vmid=vmid,
+            proxmox_vm_hint=proxmox_vm_hint,
+            labels=labels,
+        )
+        reason = (
+            f"Operator-trusted per-LAB policy ({record['trust_id'][:12]} · "
+            f"lab={record['lab_id'][:12]} · os={record['guest_os_family']})"
+        )
+        grant = self.issue_lab_full_grant(
+            run_id=run_id,
+            target_sha256=target_sha256,
+            guest_identity=verified_guest,
+            reason=reason,
+            consent_acknowledged=True,
+            gesture_source=record['granted_gesture_source'],
+            actor='operator',
+            run_lifecycle_fence=run_lifecycle_fence,
+            ttl_seconds=ttl_seconds,
+            run_state=run_state,
+            require_live_probe=False,
+            now=now,
+        )
+        policy_meta = {
+            'authorization_source': TRUSTED_LAB_POLICY_MODE,
+            'trusted_lab_policy_id': record['trust_id'],
+            'trusted_lab_policy_sha256': record['record_sha256'],
+            'allowed_roles': list(record['allowed_roles']),
+            'require_per_action_confirmation': False,
+        }
+        with self._lock:
+            live = self._grants_by_id.get(grant['grant_id'])
+            if live is not None:
+                live.update(policy_meta)
+        grant.update(policy_meta)
+        self.record_audit_event(
+            run_id,
+            grant['grant_id'],
+            GRANT_TYPE_LAB_FULL,
+            'trusted_lab_policy_grant_activated',
+            {
+                'grant_id': grant['grant_id'],
+                'trust_id': record['trust_id'],
+                'trust_record_sha256': record['record_sha256'],
+                'enrollment_sha256': record['enrollment_sha256'],
+                'lab_id': record['lab_id'],
+                'worker_id': record['worker_id'],
+                'machine_id': record['machine_id'],
+                'worker_manifest_sha256': record['worker_manifest_sha256'],
+                'guest_os_family': record['guest_os_family'],
+                'allowed_roles': list(record['allowed_roles']),
+                'require_per_action_confirmation': False,
+                'rollback_guaranteed': False,
+            },
+            approval_epoch=grant['approval_epoch'],
+            actor='operator',
+            target_sha256=target_sha256,
+        )
+        return grant
+
+
+def _trusted_lab_default_dir() -> Path:
+    from rehkc_paths import config_dir
+    return config_dir() / 'lab-trust'
+
+
+def _assert_no_embedded_secrets_in_record(doc: dict):
+    """Reject accidental credential/key material inside a secret-free trust pin record."""
+    raw = canonical(doc)
+    redacted = redact_secrets_in_text(raw)
+    if redacted != raw:
+        raise PrivilegeDenied(
+            'secret_in_trust_record',
+            'Kalıcı LAB güven kaydı sır/anahtar/parola içeremez (secret-free zorunludur)',
+        )
+
+
+class TrustedLabPolicyStore:
+    """Private 0o700/0o600 per-LAB persistent trust store (`rea.lab-trusted-full-guest/1`).
+
+    Security model (honest semantics):
+    - `record_sha256` is an integrity checksum against accidental edits or partial writes — NOT
+      cryptographic authenticity against a malicious local admin with root/UID access.
+    - Actual trust rests on local operator OS account boundaries, private `0o700`/`0o600`
+      permissions (`O_NOFOLLOW`), explicit first-attach operator gesture, protected VM114/VM116
+      denylist, and fresh live authenticated Worker TLS/HMAC identity verification on every attach.
+    - Strictly per pinned LAB (`<enrollment_sha256>.json`); zero global 'trust all labs' wildcard.
+    """
+
+    def __init__(self, directory=None):
+        self.directory = Path(directory) if directory is not None else _trusted_lab_default_dir()
+
+    def _ensure_private_dir(self) -> Path:
+        raw = self.directory
+        if raw.exists() and raw.is_symlink():
+            raise PrivilegeDenied('symlink_escape', f'Symlink LAB güven dizini reddedildi: {raw}')
+        for anc in (raw, *raw.parents):
+            if anc.exists() and anc.is_symlink():
+                raise PrivilegeDenied('symlink_escape', f'Symlink üst dizini reddedildi: {anc}')
+        raw.mkdir(mode=0o700, parents=True, exist_ok=True)
+        try:
+            os.chmod(raw, 0o700)
+        except OSError:
+            pass
+        st = os.lstat(raw)
+        if not stat.S_ISDIR(st.st_mode):
+            raise PrivilegeDenied('invalid_path', f'LAB güven yolu dizin değil: {raw}')
+        if os.name == 'posix' and (st.st_mode & 0o077) != 0:
+            raise PrivilegeDenied('unsafe_permissions', f'LAB güven dizini izinleri 0700 olmalıdır: {raw}')
+        return raw.resolve(strict=True)
+
+    def _record_path(self, enrollment_sha256: str) -> Path:
+        if not isinstance(enrollment_sha256, str) or not _HEX64.fullmatch(enrollment_sha256):
+            raise PrivilegeDenied('invalid_enrollment_sha256', 'Geçerli 64-hex enrollment_sha256 gereklidir')
+        return self.directory / f'{enrollment_sha256}.json'
+
+    def _atomic_write_record(self, path: Path, doc: dict):
+        parent = self._ensure_private_dir()
+        target = parent / path.name
+        if target.exists() and target.is_symlink():
+            raise PrivilegeDenied('symlink_escape', f'Symlink güven kaydı reddedildi: {target}')
+        _assert_no_embedded_secrets_in_record(doc)
+        payload = (canonical(doc) + '\n').encode('utf-8')
+        tmp_name = f'.tmp-trust-{uuid.uuid4().hex}.json'
+        tmp_path = parent / tmp_name
+        flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
+        if hasattr(os, 'O_NOFOLLOW'):
+            flags |= os.O_NOFOLLOW
+        fd = os.open(str(tmp_path), flags, 0o600)
+        try:
+            os.chmod(tmp_path, 0o600)
+            with os.fdopen(fd, 'wb') as fh:
+                fh.write(payload)
+                fh.flush()
+                os.fsync(fh.fileno())
+            os.replace(str(tmp_path), str(target))
+            os.chmod(target, 0o600)
+        except BaseException:
+            try:
+                tmp_path.unlink(missing_ok=True)
+            except OSError:
+                pass
+            raise
+
+    @staticmethod
+    def _validate_record_structure(doc: dict, expected_sha256: str) -> dict:
+        if not isinstance(doc, dict):
+            raise PrivilegeDenied('trusted_lab_corrupt', 'Kalıcı LAB güven kaydı geçersiz JSON nesnesi')
+        if doc.get('schema') != TRUSTED_LAB_POLICY_SCHEMA:
+            raise PrivilegeDenied('trusted_lab_corrupt', f"Desteklenmeyen LAB güven şeması: {doc.get('schema')!r}")
+        if doc.get('mode') != TRUSTED_LAB_POLICY_MODE:
+            raise PrivilegeDenied('trusted_lab_corrupt', f"Desteklenmeyen LAB güven modu: {doc.get('mode')!r}")
+        rec_sha = doc.get('record_sha256')
+        body = {k: v for k, v in doc.items() if k != 'record_sha256'}
+        if not isinstance(rec_sha, str) or not _HEX64.fullmatch(rec_sha) or not hmac.compare_digest(rec_sha, fingerprint(body)):
+            raise PrivilegeDenied('trusted_lab_tampered', 'Kalıcı LAB güven kaydı bütünlük özeti uyuşmuyor')
+        if doc.get('enrollment_sha256') != expected_sha256:
+            raise PrivilegeDenied('trusted_lab_tampered', 'Güven kaydı enrollment_sha256 değeri dosya adıyla uyuşmuyor')
+        if not isinstance(doc.get('trust_id'), str) or not _HEX32.fullmatch(doc['trust_id']):
+            raise PrivilegeDenied('trusted_lab_corrupt', 'Geçersiz trust_id')
+        for field in ('lab_id', 'worker_id', 'machine_id'):
+            if not isinstance(doc.get(field), str) or not _HEX32.fullmatch(doc[field]):
+                raise PrivilegeDenied('trusted_lab_corrupt', f'Geçersiz {field}')
+        if not isinstance(doc.get('worker_manifest_sha256'), str) or not _HEX64.fullmatch(doc['worker_manifest_sha256']):
+            raise PrivilegeDenied('trusted_lab_corrupt', 'Geçersiz worker_manifest_sha256')
+        if doc.get('guest_os_family') not in ('windows', 'linux'):
+            raise PrivilegeDenied('trusted_lab_corrupt', f"Geçersiz guest_os_family: {doc.get('guest_os_family')!r}")
+        if doc.get('granted_by') != 'operator':
+            raise PrivilegeDenied('non_operator_actor', 'Güven kaydı yalnız operatör tarafından oluşturulabilir')
+        gsrc = doc.get('granted_gesture_source')
+        if gsrc in FORBIDDEN_AUTO_SOURCES or gsrc not in ALLOWED_OPERATOR_GESTURE_SOURCES:
+            raise PrivilegeDenied('auto_grant_forbidden', f'Geçersiz güven jest kaynağı: {gsrc!r}')
+        roles = doc.get('allowed_roles')
+        if not isinstance(roles, list) or not roles or any(r not in TRUSTED_LAB_ALL_ROLES for r in roles):
+            raise PrivilegeDenied('trusted_lab_corrupt', 'Geçersiz allowed_roles listesi')
+        if type(doc.get('enabled')) is not bool:
+            raise PrivilegeDenied('trusted_lab_corrupt', 'Geçersiz enabled alanı')
+        assert_not_protected_lab_vm(
+            vmid=doc.get('vmid'),
+            labels=(doc.get('display_label') or '', doc.get('enrollment_path') or ''),
+        )
+        return copy.deepcopy(doc)
+
+    def load(self, enrollment_sha256: str) -> dict | None:
+        """Read and verify one per-LAB `0o600` trust record; returns None if absent, raises on tamper/unsafe mode."""
+        from rea_lab_guest_privilege import open_regular_file_nofollow_dirfd
+
+        if not isinstance(enrollment_sha256, str) or not _HEX64.fullmatch(enrollment_sha256):
+            raise PrivilegeDenied('invalid_enrollment_sha256', 'Geçerli 64-hex enrollment_sha256 gereklidir')
+        if not self.directory.exists():
+            return None
+        if self.directory.is_symlink():
+            raise PrivilegeDenied('symlink_escape', f'Symlink LAB güven dizini reddedildi: {self.directory}')
+        st_dir = os.lstat(self.directory)
+        if os.name == 'posix' and (st_dir.st_mode & 0o077) != 0:
+            raise PrivilegeDenied('unsafe_permissions', f'LAB güven dizini izinleri 0700 olmalıdır: {self.directory}')
+        path = (self.directory.resolve(strict=True)) / f'{enrollment_sha256}.json'
+        if not path.exists() and not path.is_symlink():
+            return None
+        raw, _st, _resolved = open_regular_file_nofollow_dirfd(
+            path,
+            max_bytes=65536,
+            missing_code='trusted_lab_missing',
+            unsafe_mode_code='unsafe_permissions',
+            size_code='trusted_lab_corrupt',
+            require_private_mode=True,
+        )
+        try:
+            doc = json.loads(raw.decode('utf-8'))
+        except Exception as exc:
+            raise PrivilegeDenied('trusted_lab_corrupt', f'Kalıcı LAB güven kaydı ayrıştırılamadı: {exc}') from exc
+        return self._validate_record_structure(doc, enrollment_sha256)
+
+    def trust_lab(
+        self,
+        *,
+        enrollment_path,
+        enrollment_sha256: str,
+        lab_id: str,
+        worker_identity: dict,
+        guest_os_family: str,
+        actor: str = 'operator',
+        consent_acknowledged: bool = False,
+        gesture_source: str = '',
+        vmid=None,
+        proxmox_vm_hint: dict | None = None,
+        display_label: str = '',
+        labels=(),
+        allowed_roles=None,
+        now=None,
+    ) -> dict:
+        """Persist ONE explicit per-LAB full-guest trust decision at 0o600 after live disposable Worker verification."""
+        if actor != 'operator':
+            raise PrivilegeDenied('non_operator_actor', 'Kalıcı LAB güveni yalnız operatör tarafından verilebilir')
+        if consent_acknowledged is not True:
+            raise PrivilegeDenied('consent_not_acknowledged', 'Açık operatör onayı olmadan LAB güveni kaydedilemez')
+        if gesture_source in FORBIDDEN_AUTO_SOURCES or gesture_source not in ALLOWED_OPERATOR_GESTURE_SOURCES:
+            raise PrivilegeDenied('auto_grant_forbidden', f'Otomatik/model kaynaklı LAB güveni yasaktır ({gesture_source!r})')
+        if not isinstance(enrollment_sha256, str) or not _HEX64.fullmatch(enrollment_sha256):
+            raise PrivilegeDenied('invalid_enrollment_sha256', 'Geçerli 64-hex enrollment_sha256 gereklidir')
+        if not isinstance(lab_id, str) or not _HEX32.fullmatch(lab_id):
+            raise PrivilegeDenied('invalid_lab_id', 'Geçerli 32-hex lab_id gereklidir')
+        if not isinstance(worker_identity, dict):
+            raise PrivilegeDenied('no_selected_lab', 'Doğrulanmış Worker kimliği gerekli')
+        w_id = worker_identity.get('worker_id', '')
+        m_id = worker_identity.get('machine_id', '')
+        man_sha = worker_identity.get('manifest_sha256', '')
+        if not _HEX32.fullmatch(str(w_id)) or not _HEX32.fullmatch(str(m_id)) or not _HEX64.fullmatch(str(man_sha)):
+            raise PrivilegeDenied('invalid_worker_identity', 'Worker kimlik pinleri (worker_id/machine_id/manifest_sha256) geçersiz')
+        if m_id == 'local':
+            raise PrivilegeDenied('local_host_forbidden', 'Yerel Kubuntu makinesi güvenilen LAB olarak eklenemez')
+        if guest_os_family not in ('windows', 'linux'):
+            raise PrivilegeDenied('unsupported_guest_os', f'Yalnız doğrulanmış Windows veya Linux LAB desteklenir ({guest_os_family!r})')
+
+        gp = worker_identity.get('guest_privilege')
+        if not (
+            isinstance(gp, dict)
+            and gp.get('production_backend') is True
+            and gp.get('authority_mode') == LAB_AUTHORITY_MODE_DISPOSABLE_FULL
+            and gp.get('disposable_guest_confirmed') is True
+        ):
+            raise PrivilegeDenied(
+                'disposable_guest_unconfirmed',
+                'Yalnız doğrulanmış tek kullanımlık (disposable_lab_full_guest) LAB Worker kalıcı güven listesine eklenebilir',
+            )
+
+        enr_path_str = ''
+        if enrollment_path is not None:
+            ep = Path(str(enrollment_path))
+            if not ep.is_absolute():
+                raise PrivilegeDenied('invalid_path', 'Enrollment yolu mutlak olmalıdır')
+            if ep.is_symlink():
+                raise PrivilegeDenied('symlink_escape', 'Symlink enrollment dosyası reddedildi')
+            if not ep.is_file():
+                raise PrivilegeDenied('missing_enrollment_file', f'Enrollment dosyası bulunamadı: {ep}')
+            from rea_lab_selection import enrollment as load_enrollment
+            _prof, actual_lab_id, actual_sha = load_enrollment(ep)
+            if actual_sha != enrollment_sha256 or actual_lab_id != lab_id:
+                raise PrivilegeDenied(
+                    'enrollment_pin_mismatch',
+                    'Enrollment dosyası SHA-256 veya lab_id pini değişmiş; kalıcı güven reddedildi',
+                )
+            enr_path_str = str(ep.resolve(strict=True))
+
+        eff_vmid = assert_not_protected_lab_vm(
+            vmid=vmid,
+            labels=(display_label, enr_path_str, *(labels or ())),
+            proxmox_vm_hint=proxmox_vm_hint,
+        )
+
+        roles_list = list(TRUSTED_LAB_ALL_ROLES) if allowed_roles is None else [str(r) for r in allowed_roles]
+        if not roles_list or any(r not in TRUSTED_LAB_ALL_ROLES for r in roles_list):
+            raise PrivilegeDenied('invalid_roles', 'Geçersiz allowed_roles listesi')
+
+        ts = time.time() if now is None else float(now)
+        body = {
+            'schema': TRUSTED_LAB_POLICY_SCHEMA,
+            'trust_id': uuid.uuid4().hex,
+            'enabled': True,
+            'mode': TRUSTED_LAB_POLICY_MODE,
+            'enrollment_sha256': enrollment_sha256,
+            'enrollment_path': enr_path_str,
+            'lab_id': lab_id,
+            'worker_id': w_id,
+            'machine_id': m_id,
+            'worker_manifest_sha256': man_sha,
+            'guest_os_family': guest_os_family,
+            'vmid': eff_vmid,
+            'display_label': redact_secrets_in_text(str(display_label or '')[:120]),
+            'allowed_roles': roles_list,
+            'require_per_action_confirmation': False,
+            'rollback_guaranteed': False,
+            'granted_by': 'operator',
+            'granted_gesture_source': gesture_source,
+            'granted_utc': _utc_now_iso(ts),
+            'revoked_utc': None,
+            'revoked_reason': None,
+        }
+        doc = dict(body, record_sha256=fingerprint(body))
+        self._atomic_write_record(self._record_path(enrollment_sha256), doc)
+        return copy.deepcopy(doc)
+
+    def revoke_lab(self, enrollment_sha256: str, *, reason: str = 'operator_revoked', actor: str = 'operator', now=None) -> dict:
+        """Immediately revoke persistent trust for ONE pinned LAB (atomic 0o600 update)."""
+        if actor != 'operator':
+            raise PrivilegeDenied('non_operator_actor', 'Kalıcı LAB güveni yalnız operatör tarafından kaldırılabilir')
+        existing = self.load(enrollment_sha256)
+        if existing is None:
+            return {'revoked': False, 'reason': 'not_trusted', 'enrollment_sha256': enrollment_sha256}
+        ts = time.time() if now is None else float(now)
+        body = {k: v for k, v in existing.items() if k != 'record_sha256'}
+        body['enabled'] = False
+        body['revoked_utc'] = _utc_now_iso(ts)
+        body['revoked_reason'] = redact_secrets_in_text(str(reason or 'operator_revoked'))[:300]
+        doc = dict(body, record_sha256=fingerprint(body))
+        self._atomic_write_record(self._record_path(enrollment_sha256), doc)
+        return {
+            'revoked': True,
+            'trust_id': doc['trust_id'],
+            'enrollment_sha256': enrollment_sha256,
+            'revoked_utc': doc['revoked_utc'],
+            'reason': body['revoked_reason'],
+        }
+
+    def verify_for_live_worker(
+        self,
+        *,
+        enrollment_path=None,
+        enrollment_sha256: str,
+        lab_id: str,
+        live_capabilities: dict,
+        vmid=None,
+        proxmox_vm_hint: dict | None = None,
+        labels=(),
+    ) -> tuple[dict, dict]:
+        """Verify stored per-LAB trust pin against live authenticated Worker capabilities; fail closed on ANY drift."""
+        rec = self.load(enrollment_sha256)
+        if rec is None:
+            raise PrivilegeDenied('untrusted_lab', 'Seçili LAB kalıcı güven listesinde değil')
+        if rec.get('enabled') is not True or rec.get('revoked_utc') is not None:
+            raise PrivilegeDenied('trusted_lab_revoked', 'Bu LAB için kalıcı güven kaldırılmış (iptal edildi)')
+
+        if enrollment_path is not None:
+            from rea_lab_selection import enrollment as load_enrollment
+            ep = Path(str(enrollment_path))
+            if ep.is_symlink() or not ep.is_file():
+                raise PrivilegeDenied('missing_enrollment_file', 'Enrollment dosyası erişilemiyor veya symlink')
+            _prof, disk_lab_id, disk_sha = load_enrollment(ep)
+            if disk_sha != enrollment_sha256 or disk_lab_id != lab_id:
+                raise PrivilegeDenied('enrollment_pin_mismatch', 'Enrollment dosyası kimlik pini değişmiş (fail-closed)')
+
+        if rec['lab_id'] != lab_id:
+            raise PrivilegeDenied('trusted_lab_pin_mismatch', 'LAB kimliği (lab_id) kalıcı güven kaydıyla uyuşmuyor')
+        if not isinstance(live_capabilities, dict):
+            raise PrivilegeDenied('worker_capabilities_missing', 'Canlı doğrulanmış Worker yetenekleri eksik')
+        w_id = live_capabilities.get('worker_id', '')
+        m_id = live_capabilities.get('machine_id', '')
+        man_sha = live_capabilities.get('manifest_sha256', '')
+        if (w_id != rec['worker_id']
+                or m_id != rec['machine_id']
+                or man_sha != rec['worker_manifest_sha256']):
+            raise PrivilegeDenied(
+                'trusted_lab_pin_mismatch',
+                'Canlı Worker kimliği (worker_id/machine_id/manifest_sha256) kalıcı güven kaydıyla uyuşmuyor',
+            )
+        inv = live_capabilities.get('inventory') if isinstance(live_capabilities.get('inventory'), dict) else {}
+        raw_os = str(inv.get('os') or live_capabilities.get('os') or '').lower()
+        live_fam = 'windows' if 'win' in raw_os else ('linux' if 'linux' in raw_os else 'unknown')
+        if live_fam != rec['guest_os_family']:
+            raise PrivilegeDenied(
+                'trusted_lab_pin_mismatch',
+                f"Canlı konuk OS ailesi ({live_fam}) kalıcı güven kaydıyla ({rec['guest_os_family']}) uyuşmuyor",
+            )
+        gp = live_capabilities.get('guest_privilege')
+        if not (
+            isinstance(gp, dict)
+            and gp.get('production_backend') is True
+            and gp.get('authority_mode') == LAB_AUTHORITY_MODE_DISPOSABLE_FULL
+            and gp.get('disposable_guest_confirmed') is True
+        ):
+            raise PrivilegeDenied(
+                'disposable_guest_unconfirmed',
+                'Canlı Worker artık onaylı tek kullanımlık tam konuk yetkisi sunmuyor (fail-closed)',
+            )
+
+        eff_vmid = assert_not_protected_lab_vm(
+            vmid=vmid if vmid is not None else rec.get('vmid'),
+            labels=(rec.get('display_label') or '', *(labels or ())),
+            proxmox_vm_hint=proxmox_vm_hint,
+        )
+        hint = copy.deepcopy(proxmox_vm_hint) if isinstance(proxmox_vm_hint, dict) else (
+            {'vmid': eff_vmid} if eff_vmid is not None else None
+        )
+        verified_guest = build_immutable_guest_identity(
+            lab_id=lab_id,
+            enrollment_sha256=enrollment_sha256,
+            worker_id=w_id,
+            machine_id=m_id,
+            worker_manifest_sha256=man_sha,
+            guest_os_family=live_fam,
+            transport_kind='worker_hmac_rpc',
+            worker_authenticated=True,
+            guest_network_isolation_verified=False,
+            lab_authority_mode=LAB_AUTHORITY_MODE_DISPOSABLE_FULL,
+            require_live_probe=False,
+            display_label=rec.get('display_label', ''),
+            proxmox_vm_hint=hint,
+        )
+        return rec, verified_guest
+
+    def inspect_status(
+        self,
+        *,
+        enrollment_sha256: str | None,
+        enrollment_path=None,
+        lab_id: str | None = None,
+        live_capabilities: dict | None = None,
+        vmid=None,
+        proxmox_vm_hint: dict | None = None,
+    ) -> dict:
+        """Non-throwing status inspection for GUI/CLI display (always fails closed on any error)."""
+        if not enrollment_sha256 or not _HEX64.fullmatch(str(enrollment_sha256)):
+            return {'trusted': False, 'reason': 'no_enrollment_sha256', 'record': None}
+        try:
+            rec = self.load(enrollment_sha256)
+        except PrivilegeDenied as exc:
+            return {'trusted': False, 'reason': exc.code, 'error': str(exc), 'record': None}
+        if rec is None:
+            return {'trusted': False, 'reason': 'untrusted_lab', 'record': None}
+        if rec.get('enabled') is not True or rec.get('revoked_utc') is not None:
+            return {'trusted': False, 'reason': 'trusted_lab_revoked', 'record': rec}
+        if live_capabilities is not None and lab_id:
+            try:
+                rec, gi = self.verify_for_live_worker(
+                    enrollment_path=enrollment_path,
+                    enrollment_sha256=enrollment_sha256,
+                    lab_id=lab_id,
+                    live_capabilities=live_capabilities,
+                    vmid=vmid,
+                    proxmox_vm_hint=proxmox_vm_hint,
+                )
+                return {'trusted': True, 'reason': 'verified_live', 'record': rec, 'guest_identity': gi}
+            except PrivilegeDenied as exc:
+                return {'trusted': False, 'reason': exc.code, 'error': str(exc), 'record': rec}
+        return {'trusted': True, 'reason': 'stored_pin_pending_live_check', 'record': rec}
+
+    def list_trusted(self) -> list[dict]:
+        """List all valid stored per-LAB trust records (no wildcard entries)."""
+        if not self.directory.exists() or self.directory.is_symlink():
+            return []
+        out = []
+        for path in sorted(self.directory.glob('*.json')):
+            if not _HEX64.fullmatch(path.stem):
+                continue
+            try:
+                rec = self.load(path.stem)
+                if rec is not None:
+                    out.append(rec)
+            except PrivilegeDenied:
+                continue
         return out

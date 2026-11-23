@@ -276,7 +276,8 @@ class LabTools:
                 result['evidence_ref']=local[result['evidence_ref']]
             result['lab_completion']=dict(worker_id=receipt['worker_id'],operation_id=receipt['operation_id'],receipt_sha256=packet['receipt_sha256'])
         if receipt['state']=='failed':
-            ref=ctx.publish('tool_failure',dict(action=action,reason=packet['body']['error'],lab_receipt=own),[own,*parents]);result={'ok':False,'lab_receipt':own}
+            safe_action = {k: v for k, v in action.items() if k != 'grant_token'} if isinstance(action, dict) else action
+            ref=ctx.publish('tool_failure',dict(action=safe_action,reason=packet['body']['error'],lab_receipt=own),[own,*parents]);result={'ok':False,'lab_receipt':own}
         else:
             provider_refs=[result['evidence_ref']] if isinstance(result,dict) and 'evidence_ref' in result else []
             limitation = ('Offline capture fields only. Packet samples are bounded and timestamps belong to the capture.'
@@ -288,13 +289,16 @@ class LabTools:
                 limitation='Reviewed fixture export only. Runtime observations do not prove semantic equivalence.'
             if action['operation'].startswith(('lab.package.','lab.service.','lab.portable.')):
                 limitation='Package state is scoped to the sealed private target; tool runtime health requires separate evidence.'
+            if action['operation'].startswith('lab.guest.'):
+                limitation='Operator-authorized disposable LAB guest operation via authenticated Worker HMAC RPC; remote rollback is not guaranteed and does not override Critic.'
             if action['operation']=='fixture_holdout':
                 limitation='Independent owned fixture I/O. Only the bounded holdout cases were observed.'
             if action['operation']==HASH_OPERATION:
                 limitation='SHA256 of the enrolled input read by the Windows executor. The input was not executed.'
-            payload=dict(action=action,result=result,status='observed',limitations=[limitation])
+            safe_action = {k: v for k, v in action.items() if k != 'grant_token'} if isinstance(action, dict) else action
+            payload=dict(action=safe_action,result=result,status='observed',limitations=[limitation])
             if hasattr(self,'static_context') and c.task_contract is not None:
-                binding=c.task_contract.binding(action,result,ctx.master.digest)
+                binding=c.task_contract.binding(safe_action,result,ctx.master.digest)
                 payload['task_binding']=dict(binding,operation_identity=identity)
             ref=ctx.publish('tool_result',payload,[own,*parents,*provider_refs])
         refs.append(ref);saved=dict(result=result,refs=refs,reason='Verified persistent Lab Worker completion receipt')
@@ -414,9 +418,13 @@ class LabTools:
         guest_identity,
         run_lifecycle_fence=None,
         run_state='active',
+        role='operator',
+        source_refs=(),
+        record_evidence=False,
     ):
         """Enforce run-bound `Seçili LAB'da Tam Yetki` at client+Worker boundary before executing `lab.guest.*`."""
         from rea_lab_guest_privilege import (
+            FORBIDDEN_MODEL_GUEST_FIELDS,
             GUEST_OPERATIONS,
             check_no_hypervisor_or_host_escape,
             guest_op_requires_network_isolation,
@@ -430,6 +438,13 @@ class LabTools:
         )
         if operation not in GUEST_OPERATIONS:
             raise PrivilegeDenied('unknown_guest_operation', f'Kayıtlı olmayan konuk tam yetki işlemi: {operation!r}')
+        if isinstance(parameters, dict):
+            forbidden = sorted(k for k in parameters if k in FORBIDDEN_MODEL_GUEST_FIELDS)
+            if forbidden:
+                raise PrivilegeDenied(
+                    'model_forged_grant_token',
+                    f'Çağrı parametrelerinde yasaklı yetki/HMAC alanı reddedildi: {", ".join(forbidden)}',
+                )
         if operation not in self.capabilities.get('operations', {}):
             raise PrivilegeDenied(
                 'unsupported_transport',
@@ -474,6 +489,7 @@ class LabTools:
                         'guest_network_isolation_unverified',
                         f'{operation} istemci/Worker kapısında engellendi: güvenilen Ed25519 imzalı ve güncel ağ izolasyonu makbuzu doğrulanmadı',
                     )
+        eff_role = str(role or getattr(ctx, 'agent', None) or 'operator')
         grant = grant_manager.verify_lab_full_grant(
             grant_id,
             run_id=ctx.master.run_id,
@@ -481,7 +497,7 @@ class LabTools:
             guest_identity=guest_identity,
             run_lifecycle_fence=run_lifecycle_fence,
             run_state=run_state,
-            action_summary={'operation': operation, 'machine_id': self.capabilities['machine_id']},
+            action_summary={'operation': operation, 'machine_id': self.capabilities['machine_id'], 'role': eff_role},
         )
         # Verify live Worker identity matches pinned guest_identity before sending any privileged RPC.
         if (self.capabilities['worker_id'] != grant['guest_identity']['worker_id']
@@ -499,7 +515,8 @@ class LabTools:
         identity = getattr(ctx, 'operation_identity', None)
         if not identity or not identity.get('task'):
             raise RecoveryRequired('Missing durable operation identity')
-        params_with_token = dict(parameters or {}, grant_token=token)
+        clean_params = {k: v for k, v in (parameters or {}).items() if k not in FORBIDDEN_MODEL_GUEST_FIELDS}
+        params_with_token = dict(clean_params, grant_token=token)
         invocation = Invocation(operation, params_with_token, machine=self.capabilities['machine_id'])
         document = self.document(ctx.master, identity['task'], invocation)
         op_id = document['operation_id']
@@ -513,11 +530,12 @@ class LabTools:
             {
                 'operation': operation,
                 'operation_id': op_id,
+                'role': eff_role,
                 'machine_id': self.capabilities['machine_id'],
                 'worker_id': self.capabilities['worker_id'],
-                'parameters': {k: v for k, v in (parameters or {}).items() if k != 'grant_token'},
+                'parameters': clean_params,
             },
-            approval_epoch=grant['approval_epoch'], actor='lab-client', target_sha256=ctx.master.digest,
+            approval_epoch=grant['approval_epoch'], actor=eff_role, target_sha256=ctx.master.digest,
         )
         try:
             self._call('submit', document=document)
@@ -525,8 +543,8 @@ class LabTools:
         except BaseException as exc:
             grant_manager.record_audit_event(
                 ctx.master.run_id, grant_id, GRANT_TYPE_LAB_FULL, 'action_failed',
-                {'operation': operation, 'operation_id': op_id, 'error': str(exc)[:300]},
-                approval_epoch=grant['approval_epoch'], actor='lab-client', target_sha256=ctx.master.digest,
+                {'operation': operation, 'operation_id': op_id, 'role': eff_role, 'error': str(exc)[:300]},
+                approval_epoch=grant['approval_epoch'], actor=eff_role, target_sha256=ctx.master.digest,
             )
             raise
         finally:
@@ -537,11 +555,18 @@ class LabTools:
             {
                 'operation': operation,
                 'operation_id': op_id,
+                'role': eff_role,
                 'state': packet['receipt']['state'],
                 'receipt_sha256': packet['receipt_sha256'],
             },
-            approval_epoch=grant['approval_epoch'], actor='lab-client', target_sha256=ctx.master.digest,
+            approval_epoch=grant['approval_epoch'], actor=eff_role, target_sha256=ctx.master.digest,
         )
+        if record_evidence:
+            self.validate_packet(document, packet)
+            sanitized_action = dict(operation=operation, **clean_params)
+            with ctx.master.coordinator.journal.transaction():
+                imported = self._import(ctx, sanitized_action, packet, tuple(dict.fromkeys(source_refs)))
+            return dict(packet, imported=imported)
         return packet
 
     def revoke_guest_privilege(self, grant_id, *, min_epoch=1):
@@ -577,9 +602,16 @@ class LabTools:
                 return dict(ready=all(current[k]==self.capabilities[k] for k in ('worker_id','machine_id','manifest_sha256')),
                             worker_id=current['worker_id'],machine_id=current['machine_id'],verification='authenticated capability inventory')
             handler=self.execute_file_hash if prefix==HASH_OPERATION else None
-            registry.register(Operation(name,doc['version'],doc['schema'],handler,privilege=doc['privilege'],effect=doc['effect'],
+            schema=doc['schema']
+            if prefix=='lab.guest.':
+                from rea_lab_guest_privilege import model_guest_param_schema
+                fam=(getattr(self,'guest_os_context',None) or {}).get('family')
+                schema=model_guest_param_schema(name,guest_os_family=fam)
+            registry.register(Operation(name,doc['version'],schema,handler,privilege=doc['privilege'],effect=doc['effect'],
                 verification='persistent native receipt, target/input/result hashes, atomic evidence import',rollback=doc['rollback'],
                 resource=self.capabilities['worker_id']+'/'+doc['resource'],discover=discover,recover=self.recover))
+        if prefix=='analysis.' and getattr(self,'trusted_guest_operations',None):
+            self.register_durable_operations(registry, prefix='lab.guest.')
 
     def close(self):
         self.closed.set()

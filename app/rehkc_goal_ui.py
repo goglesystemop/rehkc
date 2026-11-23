@@ -826,7 +826,8 @@ class GoalDialog(ReferenceDialog):
                 self.reassign_role_button.setEnabled(can_reassign)
 
     def _choose_lab(self):
-        dialog=LabDialog(self,choose=True)
+        tstore=getattr(self.privilege_panel,'trust_store',None) if hasattr(self,'privilege_panel') else None
+        dialog=LabDialog(self,choose=True,trust_store=tstore)
         if dialog.exec_():
             self._set_lab(dict(profile=dialog.checked['profile'],binding=dialog.binding),
                           dialog.ida,dialog.lab_tools,dialog.x64dbg_gui,
@@ -1228,8 +1229,14 @@ class GoalDialog(ReferenceDialog):
             or mgr.active_grant(GRANT_TYPE_SELF_DEV,self.run_id) is not None
         )
 
-    def invoke_assistant_engineer_in_session(self,coordinator,purpose,*,focus_refs=(),request_nonce=None):
-        """Invoke Yardımcı Mühendis in-session bound to THIS GoalDialog's live RunPrivilegeBridge."""
+    def invoke_assistant_engineer_in_session(self,coordinator,purpose,*,focus_refs=(),request_nonce=None,tools=None,lab_client=None):
+        """Invoke Yardımcı Mühendis in-session bound to THIS GoalDialog's live RunPrivilegeBridge.
+
+        When the run's pinned LAB is verified in the operator's persistent per-LAB trust store,
+        admissible `lab.guest.*` proposals execute automatically without per-action clicks.
+        `self_dev.*`, `scoped_code_edit`, host/static ops, and untrusted LABs stay explicitly gated.
+        """
+        from rea_lab_guest_privilege import GUEST_OPERATIONS
         res=invoke_engineer(
             coordinator,
             purpose,
@@ -1237,11 +1244,39 @@ class GoalDialog(ReferenceDialog):
             request_nonce=request_nonce,
             privilege_bridge=self.privilege_bridge,
         )
+        auto_executed=[]
+        pstate=self.privilege_bridge.inspect_active_grants_for_coordinator(coordinator)
+        if (pstate.get('lab_grant_active')
+                and pstate.get('lab_trusted_policy_active')
+                and pstate.get('lab_require_per_action_confirmation') is False):
+            prop_ref=res.get('proposal_ref')
+            for idx, item in enumerate(res.get('proposed_actions') or ()):
+                act=item.get('action') if isinstance(item,dict) else None
+                if (isinstance(act,dict) and item.get('admissible') is True
+                        and act.get('operation') in GUEST_OPERATIONS):
+                    exec_res=execute_engineer_action(
+                        coordinator,
+                        tools,
+                        prop_ref,
+                        idx,
+                        privilege_bridge=self.privilege_bridge,
+                        lab_client=lab_client,
+                    )
+                    auto_executed.append(exec_res)
+        if auto_executed:
+            res['auto_executed_guest_actions']=auto_executed
         self._refresh()
-        self.engineer_action_status.setText(
-            f"Yardımcı Mühendis önerisi kaydedildi: #{res.get('proposal_ref')} "
-            f"({res.get('provider')}/{res.get('model')}; sıfır araç çalıştırıldı)."
-        )
+        if auto_executed:
+            ops=', '.join(str((r.get('action') or {}).get('operation','?')) for r in auto_executed)
+            self.engineer_action_status.setText(
+                f"Güvenilen LAB aktif: Yardımcı Mühendis önerisi #{res.get('proposal_ref')} "
+                f"için {len(auto_executed)} konuk işlemi otomatik yürütüldü ({ops})."
+            )
+        else:
+            self.engineer_action_status.setText(
+                f"Yardımcı Mühendis önerisi kaydedildi: #{res.get('proposal_ref')} "
+                f"({res.get('provider')}/{res.get('model')}; sıfır araç çalıştırıldı)."
+            )
         return res
 
     def execute_privileged_engineer_action_in_session(self,proposal_ref,action_index,*,reason='operator_gui_approved',

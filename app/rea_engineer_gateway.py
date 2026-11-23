@@ -1960,17 +1960,32 @@ def admit_engineer_action(coordinator, proposal_ref, action_index, *, approval_r
     approvals = [e for e in matching_decisions if e['payload'].get('decision') == 'approved']
     if approval_ref is not None:
         approvals = [e for e in approvals if e['id'] == approval_ref]
-    if not approvals:
+
+    trusted_lab_auto_admit = False
+    if (not approvals and approval_ref is None and is_priv
+            and req_grant == 'lab_full_authority'
+            and privilege_bridge is not None
+            and hasattr(privilege_bridge, 'inspect_active_grants_for_coordinator')):
+        pstate = privilege_bridge.inspect_active_grants_for_coordinator(coordinator)
+        if (pstate.get('lab_grant_active')
+                and pstate.get('lab_trusted_policy_active')
+                and pstate.get('lab_trusted_policy_id')
+                and pstate.get('lab_require_per_action_confirmation') is False
+                and ENGINEER_ROLE in (pstate.get('lab_allowed_roles') or ())):
+            trusted_lab_auto_admit = True
+
+    if not approvals and not trusted_lab_auto_admit:
         _audit('denied', 'missing_operator_approval', op_name=op_name, act_sha=action_sha, parents=[proposal_ref])
         raise RecoveryRequired('Yardımcı Mühendis işlemi için açık operatör onayı eksik')
-    chosen_approval = approvals[-1]
+    chosen_approval = approvals[-1] if approvals else None
+    parent_refs = [proposal_ref, chosen_approval['id']] if chosen_approval is not None else [proposal_ref]
 
     verified_priv_grant = None
     audit_extra = {}
     if is_priv:
         if privilege_bridge is None or not hasattr(privilege_bridge, 'verify_active_grant_for_engineer'):
             _audit('denied', 'missing_privilege_bridge', op_name=op_name, act_sha=action_sha,
-                   parents=[proposal_ref, chosen_approval['id']], extra={'required_grant_type': req_grant})
+                   parents=parent_refs, extra={'required_grant_type': req_grant})
             raise PrivilegeDenied(
                 'missing_privilege_bridge',
                 f'Yetkili Yardımcı Mühendis işlemi ({op_name}) için aktif GUI RunPrivilegeBridge bağlantısı gereklidir',
@@ -1984,15 +1999,45 @@ def admit_engineer_action(coordinator, proposal_ref, action_index, *, approval_r
             )
         except PrivilegeDenied as exc:
             _audit('denied', exc.code, op_name=op_name, act_sha=action_sha,
-                   parents=[proposal_ref, chosen_approval['id']],
+                   parents=parent_refs,
                    extra={'required_grant_type': req_grant, 'detail': str(exc)[:240]})
             raise
+        if trusted_lab_auto_admit:
+            from rea_privilege_grants import TRUSTED_LAB_POLICY_MODE
+            # Re-check on the freshly verified live grant (catches mid-flight revocation or non-trusted grant).
+            if (verified_priv_grant.get('authorization_source') != TRUSTED_LAB_POLICY_MODE
+                    or not verified_priv_grant.get('trusted_lab_policy_id')
+                    or verified_priv_grant.get('require_per_action_confirmation', True) is not False
+                    or ENGINEER_ROLE not in (verified_priv_grant.get('allowed_roles') or ())):
+                _audit('denied', 'missing_operator_approval', op_name=op_name, act_sha=action_sha,
+                       parents=[proposal_ref], extra={'required_grant_type': req_grant})
+                raise RecoveryRequired('Kalıcı güvenilen LAB politikası artık etkin değil; açık operatör onayı gerekli')
+            # Record durable policy-backed approval row so audit/lineage stays complete and tamper-evident.
+            db_file = (
+                getattr(coordinator.master.store, 'path', None)
+                or getattr(coordinator.master.store, 'db_path', None)
+                or coordinator.master.store.db.execute('PRAGMA database_list').fetchone()[2]
+            )
+            auto_dec = record_engineer_action_decision(
+                db_file,
+                coordinator.run_id,
+                proposal_ref,
+                action_index,
+                'approved',
+                reason=f"operator_trusted_lab_policy:{verified_priv_grant['trusted_lab_policy_id'][:12]}",
+                coordinator=coordinator,
+            )
+            chosen_approval = {'id': auto_dec['decision_ref']}
+            parent_refs = [proposal_ref, chosen_approval['id']]
         audit_extra = {
             'required_grant_type': req_grant,
             'privilege_grant_id': verified_priv_grant['grant_id'],
             'privilege_approval_epoch': verified_priv_grant['approval_epoch'],
             'privilege_fence': verified_priv_grant['run_lifecycle_fence'],
         }
+        if verified_priv_grant.get('trusted_lab_policy_id'):
+            audit_extra['trusted_lab_policy_id'] = verified_priv_grant['trusted_lab_policy_id']
+            audit_extra['admission_source'] = 'operator_trusted_lab_policy'
         if 'guest_identity' in verified_priv_grant:
             audit_extra['guest_identity_sha256'] = verified_priv_grant['guest_identity']['guest_identity_sha256']
             audit_extra['guest_network_isolation_verified'] = bool(
@@ -2130,6 +2175,7 @@ def execute_engineer_action(coordinator, tools, proposal_ref, action_index, *, a
                     lab_client=lab_client,
                     task_id=task_id,
                     coordinator=coordinator,
+                    role=ENGINEER_ROLE,
                 )
                 limitation_note = (
                     'Operator-approved privileged Assistant Engineer in-guest LAB action via Worker HMAC RPC; '

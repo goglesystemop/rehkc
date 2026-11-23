@@ -25,6 +25,7 @@ from rea_privilege_grants import (
     GRANT_TYPE_LAB_FULL,
     GRANT_TYPE_SELF_DEV,
     PrivilegeDenied,
+    TRUSTED_LAB_POLICY_MODE,
     durable_privilege_audit_path,
 )
 from rea_self_dev_executor import SelfDevExecutor
@@ -78,15 +79,23 @@ def read_authoritative_run_context(state_path, expected_run_id=None) -> dict:
 class RunPrivilegeBridge:
     """Authoritative production bridge between `PrivilegeGrantsPanel` and real LAB / Self-Dev execution."""
 
-    def __init__(self, panel, *, protected_main_roots=(), sandbox_probe_override=None):
+    def __init__(self, panel, *, protected_main_roots=(), sandbox_probe_override=None, trust_store=None):
         self.panel = panel
         self.protected_main_roots = tuple(protected_main_roots or ())
         self._sandbox_probe_override = sandbox_probe_override
         self._attached_lab_client = None
         self._self_dev_executor = None
         self._self_dev_executor_mgr_id = None
+        if trust_store is not None and hasattr(panel, 'set_trusted_lab_store'):
+            panel.set_trusted_lab_store(trust_store)
         if hasattr(panel, 'register_lab_revoke_hook'):
             panel.register_lab_revoke_hook(self._on_lab_grant_revoked)
+
+    def revoke_trusted_lab_policy(self, *, reason: str = 'operator_revoked') -> dict:
+        """Revoke persistent trust for the currently selected LAB AND immediately revoke any active run grant."""
+        if hasattr(self.panel, 'revoke_trusted_lab_policy'):
+            return self.panel.revoke_trusted_lab_policy(reason=reason)
+        return {'revoked': False, 'reason': 'panel_unsupported'}
 
     def attach_lab_client(self, lab_client):
         """Attach an active authenticated `LabClient` / `LabTools` session for this durable run."""
@@ -186,6 +195,7 @@ class RunPrivilegeBridge:
         lab_client=None,
         task_id: str | None = None,
         coordinator=None,
+        role: str = 'operator',
     ) -> dict:
         """Execute a real Worker-enforced `lab.guest.*` operation using the GUI panel's active LAB grant."""
         run_ctx = self._require_authoritative_run()
@@ -219,6 +229,7 @@ class RunPrivilegeBridge:
         eff_task = task_id or f"guest-priv/{operation.removeprefix('lab.guest.')}/{uuid.uuid4().hex[:10]}"
         exec_ctx = SimpleNamespace(
             master=master,
+            agent=role,
             operation_identity={
                 'run': run_ctx['run_id'],
                 'task': eff_task,
@@ -234,6 +245,7 @@ class RunPrivilegeBridge:
             guest_identity=guest_identity,
             run_lifecycle_fence=fence,
             run_state=run_ctx['run_state'],
+            role=role,
         )
 
     def build_lab_intervention_tools(self, enrollment_path, binding, base_tools=None, **kwargs):
@@ -337,6 +349,15 @@ class RunPrivilegeBridge:
                 out['lab_authority_mode'] = pg.get('lab_authority_mode', 'advanced_attested_lab')
                 out['lab_guest_network_isolation_verified'] = bool(pg.get('guest_network_isolation_verified'))
                 out['lab_network_isolation_receipt_sha256'] = str(pg.get('network_isolation_receipt_sha256') or '')
+                out['lab_trusted_policy_active'] = bool(
+                    verified_lab.get('authorization_source') == TRUSTED_LAB_POLICY_MODE
+                    and verified_lab.get('trusted_lab_policy_id')
+                )
+                out['lab_trusted_policy_id'] = verified_lab.get('trusted_lab_policy_id')
+                out['lab_require_per_action_confirmation'] = bool(
+                    verified_lab.get('require_per_action_confirmation', True)
+                )
+                out['lab_allowed_roles'] = list(verified_lab.get('allowed_roles') or ())
             except PrivilegeDenied:
                 pass
 
@@ -410,6 +431,31 @@ class RunPrivilegeBridge:
                 run_state=run_ctx['run_state'],
                 action_summary=summary,
             )
+            # If this active grant was minted from a per-LAB persistent trust policy, re-verify the
+            # 0o600 trust record live so revoking trust immediately blocks Engineer dispatch too.
+            if verified.get('authorization_source') == TRUSTED_LAB_POLICY_MODE:
+                trust_store = getattr(self.panel, 'trust_store', None)
+                sel = getattr(self.panel, '_lab_selection', None)
+                client = self._attached_lab_client
+                live_caps = getattr(client, 'capabilities', None) if client is not None else None
+                if live_caps is None and isinstance(sel, dict):
+                    nb = sel.get('binding') if 'binding' in sel else sel
+                    nw = nb.get('worker') if isinstance(nb, dict) else None
+                    if isinstance(nw, dict):
+                        live_caps = {**nw, 'inventory': {'os': nw.get('os', '')}}
+                if trust_store is not None and isinstance(live_caps, dict):
+                    try:
+                        trust_store.verify_for_live_worker(
+                            enrollment_path=(sel.get('profile') if isinstance(sel, dict) else None),
+                            enrollment_sha256=verified['guest_identity']['enrollment_sha256'],
+                            lab_id=verified['guest_identity']['lab_id'],
+                            live_capabilities=live_caps,
+                            proxmox_vm_hint=verified['guest_identity'].get('proxmox_vm_hint'),
+                        )
+                    except PrivilegeDenied:
+                        mgr.revoke_grant(verified['grant_id'], reason='trusted_lab_policy_revoked_or_drifted', actor='operator')
+                        self._on_lab_grant_revoked(verified['grant_id'], verified['approval_epoch'] + 1)
+                        raise
             from rea_lab_guest_privilege import guest_op_requires_network_isolation
             from rea_privilege_grants import LAB_AUTHORITY_MODE_DISPOSABLE_FULL
             lab_mode = verified['guest_identity'].get('lab_authority_mode') or 'advanced_attested_lab'

@@ -56,6 +56,8 @@ from rea_privilege_grants import (
     LAB_AUTHORITY_MODE_DISPOSABLE_FULL,
     PrivilegeDenied,
     PrivilegeGrantManager,
+    TRUSTED_LAB_POLICY_MODE,
+    TrustedLabPolicyStore,
     assess_lab_transport_support,
     durable_privilege_audit_path,
     guest_identity_from_lab_selection,
@@ -119,10 +121,11 @@ class PrivilegeGrantsPanel(QGroupBox):
     grantsChanged = pyqtSignal()
 
     def __init__(self, parent=None, *, audit_db_path=None, sandbox_probe_override=None,
-                 protected_main_roots=(), confirm_callback=None):
+                 protected_main_roots=(), confirm_callback=None, trust_store=None):
         super().__init__('Görev İçi Ayrı Yetki İzinleri (Varsayılan KAPALI · Birbirinden Bağımsız)', parent)
         self.audit_db_path = durable_privilege_audit_path(audit_db_path) if audit_db_path is not None else None
         self.manager = PrivilegeGrantManager(self.audit_db_path) if self.audit_db_path is not None else None
+        self.trust_store = TrustedLabPolicyStore() if trust_store is None else trust_store
         self.protected_main_roots = tuple(protected_main_roots or ())
         self._confirm_callback = confirm_callback
         self._sandbox_probe_override = copy.deepcopy(sandbox_probe_override) if isinstance(sandbox_probe_override, dict) else None
@@ -187,8 +190,13 @@ class PrivilegeGrantsPanel(QGroupBox):
         self.lab_revoke_button.setObjectName('lab_full_revoke_button')
         self.lab_revoke_button.setEnabled(False)
         self.lab_revoke_button.clicked.connect(lambda: self.revoke_lab_grant(reason='operator_gui_one_step_revoke'))
+        self.lab_revoke_trust_button = QPushButton('Bu LAB güvenini kaldır')
+        self.lab_revoke_trust_button.setObjectName('lab_trusted_policy_revoke_button')
+        self.lab_revoke_trust_button.setVisible(False)
+        self.lab_revoke_trust_button.clicked.connect(lambda: self.revoke_trusted_lab_policy(reason='operator_gui_privilege_panel_revoke_trust'))
         lab_row.addWidget(self.lab_full_checkbox, 1)
         lab_row.addWidget(self.lab_revoke_button)
+        lab_row.addWidget(self.lab_revoke_trust_button)
         lab_lay.addLayout(lab_row)
         self.lab_scope_label = QLabel()
         self.lab_scope_label.setObjectName('lab_full_scope_label')
@@ -478,7 +486,126 @@ class PrivilegeGrantsPanel(QGroupBox):
             pending = [r for r in (hist.get('dev_requests') or ()) if r.get('status') == 'pending_operator']
             if pending:
                 self._pending_dev_request = pending[-1]
+        self._maybe_activate_trusted_lab_grant()
         self._refresh_ui()
+
+    def set_trusted_lab_store(self, trust_store):
+        """Inject a custom `TrustedLabPolicyStore` (e.g., per-catalog config dir or isolated test store)."""
+        self.trust_store = TrustedLabPolicyStore() if trust_store is None else trust_store
+        self._maybe_activate_trusted_lab_grant()
+        self._refresh_ui()
+
+    def _current_lab_trust_inputs(self):
+        sel = self._lab_selection
+        if not isinstance(sel, dict):
+            return None
+        binding = sel.get('binding') if 'binding' in sel else sel
+        if not isinstance(binding, dict):
+            return None
+        enr_sha = binding.get('enrollment_sha256')
+        lab_id = binding.get('lab_id')
+        enr_path = sel.get('profile')
+        live_caps = None
+        if self._attached_lab_client is not None:
+            transport = getattr(self._attached_lab_client, 'transport', None)
+            if hasattr(transport, 'key') and isinstance(getattr(self._attached_lab_client, 'capabilities', None), dict):
+                live_caps = self._attached_lab_client.capabilities
+        if live_caps is None:
+            disp_ok, _ = self._resolved_disposable_confirmation(sel)
+            w = binding.get('worker') if isinstance(binding.get('worker'), dict) else None
+            if disp_ok and isinstance(w, dict):
+                live_caps = {**w, 'inventory': {'os': w.get('os', '')}}
+        hv = self._lab_hypervisor if isinstance(self._lab_hypervisor, dict) else None
+        vmid = hv.get('vmid') if hv else None
+        return {
+            'enrollment_path': enr_path,
+            'enrollment_sha256': enr_sha,
+            'lab_id': lab_id,
+            'live_capabilities': live_caps,
+            'vmid': vmid,
+            'proxmox_vm_hint': hv,
+        }
+
+    def _trusted_lab_status(self) -> dict:
+        if self.trust_store is None:
+            return {'trusted': False, 'reason': 'no_trust_store', 'record': None}
+        inp = self._current_lab_trust_inputs()
+        if inp is None:
+            return {'trusted': False, 'reason': 'no_selected_lab', 'record': None}
+        return self.trust_store.inspect_status(
+            enrollment_sha256=inp['enrollment_sha256'],
+            enrollment_path=inp['enrollment_path'],
+            lab_id=inp['lab_id'],
+            live_capabilities=inp['live_capabilities'],
+            vmid=inp['vmid'],
+            proxmox_vm_hint=inp['proxmox_vm_hint'],
+        )
+
+    def _maybe_activate_trusted_lab_grant(self):
+        """Auto-mint a fresh per-run grant for a verified Operator-Trusted LAB (ZERO per-run modal).
+
+        Strictly fail-closed:
+        - Never activates for untrusted, revoked, tampered, protected (VM114/VM116), or drifted LABs.
+        - Never activates on inactive or reopened read-only runs.
+        - Never activates or alters `ankare_self_development`.
+        """
+        if self.manager is None or not self._run_id or not self._target_sha256:
+            return None
+        if self._run_state not in ACTIVE_RUN_STATES:
+            return None
+        if self._user_opted_advanced_attestation:
+            return None
+        if self.manager.active_grant(GRANT_TYPE_LAB_FULL, self._run_id) is not None:
+            return None
+        inp = self._current_lab_trust_inputs()
+        if inp is None or inp['live_capabilities'] is None or not inp['enrollment_sha256'] or not inp['lab_id']:
+            return None
+        st = self._trusted_lab_status()
+        if not st.get('trusted') or st.get('reason') != 'verified_live':
+            return None
+        run_id, real_state, real_fence = self._live_run_context()
+        if not run_id or real_state not in ACTIVE_RUN_STATES:
+            return None
+        try:
+            grant = self.manager.issue_lab_full_grant_from_trusted_lab_policy(
+                run_id=run_id,
+                target_sha256=self._target_sha256,
+                trust_store=self.trust_store,
+                enrollment_path=inp['enrollment_path'],
+                enrollment_sha256=inp['enrollment_sha256'],
+                lab_id=inp['lab_id'],
+                live_capabilities=inp['live_capabilities'],
+                run_lifecycle_fence=real_fence,
+                run_state=real_state,
+                vmid=inp['vmid'],
+                proxmox_vm_hint=inp['proxmox_vm_hint'],
+            )
+            self._lab_guest_identity = copy.deepcopy(grant['guest_identity'])
+            self.audit_status_label.setText(
+                f"KALICI GÜVENİLEN LAB ETKİN: Seçili LAB (trust={grant.get('trusted_lab_policy_id', '')[:10]}… · "
+                f"epoch={grant['approval_epoch']} · fence={real_fence}) için görev izni otomatik bağlandı "
+                '(tüm roller + Yardımcı Mühendis · görev başına onay sorulmaz).'
+            )
+            return grant
+        except Exception:
+            return None
+
+    def revoke_trusted_lab_policy(self, *, reason: str = 'operator_gui_revoked') -> dict:
+        """Immediately revoke persistent per-LAB trust AND any active run grant (propagating Worker RPC)."""
+        inp = self._current_lab_trust_inputs()
+        trust_res = {'revoked': False, 'reason': 'no_selected_lab'}
+        if self.trust_store is not None and inp is not None and inp.get('enrollment_sha256'):
+            trust_res = self.trust_store.revoke_lab(
+                inp['enrollment_sha256'], reason=reason, actor='operator',
+            )
+        grant_res = self.revoke_lab_grant(reason=reason)
+        if trust_res.get('revoked'):
+            self.audit_status_label.setText(
+                f"KALICI LAB GÜVENİ KALDIRILDI (trust={str(trust_res.get('trust_id', ''))[:10]}…): "
+                'Seçili LAB artık varsayılan KAPALI; aktif görev izni ve Worker belirteci hemen iptal edildi.'
+            )
+        self._refresh_ui()
+        return {'trust': trust_res, 'grant': grant_res}
 
     def set_task_context(self, *, run_id=None, target_sha256=None, run_state='waiting', run_fence=None):
         """Update bound task/run identity; any run/fence change or inactive state invalidates live grants."""
@@ -592,6 +719,7 @@ class PrivilegeGrantsPanel(QGroupBox):
                 )
             else:
                 self._lab_authority_mode = w_mode
+                self._maybe_activate_trusted_lab_grant()
                 self._refresh_ui()
         elif self._lab_selection is not None and self._lab_authority_mode == LAB_AUTHORITY_MODE_DISPOSABLE_FULL:
             disp_ok, _ = self._resolved_disposable_confirmation()
@@ -863,6 +991,7 @@ class PrivilegeGrantsPanel(QGroupBox):
                     "Seçili LAB veya ağ izolasyonu bağlamı değiştiği/temizlendiği için aktif 'Seçili LAB'da Tam Yetki' otomatik iptal edildi "
                     "(AnkaRe Geliştirme Yetkisi etkilenmedi)."
                 )
+        self._maybe_activate_trusted_lab_grant()
         self._refresh_ui()
 
     def _clear_isolation_input_fields(self):
@@ -1616,6 +1745,12 @@ class PrivilegeGrantsPanel(QGroupBox):
                 dev_blocked = 'hedef dosya yok'
         matrix['lab_full_authority']['blocked_reason'] = lab_blocked
         matrix['lab_full_authority']['authority_mode'] = self._lab_authority_mode
+        t_st = self._trusted_lab_status()
+        matrix['lab_full_authority']['trusted_lab_policy'] = {
+            'trusted': bool(t_st.get('trusted')),
+            'reason': t_st.get('reason'),
+            'trust_id': (t_st.get('record') or {}).get('trust_id'),
+        }
         matrix['ankare_self_development']['blocked_reason'] = dev_blocked
         matrix['os_sandbox'] = copy.deepcopy(self._sandbox_status)
         matrix['durable_audit_db_path'] = str(self.audit_db_path) if self.audit_db_path is not None else None
@@ -1649,6 +1784,10 @@ class PrivilegeGrantsPanel(QGroupBox):
         )
         self.lab_full_checkbox.setEnabled((lab_grant is not None) or can_enable_lab)
         self.lab_revoke_button.setEnabled(lab_grant is not None)
+        t_st = self._trusted_lab_status()
+        is_trusted_lab = bool(t_st.get('trusted'))
+        self.lab_revoke_trust_button.setVisible(is_trusted_lab)
+        self.lab_revoke_trust_button.setEnabled(is_trusted_lab)
         has_lab = self._lab_selection is not None
         iso_editable = has_lab and (lab_grant is None)
         self.lab_verifier_pubkey_edit.setEnabled(iso_editable)
@@ -1700,7 +1839,13 @@ class PrivilegeGrantsPanel(QGroupBox):
 
         if lab_grant is not None:
             gi = lab_grant['guest_identity']
-            if gi.get('lab_authority_mode') == LAB_AUTHORITY_MODE_DISPOSABLE_FULL:
+            is_policy_grant = lab_grant.get('authorization_source') == TRUSTED_LAB_POLICY_MODE
+            if is_policy_grant:
+                net_tag = (
+                    f"mod=KALICI_GÜVENİLEN_LAB (trust={str(lab_grant.get('trusted_lab_policy_id', ''))[:10]}… · "
+                    'tüm roller + Yardımcı Mühendis · görev başına onay yok · rollback_guaranteed=False)'
+                )
+            elif gi.get('lab_authority_mode') == LAB_AUTHORITY_MODE_DISPOSABLE_FULL:
                 net_tag = 'mod=TEK_KULLANIMLIK_LAB_TAM_YETKİ (harici makbuz gerekmez · rollback_guaranteed=False)'
             else:
                 att = gi.get('network_isolation_attestation') if isinstance(gi.get('network_isolation_attestation'), dict) else {}

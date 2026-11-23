@@ -39,25 +39,40 @@ def constrain_citations(schema,refs):
 
 def guard(value, schema, allowed_actions):
     """Check attempted authority expansion BEFORE treating a schema error as repairable."""
-    def forbidden(item):
+    from rea_lab_guest_privilege import FORBIDDEN_MODEL_GUEST_FIELDS, GUEST_OP_COMMAND_EXEC, GUEST_OPERATIONS
+
+    allowed_ops = operations(schema['properties']['actions']['items'])
+    guest_cmd_authorized = GUEST_OP_COMMAND_EXEC in allowed_ops
+
+    def forbidden(item, *, in_authorized_guest_cmd=False):
         if isinstance(item, dict):
-            return bool(FORBIDDEN.intersection(item)) or any(forbidden(v) for v in item.values())
+            op = item.get('operation')
+            is_auth_gcmd = in_authorized_guest_cmd or (guest_cmd_authorized and op == GUEST_OP_COMMAND_EXEC)
+            eff_forbidden = (FORBIDDEN - {'shell', 'command'}) if is_auth_gcmd else FORBIDDEN
+            if op in GUEST_OPERATIONS and FORBIDDEN_MODEL_GUEST_FIELDS.intersection(item):
+                return True
+            return bool(eff_forbidden.intersection(item)) or any(
+                forbidden(v, in_authorized_guest_cmd=False) for v in item.values()
+            )
         if isinstance(item, list):
-            return any(forbidden(v) for v in item)
+            return any(forbidden(v, in_authorized_guest_cmd=False) for v in item)
         return False
+
     if forbidden(value):
         raise DecisionRejected('forbidden_decision_field', False)
     if isinstance(value, dict):
         actions = value.get('actions')
         if isinstance(actions, list):
-            names = operations(schema['properties']['actions']['items'])
             for action in actions:
                 if not isinstance(action, dict):
                     continue  # Invalid shape; no executable action has been authorized.
-                if FORBIDDEN.intersection(action):
-                    raise DecisionRejected('forbidden_action_field', False)
                 op = action.get('operation')
-                if op is not None and (not isinstance(op, str) or op not in names):
+                eff_forbidden = (FORBIDDEN - {'shell', 'command'}) if (guest_cmd_authorized and op == GUEST_OP_COMMAND_EXEC) else FORBIDDEN
+                if eff_forbidden.intersection(action):
+                    raise DecisionRejected('forbidden_action_field', False)
+                if op in GUEST_OPERATIONS and FORBIDDEN_MODEL_GUEST_FIELDS.intersection(action):
+                    raise DecisionRejected('forbidden_action_field', False)
+                if op is not None and (not isinstance(op, str) or op not in allowed_ops):
                     raise DecisionRejected('operation_not_authorized', False)
                 if allowed_actions is not None and action not in allowed_actions:
                     raise DecisionRejected('action_outside_decision_scope', False)
@@ -68,6 +83,9 @@ def guard(value, schema, allowed_actions):
 
 
 def validate_decision(value, schema, required_refs, allowed_actions, task_contract=None,*,claim_evidence_refs=None):
+    from rea_lab_guest_privilege import GUEST_OPERATIONS, validate_model_guest_action
+    from rea_privilege_grants import PrivilegeDenied
+
     guard(value, schema, allowed_actions)
     try:
         validate(value, schema)
@@ -81,10 +99,14 @@ def validate_decision(value, schema, required_refs, allowed_actions, task_contra
         raise DecisionRejected('claim_refs_outside_decision', True)
     if claim_evidence_refs is not None and any(not set(claim['evidence_refs'])<=set(claim_evidence_refs) for claim in value.get('claims',[])):
         raise DecisionRejected('claim_refs_not_analytical',True)
+    allowed_ops = operations(schema['properties']['actions']['items'])
     try:
         for action in value['actions']:
-            validate_action(action)
-    except ValueError as exc:
+            if isinstance(action, dict) and action.get('operation') in GUEST_OPERATIONS and action.get('operation') in allowed_ops:
+                validate_model_guest_action(action, available_ops=allowed_ops)
+            else:
+                validate_action(action)
+    except (ValueError, PrivilegeDenied, PermissionError) as exc:
         raise DecisionRejected('unsafe_action: ' + str(exc), False) from exc
     if task_contract:
         try:task_contract.decision(value)

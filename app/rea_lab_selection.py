@@ -189,6 +189,79 @@ def static_tools(path, binding, target_sha256):
         raise
 
 
+def trusted_guest_tools(path, binding, target_sha256, *, trust_store=None, proxmox_vm_hint=None, vmid=None):
+    """Open an authenticated Windows or Linux `worker_hmac_rpc` disposable LAB verified in `TrustedLabPolicyStore`.
+
+    Does NOT require legacy Windows SSH `LabInterventionTools` or `analysis.*` static operations:
+    a Worker exposing only `lab.guest.*` (or both `analysis.*` and `lab.guest.*`) resolves cleanly.
+    """
+    from rea_agent_tools import OPERATIONS
+    from rea_ida import IDA_OPERATIONS
+    from rea_lab_guest_privilege import GUEST_OPERATIONS
+    from rea_lab_linux_tools import LINUX_STATIC_OPERATIONS
+    from rea_privilege_grants import TrustedLabPolicyStore
+
+    store = TrustedLabPolicyStore() if trust_store is None else trust_store
+    profile = check_binding(path, binding)
+    lab = LabTools(profile)
+    try:
+        check_binding(path, binding, lab)
+        live_worker = worker_identity(lab)
+        guest_os = build_guest_os_context(live_worker, hypervisor_hint=proxmox_vm_hint)
+        if not guest_os.get('trusted') or guest_os.get('family') not in ('windows', 'linux'):
+            raise RecoveryRequired(
+                f"Selected LAB guest OS is not supported for trusted guest execution ({guest_os.get('family')})"
+            )
+        ready = lab.capabilities.get('readiness', {})
+        if ready.get('ready') is not True or ready.get('draining') is not False:
+            raise RecoveryRequired('Selected LAB Worker is not ready')
+        if lab.input_scope:
+            raise RecoveryRequired('Use the workflow required by this dedicated LAB profile')
+        if not hasattr(lab.transport, 'key'):
+            raise RecoveryRequired('Selected LAB transport does not support Worker HMAC privilege tokens')
+
+        trust_record, verified_guest = store.verify_for_live_worker(
+            enrollment_path=path,
+            enrollment_sha256=binding['enrollment_sha256'],
+            lab_id=binding['lab_id'],
+            live_capabilities=lab.capabilities,
+            proxmox_vm_hint=proxmox_vm_hint,
+            vmid=vmid,
+        )
+
+        guest_ops = frozenset(op for op in GUEST_OPERATIONS if op in lab.capabilities['operations'])
+        if not guest_ops:
+            raise RecoveryRequired('Selected trusted LAB Worker exposes no supported lab.guest.* operation')
+
+        static_ops = (*OPERATIONS, *LINUX_STATIC_OPERATIONS) if guest_os['family'] == 'linux' else (*OPERATIONS, *IDA_OPERATIONS)
+        static = {'analysis.' + name for name in static_ops}
+        lab.analysis_allowlist = static.intersection(lab.capabilities['operations'])
+        lab.trusted_guest_operations = guest_ops
+        lab.trusted_lab_record = trust_record
+        lab.trusted_guest_identity = verified_guest
+        lab.trusted_lab_store = store
+        lab.guest_os_context = guest_os
+
+        providers = lab.capabilities.get('providers', {})
+        locations = providers.get('targets', {})
+        lab.static_context = dict(
+            lab_id=binding['lab_id'],
+            worker_id=binding['worker']['worker_id'],
+            machine_id=binding['worker']['machine_id'],
+            os=binding['worker']['os'],
+            architecture=binding['worker']['architecture'],
+            guest_os=canonical_guest_os_identity(guest_os),
+            operations=sorted(set(lab.analysis_allowlist) | set(guest_ops)),
+            trusted_lab_full_guest=True,
+            trusted_lab_policy_id=trust_record['trust_id'],
+            target_path=locations.get(target_sha256) if isinstance(locations, dict) else None,
+        )
+        return lab
+    except BaseException:
+        lab.close()
+        raise
+
+
 class ProfileCatalog:
     """Private local index of references to existing enrollments."""
 

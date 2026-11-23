@@ -5,6 +5,7 @@ import sys
 
 from PyQt5.QtCore import QProcess, QTimer, Qt
 from PyQt5.QtWidgets import (
+    QCheckBox,
     QComboBox,
     QDialog,
     QFileDialog,
@@ -23,18 +24,29 @@ from rea_lab_associations import (
 )
 from rea_lab_os_context import format_guest_os_summary
 from rea_lab_selection import ProfileCatalog
+from rea_privilege_grants import (
+    LAB_AUTHORITY_MODE_DISPOSABLE_FULL,
+    PrivilegeDenied,
+    TrustedLabPolicyStore,
+    assert_not_protected_lab_vm,
+)
 
 
 class LabDialog(QDialog):
-    def __init__(self, parent=None, catalog=None, *, choose=False, associations=None):
+    def __init__(self, parent=None, catalog=None, *, choose=False, associations=None, trust_store=None):
         super().__init__(parent)
         self.setWindowTitle('LAB bağlantıları')
-        self.resize(720, 480)
+        self.resize(720, 520)
         self.catalog = ProfileCatalog() if catalog is None else catalog
         if associations is not None:
             self.associations = associations
         else:
             self.associations = HypervisorAssociationStore(self.catalog.directory.parent / 'lab-associations')
+        if trust_store is not None:
+            self.trust_store = trust_store
+        else:
+            self.trust_store = TrustedLabPolicyStore(self.catalog.directory.parent / 'lab-trust')
+        self._programmatic_trust = False
         self.binding = self.checked = None
         self.hypervisor_context = None
         self.guest_os_context = None
@@ -71,6 +83,27 @@ class LabDialog(QDialog):
         layout.addWidget(self.ida_status)
         self.inventory = QPlainTextEdit(readOnly=True)
         layout.addWidget(self.inventory)
+
+        trust_row = QHBoxLayout()
+        self.trust_lab_checkbox = QCheckBox(
+            "Bu LAB'a kalıcı tam konuk yetkisi ver (tüm roller + Yardımcı Mühendis)"
+        )
+        self.trust_lab_checkbox.setObjectName('trusted_lab_full_guest_checkbox')
+        self.trust_lab_checkbox.setChecked(False)
+        self.trust_lab_checkbox.setEnabled(False)
+        self.trust_lab_checkbox.toggled.connect(self._on_trust_checkbox_toggled)
+        self.revoke_trust_button = QPushButton('Bu LAB güvenini kaldır')
+        self.revoke_trust_button.setObjectName('trusted_lab_revoke_button')
+        self.revoke_trust_button.setEnabled(False)
+        self.revoke_trust_button.clicked.connect(self._revoke_selected_lab_trust)
+        trust_row.addWidget(self.trust_lab_checkbox, 1)
+        trust_row.addWidget(self.revoke_trust_button)
+        layout.addLayout(trust_row)
+        self.trust_status_label = QLabel('Kalıcı LAB güveni: KAPALI (varsayılan · her LAB ayrı doğrulanır)')
+        self.trust_status_label.setObjectName('trusted_lab_status_label')
+        self.trust_status_label.setTextFormat(Qt.PlainText)
+        self.trust_status_label.setWordWrap(True)
+        layout.addWidget(self.trust_status_label)
 
         proxmox_row = QHBoxLayout()
         self.proxmox_add_button = QPushButton('Proxmox VE ekle…')
@@ -229,6 +262,141 @@ class LabDialog(QDialog):
             )
             self.status.setText('Bağlantı sınanmadı.' if selected else 'Mevcut bir Worker enrollment JSON dosyası ekleyin.')
         self.ida_status.setText('IDA · profil sınanmadı' if self.ida_path else 'IDA · profil seçilmedi')
+        self._refresh_trust_controls()
+
+    def _selected_enrollment_info(self):
+        selected = self.profiles.currentData()
+        if not isinstance(selected, dict):
+            return None, None, None, None
+        assoc = selected.get('association') if isinstance(selected.get('association'), dict) else None
+        vmid = (assoc.get('vm') or {}).get('vmid') if isinstance(assoc, dict) else None
+        hv_hint = (
+            {
+                'node': (assoc.get('vm') or {}).get('node', ''),
+                'vmid': vmid,
+                'name': (assoc.get('vm') or {}).get('last_observed_name', ''),
+            }
+            if isinstance(assoc, dict) else None
+        )
+        return selected, selected.get('sha256'), vmid, hv_hint
+
+    def _refresh_trust_controls(self):
+        selected, sha, vmid, hv_hint = self._selected_enrollment_info()
+        live_caps = None
+        lab_id = None
+        if isinstance(self.binding, dict) and self.checked == selected:
+            w = self.binding.get('worker') if isinstance(self.binding.get('worker'), dict) else None
+            lab_id = self.binding.get('lab_id')
+            if isinstance(w, dict):
+                live_caps = {**w, 'inventory': {'os': w.get('os', '')}}
+        st = self.trust_store.inspect_status(
+            enrollment_sha256=sha,
+            enrollment_path=(selected.get('profile') if isinstance(selected, dict) else None),
+            lab_id=lab_id,
+            live_capabilities=live_caps,
+            vmid=vmid,
+            proxmox_vm_hint=hv_hint,
+        )
+        is_trusted = bool(st.get('trusted'))
+        can_trust = False
+        deny_reason = None
+        if isinstance(self.binding, dict) and self.checked == selected and isinstance(live_caps, dict):
+            gos = self.guest_os_context if isinstance(self.guest_os_context, dict) else {}
+            gp = live_caps.get('guest_privilege') if isinstance(live_caps.get('guest_privilege'), dict) else None
+            if not (gos.get('trusted') is True and gos.get('family') in ('windows', 'linux')):
+                deny_reason = 'doğrulanmış Windows veya Linux konuk OS gerekli'
+            elif not (
+                isinstance(gp, dict)
+                and gp.get('production_backend') is True
+                and gp.get('authority_mode') == LAB_AUTHORITY_MODE_DISPOSABLE_FULL
+                and gp.get('disposable_guest_confirmed') is True
+            ):
+                deny_reason = 'yalnız onaylı tek kullanımlık (disposable_lab_full_guest) Worker güvenilebilir'
+            else:
+                try:
+                    assert_not_protected_lab_vm(
+                        vmid=vmid,
+                        labels=(selected.get('label', ''), selected.get('profile', '')),
+                        proxmox_vm_hint=hv_hint,
+                    )
+                    can_trust = True
+                except PrivilegeDenied as exc:
+                    deny_reason = str(exc)
+
+        self._programmatic_trust = True
+        try:
+            self.trust_lab_checkbox.setChecked(is_trusted)
+            self.trust_lab_checkbox.setEnabled(is_trusted or can_trust)
+        finally:
+            self._programmatic_trust = False
+        self.revoke_trust_button.setEnabled(is_trusted)
+        if is_trusted:
+            rec = st.get('record') or {}
+            self.trust_status_label.setText(
+                f"Güvenilen Tam-Yetkili LAB (yalnız bu konuk · id={str(rec.get('trust_id', ''))[:12]}… · "
+                f"os={rec.get('guest_os_family', '?')} · tüm roller + Yardımcı Mühendis · görev başına onay sorulmaz)"
+            )
+        elif deny_reason:
+            self.trust_status_label.setText(f'Kalıcı LAB güveni ENGELLİ: {deny_reason}')
+        elif st.get('reason') == 'trusted_lab_revoked':
+            self.trust_status_label.setText('Kalıcı LAB güveni: İPTAL EDİLDİ (varsayılan KAPALI — yeniden etkinleştirmek için bağlantıyı test edin)')
+        elif st.get('reason') not in ('untrusted_lab', 'no_enrollment_sha256'):
+            self.trust_status_label.setText(f"Kalıcı LAB güveni GEÇERSİZ ({st.get('reason')}): {st.get('error', 'kimlik değişmiş')}")
+        else:
+            self.trust_status_label.setText(
+                'Kalıcı LAB güveni: KAPALI (varsayılan · etkinleştirmek için önce "Bağlantıyı test et" ile doğrulayın)'
+            )
+
+    def _on_trust_checkbox_toggled(self, checked: bool):
+        if self._programmatic_trust:
+            return
+        if not checked:
+            self._revoke_selected_lab_trust()
+            return
+        selected, sha, vmid, hv_hint = self._selected_enrollment_info()
+        if not isinstance(self.binding, dict) or self.checked != selected or not sha:
+            self._programmatic_trust = True
+            try:
+                self.trust_lab_checkbox.setChecked(False)
+            finally:
+                self._programmatic_trust = False
+            self.trust_status_label.setText('Önce "Bağlantıyı test et" ile canlı Worker kimliğini doğrulayın.')
+            return
+        gos = self.guest_os_context if isinstance(self.guest_os_context, dict) else {}
+        fam = gos.get('family') or ''
+        try:
+            self.trust_store.trust_lab(
+                enrollment_path=selected.get('profile'),
+                enrollment_sha256=sha,
+                lab_id=self.binding['lab_id'],
+                worker_identity=self.binding['worker'],
+                guest_os_family=fam,
+                actor='operator',
+                consent_acknowledged=True,
+                gesture_source='explicit_gui_operator_gesture',
+                vmid=vmid,
+                proxmox_vm_hint=hv_hint,
+                display_label=selected.get('label', ''),
+            )
+        except Exception as exc:
+            self._programmatic_trust = True
+            try:
+                self.trust_lab_checkbox.setChecked(False)
+            finally:
+                self._programmatic_trust = False
+            self.trust_status_label.setText(f'Kalıcı LAB güveni reddedildi: {exc}')
+            return
+        self._refresh_trust_controls()
+
+    def _revoke_selected_lab_trust(self):
+        _selected, sha, _vmid, _hv_hint = self._selected_enrollment_info()
+        if sha:
+            try:
+                self.trust_store.revoke_lab(sha, reason='operator_gui_lab_dialog_revoked', actor='operator')
+            except Exception as exc:
+                self.trust_status_label.setText(f'LAB güveni kaldırılamadı: {exc}')
+                return
+        self._refresh_trust_controls()
 
     def _choose_ida(self):
         path, _ = QFileDialog.getOpenFileName(self, 'Kalıcı LAB IDA profili', '', 'JSON (*.json)')
@@ -609,6 +777,8 @@ class LabDialog(QDialog):
                 self.status.setText(str(exc))
             else:
                 self.status.setText('Worker bağlantısı doğrulanamadı. LAB durumunu ve enrollment kaydını kontrol edin.')
+        finally:
+            self._refresh_trust_controls()
 
     def show_unauthenticated_observation(self, policy_doc):
         """Display passive QGA or SSH-only (non-Worker) Linux observation honestly with execution blocked."""

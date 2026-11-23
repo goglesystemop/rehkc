@@ -761,6 +761,88 @@ GUEST_PARAM_SCHEMAS = {
     }),
 }
 
+# Fields that are strictly controller-owned and NEVER allowed in model-visible schemas or model actions.
+FORBIDDEN_MODEL_GUEST_FIELDS = frozenset((
+    'grant_token',
+    'claims',
+    'mac',
+    'hmac_key',
+    'grant_id',
+    'grant_sha256',
+    'approval_epoch',
+    'gesture_source',
+    'consent_acknowledged',
+    'worker_session',
+    'process_boot_nonce',
+    'lab_id',
+    'enrollment_sha256',
+    'worker_id',
+    'machine_id',
+))
+
+
+def model_guest_param_schema(operation: str, *, guest_os_family: str | None = None) -> dict:
+    """Return a strict parameter schema for `operation` with ALL grant/HMAC/approval fields stripped."""
+    if operation not in GUEST_PARAM_SCHEMAS:
+        raise PrivilegeDenied('unknown_guest_operation', f'Kayıtlı olmayan konuk işlemi: {operation!r}')
+    raw = copy.deepcopy(GUEST_PARAM_SCHEMAS[operation])
+    props = {k: v for k, v in raw.get('properties', {}).items() if k not in FORBIDDEN_MODEL_GUEST_FIELDS}
+    if operation == GUEST_OP_COMMAND_EXEC and guest_os_family in ('windows', 'linux'):
+        props['shell'] = {
+            'type': 'string',
+            'enum': ['powershell', 'cmd'] if guest_os_family == 'windows' else ['sh', 'bash'],
+        }
+    elif operation == GUEST_OP_PACKAGE_MANAGE and guest_os_family in ('windows', 'linux'):
+        props['manager'] = {
+            'type': 'string',
+            'enum': ['winget', 'choco', 'msi', 'fixture'] if guest_os_family == 'windows' else ['apt', 'dnf', 'pacman', 'fixture'],
+        }
+    elif operation == GUEST_OP_OS_CONFIG and guest_os_family == 'linux':
+        props['target_kind'] = {'type': 'string', 'enum': ['service', 'os_setting']}
+    return object_schema(props)
+
+
+def model_guest_action_schemas(available_ops=None, *, guest_os_family: str | None = None) -> list[dict]:
+    """Build model-facing `actions.items.anyOf` schemas for authorized `lab.guest.*` ops (zero auth/token fields)."""
+    allowed = tuple(GUEST_OPERATIONS) if available_ops is None else tuple(
+        op for op in GUEST_OPERATIONS if op in available_ops
+    )
+    out = []
+    for op in allowed:
+        ps = model_guest_param_schema(op, guest_os_family=guest_os_family)
+        props = {'operation': {'type': 'string', 'enum': [op]}, **ps['properties']}
+        out.append(object_schema(props))
+    return out
+
+
+def validate_model_guest_action(action: dict, *, guest_os_family: str | None = None, available_ops=None) -> tuple[str, dict]:
+    """Validate a model-proposed `lab.guest.*` action fail-closed; reject forged tokens or host escapes."""
+    if not isinstance(action, dict):
+        raise PrivilegeDenied('invalid_parameters', 'Konuk işlemi geçerli bir nesne olmalıdır')
+    bad_keys = sorted(k for k in action if k in FORBIDDEN_MODEL_GUEST_FIELDS)
+    if bad_keys:
+        raise PrivilegeDenied(
+            'model_forged_grant_token',
+            f'Model yetki/HMAC/belirteç alanı gönderemez ({", ".join(bad_keys)})',
+        )
+    op = action.get('operation')
+    if not isinstance(op, str) or op not in GUEST_OPERATIONS:
+        raise PrivilegeDenied('unknown_guest_operation', f'Desteklenmeyen konuk işlemi: {op!r}')
+    if available_ops is not None and op not in available_ops:
+        raise PrivilegeDenied(
+            'unsupported_transport',
+            f'Seçili LAB Worker bu konuk işlemini ({op}) sunmuyor',
+        )
+    params = {k: v for k, v in action.items() if k != 'operation'}
+    schema = model_guest_param_schema(op, guest_os_family=guest_os_family)
+    try:
+        validate(params, schema)
+    except Exception as exc:
+        raise PrivilegeDenied('invalid_parameters', f'Geçersiz konuk işlem parametreleri ({op}): {exc}') from exc
+    check_no_hypervisor_or_host_escape(op, params)
+    validate_guest_operation_parameters(op, params, guest_os_family=guest_os_family)
+    return op, params
+
 
 def check_no_hypervisor_or_host_escape(operation: str, parameters: dict):
     """Reject any payload attempting to pivot to Proxmox hypervisor APIs or Kubuntu host controls."""
