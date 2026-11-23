@@ -10,7 +10,8 @@ import uuid
 
 from rea_operations import fingerprint, canonical
 from rea_orchestrator import MasterOrchestrator, Task, Context, AnalysisStopped
-from rea_task_store import TaskStore, RecoveryRequired, OwnershipLost, BudgetExhausted, process_identity
+from rea_task_store import TaskStore, RecoveryRequired, OwnershipLost, BudgetExhausted, SafePauseReached, process_identity
+from rea_task_contract import TaskContract, ContractViolation
 
 
 def code_identity():
@@ -34,18 +35,32 @@ class RunCoordinator:
         self.stage = 0
         self.started = time.monotonic()
         self.closing = threading.Event()
+        self._safe_pause_reason = None
         config = dict(registry=registry.manifest, authority=authority.document(),
                       configuration=configuration or {}, code_identity=code_identity())
         self.config = fingerprint(config)
         self.manifest_digest = fingerprint(dict(registry=registry.manifest,authority=authority.document()))
         self.master = MasterOrchestrator(target,evidence,timeout=window_seconds)
         self.master.coordinator = self
+        requested=(configuration or {}).get('task_contract')
+        self.task_contract=TaskContract.parse(requested,self.master.digest) if requested is not None else None
+        raw_guest_os = (configuration or {}).get('lab_guest_os')
+        if raw_guest_os is not None:
+            if not isinstance(raw_guest_os, dict) or raw_guest_os.get('trusted') is not True:
+                raise RecoveryRequired('RunCoordinator refused untrusted or malformed LAB guest OS context')
+            self.guest_os_context = dict(raw_guest_os)
+        else:
+            self.guest_os_context = None
+        self.master.guest_os_context = self.guest_os_context
+        self._has_ida_sidecar = isinstance(((configuration or {}).get('lab_worker') or {}).get('ida_sidecar'), dict)
         self.master.run = self.run_tasks
         # Preserve the native check and let every existing Context.check() also enforce ownership.
         native_check = self.master.check
+        contract_pin=self.task_contract
         def checked():
             native_check()
-            if not getattr(self,'was_completed',False) and time.time() >= getattr(self,'wall_deadline',float('inf')):
+            if self.task_contract!=contract_pin:raise RecoveryRequired('Task contract mutated after run creation')
+            if not getattr(self,'was_completed',False) and not getattr(self,'settled_negative',False) and time.time() >= getattr(self,'wall_deadline',float('inf')):
                 raise BudgetExhausted('Persistent wall-clock deadline expired')
             if self.fence is not None:self.journal.check_owner(self.run_id,self.owner,self.fence)
         self.master.check = checked
@@ -67,6 +82,8 @@ class RunCoordinator:
                 dict(path=str(self.master.path),wall_seconds=wall_seconds,configuration=config),self.config,budgets or {})
         else:
             row = self.journal.run(run_id)
+            if row['state'] == 'cancelled':
+                raise RecoveryRequired('Run was cancelled by operator; create a new run')
             if (row['target'] != self.master.digest or row['document']['path'] != str(self.master.path)
                     or row['config'] != self.config or fingerprint(row['document']['configuration']) != self.config):
                 raise RecoveryRequired('Target, tool/model configuration, authority or implementation changed')
@@ -82,7 +99,10 @@ class RunCoordinator:
             row = self.journal.run(self.run_id)
             self.wall_deadline = row['deadline']
             self.was_completed = row['state']=='completed'
-            if not self.was_completed:
+            from rea_inference_receipts import negative_tasks
+            settled=self.journal.tasks(self.run_id)
+            self.settled_negative=bool(settled and all(t['state']=='completed' for t in settled.values()) and negative_tasks(self.journal,self.run_id))
+            if not self.was_completed and not self.settled_negative:
                 if time.time() >= row['deadline']:raise BudgetExhausted('Persistent wall-clock deadline expired')
                 self.journal.reserve(self.run_id,self.owner,self.fence,active_ms=int(window_seconds*1000))
                 self.journal.set_state(self.run_id,'resuming' if run_id else 'running','Coordinator window started',self.owner,self.fence)
@@ -104,6 +124,14 @@ class RunCoordinator:
 
     def specification(self, invocation, dependencies=()):
         op = self.registry.resolve(invocation)
+        if self.task_contract:
+            try:self.task_contract.invocation(invocation,self.master.digest)
+            except ContractViolation as exc:
+                self.once('task-contract-denial/'+fingerprint(invocation.document()),lambda:
+                    self.master.record('admission','task_contract_rejection',dict(
+                        contract_sha256=self.task_contract.digest,invocation=invocation.document(),
+                        reason=exc.code,native_dispatch=False)))
+                raise
         # Resource key includes stable machine identity. Native lease remains the final gate.
         resources = [invocation.machine+'/'+op.resource] if op.resource else []
         return dict(invocation=invocation.document(),operation=op.document(),
@@ -125,8 +153,77 @@ class RunCoordinator:
             self.journal.transition_task(self.run_id,task,'approval_required',
                 result.get('reason','External outcome unknown or retry budget exhausted'),self.owner,self.fence)
 
+    def _check_safe_pause(self, boundary):
+        """Honor a durable cooperative pause request cleanly before starting the next unstarted step."""
+        if self._safe_pause_reason:
+            raise SafePauseReached(self._safe_pause_reason)
+        if self.fence is None or self.was_completed or self.settled_negative:
+            return
+        cp = self.journal.load_checkpoint(self.run_id, 'operator-pause-request')
+        req = cp.get('result') if isinstance(cp, dict) else None
+        if not (isinstance(req, dict) and req.get('active') is True and req.get('requested_fence') == self.fence):
+            return
+        from datetime import datetime, timezone
+        ts = datetime.now(timezone.utc).isoformat()
+        ack_id = None
+        with self.journal.transaction():
+            self.journal._owned(self.run_id, self.owner, self.fence)
+            fresh_cp = self.journal.load_checkpoint(self.run_id, 'operator-pause-request')
+            fresh = fresh_cp.get('result') if isinstance(fresh_cp, dict) else None
+            if not (isinstance(fresh, dict) and fresh.get('active') is True and fresh.get('requested_fence') == self.fence):
+                if self._safe_pause_reason:
+                    raise SafePauseReached(self._safe_pause_reason)
+                return
+            completed_tasks = sorted(
+                tid for tid, t in self.journal.tasks(self.run_id).items() if t.get('state') == 'completed'
+            )
+            req_ref = fresh.get('evidence_ref')
+            parents = [req_ref] if type(req_ref) is int else []
+            ack_payload = dict(
+                schema='rea.safe-pause-reached/1',
+                run_id=self.run_id,
+                target_sha256=self.master.digest,
+                pause_request_ref=req_ref,
+                boundary=str(boundary),
+                fence=self.fence,
+                completed_tasks_count=len(completed_tasks),
+                reason=fresh.get('reason', 'operator_safe_pause'),
+                timestamp_utc=ts,
+            )
+            ack_id = self.master.store.append(
+                self.run_id, self.master.digest, 'coordinator',
+                'operator_safe_pause_reached', ack_payload, parents,
+            )
+            last_rev = self.journal.db.execute(
+                'SELECT COALESCE(MAX(revision), 0) FROM durable_checkpoints WHERE run=? AND key=?',
+                (self.run_id, 'operator-pause-request'),
+            ).fetchone()[0]
+            rev = last_rev + 1
+            updated = dict(
+                fresh, active=False, acknowledged=True, acknowledged_ref=ack_id,
+                acknowledged_fence=self.fence, boundary=str(boundary), acknowledged_utc=ts,
+            )
+            envelope = dict(
+                run=self.run_id, target=self.master.digest, config=self.config,
+                key='operator-pause-request', revision=rev, state=dict(result=updated),
+            )
+            self.journal.db.execute(
+                'INSERT INTO durable_checkpoints VALUES(?,?,?,?,?)',
+                (self.run_id, 'operator-pause-request', rev, canonical(envelope), fingerprint(envelope)),
+            )
+            self.journal._event(self.run_id, str(boundary), 'operator_safe_pause_reached', dict(
+                evidence_ref=ack_id, pause_request_ref=req_ref, boundary=str(boundary),
+                completed_tasks_count=len(completed_tasks), fence=self.fence, timestamp_utc=ts,
+            ))
+        self._safe_pause_reason = (
+            f"Güvenli adım sınırında duraklatıldı (sonraki adım: {boundary}; kanıt #{ack_id})"
+        )
+        raise SafePauseReached(self._safe_pause_reason)
+
     def execute(self, task, invocation, *, dependencies=(), handler=None, charges=None):
         self.master.check()
+        if self.settled_negative and task not in self.journal.tasks(self.run_id):
+            raise RecoveryRequired('Settled negative run is read-only; create a new authorized run')
         if fingerprint(dict(registry=self.registry.manifest,authority=self.authority.document())) != self.manifest_digest:
             raise RecoveryRequired('Operation registry or authority mutated after run creation')
         operation = self.registry.resolve(invocation)
@@ -138,6 +235,7 @@ class RunCoordinator:
         row = self.journal.tasks(self.run_id)[task]
         if row['state']=='completed':return self.journal.receipt(self.run_id,task)
         if self.was_completed:raise RecoveryRequired('Completed run is sealed; create a new run')
+        self._check_safe_pause(task)
         if not self.authority.permits(invocation,operation):
             self.journal.transition_task(self.run_id,task,'approval_required','Outside task-scoped authority',self.owner,self.fence)
             raise RecoveryRequired('Operation requires expanded operator authority')
@@ -152,6 +250,16 @@ class RunCoordinator:
         row = self.journal.tasks(self.run_id)[task]
         if row['state']=='completed':return self.journal.receipt(self.run_id,task)
         if row['state'] != 'waiting':raise RecoveryRequired('Task outcome requires reconciliation: '+task)
+        # OS-FIRST enforcement at RunCoordinator dispatch boundary BEFORE discovery/claim/execution.
+        if invocation.machine != 'local' and self.guest_os_context is not None:
+            from rea_lab_os_context import adapter_kind_for_operation, require_guest_os_adapter
+            adapter_kind = adapter_kind_for_operation(invocation.operation, has_ida_sidecar=self._has_ida_sidecar)
+            if adapter_kind is not None:
+                try:
+                    require_guest_os_adapter(self.guest_os_context, adapter_kind)
+                except RecoveryRequired:
+                    self.journal.transition_task(self.run_id, task, 'approval_required', 'Guest OS adapter gate refused', self.owner, self.fence)
+                    raise
         # Re-discover actual resources on EVERY new attempt, not just restore remembered VM/tool state.
         discovery = operation.discover(self.master,invocation)
         if not isinstance(discovery,dict) or discovery.get('ready') is not True:
@@ -220,6 +328,7 @@ class RunCoordinator:
                 return result
             pending.append(replace(task,handler=work,dependencies=tuple(d for d in task.dependencies if d not in completed),alternative=None))
         if pending:
+            self._check_safe_pause(f'stage-{stage:03d}')
             report = MasterOrchestrator.run(self.master,pending)
         else:
             report = dict(run_id=self.run_id,target_sha256=self.master.digest,status='completed',reason=None,tasks={},evidence=self.master.store.read(self.run_id,self.master.digest))
@@ -229,6 +338,8 @@ class RunCoordinator:
         if self.master.stop.is_set():report['status']='aborted'
         self.journal.checkpoint(self.run_id,'scheduler',dict(stage=stage,tasks=report['tasks']),self.owner,self.fence)
         if report['status']!='completed':
+            if self._safe_pause_reason:
+                raise SafePauseReached(self._safe_pause_reason)
             raise RecoveryRequired('Incomplete durable stage: '+canonical(report['tasks']))
         return report
 
@@ -258,9 +369,18 @@ class RunCoordinator:
             self.master.stop.set()
             self.journal.interrupt(self.run_id,self.owner,self.fence)
             tasks = self.journal.tasks(self.run_id)
-            state = 'completed' if (completed or self.was_completed) and tasks and all(t['state']=='completed' for t in tasks.values()) else 'paused'
-            if any(t['state'] in ('approval_required','unknown') for t in tasks.values()):state='approval_required'
-            elif any(t['state']=='failed' for t in tasks.values()):state='failed'
+            from rea_inference_receipts import negative_tasks
+            current_run_state = self.journal.run(self.run_id)['state']
+            if current_run_state == 'cancelled':
+                state = 'cancelled'
+            else:
+                state = 'completed' if (completed or self.was_completed) and tasks and all(t['state']=='completed' for t in tasks.values()) else 'paused'
+                if any(t['state'] in ('approval_required','unknown') for t in tasks.values()):state='approval_required'
+                elif any(t['state']=='failed' for t in tasks.values()):state='failed'
+                # Opt-in v2 settles inference accounting without certifying a goal.
+                # Legacy receipt shapes and completed runs are not reinterpreted.
+                elif negative_tasks(self.journal,self.run_id):
+                    state='failed'
             self.journal.set_state(self.run_id,state,reason,self.owner,self.fence)
             self.journal.release(self.run_id,self.owner,self.fence)
         finally:self.fence=None

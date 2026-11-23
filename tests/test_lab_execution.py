@@ -1,4 +1,5 @@
 """Real POSIX process cuts with inert fixture; no real IDA/Ghidra/model claims."""
+import errno
 import hashlib
 import json
 import os
@@ -11,9 +12,10 @@ import tempfile
 import time
 import unittest
 import uuid
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
 from rea_lab_execution import PosixExecutionHost,configuration_identity,process_identity,execution_endpoint
+from rea_lab_platform_posix import PosixProcesses
 from rea_lab_protocol import LabTransport
 from rea_lab_store import LabStore
 from rea_lab_worker import operation_id
@@ -206,6 +208,39 @@ class ExecutionTests(unittest.TestCase):
         self.assertEqual((state,session),('unknown',old))
         self.assertNotEqual(self.host.probe()['runtime']['session'],old)
         with self.assertRaises(RecoveryRequired):self.call('fetch',operation_id=d['operation_id'])
+
+
+class ShutdownTests(unittest.TestCase):
+    def setUp(self):
+        self.processes = PosixProcesses()
+        self.identity = self.processes.identity()
+        self.host = Mock(child=None)
+        self.host.probe.return_value = {'execution': {'process': self.identity}}
+
+    def test_stop_owned_accepts_esrch_poll_only_after_authenticated_signal(self):
+        read_text = Path.read_text
+        stat_path = Path('/proc', str(self.identity['pid']), 'stat')
+
+        def read_after_exit(path, *args, **kwargs):
+            if path == stat_path:
+                raise ProcessLookupError(errno.ESRCH, 'Owned process exited during poll')
+            return read_text(path, *args, **kwargs)
+
+        with patch('rea_lab_execution.process_identity', return_value=self.identity), \
+                patch('rea_lab_execution.get_platform', return_value=Mock(processes=self.processes)), \
+                patch.object(self.processes, 'signal_identity') as send_signal, \
+                patch.object(Path, 'read_text', new=read_after_exit):
+            PosixExecutionHost.stop_owned(self.host, timeout=0)
+        send_signal.assert_called_once_with(self.identity)
+
+    def test_stop_owned_keeps_timeout_for_live_process(self):
+        with patch('rea_lab_execution.process_identity', return_value=self.identity), \
+                patch('rea_lab_execution.get_platform', return_value=Mock(processes=self.processes)), \
+                patch.object(self.processes, 'signal_identity') as send_signal, \
+                patch('rea_lab_execution.time.monotonic', side_effect=(1.0, 2.0)):
+            with self.assertRaisesRegex(TimeoutError, 'Executor draining'):
+                PosixExecutionHost.stop_owned(self.host, timeout=0)
+        send_signal.assert_called_once_with(self.identity)
 
 
 if __name__=='__main__':unittest.main()

@@ -14,6 +14,8 @@ from rea_cloud_adapter import CloudConsent,ChatGPTModelAdapter,HybridModelAdapte
 from rea_model_adapter import LocalModelAdapter,object_schema
 from rea_llm_orchestration import POLICY
 
+from cloud_fixtures import Store,completed
+
 SCHEMA=object_schema({'ok':{'type':'boolean'}})
 
 
@@ -42,25 +44,26 @@ class CompletionTests(unittest.TestCase):
 
     def test_local_success_does_not_call_cloud(self):
         local=LocalModelAdapter('ollama','http://127.0.0.1:18001','test')
-        cloud=ChatGPTModelAdapter('test',CloudConsent('a'*64,True),store=object())
+        cloud=ChatGPTModelAdapter('test',CloudConsent('a'*64,True),store=Store())
         with patch.object(local,'complete',return_value={'value':{'ok':True}}),patch.object(cloud,'complete') as remote:
             result=HybridModelAdapter(local,cloud).complete(envelope(),SCHEMA)
         remote.assert_not_called();self.assertEqual(result['routing']['selected'],'local')
 
     def test_cancelled_local_failure_cannot_send_cloud(self):
         local=LocalModelAdapter('ollama','http://127.0.0.1:18002','test')
-        cloud=ChatGPTModelAdapter('test',CloudConsent('a'*64,True),store=object())
+        cloud=ChatGPTModelAdapter('test',CloudConsent('a'*64,True),store=Store())
         def stop():raise RuntimeError('cancelled')
         with patch.object(local,'complete',side_effect=TimeoutError('local')),patch.object(cloud,'complete') as remote:
             with self.assertRaises(RuntimeError):HybridModelAdapter(local,cloud).complete(envelope(),SCHEMA,check=stop)
         remote.assert_not_called()
 
     def test_cloud_uses_existing_transport_and_one_validated_submission(self):
-        cloud=ChatGPTModelAdapter('test',CloudConsent('a'*64,True),store=object(),max_calls=1)
+        cloud=ChatGPTModelAdapter('test',CloudConsent('a'*64,True),store=Store(),max_calls=1)
         from rea_chatgpt import ResponsesTransport
         def round(request,messages,tools,require_tools=False):
             self.assertTrue(require_tools)
             self.assertNotIn('PRIVATE_CODE',json.dumps(messages))
+            completed(request,'test')
             request.capture_response_metadata({'usage':{'input_tokens':10,'output_tokens':4}})
             return '',[{'function':{'name':'submit_decision','arguments':'{"ok":true}'}}]
         with patch.object(ResponsesTransport,'model_round',round):
@@ -70,10 +73,14 @@ class CompletionTests(unittest.TestCase):
             with self.assertRaises(ValueError):cloud.complete(envelope(),SCHEMA)
 
     def test_unexpected_cloud_tool_never_executed(self):
-        cloud=ChatGPTModelAdapter('test',CloudConsent('a'*64,True),store=object())
+        cloud=ChatGPTModelAdapter('test',CloudConsent('a'*64,True),store=Store())
         from rea_chatgpt import ResponsesTransport
-        with patch.object(ResponsesTransport,'model_round',return_value=('',[{'function':{'name':'shell','arguments':'{}'}}])):
-            with self.assertRaises(ValueError):cloud.complete(envelope(),SCHEMA)
+        from rea_inference import ProviderRejected
+        def unexpected(request,*args,**kwargs):
+            completed(request,'test')
+            return '',[{'function':{'name':'shell','arguments':'{}'}}]
+        with patch.object(ResponsesTransport,'model_round',unexpected):
+            with self.assertRaisesRegex(ProviderRejected,'one decision submission'):cloud.complete(envelope(),SCHEMA)
 
     def test_shared_ollama_origin_serializes_distinct_adapters(self):
         adapters=[LocalModelAdapter('ollama',base,name) for base,name in

@@ -82,7 +82,8 @@ class IdaProvider:
     clients outside REA cannot be locked by this adapter; explicit instance IDs
     and per-query target SHA256 checks prevent accidental current-target use.
     """
-    def __init__(self, endpoint, targets, state_dir, *, allow_open=False, allow_remote=False, timeout=45, instances=None):
+    def __init__(self, endpoint, targets, state_dir, *, allow_open=False, allow_remote=False, timeout=45, instances=None,
+                 input_paths=None):
         if type(allow_open) is not bool or type(allow_remote) is not bool or not isinstance(targets,dict) or not 1<=len(targets)<=128:
             raise ValueError('Explicit boolean permissions and bounded target registry required')
         self.client = StreamableMcp(endpoint,allow_remote=allow_remote,timeout=timeout)
@@ -96,6 +97,11 @@ class IdaProvider:
         if (set(self.instances)-set(self.targets) or any(not isinstance(v,str) or not re.fullmatch(r'[A-Za-z0-9_-]{1,128}',v) for v in self.instances.values())
                 or self.instances and self.allow_open):
             raise ValueError('Pinned borrowed instances cannot authorize opening databases')
+        self.input_paths = dict(input_paths or {})
+        if (set(self.input_paths)-set(self.instances) or any(
+                not isinstance(path,str) or not ntpath.isabs(path) or len(path)>1024 or any(ord(c)<32 for c in path)
+                for path in self.input_paths.values())):
+            raise ValueError('Separate IDA input paths require an explicitly pinned database instance')
         self.storage=get_platform().storage
         self.state=self.storage.private_directory(state_dir)
         # Canonical host/port prevents path variants or localhost/127.0.0.1 bypass.
@@ -111,7 +117,7 @@ class IdaProvider:
     @classmethod
     def from_config(cls, path):
         config = json.loads(Path(path).read_text())
-        if not isinstance(config,dict) or set(config)-{'endpoint','targets','state_dir','allow_open','allow_remote','timeout','instances'}:
+        if not isinstance(config,dict) or set(config)-{'endpoint','targets','state_dir','allow_open','allow_remote','timeout','instances','input_paths'}:
             raise ValueError('Unexpected IDA configuration')
         return cls(**config)
 
@@ -204,11 +210,12 @@ class IdaProvider:
             data = result.get('result') if isinstance(result,dict) else None
             if (not isinstance(data,dict) or not isinstance(data.get('identity'),dict)
                     or data['identity'].get('sha256')!=digest
-                    or ntpath.normcase(ntpath.normpath(str(data['identity'].get('path','')))) != ntpath.normcase(ntpath.normpath(self.targets[digest]))):
+                    or ntpath.normcase(ntpath.normpath(str(data['identity'].get('path','')))) !=
+                       ntpath.normcase(ntpath.normpath(self.input_paths.get(digest,self.targets[digest])))):
                 raise McpError('IDA result target/database identity mismatch')
             self._validate_data(operation,data)
             return {'engine':'ida','operation':operation,'address':data.get('address'),
-                'database':{'path':self.targets[digest],'instance_id':instance,'opened_by_rea':opened},
+                'database':{'path':self.targets[digest],'instance_id':instance,'opened_by_rea':opened or instance in self.owned},
                 'provenance':{'source':'official Hex-Rays IDA MCP','endpoint':self.client.endpoint,
                     'server':self.client.server,'domain_reference_version':self.domain_version,
                     'protocol':self.client.protocol,'transport':'streamable-http',

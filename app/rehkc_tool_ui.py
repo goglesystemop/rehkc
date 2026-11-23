@@ -1,5 +1,6 @@
 """Non-blocking engine management attached to the normal desktop launcher."""
 import json
+import os
 from pathlib import Path
 import sys
 from PyQt5.QtCore import QProcess, QTimer
@@ -50,8 +51,11 @@ def install_tool_menu(application, window):
         process.start()
 
     def finished(code, exit_status):
-        out = bytes(process.readAllStandardOutput()).decode('utf-8', 'replace')
-        error = bytes(process.readAllStandardError()).decode('utf-8', 'replace')
+        try:
+            out = bytes(process.readAllStandardOutput()).decode('utf-8', 'replace')
+            error = bytes(process.readAllStandardError()).decode('utf-8', 'replace')
+        except RuntimeError:
+            return
         try:
             report = json.loads(out)
         except ValueError:
@@ -84,14 +88,24 @@ def install_tool_menu(application, window):
         menu.addAction(label).triggered.connect(lambda checked=False, action=action:start(action))
 
     def stop():
-        if process.state() != QProcess.NotRunning:
-            process.terminate()
-            if not process.waitForFinished(500):
-                process.kill(); process.waitForFinished(500)
+        try:
+            if process.state() != QProcess.NotRunning:
+                process.terminate()
+                if not process.waitForFinished(500):
+                    process.kill(); process.waitForFinished(500)
+        except RuntimeError:
+            pass
     application.aboutToQuit.connect(stop)
-    QTimer.singleShot(1500, lambda:start('check-updates', manual=False))
+    window.destroyed.connect(stop)
     timer = QTimer(window)
     timer.setInterval(3600000)
     timer.timeout.connect(lambda:start('check-updates', manual=False))
-    timer.start()
+    initial_timer = QTimer(window)
+    initial_timer.setSingleShot(True)
+    initial_timer.setInterval(1500)
+    initial_timer.timeout.connect(lambda:start('check-updates', manual=False))
+    if os.environ.get('REHKC_DISABLE_AUTO_TOOL_UPDATES') != '1' and os.environ.get('REHKC_CHANNEL', '').strip().lower() != 'dev':
+        initial_timer.start()
+        timer.start()
     window.managed_tools_timer = timer
+    window.managed_tools_initial_timer = initial_timer

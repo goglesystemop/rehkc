@@ -7,6 +7,7 @@ import threading
 import time
 from types import SimpleNamespace
 from rea_lab_protocol import LabTransport
+from rea_lab_relay_policy import HASH_OPERATION,PERMANENT_SCHEMA
 from rea_lab_worker import operation_id
 from rea_operations import Operation,fingerprint,canonical
 from rea_task_store import RecoveryRequired
@@ -15,7 +16,7 @@ from rea_orchestrator import Context
 
 class LabTools:
     def __init__(self, profile):
-        if profile.get('schema')=='rea.lab-ssh-client/1':
+        if profile.get('schema') in ('rea.lab-ssh-client/1',PERMANENT_SCHEMA):
             from rea_lab_ssh_transport import SshLabTransport
             self.transport=SshLabTransport(profile)
         else:
@@ -40,7 +41,7 @@ class LabTools:
     @classmethod
     def from_config(cls, path):
         profile=json.loads(Path(path).read_text())
-        if profile.get('schema')=='rea.lab-ssh-client/1':
+        if profile.get('schema') in ('rea.lab-ssh-client/1',PERMANENT_SCHEMA):
             from rea_lab_registry import load_json
             profile=load_json(path,True)
         return cls(profile)
@@ -95,10 +96,15 @@ class LabTools:
     def execute(self, ctx, action):
         from rea_agent_tools import validate_action
         from rea_operations import Invocation
-        validate_action(action);self.bind(ctx.master)
+        validate_action(action)
+        operation='analysis.'+action['operation']
+        allowlist=getattr(self,'analysis_allowlist',None)
+        if operation not in self.capabilities['operations'] or (allowlist is not None and operation not in allowlist):
+            raise RecoveryRequired('Action is not admitted on the selected LAB')
+        self.bind(ctx.master)
         identity=getattr(ctx,'operation_identity',None)
         if not identity or not identity.get('task'):raise RecoveryRequired('Missing durable operation identity')
-        invocation=Invocation('analysis.'+action['operation'],{k:v for k,v in action.items() if k!='operation'})
+        invocation=Invocation(operation,{k:v for k,v in action.items() if k!='operation'})
         document=self.document(ctx.master,identity['task'],invocation)
         self._call('submit',document=document)
         return self.wait(ctx.master,document)
@@ -135,7 +141,8 @@ class LabTools:
             from rea_lab_service_broker_policy import KIND as SERVICE_KIND
         if management:
             from rea_lab_windows_admin import KIND as PACKAGE_KIND
-        expected_kind = ((PORTABLE_KIND if document['operation']==PORTABLE_ANALYSIS else PORTABLE_PACKAGE_KIND) if portable else SERVICE_KIND if broker else PACKAGE_KIND if management else HOLDOUT_KIND if holdout else FRIDA_KIND if frida else EXTENDED_KIND if extended else DEBUG_KIND if debugger else 'packet_capture_observation' if tshark else
+        file_hash=document['operation']==HASH_OPERATION
+        expected_kind = ('windows_input_hash' if file_hash else (PORTABLE_KIND if document['operation']==PORTABLE_ANALYSIS else PORTABLE_PACKAGE_KIND) if portable else SERVICE_KIND if broker else PACKAGE_KIND if management else HOLDOUT_KIND if holdout else FRIDA_KIND if frida else EXTENDED_KIND if extended else DEBUG_KIND if debugger else 'packet_capture_observation' if tshark else
                          'static_provider_observation')
         known=set()
         for event in events:
@@ -145,9 +152,10 @@ class LabTools:
                     or event['kind'] != expected_kind):
                 raise RecoveryRequired('Invalid native evidence envelope')
             known.add(event['id'])
-            if event['payload'].get('provenance',{}).get('target_sha256')!=document['target_sha256']:
+            if not file_hash and event['payload'].get('provenance',{}).get('target_sha256')!=document['target_sha256']:
                 raise RecoveryRequired('Native provider target mismatch')
         if r['state']=='completed' and body.get('error') is not None:raise RecoveryRequired('Contradictory completion receipt')
+        if file_hash and r['state']=='completed':self._validate_hash(document,r,body,events)
         providers=self.capabilities.get('providers',{})
         if broker and r['state']=='completed':
             from rea_lab_management_policy import SCOPE
@@ -192,6 +200,30 @@ class LabTools:
                     or prov.get('operation_identity')!=identity or body.get('result')!=dict(result,evidence_ref=events[0]['id'])):
                 raise RecoveryRequired('Windows provider/template/database provenance mismatch')
 
+    def _validate_hash(self,document,receipt,body,events):
+        result=body.get('result') or {}
+        value=result.get('result') or {}
+        event=events[0]['payload'] if len(events)==1 else {}
+        process=result.get('process') or {}
+        identity=process.get('process_identity') or {}
+        execution=self.capabilities.get('execution',{})
+        service=execution.get('service',{})
+        proof=receipt.get('execution') or {}
+        profile=self.transport.profile
+        if (len(events)!=1 or not service.get('sid') or service.get('role')!='executor'
+                or service.get('installation_manifest_sha256')!=profile['manifest_sha256']
+                or proof.get('configuration_sha256')!=execution.get('configuration_sha256')
+                or proof.get('code_identity')!=execution.get('code_identity') or proof.get('service')!=service
+                or result.get('engine')!='windows-input-hash' or value.get('sha256')!=document['target_sha256']
+                or type(value.get('bytes')) is not int or not 0<=value['bytes']<=64*1024**2
+                or result.get('target_executed') is not False or event.get('target_executed') is not False
+                or event.get('sha256')!=value['sha256'] or event.get('bytes')!=value['bytes']
+                or event.get('source_sha256')!=profile.get('hash_helper_sha256')
+                or event.get('process')!=process or process.get('exit_code')!=0
+                or identity.get('sid')!=service.get('sid') or identity.get('session_id')!=0
+                or type(process.get('pid')) is not int or process['pid']<=0 or identity.get('pid')!=process['pid']):
+            raise RecoveryRequired('Windows approved input hash provenance mismatch')
+
     def _import(self, ctx, action, packet, parents):
         c=ctx.master.coordinator;j=c.journal;identity=getattr(ctx,'operation_identity',None)
         task=identity['task'];receipt=packet['receipt'];source=receipt['worker_id']+'/'+receipt['operation_id']
@@ -232,8 +264,13 @@ class LabTools:
                 limitation='Package state is scoped to the sealed private target; tool runtime health requires separate evidence.'
             if action['operation']=='fixture_holdout':
                 limitation='Independent owned fixture I/O. Only the bounded holdout cases were observed.'
-            ref=ctx.publish('tool_result',dict(action=action,result=result,status='observed',
-                limitations=[limitation]),[own,*parents,*provider_refs])
+            if action['operation']==HASH_OPERATION:
+                limitation='SHA256 of the enrolled input read by the Windows executor. The input was not executed.'
+            payload=dict(action=action,result=result,status='observed',limitations=[limitation])
+            if hasattr(self,'static_context') and c.task_contract is not None:
+                binding=c.task_contract.binding(action,result,ctx.master.digest)
+                payload['task_binding']=dict(binding,operation_identity=identity)
+            ref=ctx.publish('tool_result',payload,[own,*parents,*provider_refs])
         refs.append(ref);saved=dict(result=result,refs=refs,reason='Verified persistent Lab Worker completion receipt')
         j.db.execute('INSERT INTO durable_imports VALUES(?,?,?,?,?,?)',(ctx.master.run_id,task,source,packet['receipt_sha256'],canonical(saved),fingerprint(saved)))
         return saved
@@ -281,6 +318,8 @@ class LabTools:
         self.bind(master);document=self.document(master,row['id'],invocation)
         # Query only. A missing operation/receipt is never resubmitted from unknown state.
         packet=self.wait(master,document)
+        if invocation.operation==HASH_OPERATION and packet['receipt']['state']!='completed':
+            raise RecoveryRequired('Worker reported a failed hash operation; no automatic redispatch')
         management=invocation.operation.startswith(('lab.package.','lab.service.','lab.portable.'))
         action=(dict(operation=invocation.operation) if management else
                 dict(operation=invocation.operation.removeprefix('analysis.'),**invocation.parameters))
@@ -289,11 +328,28 @@ class LabTools:
             imported=self._import(ctx,action,packet,tuple(invocation.evidence_refs))
             from rea_lab_portable_policy import ANALYSIS as PORTABLE_ANALYSIS
             direct_portable=invocation.operation==PORTABLE_ANALYSIS and row['id']==PORTABLE_ANALYSIS
-            return imported['result'] if management or direct_portable else None,imported['refs'],imported['reason']
+            return imported['result'] if management or direct_portable or invocation.operation==HASH_OPERATION else None,imported['refs'],imported['reason']
         return dict(state='import',importer=importer)
 
     def execute_package(self, ctx, invocation):
         return self.execute_management(ctx,invocation)
+
+    def execute_file_hash(self, ctx, parameters):
+        from rea_operations import Invocation
+        profile=self.transport.profile
+        if (profile.get('schema')!=PERMANENT_SCHEMA or parameters
+                or ctx.master.digest!=profile['target_sha256']
+                or ctx.operation_identity['machine']!=self.worker_identity['machine_id']):
+            raise RecoveryRequired('File hash outside the approved permanent LAB scope')
+        self.bind(ctx.master)
+        invocation=Invocation(HASH_OPERATION,{},machine=self.worker_identity['machine_id'])
+        document=self.document(ctx.master,ctx.operation_identity['task'],invocation)
+        self._call('submit',document=document)
+        packet=self.wait(ctx.master,document)
+        if packet['receipt']['state']!='completed':
+            raise RecoveryRequired('Worker did not produce a successful hash receipt')
+        with ctx.master.coordinator.journal.transaction():
+            return self._import(ctx,dict(operation=HASH_OPERATION),packet,())['result']
 
     def execute_management(self, ctx, invocation):
         from rea_lab_windows_admin import OPERATIONS as PACKAGE_OPS, SCOPE as PACKAGE_SCOPE
@@ -313,16 +369,23 @@ class LabTools:
             return self._import(ctx,dict(operation=invocation.operation),packet,invocation.evidence_refs)['result']
 
     def register_durable_operations(self, registry, *, prefix='analysis.'):
-        if prefix not in ('analysis.','lab.package.','lab.service.','lab.portable.'):
+        if prefix not in ('analysis.','lab.package.','lab.service.','lab.portable.',HASH_OPERATION):
             raise ValueError('Unknown Lab operation family')
+        if prefix==HASH_OPERATION and getattr(self.transport,'profile',{}).get('schema')!=PERMANENT_SCHEMA:
+            raise ValueError('File hash requires the permanent Worker enrollment')
         for name,doc in self.capabilities['operations'].items():
-            if not name.startswith(prefix):continue
+            if not name.startswith(prefix) or (prefix==HASH_OPERATION and name!=HASH_OPERATION):continue
+            allowlist=getattr(self,'analysis_allowlist',None)
+            if prefix=='analysis.' and allowlist is not None and name not in allowlist:continue
             def discover(master,invocation):
+                if (hasattr(self,'static_context') or prefix==HASH_OPERATION) and invocation.machine!=self.worker_identity['machine_id']:
+                    raise RecoveryRequired('Invocation names a different LAB machine')
                 self.bind(master)
                 current=self.transport.call('capabilities',{})
-                return dict(ready=current['worker_id']==self.capabilities['worker_id'] and current['manifest_sha256']==self.capabilities['manifest_sha256'],
+                return dict(ready=all(current[k]==self.capabilities[k] for k in ('worker_id','machine_id','manifest_sha256')),
                             worker_id=current['worker_id'],machine_id=current['machine_id'],verification='authenticated capability inventory')
-            registry.register(Operation(name,doc['version'],doc['schema'],None,privilege=doc['privilege'],effect=doc['effect'],
+            handler=self.execute_file_hash if prefix==HASH_OPERATION else None
+            registry.register(Operation(name,doc['version'],doc['schema'],handler,privilege=doc['privilege'],effect=doc['effect'],
                 verification='persistent native receipt, target/input/result hashes, atomic evidence import',rollback=doc['rollback'],
                 resource=self.capabilities['worker_id']+'/'+doc['resource'],discover=discover,recover=self.recover))
 

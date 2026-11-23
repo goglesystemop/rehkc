@@ -25,6 +25,25 @@ def narrative_source(master,ref,text=BAD,hypotheses=()):
 
 
 class NarrativeTests(unittest.TestCase):
+    def test_historical_other_role_refutation_does_not_repair_clean_current_critic(self):
+        params=seed(self.master,claim(expected=15),role='planner');verify(self.ctx,params)
+        current=self.source('checksum(3) returns 18.')
+        with patch.object(self.model,'complete') as model:
+            result=self.loop.claim_review(current['payload']['decision'],current['id'])
+        model.assert_not_called();self.assertEqual(result[1],current['id']);self.assertFalse(self.loop.claim_review_used)
+
+    def test_historical_critic_error_does_not_repair_new_clean_critic(self):
+        old=self.source(BAD);current=self.source('checksum(3) returns 18.')
+        with patch.object(self.model,'complete') as model:self.loop.claim_review(current['payload']['decision'],current['id'])
+        model.assert_not_called()
+
+    def test_current_critic_copy_of_historical_wrong_number_is_still_repaired(self):
+        params=seed(self.master,claim(expected=15),role='planner');verify(self.ctx,params)
+        current=self.source('checksum(3) returns 15. Ghidra has a decompiler bug.')
+        with patch.object(self.loop,'decide',return_value=(None,current['id'])) as model:
+            self.loop.claim_review(current['payload']['decision'],current['id'])
+        model.assert_called_once();self.assertTrue(self.loop.claim_review_used)
+
     @classmethod
     def setUpClass(cls):
         if not shutil.which('cc') or not shutil.which('objdump'):raise unittest.SkipTest('Compiler/decoder absent')
@@ -81,6 +100,26 @@ class NarrativeTests(unittest.TestCase):
                      'No evidence of a Ghidra bug.','Ghidra is not inaccurate.','Ghidra yanlış çözmedi.',
                      'This is not as proof of decompiler defects.'):
             with self.subTest(text=text):self.assertFalse(self.finding_kinds(text))
+    def test_recorded_rejection_report_uses_real_elf_fact_without_quality_failure(self):
+        from test_narrative_attribution import GEMMA_REJECTION
+        source=self.source(GEMMA_REJECTION);result=build(self.loop,source['id'])
+        self.assertIn('sonuç 18',result['text']);self.assertFalse(result['escalation']['needed'])
+        self.assertFalse(result['raw_model_notes_verified'])
+        self.assertFalse(self.ctx.evidence('model_quality_issue'))
+        audit_row=next(a for a in self.ctx.evidence('narrative_audit')
+            if a['payload']['target_source']==source['id'])
+        self.assertEqual(audit_row['payload']['numeric_mentions'][0]['stance'],'reported')
+        self.assertIn(self.verdict['evidence_ref'],audit_row['parents'])
+        count=len(self.ctx.evidence('narrative_audit'))
+        replay=build(self.loop,source['id'])
+        self.assertEqual(len(self.ctx.evidence('narrative_audit')),count)
+        self.assertEqual({k:v for k,v in replay.items() if k!='evidence_ref'},
+                         {k:v for k,v in result.items() if k!='evidence_ref'})
+    def test_ambiguous_quotation_with_real_proof_remains_withheld(self):
+        source=self.source('"checksum(3)=15".');result=build(self.loop,source['id'])
+        self.assertTrue(result['escalation']['needed']);self.assertFalse(result['raw_model_notes_verified'])
+        self.assertIn('alıntı veya tutum belirsiz',result['text'])
+        self.assertIn('sonuç 18',result['text'])
     def test_correct_result_expression_not_confused_with_its_first_operand(self):
         verdict=verify(self.ctx,seed(self.master,claim('classify',8,17)))
         for text in ('The classify function returns x + 9. For input 8 (8 >= 5), the result is 8 + 9 = 17.',
@@ -133,7 +172,8 @@ class NarrativeTests(unittest.TestCase):
         with self.assertRaises(RecoveryRequired):facts_from([result],self.master.digest)
     def test_no_extra_inference_or_cloud_transfer_to_build_guarded_report(self):
         from rea_cloud_adapter import HybridModelAdapter,ChatGPTModelAdapter,CloudConsent
-        cloud=ChatGPTModelAdapter('configured-cloud',CloudConsent(self.master.digest,True),store=object())
+        from cloud_fixtures import Store
+        cloud=ChatGPTModelAdapter('configured-cloud',CloudConsent(self.master.digest,True),store=Store('configured-cloud'))
         combined=HybridModelAdapter(self.model,cloud);loop=LlmAnalysis(self.master,combined,None,'inspect')
         source=self.source()
         with patch.object(self.model,'complete') as local,patch.object(cloud,'complete') as remote:

@@ -73,11 +73,13 @@ class LabService:
 
     @property
     def identity(self):
+        from rea_lab_os_context import collect_local_os_details
         identity=dict(protocol='rea.lab/1',worker_id=self.store.worker_id,machine_id=self.store.machine_id,
                     manifest_sha256=self.manifest,operations=self.registry.manifest,
                     runtime=dict(session=self.store.session,pid=os.getpid()),
                     readiness=dict(ready=self.ready.is_set(),draining=self.stop.is_set()),
                     inventory=dict(os=platform.system(),architecture=platform.machine(),cpu_count=os.cpu_count(),
+                        os_details=collect_local_os_details(),
                         owner_scope='trusted registered handlers only',analysis_toolchain_identity=self.backend_identity.get('analysis_toolchain_identity')))
         if hasattr(self,'execution'):identity['execution']=self.execution
         if self.backend_identity.get('native_backend'):identity['providers']=self.backend_identity['native_backend']
@@ -279,11 +281,25 @@ def serve(service, endpoint, *, cert=None, key=None):
     return server,cleanup
 
 
+def linux_static_backend(config=None):
+    """Minimal production Linux POSIX static-only backend (zero target execution, zero debuggers)."""
+    get_platform().require('native_process')
+    if get_platform().name != 'linux-posix':
+        raise PermissionError('Linux POSIX static backend refused on non-Linux platform')
+    from rea_lab_linux_tools import register_linux_static_operations
+    registry = OperationRegistry()
+    pinned = (config or {}).get('pinned_tool_hashes') if isinstance(config, dict) else None
+    register_linux_static_operations(registry, pinned_tool_hashes=pinned)
+    return None, registry
+
+
 def native_backend(config):
     get_platform().require('native_process')
     if get_platform().name.startswith('windows-native'):
         from rea_lab_windows_backend import windows_backend
         return windows_backend(config)
+    if config.get('linux_static_only'):
+        return linux_static_backend(config)
     get_platform().require('static_native_tools')
     # Read-only managed environment discovery; never invokes installer/update commands.
     from rehkc_boot import tool_environment

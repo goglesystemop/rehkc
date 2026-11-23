@@ -9,6 +9,7 @@ import json
 from rea_narrative import facts_from,audit
 from rea_operations import fingerprint,Invocation
 from rea_task_store import RecoveryRequired
+from rea_decision_repair import constrain_citations
 
 # Only actual analysis observations can open a new review, not new model text,
 # audit rows, inference receipts or a different model's confidence statement.
@@ -19,11 +20,16 @@ OBSERVATIONS={'header_observation','string_observation','tool_result','tool_fail
 class CriticReview:
     def __init__(self,router):self.router=router;self.c=router.c
 
-    def open(self,loop,key,required):
+    def open(self,loop,key,required,instruction=''):
         def scope():
             rows=loop.master.store.read(self.c.run_id,loop.master.digest)
             observations=[e for e in rows if e['kind'] in OBSERVATIONS]
             basis=fingerprint(dict(target=loop.master.digest,observations=[dict(id=e['id'],sha256=fingerprint(e)) for e in observations]))
+            from rea_critic_closure import CLOSING_REVIEW
+            if instruction.startswith(CLOSING_REVIEW):
+                # One globally admitted closing scope can incorporate new
+                # verified assertions without bypassing this router's policy.
+                basis=fingerprint(dict(observations=basis,closing_required_refs=list(required)))
             latest=[e['id'] for e in observations if e['kind'] in ('tool_result','tool_failure')][-1:]
             return dict(basis=basis,observation_refs=[e['id'] for e in observations],
                 proof_refs=[e['id'] for e in rows if e['kind']=='claim_verdict'],
@@ -98,8 +104,7 @@ class CriticReview:
                     'For supported inputs state typed function_return claims with the same ABI/procedure/arguments and proper citations. '
                     'Report remaining uncertainty honestly. Model agreement is not independent proof.')
             frozen['inputs']['instruction']+='\nIndependent review feedback: '+json.dumps(feedback)
-            frozen['schema']['properties']['evidence_refs']['items']['enum']=sorted(ids)
-            frozen['schema']['properties']['claims']['items']['properties']['evidence_refs']['items']['enum']=sorted(ids)
+            constrain_citations(frozen['schema'],sorted(ids))
             rows={str(e['id']):e for e in loop.master.store.read(self.c.run_id,loop.master.digest) if e['id'] in ids}
             if len(rows)!=len(ids):raise RecoveryRequired('Review handoff source evidence missing')
             return dict(input=frozen,rows=rows,required=required,critic_proof_refs=quality['proof_refs'])

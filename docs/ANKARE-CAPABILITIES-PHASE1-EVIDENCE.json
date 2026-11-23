@@ -1,0 +1,78 @@
+{
+  "schema": "ankare.capabilities-phase1-evidence/1",
+  "head": "4a328ed3abd1a49fd5c03f324f2c56db99127048",
+  "branch": "feat/local-orchestration-core",
+  "committed": false,
+  "pushed": false,
+  "evidence_root": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-capabilities-phase1-20261119",
+  "baseline_tests": 48,
+  "new_tests": 25,
+  "regression": {
+    "suites": 77,
+    "tests": 1197,
+    "skipped": 2,
+    "failed_suites": [],
+    "source_unchanged": true
+  },
+  "preservation": {
+    "prior_gui_files": 26,
+    "prior_gui_changed": [],
+    "mixed_files": 153,
+    "mixed_changed": [],
+    "historical_files": 2310,
+    "historical_changed": []
+  },
+  "live": {
+    "inference": 0,
+    "oauth_refresh": 0,
+    "load": 0,
+    "unload": 0,
+    "transport_enabled": false,
+    "metadata_gets": 2,
+    "inventory_models": 61,
+    "loaded_instances": 1
+  },
+  "compatibility": {
+    "v1_policy_preserved": true,
+    "v1_adapter_identity_and_request_keys_unchanged": true,
+    "v2_policy": "rea.role-policy/2",
+    "v2_request_scope": "binding-v2/<adapter-identity-sha256>",
+    "only_admitted_preference": {
+      "mode": "legacy",
+      "value": null
+    },
+    "code_pin_migration": false
+  },
+  "recovery": {
+    "inflight": "unknown/approval_required; one model/token reservation; no redispatch",
+    "metered_receipt_before_parent": "reused without GET/POST or duplicate reservation",
+    "parent_outcome": "replayed",
+    "test_transport": "scripted HTTP; real test-worker SIGKILL; no LM Studio inference"
+  },
+  "changed_existing": [
+    "app/rea_cloud_adapter.py",
+    "app/rea_model_adapter.py",
+    "app/rea_quality_routing.py",
+    "app/rea_llm_orchestration.py",
+    "app/rea_role_policy.py",
+    "app/rea_role_models.py",
+    "app/rehkc_role_panel.py"
+  ],
+  "added": [
+    "app/rea_model_capabilities.py",
+    "tests/test_model_capabilities.py",
+    "docs/ANKARE-CAPABILITIES-PHASE1.md"
+  ],
+  "files": {
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-capabilities-phase1-20261119/final-version-source-pin.json": "3cae439a3cd968e86c4dfdc69bb235a4a1ef4060418e8738653f8123bdb0032a",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-capabilities-phase1-20261119/final-version-regression/results.json": "9caa4945b80497c32f8f2b3f159bfc34e72b9c1a562c08fcaa64b448f7445474",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-capabilities-phase1-20261119/final-version-regression/summary.json": "95312665bf10103bb56ec76fa78143e3ccae590a785f5e2b7b7097fc7c06cf97",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-capabilities-phase1-20261119/preservation.json": "d4e49590bd16ef26094f698c218c8b8e7b461138bc3183119bcfe05aaaae3e25",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-capabilities-phase1-20261119/metadata-final.json": "dc7e9c4dbdf0318604d0ff16550eb150a6359d1a6505865bd5d4597c89f91301",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-capabilities-phase1-20261119/kde/proof.json": "3414875accddc47577a41b24dc360dd09e1f98caba3bbdfd6041a95cab94eb25",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-capabilities-phase1-20261119/kde/notice-and-table.png": "572f6869151b1882ee949ef9348cb0cf7a3ea686c09eee50a06d3a9ff52121c0",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-capabilities-phase1-20261119/final-regression/results.json": "80e4d2ad550cb2bdd5b611e10028a7e67ef000436843e9871c931b46b59b540d",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-capabilities-phase1-20261119/verified-regression/summary.json": "684db41d765187eb616ad87b618d0daa8a6f63a10ff227dbbfbe2924e48c29fc",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-capabilities-phase1-20261119/capabilities-final.log": "d123c8287a8075b7095431690c641505f62cefbdc227a43ddcbba7b971191d10"
+  }
+}

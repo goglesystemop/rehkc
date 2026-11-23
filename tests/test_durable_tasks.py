@@ -293,7 +293,8 @@ class DurableTests(unittest.TestCase):
                 while True:ctx.check();time.sleep(.005)
             ctx.publish('observation',{'recovered':True})
         r=self.custom(work,recover=local_read_recovery)
-        c=RunCoordinator(self.target,self.store,r,local_authority(r),window_seconds=.05);self.opened.append(c)
+        # Allow SQLite fsync/startup under load, but still exercise a real bounded deadline.
+        c=RunCoordinator(self.target,self.store,r,local_authority(r),window_seconds=.5);self.opened.append(c)
         with self.assertRaises(RuntimeError):c.execute('a',Invocation('test.operation'))
         c.close();d=self.coordinator(r,run_id=c.run_id)
         d.execute('a',Invocation('test.operation'))

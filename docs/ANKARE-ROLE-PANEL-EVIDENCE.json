@@ -1,0 +1,76 @@
+{
+  "schema": "ankare.role-panel-evidence/1",
+  "head": "4a328ed3abd1a49fd5c03f324f2c56db99127048",
+  "branch": "feat/local-orchestration-core",
+  "committed": false,
+  "evidence_root": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-role-panel-20261119",
+  "baseline": {
+    "tests": 114,
+    "failed": 0
+  },
+  "regression": {
+    "suites": 76,
+    "tests": 1168,
+    "skipped": 2,
+    "failed_suites": [],
+    "source_unchanged": true
+  },
+  "kde": {
+    "proof": "kde-final/proof.json",
+    "status": "passed",
+    "platform": "wayland",
+    "desktop": "KDE",
+    "loaded_models": [
+      "gemma4-12b"
+    ],
+    "inference": 0,
+    "native_dispatch": 0,
+    "worker_launch_intercepted": true
+  },
+  "total_live_inference": 0,
+  "preservation": {
+    "known_files": 607,
+    "changed_source": [
+      "app/rehkc_goal_ui.py",
+      "app/rea_llm_orchestration.py",
+      "tests/test_narrative.py",
+      "tests/test_critic_closure.py"
+    ],
+    "mixed_files": 153,
+    "mixed_changed": [],
+    "historical_protected_files": 2310,
+    "historical_changed": []
+  },
+  "previous_mixed_run": "f5913736e8c342d783ca7ee624008a30",
+  "changed_existing": [
+    "app/rea_llm_orchestration.py",
+    "app/rehkc_goal_ui.py",
+    "tests/test_narrative.py",
+    "tests/test_critic_closure.py"
+  ],
+  "added": [
+    "app/rea_role_policy.py",
+    "app/rehkc_role_panel.py",
+    "tests/test_role_panel.py",
+    "tests/role_panel_kde.py"
+  ],
+  "limitations": [
+    "No live inference through panel in this phase",
+    "No automatic skill/cost model selector",
+    "Thinking default only; selectable levels unverified",
+    "Full intervention disabled; separate Operation/Authority implementation required",
+    "LM Studio catalogue; existing Ollama single-model path retained"
+  ],
+  "files": {
+    "final-source-pin.json": "0565c3d92b9d8d1b5807a1eeb91bbdbdbbd1c61b698fe9f8fdf0695e02b7beda",
+    "preservation.json": "a58900abe1a80cf025c6457ad2fdbc158eea3de38f7280a0b4fed8e3bf6d2d20",
+    "final-regression/results.json": "6cdaa09b4564667cdc5635953c9d9556dc86a72b13dde6c2897a12c71fd19400",
+    "final-regression/summary.json": "90a8df08dcb7450055323ca39e543fcd3bb0fc3379afb8293a6323a48c0ea5b8",
+    "regression/results.json": "809aa7c17a350cfefc34a4aaaa9dd8e61f148d3513895a948af28db81542b9a2",
+    "kde/proof.json": "99e4ea616bd00673ccfd5c6a56d28932d223bef136ffceec0cb06ac563e2c2de",
+    "kde-2/proof.json": "29acb2662b7edde18fa18def73467c084af3830b702a1b0786c55def13edd677",
+    "kde-final/proof.json": "c324e01e6228cbca527baa39e42531bfdd9b38f3d071a430d247fe742b421ddd",
+    "kde-final/panel.png": "8e56da416b1c08b5e7a953224a8149797b47c650acb308bd5de796d10f9012a0",
+    "kde-final/reopened.png": "0b62afd544b269033deb96c30c10247f0238a84592fb9a806f29da3939483186"
+  }
+}

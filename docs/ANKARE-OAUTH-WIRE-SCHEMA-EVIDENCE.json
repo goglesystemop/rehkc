@@ -1,0 +1,2019 @@
+{
+  "schema": "ankare.oauth-wire-acceptance/1",
+  "head": "4a328ed3abd1a49fd5c03f324f2c56db99127048",
+  "status": "limited_single_decision_verified",
+  "root_cause": "Original function parameter schema rejected; conservative wire accepted using same account/model/tool shape. Exact triggering keyword not isolated.",
+  "tests": {
+    "suites": 74,
+    "total": 1144,
+    "passed": 1142,
+    "failed": 0,
+    "skipped": 2,
+    "new_tests": 7
+  },
+  "cloud_posts": 1,
+  "live": {
+    "run_id": "242b84e67f5340c38106cb290f75a578",
+    "model": "gpt-6.1-sol",
+    "goal_verified": false,
+    "native_dispatch": 0,
+    "status": "passed",
+    "decision": {
+      "rationale": "Within the finite task-contract scope, supplied coverage reports missing engine and checksum(3) evidence. Excerpts are withheld; no Ghidra/function behavior evidence is available here. No binary behavior or numeric result is asserted; general analysis remains unverified.",
+      "evidence_refs": [
+        1
+      ],
+      "hypotheses": [],
+      "actions": [],
+      "assessment": "insufficient",
+      "claims": [],
+      "missing_requirements": [
+        "Reported coverage gap: required Ghidra observation, or an explicitly permitted radare2 alternative, for checksum is absent from the supplied evidence.",
+        "Reported coverage gap: static function-behavior evidence establishing checksum for input 3 is absent. No return value can be supported from the withheld excerpt."
+      ]
+    },
+    "decision_id": 9,
+    "schema_valid": true,
+    "consumed": {
+      "active_ms": 180000,
+      "attempts": 2,
+      "cost_micros": 0,
+      "model_calls": 1,
+      "tokens": 34816
+    },
+    "tasks": {
+      "decision/critic/0": {
+        "state": "completed",
+        "attempts": 1
+      },
+      "routing-call/b05add26ff6799adc6d9db058bab36bf6c25d1c7b7c645091cc78f67b978cda8": {
+        "state": "completed",
+        "attempts": 1
+      }
+    },
+    "evidence_ids": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "evidence_sha256": "028ce7b35abdcd759b173e185f5f3cf662b2a919d98dd293182d9fdf598a578b",
+    "provenance": [
+      {
+        "child_run": "242b84e67f5340c38106cb290f75a578/critic",
+        "model": {
+          "account": {
+            "account_id": "21473ad30a84741ff2a80fca",
+            "client_id": "oaiapp_FzqEBc4FYfGXmTUFK23Gagys5",
+            "host_id": "urn:uuid:68bae9f0-47b3-4372-8384-28f53d85eaeb",
+            "issuer": "https://auth.openai.com",
+            "resource": "https://api.openai.com/v1",
+            "subject_sha256": "9609bc1f74dc277acc3d5d25c251f1a2fd05c44c8112a3bb661b6a812abe1b11"
+          },
+          "authentication": "existing_chatgpt_oauth",
+          "model": "gpt-6.1-sol",
+          "origin": "https://api.openai.com/v1",
+          "output_limit": "16384 argument bytes; server token cap unavailable in this transport",
+          "provider": "chatgpt",
+          "reasoning_requested": null,
+          "store": false,
+          "transfer": {
+            "evidence_excerpts": false,
+            "goal": true,
+            "target_sha256": "4262f193ec70917eeeb3cab9f186d13dfbaa246a49ce614b4b5ba2b9ef596c6b",
+            "task_scope": true
+          },
+          "transport": "existing ResponsesTransport /v1/responses"
+        },
+        "profile": "chosen-chatgpt-account",
+        "request": "b05add26ff6799adc6d9db058bab36bf6c25d1c7b7c645091cc78f67b978cda8",
+        "result": {
+          "ok": true,
+          "response": {
+            "call": 1,
+            "elapsed": 5.275,
+            "model": "gpt-6.1-sol",
+            "provenance": {
+              "account": {
+                "account_id": "21473ad30a84741ff2a80fca",
+                "client_id": "oaiapp_FzqEBc4FYfGXmTUFK23Gagys5",
+                "host_id": "urn:uuid:68bae9f0-47b3-4372-8384-28f53d85eaeb",
+                "issuer": "https://auth.openai.com",
+                "resource": "https://api.openai.com/v1",
+                "subject_sha256": "9609bc1f74dc277acc3d5d25c251f1a2fd05c44c8112a3bb661b6a812abe1b11"
+              },
+              "actual_model": "gpt-6.1-sol",
+              "http_request_id": null,
+              "http_status": 200,
+              "phase": "completed",
+              "requested_model": "gpt-6.1-sol",
+              "response_id": "resp_051ef11d6aebda39016afe51de68d487d2824aa4c4142a18e0",
+              "schema_sha256": "273dad785938b337b81a541ef4c319e7741ea1fb4672905e86db7533d79b06a3",
+              "submission_call_id": "call_b4563e49e7cd4034afe025c45f3c78a2",
+              "terminal_event": "response.completed",
+              "wire_schema_sha256": "df9f74d7945e2f7a0f7d38cc53b8238205030fe7caec7a3316dba826609330b8",
+              "wire_version": "rea.responses-wire/1"
+            },
+            "transfer_sha256": "b2169dd6059d88b6e06dde159f0c9c3caaade1908c787a584319394a18282565",
+            "transport": {
+              "account": {
+                "account_id": "21473ad30a84741ff2a80fca",
+                "client_id": "oaiapp_FzqEBc4FYfGXmTUFK23Gagys5",
+                "host_id": "urn:uuid:68bae9f0-47b3-4372-8384-28f53d85eaeb",
+                "issuer": "https://auth.openai.com",
+                "resource": "https://api.openai.com/v1",
+                "subject_sha256": "9609bc1f74dc277acc3d5d25c251f1a2fd05c44c8112a3bb661b6a812abe1b11"
+              },
+              "authentication": "existing_chatgpt_oauth",
+              "model": "gpt-6.1-sol",
+              "origin": "https://api.openai.com/v1",
+              "output_limit": "16384 argument bytes; server token cap unavailable in this transport",
+              "provider": "chatgpt",
+              "reasoning_requested": null,
+              "store": false,
+              "transfer": {
+                "evidence_excerpts": false,
+                "goal": true,
+                "target_sha256": "4262f193ec70917eeeb3cab9f186d13dfbaa246a49ce614b4b5ba2b9ef596c6b",
+                "task_scope": true
+              },
+              "transport": "existing ResponsesTransport /v1/responses"
+            },
+            "usage": {
+              "attribution": {
+                "items": {
+                  "fc_051ef11d6aebda39016afe51e006b887d2ace4b69eaafe0658": {
+                    "cache_write_tokens": 0,
+                    "cached_tokens": 0,
+                    "input_tokens": 2,
+                    "output_tokens": 155
+                  },
+                  "msg_051ef11d6aebda39016afe51de699487d28ff54774ceb70f74": {
+                    "cache_write_tokens": 0,
+                    "cached_tokens": 0,
+                    "content": [
+                      {
+                        "cache_write_tokens": 0,
+                        "cached_tokens": 0,
+                        "input_tokens": 1185,
+                        "output_tokens": 0
+                      }
+                    ],
+                    "input_tokens": 1185,
+                    "output_tokens": 0
+                  }
+                },
+                "request_fields": {
+                  "instructions": {
+                    "cache_write_tokens": 0,
+                    "cached_tokens": 0,
+                    "input_tokens": 482,
+                    "output_tokens": 0
+                  },
+                  "tools": {
+                    "cache_write_tokens": 0,
+                    "cached_tokens": 0,
+                    "input_tokens": 197,
+                    "output_tokens": 0
+                  }
+                }
+              },
+              "input_tokens": 1866,
+              "input_tokens_details": {
+                "cache_write_tokens": 0,
+                "cache_write_tokens_details": {
+                  "ttl_12h_tokens": 0,
+                  "ttl_30m_tokens": 0
+                },
+                "cached_tokens": 0
+              },
+              "output_tokens": 155,
+              "output_tokens_details": {
+                "reasoning_tokens": 0
+              },
+              "total_tokens": 2021
+            },
+            "value": {
+              "actions": [],
+              "assessment": "insufficient",
+              "claims": [],
+              "evidence_refs": [
+                1
+              ],
+              "hypotheses": [],
+              "missing_requirements": [
+                "Reported coverage gap: required Ghidra observation, or an explicitly permitted radare2 alternative, for checksum is absent from the supplied evidence.",
+                "Reported coverage gap: static function-behavior evidence establishing checksum for input 3 is absent. No return value can be supported from the withheld excerpt."
+              ],
+              "rationale": "Within the finite task-contract scope, supplied coverage reports missing engine and checksum(3) evidence. Excerpts are withheld; no Ghidra/function behavior evidence is available here. No binary behavior or numeric result is asserted; general analysis remains unverified."
+            },
+            "wire_compatibility": {
+              "authoritative_sha256": "273dad785938b337b81a541ef4c319e7741ea1fb4672905e86db7533d79b06a3",
+              "deferred": [
+                {
+                  "keyword": "minLength",
+                  "path": "/properties/rationale",
+                  "value": 1
+                },
+                {
+                  "keyword": "maxLength",
+                  "path": "/properties/rationale",
+                  "value": 600
+                },
+                {
+                  "keyword": "minimum",
+                  "path": "/properties/evidence_refs/items",
+                  "value": 1
+                },
+                {
+                  "keyword": "maxItems",
+                  "path": "/properties/evidence_refs",
+                  "value": 16
+                },
+                {
+                  "keyword": "maxLength",
+                  "path": "/properties/hypotheses/items",
+                  "value": 240
+                },
+                {
+                  "keyword": "maxItems",
+                  "path": "/properties/hypotheses",
+                  "value": 3
+                },
+                {
+                  "keyword": "minLength",
+                  "path": "/properties/actions/items/anyOf/1/properties/procedure",
+                  "value": 1
+                },
+                {
+                  "keyword": "maxLength",
+                  "path": "/properties/actions/items/anyOf/1/properties/procedure",
+                  "value": 256
+                },
+                {
+                  "keyword": "pattern",
+                  "path": "/properties/actions/items/anyOf/1/properties/procedure",
+                  "value": "^(?:0x[0-9a-fA-F]{1,16}|[A-Za-z_?$@.][A-Za-z0-9_?$@.:]{0,255})$"
+                },
+                {
+                  "keyword": "maxItems",
+                  "path": "/properties/actions",
+                  "value": 0
+                },
+                {
+                  "keyword": "minLength",
+                  "path": "/properties/claims/items/anyOf/0/properties/procedure",
+                  "value": 1
+                },
+                {
+                  "keyword": "maxLength",
+                  "path": "/properties/claims/items/anyOf/0/properties/procedure",
+                  "value": 256
+                },
+                {
+                  "keyword": "pattern",
+                  "path": "/properties/claims/items/anyOf/0/properties/procedure",
+                  "value": "^(?:0x[0-9a-fA-F]{1,16}|[A-Za-z_?$@.][A-Za-z0-9_?$@.:]{0,255})$"
+                },
+                {
+                  "keyword": "minimum",
+                  "path": "/properties/claims/items/anyOf/0/properties/arguments/items",
+                  "value": -2147483648
+                },
+                {
+                  "keyword": "maximum",
+                  "path": "/properties/claims/items/anyOf/0/properties/arguments/items",
+                  "value": 2147483647
+                },
+                {
+                  "keyword": "minItems",
+                  "path": "/properties/claims/items/anyOf/0/properties/arguments",
+                  "value": 1
+                },
+                {
+                  "keyword": "maxItems",
+                  "path": "/properties/claims/items/anyOf/0/properties/arguments",
+                  "value": 1
+                },
+                {
+                  "keyword": "enum",
+                  "path": "/properties/claims/items/anyOf/0/properties/arguments",
+                  "value": [
+                    [
+                      3
+                    ]
+                  ]
+                },
+                {
+                  "keyword": "minimum",
+                  "path": "/properties/claims/items/anyOf/0/properties/expected_return",
+                  "value": -2147483648
+                },
+                {
+                  "keyword": "maximum",
+                  "path": "/properties/claims/items/anyOf/0/properties/expected_return",
+                  "value": 2147483647
+                },
+                {
+                  "keyword": "minimum",
+                  "path": "/properties/claims/items/anyOf/0/properties/evidence_refs/items",
+                  "value": 1
+                },
+                {
+                  "keyword": "minItems",
+                  "path": "/properties/claims/items/anyOf/0/properties/evidence_refs",
+                  "value": 1
+                },
+                {
+                  "keyword": "maxItems",
+                  "path": "/properties/claims/items/anyOf/0/properties/evidence_refs",
+                  "value": 16
+                },
+                {
+                  "keyword": "maxItems",
+                  "path": "/properties/claims",
+                  "value": 3
+                },
+                {
+                  "keyword": "minLength",
+                  "path": "/properties/missing_requirements/items",
+                  "value": 1
+                },
+                {
+                  "keyword": "maxLength",
+                  "path": "/properties/missing_requirements/items",
+                  "value": 240
+                },
+                {
+                  "keyword": "maxItems",
+                  "path": "/properties/missing_requirements",
+                  "value": 4
+                }
+              ],
+              "strict": false,
+              "version": "rea.responses-wire/1",
+              "wire_sha256": "df9f74d7945e2f7a0f7d38cc53b8238205030fe7caec7a3316dba826609330b8"
+            }
+          }
+        }
+      }
+    ],
+    "provider_events": [
+      {
+        "account": {
+          "account_id": "21473ad30a84741ff2a80fca",
+          "client_id": "oaiapp_FzqEBc4FYfGXmTUFK23Gagys5",
+          "host_id": "urn:uuid:68bae9f0-47b3-4372-8384-28f53d85eaeb",
+          "issuer": "https://auth.openai.com",
+          "resource": "https://api.openai.com/v1",
+          "subject_sha256": "9609bc1f74dc277acc3d5d25c251f1a2fd05c44c8112a3bb661b6a812abe1b11"
+        },
+        "phase": "dispatch_started",
+        "requested_model": "gpt-6.1-sol",
+        "schema_sha256": "273dad785938b337b81a541ef4c319e7741ea1fb4672905e86db7533d79b06a3",
+        "wire_schema_sha256": "df9f74d7945e2f7a0f7d38cc53b8238205030fe7caec7a3316dba826609330b8",
+        "wire_version": "rea.responses-wire/1"
+      },
+      {
+        "account": {
+          "account_id": "21473ad30a84741ff2a80fca",
+          "client_id": "oaiapp_FzqEBc4FYfGXmTUFK23Gagys5",
+          "host_id": "urn:uuid:68bae9f0-47b3-4372-8384-28f53d85eaeb",
+          "issuer": "https://auth.openai.com",
+          "resource": "https://api.openai.com/v1",
+          "subject_sha256": "9609bc1f74dc277acc3d5d25c251f1a2fd05c44c8112a3bb661b6a812abe1b11"
+        },
+        "http_request_id": null,
+        "http_status": 200,
+        "phase": "http_response",
+        "requested_model": "gpt-6.1-sol",
+        "schema_sha256": "273dad785938b337b81a541ef4c319e7741ea1fb4672905e86db7533d79b06a3",
+        "wire_schema_sha256": "df9f74d7945e2f7a0f7d38cc53b8238205030fe7caec7a3316dba826609330b8",
+        "wire_version": "rea.responses-wire/1"
+      },
+      {
+        "account": {
+          "account_id": "21473ad30a84741ff2a80fca",
+          "client_id": "oaiapp_FzqEBc4FYfGXmTUFK23Gagys5",
+          "host_id": "urn:uuid:68bae9f0-47b3-4372-8384-28f53d85eaeb",
+          "issuer": "https://auth.openai.com",
+          "resource": "https://api.openai.com/v1",
+          "subject_sha256": "9609bc1f74dc277acc3d5d25c251f1a2fd05c44c8112a3bb661b6a812abe1b11"
+        },
+        "http_request_id": null,
+        "http_status": 200,
+        "phase": "streaming",
+        "requested_model": "gpt-6.1-sol",
+        "response_id": "resp_051ef11d6aebda39016afe51de68d487d2824aa4c4142a18e0",
+        "schema_sha256": "273dad785938b337b81a541ef4c319e7741ea1fb4672905e86db7533d79b06a3",
+        "wire_schema_sha256": "df9f74d7945e2f7a0f7d38cc53b8238205030fe7caec7a3316dba826609330b8",
+        "wire_version": "rea.responses-wire/1"
+      },
+      {
+        "account": {
+          "account_id": "21473ad30a84741ff2a80fca",
+          "client_id": "oaiapp_FzqEBc4FYfGXmTUFK23Gagys5",
+          "host_id": "urn:uuid:68bae9f0-47b3-4372-8384-28f53d85eaeb",
+          "issuer": "https://auth.openai.com",
+          "resource": "https://api.openai.com/v1",
+          "subject_sha256": "9609bc1f74dc277acc3d5d25c251f1a2fd05c44c8112a3bb661b6a812abe1b11"
+        },
+        "actual_model": "gpt-6.1-sol",
+        "http_request_id": null,
+        "http_status": 200,
+        "phase": "completed",
+        "requested_model": "gpt-6.1-sol",
+        "response_id": "resp_051ef11d6aebda39016afe51de68d487d2824aa4c4142a18e0",
+        "schema_sha256": "273dad785938b337b81a541ef4c319e7741ea1fb4672905e86db7533d79b06a3",
+        "terminal_event": "response.completed",
+        "wire_schema_sha256": "df9f74d7945e2f7a0f7d38cc53b8238205030fe7caec7a3316dba826609330b8",
+        "wire_version": "rea.responses-wire/1"
+      }
+    ],
+    "run_state": "completed",
+    "sqlite_integrity": "ok"
+  },
+  "resume": [
+    {
+      "run_id": "242b84e67f5340c38106cb290f75a578",
+      "model": "gpt-6.1-sol",
+      "goal_verified": false,
+      "native_dispatch": 0,
+      "status": "passed",
+      "decision": {
+        "actions": [],
+        "assessment": "insufficient",
+        "claims": [],
+        "evidence_refs": [
+          1
+        ],
+        "hypotheses": [],
+        "missing_requirements": [
+          "Reported coverage gap: required Ghidra observation, or an explicitly permitted radare2 alternative, for checksum is absent from the supplied evidence.",
+          "Reported coverage gap: static function-behavior evidence establishing checksum for input 3 is absent. No return value can be supported from the withheld excerpt."
+        ],
+        "rationale": "Within the finite task-contract scope, supplied coverage reports missing engine and checksum(3) evidence. Excerpts are withheld; no Ghidra/function behavior evidence is available here. No binary behavior or numeric result is asserted; general analysis remains unverified."
+      },
+      "decision_id": 9,
+      "schema_valid": true,
+      "consumed": {
+        "active_ms": 180000,
+        "attempts": 2,
+        "cost_micros": 0,
+        "model_calls": 1,
+        "tokens": 34816
+      },
+      "tasks": {
+        "decision/critic/0": {
+          "state": "completed",
+          "attempts": 1
+        },
+        "routing-call/b05add26ff6799adc6d9db058bab36bf6c25d1c7b7c645091cc78f67b978cda8": {
+          "state": "completed",
+          "attempts": 1
+        }
+      },
+      "evidence_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "evidence_sha256": "028ce7b35abdcd759b173e185f5f3cf662b2a919d98dd293182d9fdf598a578b",
+      "provenance": [
+        {
+          "child_run": "242b84e67f5340c38106cb290f75a578/critic",
+          "model": {
+            "account": {
+              "account_id": "21473ad30a84741ff2a80fca",
+              "client_id": "oaiapp_FzqEBc4FYfGXmTUFK23Gagys5",
+              "host_id": "urn:uuid:68bae9f0-47b3-4372-8384-28f53d85eaeb",
+              "issuer": "https://auth.openai.com",
+              "resource": "https://api.openai.com/v1",
+              "subject_sha256": "9609bc1f74dc277acc3d5d25c251f1a2fd05c44c8112a3bb661b6a812abe1b11"
+            },
+            "authentication": "existing_chatgpt_oauth",
+            "model": "gpt-6.1-sol",
+            "origin": "https://api.openai.com/v1",
+            "output_limit": "16384 argument bytes; server token cap unavailable in this transport",
+            "provider": "chatgpt",
+            "reasoning_requested": null,
+            "store": false,
+            "transfer": {
+              "evidence_excerpts": false,
+              "goal": true,
+              "target_sha256": "4262f193ec70917eeeb3cab9f186d13dfbaa246a49ce614b4b5ba2b9ef596c6b",
+              "task_scope": true
+            },
+            "transport": "existing ResponsesTransport /v1/responses"
+          },
+          "profile": "chosen-chatgpt-account",
+          "request": "b05add26ff6799adc6d9db058bab36bf6c25d1c7b7c645091cc78f67b978cda8",
+          "result": {
+            "ok": true,
+            "response": {
+              "call": 1,
+              "elapsed": 5.275,
+              "model": "gpt-6.1-sol",
+              "provenance": {
+                "account": {
+                  "account_id": "21473ad30a84741ff2a80fca",
+                  "client_id": "oaiapp_FzqEBc4FYfGXmTUFK23Gagys5",
+                  "host_id": "urn:uuid:68bae9f0-47b3-4372-8384-28f53d85eaeb",
+                  "issuer": "https://auth.openai.com",
+                  "resource": "https://api.openai.com/v1",
+                  "subject_sha256": "9609bc1f74dc277acc3d5d25c251f1a2fd05c44c8112a3bb661b6a812abe1b11"
+                },
+                "actual_model": "gpt-6.1-sol",
+                "http_request_id": null,
+                "http_status": 200,
+                "phase": "completed",
+                "requested_model": "gpt-6.1-sol",
+                "response_id": "resp_051ef11d6aebda39016afe51de68d487d2824aa4c4142a18e0",
+                "schema_sha256": "273dad785938b337b81a541ef4c319e7741ea1fb4672905e86db7533d79b06a3",
+                "submission_call_id": "call_b4563e49e7cd4034afe025c45f3c78a2",
+                "terminal_event": "response.completed",
+                "wire_schema_sha256": "df9f74d7945e2f7a0f7d38cc53b8238205030fe7caec7a3316dba826609330b8",
+                "wire_version": "rea.responses-wire/1"
+              },
+              "transfer_sha256": "b2169dd6059d88b6e06dde159f0c9c3caaade1908c787a584319394a18282565",
+              "transport": {
+                "account": {
+                  "account_id": "21473ad30a84741ff2a80fca",
+                  "client_id": "oaiapp_FzqEBc4FYfGXmTUFK23Gagys5",
+                  "host_id": "urn:uuid:68bae9f0-47b3-4372-8384-28f53d85eaeb",
+                  "issuer": "https://auth.openai.com",
+                  "resource": "https://api.openai.com/v1",
+                  "subject_sha256": "9609bc1f74dc277acc3d5d25c251f1a2fd05c44c8112a3bb661b6a812abe1b11"
+                },
+                "authentication": "existing_chatgpt_oauth",
+                "model": "gpt-6.1-sol",
+                "origin": "https://api.openai.com/v1",
+                "output_limit": "16384 argument bytes; server token cap unavailable in this transport",
+                "provider": "chatgpt",
+                "reasoning_requested": null,
+                "store": false,
+                "transfer": {
+                  "evidence_excerpts": false,
+                  "goal": true,
+                  "target_sha256": "4262f193ec70917eeeb3cab9f186d13dfbaa246a49ce614b4b5ba2b9ef596c6b",
+                  "task_scope": true
+                },
+                "transport": "existing ResponsesTransport /v1/responses"
+              },
+              "usage": {
+                "attribution": {
+                  "items": {
+                    "fc_051ef11d6aebda39016afe51e006b887d2ace4b69eaafe0658": {
+                      "cache_write_tokens": 0,
+                      "cached_tokens": 0,
+                      "input_tokens": 2,
+                      "output_tokens": 155
+                    },
+                    "msg_051ef11d6aebda39016afe51de699487d28ff54774ceb70f74": {
+                      "cache_write_tokens": 0,
+                      "cached_tokens": 0,
+                      "content": [
+                        {
+                          "cache_write_tokens": 0,
+                          "cached_tokens": 0,
+                          "input_tokens": 1185,
+                          "output_tokens": 0
+                        }
+                      ],
+                      "input_tokens": 1185,
+                      "output_tokens": 0
+                    }
+                  },
+                  "request_fields": {
+                    "instructions": {
+                      "cache_write_tokens": 0,
+                      "cached_tokens": 0,
+                      "input_tokens": 482,
+                      "output_tokens": 0
+                    },
+                    "tools": {
+                      "cache_write_tokens": 0,
+                      "cached_tokens": 0,
+                      "input_tokens": 197,
+                      "output_tokens": 0
+                    }
+                  }
+                },
+                "input_tokens": 1866,
+                "input_tokens_details": {
+                  "cache_write_tokens": 0,
+                  "cache_write_tokens_details": {
+                    "ttl_12h_tokens": 0,
+                    "ttl_30m_tokens": 0
+                  },
+                  "cached_tokens": 0
+                },
+                "output_tokens": 155,
+                "output_tokens_details": {
+                  "reasoning_tokens": 0
+                },
+                "total_tokens": 2021
+              },
+              "value": {
+                "actions": [],
+                "assessment": "insufficient",
+                "claims": [],
+                "evidence_refs": [
+                  1
+                ],
+                "hypotheses": [],
+                "missing_requirements": [
+                  "Reported coverage gap: required Ghidra observation, or an explicitly permitted radare2 alternative, for checksum is absent from the supplied evidence.",
+                  "Reported coverage gap: static function-behavior evidence establishing checksum for input 3 is absent. No return value can be supported from the withheld excerpt."
+                ],
+                "rationale": "Within the finite task-contract scope, supplied coverage reports missing engine and checksum(3) evidence. Excerpts are withheld; no Ghidra/function behavior evidence is available here. No binary behavior or numeric result is asserted; general analysis remains unverified."
+              },
+              "wire_compatibility": {
+                "authoritative_sha256": "273dad785938b337b81a541ef4c319e7741ea1fb4672905e86db7533d79b06a3",
+                "deferred": [
+                  {
+                    "keyword": "minLength",
+                    "path": "/properties/rationale",
+                    "value": 1
+                  },
+                  {
+                    "keyword": "maxLength",
+                    "path": "/properties/rationale",
+                    "value": 600
+                  },
+                  {
+                    "keyword": "minimum",
+                    "path": "/properties/evidence_refs/items",
+                    "value": 1
+                  },
+                  {
+                    "keyword": "maxItems",
+                    "path": "/properties/evidence_refs",
+                    "value": 16
+                  },
+                  {
+                    "keyword": "maxLength",
+                    "path": "/properties/hypotheses/items",
+                    "value": 240
+                  },
+                  {
+                    "keyword": "maxItems",
+                    "path": "/properties/hypotheses",
+                    "value": 3
+                  },
+                  {
+                    "keyword": "minLength",
+                    "path": "/properties/actions/items/anyOf/1/properties/procedure",
+                    "value": 1
+                  },
+                  {
+                    "keyword": "maxLength",
+                    "path": "/properties/actions/items/anyOf/1/properties/procedure",
+                    "value": 256
+                  },
+                  {
+                    "keyword": "pattern",
+                    "path": "/properties/actions/items/anyOf/1/properties/procedure",
+                    "value": "^(?:0x[0-9a-fA-F]{1,16}|[A-Za-z_?$@.][A-Za-z0-9_?$@.:]{0,255})$"
+                  },
+                  {
+                    "keyword": "maxItems",
+                    "path": "/properties/actions",
+                    "value": 0
+                  },
+                  {
+                    "keyword": "minLength",
+                    "path": "/properties/claims/items/anyOf/0/properties/procedure",
+                    "value": 1
+                  },
+                  {
+                    "keyword": "maxLength",
+                    "path": "/properties/claims/items/anyOf/0/properties/procedure",
+                    "value": 256
+                  },
+                  {
+                    "keyword": "pattern",
+                    "path": "/properties/claims/items/anyOf/0/properties/procedure",
+                    "value": "^(?:0x[0-9a-fA-F]{1,16}|[A-Za-z_?$@.][A-Za-z0-9_?$@.:]{0,255})$"
+                  },
+                  {
+                    "keyword": "minimum",
+                    "path": "/properties/claims/items/anyOf/0/properties/arguments/items",
+                    "value": -2147483648
+                  },
+                  {
+                    "keyword": "maximum",
+                    "path": "/properties/claims/items/anyOf/0/properties/arguments/items",
+                    "value": 2147483647
+                  },
+                  {
+                    "keyword": "minItems",
+                    "path": "/properties/claims/items/anyOf/0/properties/arguments",
+                    "value": 1
+                  },
+                  {
+                    "keyword": "maxItems",
+                    "path": "/properties/claims/items/anyOf/0/properties/arguments",
+                    "value": 1
+                  },
+                  {
+                    "keyword": "enum",
+                    "path": "/properties/claims/items/anyOf/0/properties/arguments",
+                    "value": [
+                      [
+                        3
+                      ]
+                    ]
+                  },
+                  {
+                    "keyword": "minimum",
+                    "path": "/properties/claims/items/anyOf/0/properties/expected_return",
+                    "value": -2147483648
+                  },
+                  {
+                    "keyword": "maximum",
+                    "path": "/properties/claims/items/anyOf/0/properties/expected_return",
+                    "value": 2147483647
+                  },
+                  {
+                    "keyword": "minimum",
+                    "path": "/properties/claims/items/anyOf/0/properties/evidence_refs/items",
+                    "value": 1
+                  },
+                  {
+                    "keyword": "minItems",
+                    "path": "/properties/claims/items/anyOf/0/properties/evidence_refs",
+                    "value": 1
+                  },
+                  {
+                    "keyword": "maxItems",
+                    "path": "/properties/claims/items/anyOf/0/properties/evidence_refs",
+                    "value": 16
+                  },
+                  {
+                    "keyword": "maxItems",
+                    "path": "/properties/claims",
+                    "value": 3
+                  },
+                  {
+                    "keyword": "minLength",
+                    "path": "/properties/missing_requirements/items",
+                    "value": 1
+                  },
+                  {
+                    "keyword": "maxLength",
+                    "path": "/properties/missing_requirements/items",
+                    "value": 240
+                  },
+                  {
+                    "keyword": "maxItems",
+                    "path": "/properties/missing_requirements",
+                    "value": 4
+                  }
+                ],
+                "strict": false,
+                "version": "rea.responses-wire/1",
+                "wire_sha256": "df9f74d7945e2f7a0f7d38cc53b8238205030fe7caec7a3316dba826609330b8"
+              }
+            }
+          }
+        }
+      ],
+      "provider_events": [
+        {
+          "account": {
+            "account_id": "21473ad30a84741ff2a80fca",
+            "client_id": "oaiapp_FzqEBc4FYfGXmTUFK23Gagys5",
+            "host_id": "urn:uuid:68bae9f0-47b3-4372-8384-28f53d85eaeb",
+            "issuer": "https://auth.openai.com",
+            "resource": "https://api.openai.com/v1",
+            "subject_sha256": "9609bc1f74dc277acc3d5d25c251f1a2fd05c44c8112a3bb661b6a812abe1b11"
+          },
+          "phase": "dispatch_started",
+          "requested_model": "gpt-6.1-sol",
+          "schema_sha256": "273dad785938b337b81a541ef4c319e7741ea1fb4672905e86db7533d79b06a3",
+          "wire_schema_sha256": "df9f74d7945e2f7a0f7d38cc53b8238205030fe7caec7a3316dba826609330b8",
+          "wire_version": "rea.responses-wire/1"
+        },
+        {
+          "account": {
+            "account_id": "21473ad30a84741ff2a80fca",
+            "client_id": "oaiapp_FzqEBc4FYfGXmTUFK23Gagys5",
+            "host_id": "urn:uuid:68bae9f0-47b3-4372-8384-28f53d85eaeb",
+            "issuer": "https://auth.openai.com",
+            "resource": "https://api.openai.com/v1",
+            "subject_sha256": "9609bc1f74dc277acc3d5d25c251f1a2fd05c44c8112a3bb661b6a812abe1b11"
+          },
+          "http_request_id": null,
+          "http_status": 200,
+          "phase": "http_response",
+          "requested_model": "gpt-6.1-sol",
+          "schema_sha256": "273dad785938b337b81a541ef4c319e7741ea1fb4672905e86db7533d79b06a3",
+          "wire_schema_sha256": "df9f74d7945e2f7a0f7d38cc53b8238205030fe7caec7a3316dba826609330b8",
+          "wire_version": "rea.responses-wire/1"
+        },
+        {
+          "account": {
+            "account_id": "21473ad30a84741ff2a80fca",
+            "client_id": "oaiapp_FzqEBc4FYfGXmTUFK23Gagys5",
+            "host_id": "urn:uuid:68bae9f0-47b3-4372-8384-28f53d85eaeb",
+            "issuer": "https://auth.openai.com",
+            "resource": "https://api.openai.com/v1",
+            "subject_sha256": "9609bc1f74dc277acc3d5d25c251f1a2fd05c44c8112a3bb661b6a812abe1b11"
+          },
+          "http_request_id": null,
+          "http_status": 200,
+          "phase": "streaming",
+          "requested_model": "gpt-6.1-sol",
+          "response_id": "resp_051ef11d6aebda39016afe51de68d487d2824aa4c4142a18e0",
+          "schema_sha256": "273dad785938b337b81a541ef4c319e7741ea1fb4672905e86db7533d79b06a3",
+          "wire_schema_sha256": "df9f74d7945e2f7a0f7d38cc53b8238205030fe7caec7a3316dba826609330b8",
+          "wire_version": "rea.responses-wire/1"
+        },
+        {
+          "account": {
+            "account_id": "21473ad30a84741ff2a80fca",
+            "client_id": "oaiapp_FzqEBc4FYfGXmTUFK23Gagys5",
+            "host_id": "urn:uuid:68bae9f0-47b3-4372-8384-28f53d85eaeb",
+            "issuer": "https://auth.openai.com",
+            "resource": "https://api.openai.com/v1",
+            "subject_sha256": "9609bc1f74dc277acc3d5d25c251f1a2fd05c44c8112a3bb661b6a812abe1b11"
+          },
+          "actual_model": "gpt-6.1-sol",
+          "http_request_id": null,
+          "http_status": 200,
+          "phase": "completed",
+          "requested_model": "gpt-6.1-sol",
+          "response_id": "resp_051ef11d6aebda39016afe51de68d487d2824aa4c4142a18e0",
+          "schema_sha256": "273dad785938b337b81a541ef4c319e7741ea1fb4672905e86db7533d79b06a3",
+          "terminal_event": "response.completed",
+          "wire_schema_sha256": "df9f74d7945e2f7a0f7d38cc53b8238205030fe7caec7a3316dba826609330b8",
+          "wire_version": "rea.responses-wire/1"
+        }
+      ],
+      "run_state": "completed",
+      "sqlite_integrity": "ok"
+    },
+    {
+      "run_id": "242b84e67f5340c38106cb290f75a578",
+      "model": "gpt-6.1-sol",
+      "goal_verified": false,
+      "native_dispatch": 0,
+      "status": "passed",
+      "decision": {
+        "actions": [],
+        "assessment": "insufficient",
+        "claims": [],
+        "evidence_refs": [
+          1
+        ],
+        "hypotheses": [],
+        "missing_requirements": [
+          "Reported coverage gap: required Ghidra observation, or an explicitly permitted radare2 alternative, for checksum is absent from the supplied evidence.",
+          "Reported coverage gap: static function-behavior evidence establishing checksum for input 3 is absent. No return value can be supported from the withheld excerpt."
+        ],
+        "rationale": "Within the finite task-contract scope, supplied coverage reports missing engine and checksum(3) evidence. Excerpts are withheld; no Ghidra/function behavior evidence is available here. No binary behavior or numeric result is asserted; general analysis remains unverified."
+      },
+      "decision_id": 9,
+      "schema_valid": true,
+      "consumed": {
+        "active_ms": 180000,
+        "attempts": 2,
+        "cost_micros": 0,
+        "model_calls": 1,
+        "tokens": 34816
+      },
+      "tasks": {
+        "decision/critic/0": {
+          "state": "completed",
+          "attempts": 1
+        },
+        "routing-call/b05add26ff6799adc6d9db058bab36bf6c25d1c7b7c645091cc78f67b978cda8": {
+          "state": "completed",
+          "attempts": 1
+        }
+      },
+      "evidence_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "evidence_sha256": "028ce7b35abdcd759b173e185f5f3cf662b2a919d98dd293182d9fdf598a578b",
+      "provenance": [
+        {
+          "child_run": "242b84e67f5340c38106cb290f75a578/critic",
+          "model": {
+            "account": {
+              "account_id": "21473ad30a84741ff2a80fca",
+              "client_id": "oaiapp_FzqEBc4FYfGXmTUFK23Gagys5",
+              "host_id": "urn:uuid:68bae9f0-47b3-4372-8384-28f53d85eaeb",
+              "issuer": "https://auth.openai.com",
+              "resource": "https://api.openai.com/v1",
+              "subject_sha256": "9609bc1f74dc277acc3d5d25c251f1a2fd05c44c8112a3bb661b6a812abe1b11"
+            },
+            "authentication": "existing_chatgpt_oauth",
+            "model": "gpt-6.1-sol",
+            "origin": "https://api.openai.com/v1",
+            "output_limit": "16384 argument bytes; server token cap unavailable in this transport",
+            "provider": "chatgpt",
+            "reasoning_requested": null,
+            "store": false,
+            "transfer": {
+              "evidence_excerpts": false,
+              "goal": true,
+              "target_sha256": "4262f193ec70917eeeb3cab9f186d13dfbaa246a49ce614b4b5ba2b9ef596c6b",
+              "task_scope": true
+            },
+            "transport": "existing ResponsesTransport /v1/responses"
+          },
+          "profile": "chosen-chatgpt-account",
+          "request": "b05add26ff6799adc6d9db058bab36bf6c25d1c7b7c645091cc78f67b978cda8",
+          "result": {
+            "ok": true,
+            "response": {
+              "call": 1,
+              "elapsed": 5.275,
+              "model": "gpt-6.1-sol",
+              "provenance": {
+                "account": {
+                  "account_id": "21473ad30a84741ff2a80fca",
+                  "client_id": "oaiapp_FzqEBc4FYfGXmTUFK23Gagys5",
+                  "host_id": "urn:uuid:68bae9f0-47b3-4372-8384-28f53d85eaeb",
+                  "issuer": "https://auth.openai.com",
+                  "resource": "https://api.openai.com/v1",
+                  "subject_sha256": "9609bc1f74dc277acc3d5d25c251f1a2fd05c44c8112a3bb661b6a812abe1b11"
+                },
+                "actual_model": "gpt-6.1-sol",
+                "http_request_id": null,
+                "http_status": 200,
+                "phase": "completed",
+                "requested_model": "gpt-6.1-sol",
+                "response_id": "resp_051ef11d6aebda39016afe51de68d487d2824aa4c4142a18e0",
+                "schema_sha256": "273dad785938b337b81a541ef4c319e7741ea1fb4672905e86db7533d79b06a3",
+                "submission_call_id": "call_b4563e49e7cd4034afe025c45f3c78a2",
+                "terminal_event": "response.completed",
+                "wire_schema_sha256": "df9f74d7945e2f7a0f7d38cc53b8238205030fe7caec7a3316dba826609330b8",
+                "wire_version": "rea.responses-wire/1"
+              },
+              "transfer_sha256": "b2169dd6059d88b6e06dde159f0c9c3caaade1908c787a584319394a18282565",
+              "transport": {
+                "account": {
+                  "account_id": "21473ad30a84741ff2a80fca",
+                  "client_id": "oaiapp_FzqEBc4FYfGXmTUFK23Gagys5",
+                  "host_id": "urn:uuid:68bae9f0-47b3-4372-8384-28f53d85eaeb",
+                  "issuer": "https://auth.openai.com",
+                  "resource": "https://api.openai.com/v1",
+                  "subject_sha256": "9609bc1f74dc277acc3d5d25c251f1a2fd05c44c8112a3bb661b6a812abe1b11"
+                },
+                "authentication": "existing_chatgpt_oauth",
+                "model": "gpt-6.1-sol",
+                "origin": "https://api.openai.com/v1",
+                "output_limit": "16384 argument bytes; server token cap unavailable in this transport",
+                "provider": "chatgpt",
+                "reasoning_requested": null,
+                "store": false,
+                "transfer": {
+                  "evidence_excerpts": false,
+                  "goal": true,
+                  "target_sha256": "4262f193ec70917eeeb3cab9f186d13dfbaa246a49ce614b4b5ba2b9ef596c6b",
+                  "task_scope": true
+                },
+                "transport": "existing ResponsesTransport /v1/responses"
+              },
+              "usage": {
+                "attribution": {
+                  "items": {
+                    "fc_051ef11d6aebda39016afe51e006b887d2ace4b69eaafe0658": {
+                      "cache_write_tokens": 0,
+                      "cached_tokens": 0,
+                      "input_tokens": 2,
+                      "output_tokens": 155
+                    },
+                    "msg_051ef11d6aebda39016afe51de699487d28ff54774ceb70f74": {
+                      "cache_write_tokens": 0,
+                      "cached_tokens": 0,
+                      "content": [
+                        {
+                          "cache_write_tokens": 0,
+                          "cached_tokens": 0,
+                          "input_tokens": 1185,
+                          "output_tokens": 0
+                        }
+                      ],
+                      "input_tokens": 1185,
+                      "output_tokens": 0
+                    }
+                  },
+                  "request_fields": {
+                    "instructions": {
+                      "cache_write_tokens": 0,
+                      "cached_tokens": 0,
+                      "input_tokens": 482,
+                      "output_tokens": 0
+                    },
+                    "tools": {
+                      "cache_write_tokens": 0,
+                      "cached_tokens": 0,
+                      "input_tokens": 197,
+                      "output_tokens": 0
+                    }
+                  }
+                },
+                "input_tokens": 1866,
+                "input_tokens_details": {
+                  "cache_write_tokens": 0,
+                  "cache_write_tokens_details": {
+                    "ttl_12h_tokens": 0,
+                    "ttl_30m_tokens": 0
+                  },
+                  "cached_tokens": 0
+                },
+                "output_tokens": 155,
+                "output_tokens_details": {
+                  "reasoning_tokens": 0
+                },
+                "total_tokens": 2021
+              },
+              "value": {
+                "actions": [],
+                "assessment": "insufficient",
+                "claims": [],
+                "evidence_refs": [
+                  1
+                ],
+                "hypotheses": [],
+                "missing_requirements": [
+                  "Reported coverage gap: required Ghidra observation, or an explicitly permitted radare2 alternative, for checksum is absent from the supplied evidence.",
+                  "Reported coverage gap: static function-behavior evidence establishing checksum for input 3 is absent. No return value can be supported from the withheld excerpt."
+                ],
+                "rationale": "Within the finite task-contract scope, supplied coverage reports missing engine and checksum(3) evidence. Excerpts are withheld; no Ghidra/function behavior evidence is available here. No binary behavior or numeric result is asserted; general analysis remains unverified."
+              },
+              "wire_compatibility": {
+                "authoritative_sha256": "273dad785938b337b81a541ef4c319e7741ea1fb4672905e86db7533d79b06a3",
+                "deferred": [
+                  {
+                    "keyword": "minLength",
+                    "path": "/properties/rationale",
+                    "value": 1
+                  },
+                  {
+                    "keyword": "maxLength",
+                    "path": "/properties/rationale",
+                    "value": 600
+                  },
+                  {
+                    "keyword": "minimum",
+                    "path": "/properties/evidence_refs/items",
+                    "value": 1
+                  },
+                  {
+                    "keyword": "maxItems",
+                    "path": "/properties/evidence_refs",
+                    "value": 16
+                  },
+                  {
+                    "keyword": "maxLength",
+                    "path": "/properties/hypotheses/items",
+                    "value": 240
+                  },
+                  {
+                    "keyword": "maxItems",
+                    "path": "/properties/hypotheses",
+                    "value": 3
+                  },
+                  {
+                    "keyword": "minLength",
+                    "path": "/properties/actions/items/anyOf/1/properties/procedure",
+                    "value": 1
+                  },
+                  {
+                    "keyword": "maxLength",
+                    "path": "/properties/actions/items/anyOf/1/properties/procedure",
+                    "value": 256
+                  },
+                  {
+                    "keyword": "pattern",
+                    "path": "/properties/actions/items/anyOf/1/properties/procedure",
+                    "value": "^(?:0x[0-9a-fA-F]{1,16}|[A-Za-z_?$@.][A-Za-z0-9_?$@.:]{0,255})$"
+                  },
+                  {
+                    "keyword": "maxItems",
+                    "path": "/properties/actions",
+                    "value": 0
+                  },
+                  {
+                    "keyword": "minLength",
+                    "path": "/properties/claims/items/anyOf/0/properties/procedure",
+                    "value": 1
+                  },
+                  {
+                    "keyword": "maxLength",
+                    "path": "/properties/claims/items/anyOf/0/properties/procedure",
+                    "value": 256
+                  },
+                  {
+                    "keyword": "pattern",
+                    "path": "/properties/claims/items/anyOf/0/properties/procedure",
+                    "value": "^(?:0x[0-9a-fA-F]{1,16}|[A-Za-z_?$@.][A-Za-z0-9_?$@.:]{0,255})$"
+                  },
+                  {
+                    "keyword": "minimum",
+                    "path": "/properties/claims/items/anyOf/0/properties/arguments/items",
+                    "value": -2147483648
+                  },
+                  {
+                    "keyword": "maximum",
+                    "path": "/properties/claims/items/anyOf/0/properties/arguments/items",
+                    "value": 2147483647
+                  },
+                  {
+                    "keyword": "minItems",
+                    "path": "/properties/claims/items/anyOf/0/properties/arguments",
+                    "value": 1
+                  },
+                  {
+                    "keyword": "maxItems",
+                    "path": "/properties/claims/items/anyOf/0/properties/arguments",
+                    "value": 1
+                  },
+                  {
+                    "keyword": "enum",
+                    "path": "/properties/claims/items/anyOf/0/properties/arguments",
+                    "value": [
+                      [
+                        3
+                      ]
+                    ]
+                  },
+                  {
+                    "keyword": "minimum",
+                    "path": "/properties/claims/items/anyOf/0/properties/expected_return",
+                    "value": -2147483648
+                  },
+                  {
+                    "keyword": "maximum",
+                    "path": "/properties/claims/items/anyOf/0/properties/expected_return",
+                    "value": 2147483647
+                  },
+                  {
+                    "keyword": "minimum",
+                    "path": "/properties/claims/items/anyOf/0/properties/evidence_refs/items",
+                    "value": 1
+                  },
+                  {
+                    "keyword": "minItems",
+                    "path": "/properties/claims/items/anyOf/0/properties/evidence_refs",
+                    "value": 1
+                  },
+                  {
+                    "keyword": "maxItems",
+                    "path": "/properties/claims/items/anyOf/0/properties/evidence_refs",
+                    "value": 16
+                  },
+                  {
+                    "keyword": "maxItems",
+                    "path": "/properties/claims",
+                    "value": 3
+                  },
+                  {
+                    "keyword": "minLength",
+                    "path": "/properties/missing_requirements/items",
+                    "value": 1
+                  },
+                  {
+                    "keyword": "maxLength",
+                    "path": "/properties/missing_requirements/items",
+                    "value": 240
+                  },
+                  {
+                    "keyword": "maxItems",
+                    "path": "/properties/missing_requirements",
+                    "value": 4
+                  }
+                ],
+                "strict": false,
+                "version": "rea.responses-wire/1",
+                "wire_sha256": "df9f74d7945e2f7a0f7d38cc53b8238205030fe7caec7a3316dba826609330b8"
+              }
+            }
+          }
+        }
+      ],
+      "provider_events": [
+        {
+          "account": {
+            "account_id": "21473ad30a84741ff2a80fca",
+            "client_id": "oaiapp_FzqEBc4FYfGXmTUFK23Gagys5",
+            "host_id": "urn:uuid:68bae9f0-47b3-4372-8384-28f53d85eaeb",
+            "issuer": "https://auth.openai.com",
+            "resource": "https://api.openai.com/v1",
+            "subject_sha256": "9609bc1f74dc277acc3d5d25c251f1a2fd05c44c8112a3bb661b6a812abe1b11"
+          },
+          "phase": "dispatch_started",
+          "requested_model": "gpt-6.1-sol",
+          "schema_sha256": "273dad785938b337b81a541ef4c319e7741ea1fb4672905e86db7533d79b06a3",
+          "wire_schema_sha256": "df9f74d7945e2f7a0f7d38cc53b8238205030fe7caec7a3316dba826609330b8",
+          "wire_version": "rea.responses-wire/1"
+        },
+        {
+          "account": {
+            "account_id": "21473ad30a84741ff2a80fca",
+            "client_id": "oaiapp_FzqEBc4FYfGXmTUFK23Gagys5",
+            "host_id": "urn:uuid:68bae9f0-47b3-4372-8384-28f53d85eaeb",
+            "issuer": "https://auth.openai.com",
+            "resource": "https://api.openai.com/v1",
+            "subject_sha256": "9609bc1f74dc277acc3d5d25c251f1a2fd05c44c8112a3bb661b6a812abe1b11"
+          },
+          "http_request_id": null,
+          "http_status": 200,
+          "phase": "http_response",
+          "requested_model": "gpt-6.1-sol",
+          "schema_sha256": "273dad785938b337b81a541ef4c319e7741ea1fb4672905e86db7533d79b06a3",
+          "wire_schema_sha256": "df9f74d7945e2f7a0f7d38cc53b8238205030fe7caec7a3316dba826609330b8",
+          "wire_version": "rea.responses-wire/1"
+        },
+        {
+          "account": {
+            "account_id": "21473ad30a84741ff2a80fca",
+            "client_id": "oaiapp_FzqEBc4FYfGXmTUFK23Gagys5",
+            "host_id": "urn:uuid:68bae9f0-47b3-4372-8384-28f53d85eaeb",
+            "issuer": "https://auth.openai.com",
+            "resource": "https://api.openai.com/v1",
+            "subject_sha256": "9609bc1f74dc277acc3d5d25c251f1a2fd05c44c8112a3bb661b6a812abe1b11"
+          },
+          "http_request_id": null,
+          "http_status": 200,
+          "phase": "streaming",
+          "requested_model": "gpt-6.1-sol",
+          "response_id": "resp_051ef11d6aebda39016afe51de68d487d2824aa4c4142a18e0",
+          "schema_sha256": "273dad785938b337b81a541ef4c319e7741ea1fb4672905e86db7533d79b06a3",
+          "wire_schema_sha256": "df9f74d7945e2f7a0f7d38cc53b8238205030fe7caec7a3316dba826609330b8",
+          "wire_version": "rea.responses-wire/1"
+        },
+        {
+          "account": {
+            "account_id": "21473ad30a84741ff2a80fca",
+            "client_id": "oaiapp_FzqEBc4FYfGXmTUFK23Gagys5",
+            "host_id": "urn:uuid:68bae9f0-47b3-4372-8384-28f53d85eaeb",
+            "issuer": "https://auth.openai.com",
+            "resource": "https://api.openai.com/v1",
+            "subject_sha256": "9609bc1f74dc277acc3d5d25c251f1a2fd05c44c8112a3bb661b6a812abe1b11"
+          },
+          "actual_model": "gpt-6.1-sol",
+          "http_request_id": null,
+          "http_status": 200,
+          "phase": "completed",
+          "requested_model": "gpt-6.1-sol",
+          "response_id": "resp_051ef11d6aebda39016afe51de68d487d2824aa4c4142a18e0",
+          "schema_sha256": "273dad785938b337b81a541ef4c319e7741ea1fb4672905e86db7533d79b06a3",
+          "terminal_event": "response.completed",
+          "wire_schema_sha256": "df9f74d7945e2f7a0f7d38cc53b8238205030fe7caec7a3316dba826609330b8",
+          "wire_version": "rea.responses-wire/1"
+        }
+      ],
+      "run_state": "completed",
+      "sqlite_integrity": "ok"
+    }
+  ],
+  "prior_protected_files": 2310,
+  "prior_protected_changed": [],
+  "files": [
+    {
+      "path": "app/rea_cloud_adapter.py",
+      "sha256": "fa87265a3c0b72f48ba8838867f8999247289c7353580144ed703c4ca6f218b1"
+    },
+    {
+      "path": "app/rea_chatgpt.py",
+      "sha256": "62310910b0a4bd8f9b882a08b1bbc83a19d26dfd610bfda6b0484807c4319d31"
+    },
+    {
+      "path": "tests/direct_oauth_live.py",
+      "sha256": "ab028bd5c2306d44bd0c6820b19833a4e74a9f0de8ddb56ccdfe7de13ea461d7"
+    },
+    {
+      "path": "app/rea_wire_schema.py",
+      "sha256": "dfd59cc8479b80a0d92471d16754aabf95bc4ac5e13a8fcdf4166ad85391c20a"
+    },
+    {
+      "path": "tests/test_wire_schema.py",
+      "sha256": "be854f6554b1a9e58fd4c3eb240108097de16675cf25e8a96462b4c879e8e60a"
+    },
+    {
+      "path": "tests/fixtures/oauth-rejected-schema.json",
+      "sha256": "8db14da6041c5b289f5b8ab021e41c65675d3d6c56da5ef1ee66d46910be86d2"
+    },
+    {
+      "path": "docs/ANKARE-OAUTH-WIRE-SCHEMA.md",
+      "sha256": "d00caf5db0aa215975cb1debabee5845420530217dffd6cc6310300b864d8c00"
+    }
+  ],
+  "evidence_root": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-wire-schema-20261119",
+  "artifacts": [
+    {
+      "path": "app-pin.json",
+      "sha256": "f69b92956e0a446b3e300c52f47fc0487d78ce13970d4b0e90e90cb89557af7a"
+    },
+    {
+      "path": "baseline.log",
+      "sha256": "826d89adc14b72d7b597ad9f43dad7b8bbca57f573b04f3388eada4e800de8c7"
+    },
+    {
+      "path": "before.json",
+      "sha256": "7da5cc1ae895f8bc0792f3881c8a3a2be0904070306184156833ca656f401056"
+    },
+    {
+      "path": "direct-fixed.log",
+      "sha256": "94225a4020dc052fc1f4cb4118286e465af359e3bd051a7471c556266a37c9f1"
+    },
+    {
+      "path": "final-app-pin.json",
+      "sha256": "c76af987969d093277d6ccfac1a4478e0b39d1fc100f6421b15e25521fbf0f23"
+    },
+    {
+      "path": "final-regression/analysis_progress.log",
+      "sha256": "e044633e86fb992b6391fa2af9ca44ecf02f5a28537617937b2ee4dbea802568"
+    },
+    {
+      "path": "final-regression/analysis_sessions.log",
+      "sha256": "7e502684e620b5c299e523793da51985cec60d95e6cef2a949861915f14e4883"
+    },
+    {
+      "path": "final-regression/claim_validation.log",
+      "sha256": "72031d129797903567f00311508dd2a50d461ba54db59cb80191c22e61750fb5"
+    },
+    {
+      "path": "final-regression/cleanup_runtime.log",
+      "sha256": "962b3015c5fadebbf7dc0568a659b384d929466402538cc987792ee8dbfefd93"
+    },
+    {
+      "path": "final-regression/code_export.log",
+      "sha256": "978abd03c271b647d473346a3038f21dee54a8c1127b34803b94141629daab7b"
+    },
+    {
+      "path": "final-regression/codex_boundary.log",
+      "sha256": "451a0775b11104562f21bab6cd0e6df184fe204fc44439cde7f429341d1d1538"
+    },
+    {
+      "path": "final-regression/copilot_repetition.log",
+      "sha256": "68d9da6acba4c9eb84669eac95f276eca022206a226e73263273c195c7e30ef6"
+    },
+    {
+      "path": "final-regression/critic_closure.log",
+      "sha256": "dda865595f8be3b6017465d5161f6ded3569a1da99dadedd490527bfecae0320"
+    },
+    {
+      "path": "final-regression/critic_followup.log",
+      "sha256": "17f4d0d8a279e5a78ede74a3276ae8ddfb34fe372e4ca29b54bafcef97dbea81"
+    },
+    {
+      "path": "final-regression/critic_routing.log",
+      "sha256": "e8df4f728a38ebe071b4b48cd5e14294433b4f7f7177ab2a30ae4a75c8839212"
+    },
+    {
+      "path": "final-regression/decision_repair.log",
+      "sha256": "0dffa4e7fef687b73481462a64217c08fa7b65b09ebbfef6189dd16feb8276b2"
+    },
+    {
+      "path": "final-regression/decision_routing.log",
+      "sha256": "3d8f1f419e1f4f18e40277a1e11facb6f5ac6e01985ff601dd1b24802783b8b2"
+    },
+    {
+      "path": "final-regression/direct_oauth.log",
+      "sha256": "65ec925b9e292ba60d669f80402199414745a0cbe592e89b24cf911732e51711"
+    },
+    {
+      "path": "final-regression/durable_engine_proof.log",
+      "sha256": "f8f7b0ac7f2b53ac4e96000f166430c488f2c37e059ad5502b09d60f29d363b8"
+    },
+    {
+      "path": "final-regression/durable_tasks.log",
+      "sha256": "6594abe16c00ab1d46aa4f616e236024ef3f159dc01907f05207db32de5b93b6"
+    },
+    {
+      "path": "final-regression/durable_workflows.log",
+      "sha256": "9048b1724e2fdf4ed6b1c8c024c4d037f08cab8191dea495cd152793eaa85355"
+    },
+    {
+      "path": "final-regression/function_picker.log",
+      "sha256": "6d6cd1315e486578518517a4468fc62320d06acd6638623dab3dc195f9bfa6ba"
+    },
+    {
+      "path": "final-regression/functional_isolation.log",
+      "sha256": "111d729ea41d5e54013db6fab59a583dbf425f38e1c6d1144f7df341d833c646"
+    },
+    {
+      "path": "final-regression/goal_ui.log",
+      "sha256": "1260c0a98a49b6f7dafeeb222c58e69d49ad271419562a84fc6f2045dbc3b539"
+    },
+    {
+      "path": "final-regression/ida.log",
+      "sha256": "5fe48b5a9d290a6d8245690fafc484989c0db8f431c0bfb6ce2bf36c6b124c91"
+    },
+    {
+      "path": "final-regression/inflight_observation.log",
+      "sha256": "f8f7b0ac7f2b53ac4e96000f166430c488f2c37e059ad5502b09d60f29d363b8"
+    },
+    {
+      "path": "final-regression/lab_execution.log",
+      "sha256": "fdc493660328bb2b4b6030bdcebd9fcb1702953f4cc92cde596fe038205da683"
+    },
+    {
+      "path": "final-regression/lab_manager.log",
+      "sha256": "82fada39a2573ebe31c67e7df7b733bcf844de269a4804e23bf815009cbf8123"
+    },
+    {
+      "path": "final-regression/lab_platform.log",
+      "sha256": "b079d47fac6314ca240c5a95f9565cf99c483238853ce79d23d33074df81595c"
+    },
+    {
+      "path": "final-regression/lab_recovery.log",
+      "sha256": "a7262e2195c11146aa6201b8f97b98de8ee13e275e4a26845d3df79e7d39d3e4"
+    },
+    {
+      "path": "final-regression/lab_registry.log",
+      "sha256": "ad39657e9a93015fea4ac1851d18700cb486bc60497c740c21a23113b02c3119"
+    },
+    {
+      "path": "final-regression/lab_ssh.log",
+      "sha256": "c5389f0cb32a80ff45c90f24fc3fbf1bc6b9a5617cab52b463e77c761b2a7e4d"
+    },
+    {
+      "path": "final-regression/lab_worker.log",
+      "sha256": "a6a847becf5a6f60c1f6be2b6691904be2ff4fb7fb73e42293eacd6ee6bcd7ae"
+    },
+    {
+      "path": "final-regression/llm_orchestration.log",
+      "sha256": "ca06f8a2a1552c55d6aaa813864a43e3af4f05155124da376792d98ada9cab6b"
+    },
+    {
+      "path": "final-regression/local_build.log",
+      "sha256": "d70df7d8f760863ca42dd401107dd10598056cc43dd06c9d7a7b6be55b7ec295"
+    },
+    {
+      "path": "final-regression/managed_tools.log",
+      "sha256": "e6726b433c3e844689e0c8da2869ceabff41d54ec8c2bfe5880544b6ab751f11"
+    },
+    {
+      "path": "final-regression/mcp_timeouts.log",
+      "sha256": "0ff3cea05abfc6ba9817b7167d73c2eeaeb276e23b1314c999d615f448dd7bff"
+    },
+    {
+      "path": "final-regression/model_completion.log",
+      "sha256": "20ead410a5913d9da0e3b3c63c9eb2fca0ec5d02486df57cf46e77388eec0f89"
+    },
+    {
+      "path": "final-regression/model_evaluation.log",
+      "sha256": "d9eedbafff49db84881fcaec34d4cec8bd67904372e10fa2aa6818633609017f"
+    },
+    {
+      "path": "final-regression/model_evaluation_ui.log",
+      "sha256": "9d8b8b7ecdd58b903c470f29acd40fd216a9f3ff51bc4a30fecc1f51c2c64c47"
+    },
+    {
+      "path": "final-regression/narrative.log",
+      "sha256": "f4565477a49de38c9df01d4d77d35840449c9f938b44c9569fd2d55f12883d9c"
+    },
+    {
+      "path": "final-regression/narrative_attribution.log",
+      "sha256": "3d453f7ecd962bb36560d335f8e8aa50dfc204a3d5e32f037d45a70cddcf84ea"
+    },
+    {
+      "path": "final-regression/orchestration.log",
+      "sha256": "e3187b29bab3b2e69938f8c6254b907b7b8114def06ac9c234996ff3b3ae4a90"
+    },
+    {
+      "path": "final-regression/platform_imports.log",
+      "sha256": "557dec0c6553b01d3ce9c6d8156cbb00ac828efa8745c48799e8352ce0c09b22"
+    },
+    {
+      "path": "final-regression/quality_routing.log",
+      "sha256": "965060bb3d2c894b0397f0547f3fea7c964d4a9673286d4205b03e9c003795b8"
+    },
+    {
+      "path": "final-regression/reference_analysis.log",
+      "sha256": "7214f39034b4171bc9cede52cb379b5cae12e5965a6ea0130d26ca46eb7289f4"
+    },
+    {
+      "path": "final-regression/reference_state.log",
+      "sha256": "1b9010f3ee76d9299c23d33a008e23fde33424e267614ab416c262a38d66483f"
+    },
+    {
+      "path": "final-regression/reference_ui.log",
+      "sha256": "34aa397ac47e5e3643c6daf38c7bd68fb0e328d9329f79f203d084b7d55c74e5"
+    },
+    {
+      "path": "final-regression/results.json",
+      "sha256": "2fe5e32909e66bc50344013b6a0614cb775628b7624d5b5eb9987639aa7c1755"
+    },
+    {
+      "path": "final-regression/role_inflight_recovery.log",
+      "sha256": "18b710bcbf915996769caffa141a2fd6de9d38366960ec8845a4757c2da14e81"
+    },
+    {
+      "path": "final-regression/routing_ui.log",
+      "sha256": "970c2a8dd3a5200747a19bde1d7f85ccf2ffa32d2635f3fbdfc009fba0c42158"
+    },
+    {
+      "path": "final-regression/sandbox.log",
+      "sha256": "75f35c64ec74616288db66d9f27c2a5be2905248cbd32f21ae3c1aa73c03ff01"
+    },
+    {
+      "path": "final-regression/saved_code.log",
+      "sha256": "095d4e6c4d47e500dc306ffee4a3b635f4decdd07e0b41c5cb738d8d094a51a4"
+    },
+    {
+      "path": "final-regression/semantic_hybrid.log",
+      "sha256": "2c077bdba128ca0fb47263d37406350dc3338d6181c13e75167d8d96ba953550"
+    },
+    {
+      "path": "final-regression/sqlite_readiness.log",
+      "sha256": "cc89b6a480d4a065f7f21f7e2a1815834905919f98344b973a75bca21280b213"
+    },
+    {
+      "path": "final-regression/staged_analysis.log",
+      "sha256": "dfeee51aded4265b2e00a8f1a3a399a5dc00636faf2e7fd9dc3a1eab2b786a1d"
+    },
+    {
+      "path": "final-regression/static_inspection.log",
+      "sha256": "db5fe92c6a039b5dd6de26fa9e26fa7078742aa0e500d2120568df9223dc7d50"
+    },
+    {
+      "path": "final-regression/system_dependencies.log",
+      "sha256": "d7d8a51afce3102e816f9ccd6da4cb5f41585e16e968da0ab52f242196500a26"
+    },
+    {
+      "path": "final-regression/task_contract.log",
+      "sha256": "9ff0d59f409f2ff6f9129e84b9d90cd2e97e0ae22b878a31bc13c4e134b2dc53"
+    },
+    {
+      "path": "final-regression/task_contract_live_driver.log",
+      "sha256": "7cd2cd1fd14ce1c9a1c08446e62988a98d1010d78eaad801e7913423300ff26e"
+    },
+    {
+      "path": "final-regression/task_contract_recovery.log",
+      "sha256": "3731694fb2a9505f319127ca7688815cc7dc22bd7dbc59281ffe31af3f725f9c"
+    },
+    {
+      "path": "final-regression/task_contract_ui.log",
+      "sha256": "d7a6e7598ebf7c0461cc6afa5d7cc1e47e7eacc86689d57967243a8fbebbaba3"
+    },
+    {
+      "path": "final-regression/task_form.log",
+      "sha256": "edfefc6158de5797a8e286fdd65cfc4a5c253d18f34dbda62d51761f51d42d35"
+    },
+    {
+      "path": "final-regression/tool_environment.log",
+      "sha256": "53b77ed73b881186e0f76e3a51bce55b2d9b1423f4fc18759eb12e7a5b519b65"
+    },
+    {
+      "path": "final-regression/tool_ui.log",
+      "sha256": "56d0713a329801e06104dc289a9d7dad6250a2ece2e573bbf7071d2e2dadaa62"
+    },
+    {
+      "path": "final-regression/windows_broker.log",
+      "sha256": "d03ce458f2a6cd2b4f27522f3aacad03ce1872c028853507c3ad02ca621bdcad"
+    },
+    {
+      "path": "final-regression/windows_frida.log",
+      "sha256": "41ea9252b44670a57a72940c4adf17509c37f9379b820969cd906a2db6c18c8e"
+    },
+    {
+      "path": "final-regression/windows_ida.log",
+      "sha256": "95b7f633a58466307f75140fc535611d1d4dc65f78aceabd1a42da981b79dccf"
+    },
+    {
+      "path": "final-regression/windows_management.log",
+      "sha256": "092f3ef0c082b5e2a61888b77b1f68ffbd0afb7284e19601ea6250cb7141c478"
+    },
+    {
+      "path": "final-regression/windows_package.log",
+      "sha256": "feabb4add9e2ca3374e538560634d1ec97dc4f4ce89aab12f3d726e36ea9b2f6"
+    },
+    {
+      "path": "final-regression/windows_platform.log",
+      "sha256": "587c11fc825fbaabd1b7b86835640a35faeaed7049f905fc8b5d652271d7a733"
+    },
+    {
+      "path": "final-regression/windows_procmon.log",
+      "sha256": "8c66e481075ed9a3ef0726ae434a08318e673893ef9c60261cdf8b7f9527afd9"
+    },
+    {
+      "path": "final-regression/windows_procmon_lifecycle.log",
+      "sha256": "03591e079c876ae92cc36a48b9aa2b97e43a65e297e191dee1a684dccd7f16f5"
+    },
+    {
+      "path": "final-regression/windows_services.log",
+      "sha256": "ca06f8a2a1552c55d6aaa813864a43e3af4f05155124da376792d98ada9cab6b"
+    },
+    {
+      "path": "final-regression/windows_tshark.log",
+      "sha256": "1b27d4521bb7349d5dde3cfb57a5f0f09c2518f8c64378c50e1566e8dae7e32c"
+    },
+    {
+      "path": "final-regression/windows_w4d.log",
+      "sha256": "0d1dee4adf0f0026746ebd16d8fbfecd59a1288e4a275640266d9f15c681c17e"
+    },
+    {
+      "path": "final-regression/windows_x64dbg.log",
+      "sha256": "d89fc47755eb8a437d53b4075ef6fc8ecc4ea37c139cb7dd0458c2ca8f5f7d1f"
+    },
+    {
+      "path": "final-regression/windows_x64dbg_advanced.log",
+      "sha256": "0673a0ff7cb84c6637a1827073b806cbc5281558a5c532316aca56bc6d89afd0"
+    },
+    {
+      "path": "final-regression/windows_x64dbg_watchpoint.log",
+      "sha256": "34a82a30511a2175a5286cff0751874e9220ce5fb08cab87b09cc04e220f6b31"
+    },
+    {
+      "path": "final-regression/wire_schema.log",
+      "sha256": "670a39115e7523a8984e4842e16547cb2094b03fad392b037b4b9dc8b2656e62"
+    },
+    {
+      "path": "inference-posts.jsonl",
+      "sha256": "f9090f32e1fb3e5dbba8a19f752937ef925f005911d6d8d47a56dd7e9e16fd2a"
+    },
+    {
+      "path": "known-transport-fixture.txt",
+      "sha256": "4262f193ec70917eeeb3cab9f186d13dfbaa246a49ce614b4b5ba2b9ef596c6b"
+    },
+    {
+      "path": "live-console.log",
+      "sha256": "6a0c51b5e7414487a7dece910dbe4f144327a3ea9c646751a7ee54909e8c8c6f"
+    },
+    {
+      "path": "live-first.json",
+      "sha256": "87a7f102d385924101923e9c65a0beed845c60f0feb505572fee489fc8057ed5"
+    },
+    {
+      "path": "live-resume-1.json",
+      "sha256": "e2f08a03e62ee29e59e8440e940b9bc94cba9037c5b24e39914287316798be42"
+    },
+    {
+      "path": "live-resume-2.json",
+      "sha256": "e2f08a03e62ee29e59e8440e940b9bc94cba9037c5b24e39914287316798be42"
+    },
+    {
+      "path": "live-run-id",
+      "sha256": "2e56f0177c6837c721eab847e2904894f579ba2c7ea5a69be11755cd25f435de"
+    },
+    {
+      "path": "live.sqlite",
+      "sha256": "1eedb5f686ccfd2c53f60cd4b536bc3473a470bb2705fb5deb4374caf9ec3154"
+    },
+    {
+      "path": "oauth-preflight.json",
+      "sha256": "9b27355d99652d89e17efc4efd0741c8f137fd79b78b485dbb795f4d7e440b45"
+    },
+    {
+      "path": "regression/analysis_progress.log",
+      "sha256": "c0ae508148aee47b87ab323c86605c5cd7d2895735f8b1fdc506cc363f417613"
+    },
+    {
+      "path": "regression/analysis_sessions.log",
+      "sha256": "d84a7cd133fcafb197e858562c452c69d7d4ffec92fe36fe4d8a299b649d9c11"
+    },
+    {
+      "path": "regression/claim_validation.log",
+      "sha256": "f2a07add27a900e60e78ac21d595092fc74d2cd7aa7f51e9ff5ce925b2c9949c"
+    },
+    {
+      "path": "regression/cleanup_runtime.log",
+      "sha256": "e118810635968309af494306dffa6d36bf8530decae5bfb5745eb0a18d5fe790"
+    },
+    {
+      "path": "regression/code_export.log",
+      "sha256": "ea060fc7f7a69b0cd2a0a3c10ae494f12c25e56f3a1de973b114164a6bd76a8b"
+    },
+    {
+      "path": "regression/codex_boundary.log",
+      "sha256": "451a0775b11104562f21bab6cd0e6df184fe204fc44439cde7f429341d1d1538"
+    },
+    {
+      "path": "regression/copilot_repetition.log",
+      "sha256": "21fa8c7c47792ef44931a830aa03878c7898ed4bd1829fd1db4df8582c074ccf"
+    },
+    {
+      "path": "regression/critic_closure.log",
+      "sha256": "cbba9ed4c79445b54368d99f74a652d2b0cb6138b0bf282346c25b9c22c913a3"
+    },
+    {
+      "path": "regression/critic_followup.log",
+      "sha256": "52ac5728bf9dfa83640d24ce6fd23e910db78c67e85f047682c06b3d8a25e0ee"
+    },
+    {
+      "path": "regression/critic_routing.log",
+      "sha256": "efbc129a9a1ff420c0d804d60da48df5b1984248d9275a64d54bf3c423bd48ee"
+    },
+    {
+      "path": "regression/decision_repair.log",
+      "sha256": "3eb40225f412b4633bf176f562b2c6250b3a3220e535fe240c623527c38f64bc"
+    },
+    {
+      "path": "regression/decision_routing.log",
+      "sha256": "a84ac8577d136d148bcae016e7022a7dcfefb195e8188e74aad9b92c17b4ba60"
+    },
+    {
+      "path": "regression/direct_oauth.log",
+      "sha256": "f91a0f48e41dc666b865ba0a1abc8eabeb8dcd8ecbbd5cc91c0420b6511a7b4c"
+    },
+    {
+      "path": "regression/durable_engine_proof.log",
+      "sha256": "698d16d7b93c4bd9707d3cfacda6fb1e0fea99ed0cda6e69bedc42772940540a"
+    },
+    {
+      "path": "regression/durable_tasks.log",
+      "sha256": "46107286a3dc950fcf77b502ec5f480377f94680265b0e40137b4ed8bf803287"
+    },
+    {
+      "path": "regression/durable_workflows.log",
+      "sha256": "a023853526375553cc131b1bb06493b495b7c7946ee6c0a11b31e7d3c57c5b2d"
+    },
+    {
+      "path": "regression/function_picker.log",
+      "sha256": "93f7513d4e5fd0bc940675e148b4045d2d8021b1669557e21b132c825d7b36f2"
+    },
+    {
+      "path": "regression/functional_isolation.log",
+      "sha256": "e19007191e3b44694a2e3837204b77fd198e5147c7aad1b7910079dede777d13"
+    },
+    {
+      "path": "regression/goal_ui.log",
+      "sha256": "640bf7fdb0d5e9c16d5c2deb593359f2b02ae3ffe8e00da72241e69615ca4abe"
+    },
+    {
+      "path": "regression/ida.log",
+      "sha256": "4f68bb6191f715272f162f5dd2673ff401d78499ead36d707e2010f97f48f923"
+    },
+    {
+      "path": "regression/inflight_observation.log",
+      "sha256": "698d16d7b93c4bd9707d3cfacda6fb1e0fea99ed0cda6e69bedc42772940540a"
+    },
+    {
+      "path": "regression/lab_execution.log",
+      "sha256": "801480da98b3282b804b0f456dc34f6cdcae176e8d2d2a36e8e18d7f46c6da65"
+    },
+    {
+      "path": "regression/lab_manager.log",
+      "sha256": "5afe36f8469c563bb30eaa97205e71b8ad373569a1b75e9e9dc9877d32f22368"
+    },
+    {
+      "path": "regression/lab_platform.log",
+      "sha256": "610a6eb61b9a5ab98877a9f42107986a82bd81cb75ce57e9590f33b002964b4e"
+    },
+    {
+      "path": "regression/lab_recovery.log",
+      "sha256": "9b449e702e6b97f4d59603d6797553d434e03b125c9070413151bd5978bac883"
+    },
+    {
+      "path": "regression/lab_registry.log",
+      "sha256": "ad39657e9a93015fea4ac1851d18700cb486bc60497c740c21a23113b02c3119"
+    },
+    {
+      "path": "regression/lab_ssh.log",
+      "sha256": "6013cbcc3da1a27d58e892526d896f1015c9244839eb984dc31c488a1fefe881"
+    },
+    {
+      "path": "regression/lab_worker.log",
+      "sha256": "03fa0cf4a162f742216da562e5e3d3f0f717006be1c2db02e92982c6b855e721"
+    },
+    {
+      "path": "regression/llm_orchestration.log",
+      "sha256": "9972dffd580cb57a5ac848f19d720095df5532dfa0e11c6ffc2062cf174dbbc0"
+    },
+    {
+      "path": "regression/local_build.log",
+      "sha256": "d70df7d8f760863ca42dd401107dd10598056cc43dd06c9d7a7b6be55b7ec295"
+    },
+    {
+      "path": "regression/managed_tools.log",
+      "sha256": "737e786a9a818c0a603fb05cad4159a16399314c82706b686ef96c22ec1bfb68"
+    },
+    {
+      "path": "regression/mcp_timeouts.log",
+      "sha256": "bff7102df05f593d7074eb90f1487265d09d2feb0481fec9813ef1e854a09c97"
+    },
+    {
+      "path": "regression/model_completion.log",
+      "sha256": "c930d53a7fde29d76c328dc6f3b3685b61dbd51d2cc6540c10ea124893064b6e"
+    },
+    {
+      "path": "regression/model_evaluation.log",
+      "sha256": "0fb93f48edd75400f2f9811af15cd60eaca6a8db8751705fc87300df48055f1d"
+    },
+    {
+      "path": "regression/model_evaluation_ui.log",
+      "sha256": "6d8d807fc8906c43dec288a8478714a04bf5f6c8f32b554ee3cf519cdc1cfcaf"
+    },
+    {
+      "path": "regression/narrative.log",
+      "sha256": "58335de84597dc8595c309c9d7cb912991c2e6c5ff980bca08ec6fdd1e2b101b"
+    },
+    {
+      "path": "regression/narrative_attribution.log",
+      "sha256": "3d453f7ecd962bb36560d335f8e8aa50dfc204a3d5e32f037d45a70cddcf84ea"
+    },
+    {
+      "path": "regression/orchestration.log",
+      "sha256": "a2cd2a268075b6cfa3f022be3bdba85986bcb0956cd49c848fc2c625fd2847c5"
+    },
+    {
+      "path": "regression/platform_imports.log",
+      "sha256": "7cc15dd6772bdcde21d87257e3ebf40c0d31cf0fb71af4274d9dc1f0c578a0d6"
+    },
+    {
+      "path": "regression/quality_routing.log",
+      "sha256": "d19538bea2c3b1b5e3a7416434c3131a884aa6aabf462beda8f668015ec2c61d"
+    },
+    {
+      "path": "regression/reference_analysis.log",
+      "sha256": "6adbebbdab709adcd03bb48be6a431178efe53ebcd66d97dad2b630af2489bd2"
+    },
+    {
+      "path": "regression/reference_state.log",
+      "sha256": "bc884d6812cc1e24f5fd1a7a8b04cc06665af06ea00dc4a25bd189907de9917e"
+    },
+    {
+      "path": "regression/reference_ui.log",
+      "sha256": "a0833be7ef610dfba068cd04083505b9de84e83aa9cbd0e30b6eeec68262e97d"
+    },
+    {
+      "path": "regression/results.json",
+      "sha256": "4384f6548abbe4e84920319e53815584bf29a4116f64795e213f8365da329a92"
+    },
+    {
+      "path": "regression/role_inflight_recovery.log",
+      "sha256": "54f3e4985152c7f6a5a3be39309307403a879a50b1e1f87d40bdaec937ade3eb"
+    },
+    {
+      "path": "regression/routing_ui.log",
+      "sha256": "5b2f484a11cba2613a84fe139356668c4ee1a7478f01f7693a3b5f3c8f2a381c"
+    },
+    {
+      "path": "regression/sandbox.log",
+      "sha256": "10ef18b779c913c47e1639f4e515342f74de30147d007a538a41958fd9b88cf0"
+    },
+    {
+      "path": "regression/saved_code.log",
+      "sha256": "b29ed1fbb01b74b1b1a4f3f8da4b3a774f4305998453b5a608a35d11befea282"
+    },
+    {
+      "path": "regression/semantic_hybrid.log",
+      "sha256": "35183794784a293116669bf0e27fedb2cb6efff4c5a4ac0ad88b97a0e1136ef0"
+    },
+    {
+      "path": "regression/sqlite_readiness.log",
+      "sha256": "987b5b06cb290480b4d980e72f37bbf2477a60bdd0e9dc768573667e7f42e94f"
+    },
+    {
+      "path": "regression/staged_analysis.log",
+      "sha256": "a5eef2a171202ecbee8bfeb0e6cfd9ed6b839dde78fc98d3a5c851057cd2f885"
+    },
+    {
+      "path": "regression/static_inspection.log",
+      "sha256": "b1f37be8a478ffa0cb9909b8c2300227799af11a31bf0f41c0fffbe317bc2ba7"
+    },
+    {
+      "path": "regression/system_dependencies.log",
+      "sha256": "102146849abe1d3cdd9248bb8b1888aad9610cab4226d121b3af6a48c9f2d05a"
+    },
+    {
+      "path": "regression/task_contract.log",
+      "sha256": "151e2e75186968b4e945572b0abfd374c429807c743fafd68fc2f614fb2b0241"
+    },
+    {
+      "path": "regression/task_contract_live_driver.log",
+      "sha256": "7d1461f08534b948438fb941919fd98874513233d01f311956b60134240b8417"
+    },
+    {
+      "path": "regression/task_contract_recovery.log",
+      "sha256": "bbf9d9fb2f7f69b4d07b7eb651c6dc52d6b4931e51a3ca84d048032d558598b8"
+    },
+    {
+      "path": "regression/task_contract_ui.log",
+      "sha256": "83e93953b1e037842c619327be7ff24cf0760a7e9eda8778a76d653c2a8489e4"
+    },
+    {
+      "path": "regression/task_form.log",
+      "sha256": "e6f690d1924644dac6d14031dae051537693bbee03b71c4025f4b1dcd5de9736"
+    },
+    {
+      "path": "regression/tool_environment.log",
+      "sha256": "ca79dcdf51b9c5da7857508bc8d19bbe59c2caa461f0158153993999cb469bb6"
+    },
+    {
+      "path": "regression/tool_ui.log",
+      "sha256": "6cdb867e07e79aeaa9077aa71286deea7d5c453d8aceac317c1cd99304a6ca2a"
+    },
+    {
+      "path": "regression/windows_broker.log",
+      "sha256": "d03ce458f2a6cd2b4f27522f3aacad03ce1872c028853507c3ad02ca621bdcad"
+    },
+    {
+      "path": "regression/windows_frida.log",
+      "sha256": "ea5991aa76d511a2f19fb61d1e58da4a9ba6d392324a9040bea114bdaf8c2792"
+    },
+    {
+      "path": "regression/windows_ida.log",
+      "sha256": "212d82d8a9b8795c19914ad3a93699c447cb898023841ea39b0ffaf97954f59a"
+    },
+    {
+      "path": "regression/windows_management.log",
+      "sha256": "25660486d75d5f4b9efa5b4fdd11e9e694dfc634802c6601b239be93e2d13722"
+    },
+    {
+      "path": "regression/windows_package.log",
+      "sha256": "feabb4add9e2ca3374e538560634d1ec97dc4f4ce89aab12f3d726e36ea9b2f6"
+    },
+    {
+      "path": "regression/windows_platform.log",
+      "sha256": "172358797007957d0034e0c9b59820dbb3926be31f1162ce892415cc9026c089"
+    },
+    {
+      "path": "regression/windows_procmon.log",
+      "sha256": "fa5d3dcd9fb47c1ba854ccc1c710f96de5fc5d5537bcfd4abb196183dbac35cb"
+    },
+    {
+      "path": "regression/windows_procmon_lifecycle.log",
+      "sha256": "83c289cc622c5a369e87fe8de1af4f3982e8d16d43a66d1c7ea7b3a91b559572"
+    },
+    {
+      "path": "regression/windows_services.log",
+      "sha256": "98bfd86fd8234a377614a3249a8b39430e2ee503880479f8fc3824d74c54e6d9"
+    },
+    {
+      "path": "regression/windows_tshark.log",
+      "sha256": "f955af7b770e7c2e5fe57d133c2c6f762d0641d9bb222baec60d9761b0e8682d"
+    },
+    {
+      "path": "regression/windows_w4d.log",
+      "sha256": "364ca0b93f5162b017c2499855565f2b0038c3dfc20bcf089068ec93470f42bb"
+    },
+    {
+      "path": "regression/windows_x64dbg.log",
+      "sha256": "1822e087313c63643806534667202591c83ac2d5a5db377f3c9f836e91dd8ad4"
+    },
+    {
+      "path": "regression/windows_x64dbg_advanced.log",
+      "sha256": "c4d1f5dacec429efb0c5ee14b495d9cb830d2e549a6710cdc9b92af389b3567e"
+    },
+    {
+      "path": "regression/windows_x64dbg_watchpoint.log",
+      "sha256": "34a82a30511a2175a5286cff0751874e9220ce5fb08cab87b09cc04e220f6b31"
+    },
+    {
+      "path": "regression/wire_schema.log",
+      "sha256": "670a39115e7523a8984e4842e16547cb2094b03fad392b037b4b9dc8b2656e62"
+    },
+    {
+      "path": "resume-1.log",
+      "sha256": "ff3e91b02536ff11993ce5b1c79aecaab4710ec61f49858aca42e01c7ffa4141"
+    },
+    {
+      "path": "resume-2.log",
+      "sha256": "ff3e91b02536ff11993ce5b1c79aecaab4710ec61f49858aca42e01c7ffa4141"
+    },
+    {
+      "path": "wire-final.log",
+      "sha256": "21c7e48d0b1ec908feef784bbce1fa55f2c9a7acf76382fa7578754a78bd1ed8"
+    },
+    {
+      "path": "wire-first.log",
+      "sha256": "2179deccc8c277e78f9a91cd4deb82f6a7a4cde4dcd14c4ab173a3fbeee34989"
+    },
+    {
+      "path": "wire-projection.json",
+      "sha256": "fb43ad3278e163f090b95baab6c6f27bc5add9d66c202d117e9a15f75bc63a9c"
+    },
+    {
+      "path": "wire-request.json",
+      "sha256": "127319e59b6dc6a130303aecd0ac8c41795f8a999af3e21266b79e9f5bf879c2"
+    }
+  ],
+  "limitations": [
+    "No all-model or reasoning claim",
+    "No global goal verification",
+    "Wire acceptance never replaces original schema/admission/verifier",
+    "Original failed run unchanged"
+  ]
+}

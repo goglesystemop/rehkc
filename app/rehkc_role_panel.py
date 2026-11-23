@@ -1,0 +1,1212 @@
+"""Qt operator role assignments. Catalogue reads only; never load/probe/infer."""
+import copy
+import json
+from pathlib import Path
+from PyQt5.QtCore import Qt,QThread,pyqtSignal
+from PyQt5.QtWidgets import (QGroupBox,QVBoxLayout,QHBoxLayout,QCheckBox,QPushButton,QLabel,
+    QTableWidget,QTableWidgetItem,QComboBox,QSpinBox,QFileDialog,QDialog,QPlainTextEdit,
+    QDialogButtonBox)
+from rea_role_policy import (ROLES,ACTIVE_FALLBACK_ROLES,SCHEMA,LEGACY_SCHEMA,AUTHORITY,validate_policy,local_catalog,
+                             ollama_catalog,chatgpt_catalog,gemini_catalog,cloud_proof,antigravity_catalog,
+                             test_model_connection,profile_capability_summary,validate_role_map_preview,
+                             inspect_provider_health)
+from rea_model_capabilities import LEGACY,enrich_profile
+from rea_operations import fingerprint
+_workers=set()
+
+
+def _worker_running(worker):
+    if worker is None:return False
+    try:return bool(worker.isRunning())
+    except RuntimeError:return False
+
+
+class CatalogueWorker(QThread):
+    result=pyqtSignal(list,str)
+    def __init__(self,base,*,request_seq=0,auto=False):
+        super().__init__()
+        self.base=base
+        self.request_seq=request_seq
+        self.auto=auto
+        self.ok=False
+        self.error=''
+    def run(self):
+        try:
+            entries=local_catalog(self.base)
+            self.ok=True
+            self.error=''
+            self.result.emit(entries,'Yalnız metadata okundu; model yüklenmedi veya sınanmadı.')
+        except Exception as exc:
+            self.ok=False
+            self.error=str(exc)[:300]
+            self.result.emit([],self.error)
+
+
+class OllamaCatalogueWorker(QThread):
+    result=pyqtSignal(list,str)
+    def __init__(self,base):super().__init__();self.base=base
+    def run(self):
+        try:self.result.emit(ollama_catalog(self.base),'Ollama kurulu modeller listelendi; inference yapılmadı.')
+        except Exception as exc:self.result.emit([],'Ollama katalog hatası: '+str(exc)[:300])
+
+
+class ChatGPTCatalogueWorker(QThread):
+    result=pyqtSignal(list,str)
+    def __init__(self,auth_directory):super().__init__();self.auth_directory=auth_directory
+    def run(self):
+        try:self.result.emit(chatgpt_catalog(self.auth_directory),'ChatGPT OAuth modelleri listelendi (token gösterilmedi; inference yapılmadı).')
+        except Exception as exc:self.result.emit([],'ChatGPT OAuth katalog hatası: '+str(exc)[:300])
+
+
+class GeminiCatalogueWorker(QThread):
+    result=pyqtSignal(list,str)
+    def run(self):
+        try:self.result.emit(gemini_catalog(),'Gemini REST API modelleri listelendi.')
+        except Exception as exc:self.result.emit([],'Gemini API kullanılamıyor: '+str(exc)[:300])
+
+
+class AntigravityCatalogueWorker(QThread):
+    result=pyqtSignal(list,str,dict)
+    def run(self):
+        try:
+            entries=antigravity_catalog()
+            gemini_n=sum(1 for e in entries if (e.get('metadata') or {}).get('family')=='gemini' and not (e.get('metadata') or {}).get('is_orchestrator'))
+            claude_n=sum(1 for e in entries if (e.get('metadata') or {}).get('family')=='claude')
+            state=dict(
+                status='loaded',
+                models_count=len(entries),
+                gemini_models_count=gemini_n,
+                claude_models_count=claude_n,
+                error='',
+            )
+            self.result.emit(
+                entries,
+                f'Antigravity MCP karar modeli seçilebilir ({len(entries)} model: {gemini_n} Gemini, {claude_n} Claude); '
+                'GUI gerekmez. Gerçek model kimliği CLI tarafından bağımsız doğrulanmaz.',
+                state,
+            )
+        except Exception as exc:
+            prov=getattr(exc,'provenance',None) or {}
+            http_st=prov.get('http_status') if isinstance(prov,dict) else None
+            err_code=str(prov.get('error_code') or '') if isinstance(prov,dict) else ''
+            if http_st in (401,403) or err_code in ('unauthorized','permission_denied'):
+                state=dict(status='auth_required',error=str(exc)[:240])
+                msg='Antigravity CLI oturumu gerekli: yerel terminalde ~/.gemini/bin/agy çalıştırıp Google hesabınızla giriş yapın.'
+            elif http_st==429 or err_code=='resource_exhausted':
+                state=dict(status='quota_exhausted',error=str(exc)[:240])
+                msg='Antigravity CLI kota sınırında (HTTP 429 RESOURCE_EXHAUSTED).'
+            else:
+                state=dict(status='error',error=str(exc)[:240])
+                msg='Antigravity katalog hatası: '+str(exc)[:300]
+            self.result.emit([],msg,state)
+
+
+class AntigravityHealthWorker(QThread):
+    result=pyqtSignal(dict)
+    def run(self):
+        from rea_antigravity_adapter import probe_health
+        try:
+            info=probe_health()
+            self.result.emit(info)
+        except Exception as exc:
+            self.result.emit(dict(
+                status='cli_error',
+                authenticated=False,
+                diagnostic=str(exc)[:260],
+                error=str(exc)[:260],
+            ))
+
+
+class ConnectionTestWorker(QThread):
+    result=pyqtSignal(list)
+    def __init__(self,profiles,transfer,allow_ollama_load=False):
+        super().__init__();self.profiles=profiles;self.transfer=transfer;self.allow_ollama_load=allow_ollama_load
+    def run(self):
+        outcomes=[]
+        for label,profile in self.profiles:
+            res=test_model_connection(profile,transfer=self.transfer,allow_ollama_load=self.allow_ollama_load)
+            res['slot']=label
+            outcomes.append(res)
+        self.result.emit(outcomes)
+
+
+class RolePanel(QGroupBox):
+    readinessChanged = pyqtSignal()
+
+    def __init__(self,primary,parent=None):
+        super().__init__('Ajan rol ve model dağıtımı',parent);self.primary=primary;self.catalog={};self.rows={};self.locked=False;self.worker=None
+        self.policy_schema=SCHEMA
+        self.last_connection_tests=[]
+        self.role_fallback_preferences={r:[] for r in ('planner','analyst','analyst-review','critic')}
+        self._lab_context=None
+        self._closed=False
+        self._lmstudio_request_seq=0
+        self._lmstudio_worker=None
+        self._lmstudio_worker_seq=0
+        self._lmstudio_state=None
+        self._antigravity_state=None
+        self._antigravity_health_worker=None
+        self._lmstudio_pre_apply=None
+        self._lmstudio_post_apply=None
+        layout=QVBoxLayout(self);self.enabled_box=QCheckBox('Rol bazlı sabit atamaları kullan (model geçiş politikasından ayrı)');layout.addWidget(self.enabled_box)
+        buttons=QHBoxLayout();self.refresh_button=QPushButton('LM Studio modellerini listele');self.ollama_button=QPushButton('Ollama modellerini listele');self.chatgpt_button=QPushButton('ChatGPT OAuth modelleri');self.gemini_button=QPushButton('Gemini API modelleri');self.antigravity_button=QPushButton('Antigravity modellerini listele')
+        for w in (self.refresh_button,self.ollama_button,self.chatgpt_button,self.gemini_button,self.antigravity_button):buttons.addWidget(w)
+        layout.addLayout(buttons)
+        buttons2=QHBoxLayout();self.default_button=QPushButton('Varsayılan kuralı uygula');self.proof_button=QPushButton('Doğrulanmış OAuth kaydı ekle…');self.test_models_button=QPushButton('Seçili modelleri test et');self.role_map_button=QPushButton('Rol haritası / doğrula…');self.role_fallback_button=QPushButton('Rol yedek tercihleri…');self.provider_health_button=QPushButton('Sağlayıcı sağlığı / kimlik…')
+        from rea_chatgpt import AUTH_DIR
+        self.auth_directory=Path(AUTH_DIR);self.auth_button=QPushButton('OAuth profil dizini…')
+        for w in (self.default_button,self.test_models_button,self.role_map_button,self.role_fallback_button,self.provider_health_button,self.proof_button,self.auth_button):buttons2.addWidget(w)
+        self.auth_button.clicked.connect(self.choose_auth_directory)
+        self.role_map_button.clicked.connect(self.edit_role_map)
+        self.role_fallback_button.clicked.connect(self.edit_role_fallback_preferences)
+        self.provider_health_button.clicked.connect(self.inspect_providers_dialog)
+        self.provider_health_button.setToolTip(
+            'Yerel ve bulut sağlayıcıların kimlik/uç nokta/izin/Thinking hazırlık durumunu salt-okunur gösterir '
+            '(sıfır faturalandırılabilir çağrı, sıfır sır sızıntısı).'
+        )
+        self.role_fallback_button.setToolTip(
+            'Her aktif rol için en fazla 3 sıralı yedek tercihini düzenler. '
+            'Otomatik geçiş VARSAYILAN KAPALIDIR; yalnızca operatör otomatik yedek onay kutusunu açıkça '
+            'işaretlediğinde doğrulanmış erişilemezlikte (kota 429 / yüklü değil / bağlantı kurulmadı) rol-bazlı denetimli devreye girer.'
+        )
+        layout.addLayout(buttons2);self.notice=QLabel('Otomatik seçenek: formdaki mevcut yerel modeli kullanır. Başarı/performans seçicisi değildir.');self.notice.setWordWrap(True);self.notice.setTextFormat(Qt.PlainText);layout.addWidget(self.notice)
+        self.table=QTableWidget(len(ROLES),10);self.table.setHorizontalHeaderLabels(['Karar rolü','Atama','Sağlayıcı','Model','Thinking','Çağrı\nbütçesi','Manuel seçim\nkilidi','Tam müdahale\nyetkisi','Bağlam / Kuant.','Yetenek / Durum'])
+        self.table.setMinimumHeight(255);layout.addWidget(self.table)
+        for i,role in enumerate(ROLES):
+            label=QTableWidgetItem(role+(' *' if role in ('semantic','critic-final') else ''))
+            label.setToolTip('Mevcut karar rolü; bu statik akışta çağrılmaz.' if role in ('semantic','critic-final') else role)
+            label.setFlags(label.flags() & ~Qt.ItemIsEditable);self.table.setItem(i,0,label)
+            mode=QComboBox();mode.addItem('Varsayılan kural','default');mode.addItem('Manuel','manual')
+            provider=QComboBox();model=QComboBox();thinking=QComboBox();thinking.addItem('Varsayılan',None);thinking.setEnabled(False)
+            calls=QSpinBox();calls.setRange(1,24);calls.setValue(4 if role=='critic' else 2)
+            pin=QCheckBox('Sabitle');authority=QCheckBox('LAB geniş');authority.setEnabled(role not in ('semantic','critic-final'))
+            authority.setToolTip(
+                'Yalnız seçilen uzak Windows LAB VM üzerinde bu rolün kabul edilmiş kararları için: '
+                '2-dispatch sınırını kaldırır ve kayıtlı tipli LAB araçlarını açar (PowerShell/CMD terminal, '
+                'dosya sistemi list/stat/read/hash/write/copy/move/remove, kurulu RE araç keşfi ve çalıştırma). '
+                'Yerel Kubuntu makinesinde ASLA çalışmaz; orijinal PE/IDB ve sistem dizinleri lab_fs_* işlemlerinde korunur. '
+                'PowerShell/CMD/araç çalıştırma LAB VM içinde OS sandbox garantisi vermez.')
+            thinking.setToolTip('Yerel adaptör reasoning=off; OAuth modelinin seçilebilir Thinking seviyeleri doğrulanmadı. Tahmini seçenek sunulmaz.')
+            context_opt=QComboBox();context_opt.addItem('—',None);context_opt.setEnabled(False)
+            context_opt.setToolTip('Bağlam bütçesi ve kuantizasyon bilgisi. Ollama manuel seçiminde bağlam ayarlanabilir; LM Studio yüklü örnek bağlamına sabitlenir.')
+            cap_item=QTableWidgetItem('—');cap_item.setFlags(cap_item.flags() & ~Qt.ItemIsEditable)
+            self.table.setItem(i,9,cap_item)
+            row=dict(mode=mode,provider=provider,model=model,thinking=thinking,calls=calls,pin=pin,authority=authority,context_opt=context_opt,capability=cap_item);self.rows[role]=row
+            for col,w in enumerate((mode,provider,model,thinking,calls,pin,authority,context_opt),1):self.table.setCellWidget(i,col,w)
+            provider.currentIndexChanged.connect(lambda _,r=role:self._models(r))
+            mode.currentIndexChanged.connect(lambda _,r=role:self._manual(r))
+            model.currentIndexChanged.connect(lambda _,r=role:self._on_role_model_changed(r))
+            context_opt.currentIndexChanged.connect(lambda _:self._update_notice())
+            calls.valueChanged.connect(lambda _:self._update_validation_notice())
+            pin.toggled.connect(lambda _:self._update_notice())
+            authority.toggled.connect(lambda _:self._update_notice())
+            provider.addItem('LM Studio','lmstudio')
+        for column,width in enumerate((130,115,95,155,85,72,105,120,130,180)):self.table.setColumnWidth(column,width)
+        layout.addWidget(QLabel('* semantic ve critic-final bu statik akışta çağrılmaz. LAB geniş KAPALI iken salt-okunur / varsayılan 2-dispatch sınırı korunur; AÇIK iken yalnız seçili uzak LAB VM üzerinde tipli terminal (PowerShell/CMD), dosya sistemi ve kurulu RE araçları açılır.'))
+        self.validation_notice=QLabel()
+        self.validation_notice.setWordWrap(True)
+        self.validation_notice.setTextFormat(Qt.PlainText)
+        layout.addWidget(self.validation_notice)
+        self.lab_capability_notice=QLabel()
+        self.lab_capability_notice.setWordWrap(True)
+        self.lab_capability_notice.setTextFormat(Qt.PlainText)
+        layout.addWidget(self.lab_capability_notice)
+        self._update_lab_capability_notice()
+        fb_group=QGroupBox('Yedek kulübesi — en fazla 3 sıralı yedek (isteğe bağlı, ortak öncelik sırası)')
+        fb_layout=QVBoxLayout(fb_group)
+        self.auto_fallback=QCheckBox('Doğrulanmış erişilemezlikte sıralı yedekleri kullan (kota / yüklü değil / bağlantı kurulmadı; belirsiz sonuçta geçiş yapılmaz)')
+        self.auto_fallback.setChecked(False)
+        fb_layout.addWidget(self.auto_fallback)
+        self.fallback_policy_notice=QLabel()
+        self.fallback_policy_notice.setWordWrap(True)
+        self.fallback_policy_notice.setTextFormat(Qt.PlainText)
+        fb_layout.addWidget(self.fallback_policy_notice)
+        self.fallback_slots=[]
+        for idx in range(1,4):
+            slot_row=QHBoxLayout()
+            slot_row.addWidget(QLabel(f'{idx}. Yedek:'))
+            combo=QComboBox()
+            combo.addItem('— Seçilmedi —',None)
+            combo.currentIndexChanged.connect(lambda _,c=combo:self._on_fallback_slot_changed(c))
+            slot_row.addWidget(combo,1)
+            fb_layout.addLayout(slot_row)
+            self.fallback_slots.append(combo)
+        self.fallback_model=self.fallback_slots[0]
+        self.auto_fallback.toggled.connect(self._on_auto_fallback_toggled)
+        self.allow_ollama_load=QCheckBox('Ollama: bellekte çalışmayan kurulu modeli başlatmaya açıkça izin ver (varsayılan: kapalı)')
+        self.allow_ollama_load.setChecked(False)
+        self.allow_ollama_load.toggled.connect(lambda _:self._refresh_role_capabilities())
+        fb_layout.addWidget(self.allow_ollama_load)
+        layout.addWidget(fb_group)
+        self.goal_grant=QCheckBox('Buluta amaç ve gerekli kanıt kimlikleri aktarılabilir')
+        self.scope_grant=QCheckBox('Buluta TaskContract, critic_scope ve çıktı şeması aktarılabilir')
+        self.excerpt_grant=QCheckBox('Buluta sınırlı araç/kod alıntıları aktarılabilir')
+        for w in (self.goal_grant,self.scope_grant,self.excerpt_grant):
+            w.toggled.connect(lambda _:self._refresh_role_capabilities())
+            layout.addWidget(w)
+        self._update_fallback_policy_notice()
+        self._refresh_role_capabilities()
+        self.refresh_button.clicked.connect(self.refresh);self.ollama_button.clicked.connect(self.refresh_ollama);self.chatgpt_button.clicked.connect(self.refresh_chatgpt);self.gemini_button.clicked.connect(self.refresh_gemini);self.default_button.clicked.connect(lambda:self.apply_default());self.proof_button.clicked.connect(self.choose_proof);self.antigravity_button.clicked.connect(self.refresh_antigravity);self.test_models_button.clicked.connect(self.test_connections)
+
+    def _manual(self,role):
+        row=self.rows[role];manual=row['mode'].currentData()=='manual' and not self.locked
+        row['provider'].setEnabled(manual);row['model'].setEnabled(manual)
+        self._update_role_capability_row(role)
+        self._update_notice()
+
+    def _on_role_model_changed(self,role):
+        self._update_role_capability_row(role)
+        self._update_notice()
+
+    def _transfer_grants(self):
+        return dict(
+            allow_goal=bool(getattr(self,'goal_grant',None) and self.goal_grant.isChecked()),
+            allow_task_scope=bool(getattr(self,'scope_grant',None) and self.scope_grant.isChecked()),
+            allow_excerpts=bool(getattr(self,'excerpt_grant',None) and self.excerpt_grant.isChecked()),
+        )
+
+    def _update_fallback_policy_notice(self):
+        if not hasattr(self,'fallback_policy_notice'):return
+        tested_ok={(t.get('provider'),t.get('model')) for t in getattr(self,'last_connection_tests',()) if t.get('ok')}
+        transfer=self._transfer_grants()
+        cloud_ok=bool(transfer['allow_goal'] and transfer['allow_task_scope'])
+        slot_statuses=[]
+        for idx,combo in enumerate(getattr(self,'fallback_slots',()),start=1):
+            key=combo.currentData()
+            entry=self.catalog.get(key) if key is not None else None
+            if entry is None:continue
+            prof=entry['profile']
+            pair=(prof.get('provider'),prof.get('model'))
+            is_cloud=prof.get('provider') in ('chatgpt','gemini','antigravity')
+            if is_cloud and not cloud_ok:
+                st='yapılandırılmış · BULUT İZNİ KAPALI (engelli)'
+            elif pair in tested_ok:
+                st='bağlantı testi DOĞRULANDI (çalışma zamanı geçişi yalnız erişilemezlikte)'
+            else:
+                st='yapılandırılmış tercih (canlı yönlendirme kanıtlanmadı)'
+            slot_statuses.append(f"{idx}. {prof.get('provider')}/{prof.get('model')} [{st}]")
+        pref_roles=[
+            f"{r}:{len(keys)}"
+            for r,keys in getattr(self,'role_fallback_preferences',{}).items()
+            if keys
+        ]
+        if pref_roles:
+            if self.auto_fallback.isChecked():
+                pref_bit=(
+                    f"\nRol bazlı sıralı yedekler ({', '.join(pref_roles)}): AÇIK — denetimli rol-bazlı çalışma zamanı yönlendirmesi etkin "
+                    '(atomik, rol izolasyonlu, sıfır taahhütlü yanıt doğrulamalı; bulut geçişi yalnız açık aktarım izniyle).'
+                )
+            else:
+                pref_bit=(
+                    f"\nRol bazlı yedek tercihleri ({', '.join(pref_roles)}): yalnız operatör tercihi / manuel yeniden atama önceliği "
+                    '(otomatik yedek geçişi KAPALI — etkinleştirmek için yukarıdaki açık onay kutusunu işaretleyin).'
+                )
+        else:
+            pref_bit=''
+        slots_bit=('\nSıralı ortak yedek durumu: '+' | '.join(slot_statuses)) if slot_statuses else ''
+        if self.auto_fallback.isChecked():
+            self.fallback_policy_notice.setText(
+                'AÇIK RIZA POLİTİKASI (Yedek Geçişi AÇIK): Sıralı yedek yalnızca doğrulanmış sıfır-etkili erişilemezlikte '
+                '(HTTP 429/kota, yüklü değil, bağlantı kurulmadı, katalogda yok) devreye girer. 401/403 yetki hataları, zaman aşımı/'
+                'belirsiz yanıtlar, red/kimlik uyuşmazlığı, bağlam veya şema hatalarında ASLA sessiz geçiş yapılmaz; bulut yedeği yalnız '
+                'açık veri aktarım izniyle kullanılır.' + slots_bit + pref_bit
+            )
+        else:
+            self.fallback_policy_notice.setText(
+                'Politika (Varsayılan KAPALI): Kota tükenmesi, 401/403, zaman aşımı, geçersiz bağlam veya çıktı hatasında '
+                'sessiz geçiş yapılmaz; görev duraklatılır ve manuel rol atama seçenekleri sunulur.' + slots_bit + pref_bit
+            )
+
+    def antigravity_state(self):
+        return copy.deepcopy(self._antigravity_state) if self._antigravity_state is not None else None
+
+    def provider_health_snapshot(self):
+        """Return safe read-only provider capability & onboarding status (zero network/billable calls)."""
+        prov,base,_=self.primary()
+        lm_base=base if prov=='lmstudio' and base else 'http://127.0.0.1:1234'
+        ol_base=base if prov=='ollama' and base else 'http://127.0.0.1:11434'
+        return inspect_provider_health(
+            lmstudio_base=lm_base,
+            lmstudio_state=self.lmstudio_state(),
+            ollama_base=ol_base,
+            auth_directory=self.auth_directory,
+            transfer=self._transfer_grants(),
+            antigravity_state=self.antigravity_state(),
+        )
+
+    def _format_provider_health_text(self,health):
+        lines=[]
+        for key in ('lmstudio','ollama','chatgpt','gemini','antigravity','codex_bican'):
+            p=health['providers'].get(key) or {}
+            lines.append(f"=== {key.upper()} ({p.get('kind','?')}) ===")
+            lines.append(f"  Durum: {p.get('state','?')} · Kullanılabilir: {p.get('available')}")
+            if p.get('endpoint'):lines.append(f"  Uç nokta / Aktarım: {p.get('endpoint')} ({p.get('transport','—')})")
+            if p.get('auth_mode'):lines.append(f"  Kimlik doğrulama: {p.get('auth_mode')}")
+            if p.get('account_sha256'):lines.append(f"  Hesap özeti (SHA-256): {p['account_sha256'][:16]}… (istemci …{p.get('client_id_suffix') or '—'})")
+            if p.get('bridge_sha256'):
+                ver_b=f" · agy v{p['cli_version']}" if p.get('cli_version') else ''
+                cnt_b=(f" · katalog={p['models_count']} ({p.get('gemini_models_count',0)} Gemini, {p.get('claude_models_count',0)} Claude)"
+                       if isinstance(p.get('models_count'),int) else '')
+                lines.append(
+                    f"  MCP köprü ({p.get('bridge_version','?')}): {p['bridge_sha256']}… · agy CLI={p.get('cli_present')}{ver_b} "
+                    f"· ortam={p.get('env_isolation','—')}{cnt_b} · model_doğrulama={p.get('actual_model_verified')}"
+                )
+            lines.append(f"  Thinking parametresi: {p.get('thinking_note','Desteklenmiyor')}")
+            lines.append(f"  Rehber / Engel: {p.get('onboarding','')}")
+            lines.append('')
+        return '\n'.join(lines)
+
+    def inspect_providers_dialog(self):
+        """Read-only modal displaying sanitized provider/account/endpoint identity, wire contracts & onboarding."""
+        health=self.provider_health_snapshot()
+        dlg=QDialog(self)
+        dlg.setWindowTitle('Sağlayıcı Sağlığı, Kimlik ve Bağlantı Rehberi (Salt-Okunur · Sır Gösterilmez)')
+        dlg.resize(800,560)
+        lay=QVBoxLayout(dlg)
+        info=QLabel(
+            'Aşağıdaki özet yalnız yerel/mevcut yapılandırmayı okur: sıfır ağ çağrısı, sıfır faturalandırılabilir inference, '
+            'sıfır token yenileme ve sıfır sır/çerez/~/.codex okuması.\n'
+            'Not: Google AI / Antigravity tüketici aboneliği, T3 Code oturumu ve doğrudan Gemini API anahtarı birbirinin yerine geçmez.'
+        )
+        info.setWordWrap(True);info.setTextFormat(Qt.PlainText);lay.addWidget(info)
+        view=QPlainTextEdit();view.setReadOnly(True)
+        view.setPlainText(self._format_provider_health_text(health))
+        lay.addWidget(view,1)
+        probe_status=QLabel('')
+        probe_status.setWordWrap(True);probe_status.setTextFormat(Qt.PlainText)
+        lay.addWidget(probe_status)
+        btn_row=QHBoxLayout()
+        ag_probe_btn=QPushButton('Antigravity CLI sağlık kontrolü (0 çağrı)')
+        ag_probe_btn.setToolTip('Resmî ~/.gemini/bin/agy sürüm, ortam izolasyonu ve katalog oturumunu faturalandırılabilir inference yapmadan denetler.')
+        btn_row.addWidget(ag_probe_btn)
+        btn_row.addStretch(1)
+        btns=QDialogButtonBox(QDialogButtonBox.Close)
+        btns.rejected.connect(dlg.reject)
+        btn_row.addWidget(btns)
+        lay.addLayout(btn_row)
+
+        def _on_ag_probe():
+            if _worker_running(self._antigravity_health_worker):
+                return
+            ag_probe_btn.setEnabled(False)
+            probe_status.setText('Resmî agy CLI sağlık & katalog kontrolü çalışıyor (0 faturalandırılabilir çağrı)…')
+            w=AntigravityHealthWorker()
+            self._antigravity_health_worker=w
+            _workers.add(w)
+            w.finished.connect(lambda worker=w:_workers.discard(worker))
+            def _done(res):
+                self._antigravity_state=dict(
+                    status=res.get('status','cli_error'),
+                    cli_version=res.get('cli_version'),
+                    models_count=res.get('models_count'),
+                    gemini_models_count=res.get('gemini_models_count'),
+                    claude_models_count=res.get('claude_models_count'),
+                    env_isolation=res.get('env_isolation'),
+                    error=res.get('diagnostic','') if res.get('status')!='ready' else '',
+                )
+                try:
+                    view.setPlainText(self._format_provider_health_text(self.provider_health_snapshot()))
+                    probe_status.setText(res.get('diagnostic') or f"Durum: {res.get('status')}")
+                    ag_probe_btn.setEnabled(True)
+                except RuntimeError:
+                    pass
+                self.readinessChanged.emit()
+            w.result.connect(_done)
+            w.start()
+
+        ag_probe_btn.clicked.connect(_on_ag_probe)
+        dlg.exec_()
+
+    def set_role_fallback_preferences(self,role,catalog_keys):
+        """Store up to 3 ordered operator fallback preferences for one active role WITHOUT enabling auto-fallback."""
+        if role not in ('planner','analyst','analyst-review','critic'):
+            raise ValueError('Yedek tercihi yalnız aktif 4 karar rolü için tanımlanabilir: '+str(role))
+        cleaned=[]
+        for key in (catalog_keys or ()):
+            if key is None:
+                continue
+            if key not in self.catalog:
+                raise ValueError('Yedek tercihi katalogda bulunmayan bir model içeriyor')
+            if key in cleaned:
+                raise ValueError('Aynı model bir rolün yedek tercihlerinde birden fazla kez seçilemez')
+            cleaned.append(key)
+        if len(cleaned)>3:
+            raise ValueError('Her rol için en fazla 3 sıralı yedek tercihi seçilebilir')
+        self.role_fallback_preferences[role]=cleaned
+        self._update_fallback_policy_notice()
+        self._update_notice()
+        return list(cleaned)
+
+    def get_role_fallback_preferences(self,role=None):
+        """Return configured per-role fallback preferences (honestly marked as preference-only, never auto-routed)."""
+        if role is not None:
+            keys=self.role_fallback_preferences.get(role,())
+            return [copy.deepcopy(self.catalog[k]) for k in keys if k in self.catalog]
+        return {
+            r:[copy.deepcopy(self.catalog[k]) for k in keys if k in self.catalog]
+            for r,keys in self.role_fallback_preferences.items()
+        }
+
+    def edit_role_fallback_preferences(self):
+        """Operator dialog to edit up to 3 ordered fallback preferences per active role (auto-fallback stays OFF unless opted in)."""
+        dlg=QDialog(self)
+        mode_lbl='Otomatik Geçiş AÇIK (denetimli)' if self.auto_fallback.isChecked() else 'Otomatik Geçiş KAPALI (varsayılan)'
+        dlg.setWindowTitle(f'Rol Bazlı Sıralı Yedek Tercihleri ({mode_lbl})')
+        dlg.resize(780,480)
+        lay=QVBoxLayout(dlg)
+        info=QLabel(
+            'Her aktif rol (planner, analyst, analyst-review, critic) için en fazla 3 sıralı yedek adayı tanımlayabilirsiniz.\n'
+            'Yürütme kuralı: Otomatik yedek VARSAYILAN KAPALIDIR. Bu pencerede tercih kaydetmek otomatik geçişi AÇMAZ.\n'
+            '• Otomatik yedek KAPALI iken: tercihler görev manifestinde kayıtlı kalır ve duraklama sonrası "Rol modelini değiştir…" içinde öncelikli manuel seçenek olur.\n'
+            '• Otomatik yedek AÇIK iken: yalnız sıfır taahhütlü doğrulanmış erişilemezlikte (kota 429, yüklü değil, bağlantı yok, katalogda yok) ilgili rolün kendi listesi sırayla denenir (rol karışmaz; bulut geçişi için açık aktarım izni zorunludur).'
+        )
+        info.setWordWrap(True);info.setTextFormat(Qt.PlainText);lay.addWidget(info)
+        tested_ok={(t.get('provider'),t.get('model')) for t in getattr(self,'last_connection_tests',()) if t.get('ok')}
+        transfer=self._transfer_grants()
+        cloud_ok=bool(transfer['allow_goal'] and transfer['allow_task_scope'])
+        combos={}
+        for role in ('planner','analyst','analyst-review','critic'):
+            box=QGroupBox(f'Rol: {role}')
+            row_lay=QHBoxLayout(box)
+            role_combos=[]
+            current_keys=list(self.role_fallback_preferences.get(role,()))
+            for idx in range(3):
+                c=QComboBox()
+                c.addItem(f'{idx+1}. Tercih: — Seçilmedi —',None)
+                for key,entry in self.catalog.items():
+                    prof=entry['profile']
+                    is_cloud=prof.get('provider') in ('chatgpt','gemini','antigravity')
+                    if is_cloud and not cloud_ok:
+                        tag=' [tercih · bulut izni KAPALI]'
+                    elif (prof.get('provider'),prof.get('model')) in tested_ok:
+                        tag=' [tercih · bağlantı testi OK]'
+                    else:
+                        tag=' [yalnız tercih · kanıtlanmadı]'
+                    c.addItem(f"{prof.get('provider')}/{prof.get('model')}{tag}",key)
+                if idx<len(current_keys):
+                    found=c.findData(current_keys[idx])
+                    if found>=0:c.setCurrentIndex(found)
+                c.setEnabled(not self.locked)
+                row_lay.addWidget(c,1)
+                role_combos.append(c)
+            combos[role]=role_combos
+            lay.addWidget(box)
+        status=QLabel('');status.setWordWrap(True);status.setTextFormat(Qt.PlainText);lay.addWidget(status)
+        btns=QDialogButtonBox(QDialogButtonBox.Ok|QDialogButtonBox.Cancel)
+        btns.button(QDialogButtonBox.Ok).setEnabled(not self.locked)
+        btns.rejected.connect(dlg.reject)
+        def _on_ok():
+            try:
+                pending={}
+                for role,rc in combos.items():
+                    picked=[c.currentData() for c in rc if c.currentData() is not None]
+                    if len(picked)!=len(set(picked)):
+                        raise ValueError(f'{role}: aynı model birden fazla yedek sırasında seçilemez')
+                    pending[role]=picked
+                for role,picked in pending.items():
+                    self.set_role_fallback_preferences(role,picked)
+                dlg.accept()
+            except Exception as exc:
+                status.setText('Kaydedilemedi: '+str(exc))
+        btns.accepted.connect(_on_ok)
+        lay.addWidget(btns)
+        dlg.exec_()
+
+    def _update_role_capability_row(self,role):
+        if role not in self.rows:return
+        row=self.rows[role]
+        key=row['model'].currentData()
+        entry=self.catalog.get(key)
+        prof=entry['profile'] if entry else None
+        meta=entry.get('metadata') if isinstance(entry,dict) else None
+        if meta is None and isinstance(entry,dict) and 'running' in entry:
+            meta=dict(running=entry.get('running'))
+        summary=profile_capability_summary(
+            prof, entry_metadata=meta, transfer=self._transfer_grants(),
+            allow_ollama_load=bool(getattr(self,'allow_ollama_load',None) and self.allow_ollama_load.isChecked()),
+        )
+        # Update thinking combo with honest model-specific disabled label & reason (never sends invented effort tokens).
+        th_combo=row['thinking']
+        th_combo.blockSignals(True)
+        th_combo.clear()
+        th_combo.addItem(summary.get('thinking_label','Kapalı (doğrulanmadı)'),None)
+        th_combo.setCurrentIndex(0)
+        th_combo.setEnabled(False)
+        th_combo.blockSignals(False)
+        th_combo.setToolTip(
+            f"Thinking: {summary['thinking_status']}\n"
+            f"{summary.get('thinking_reason','Doğrulanmamış Thinking seçeneği sunulmaz.')}"
+        )
+        # Update context/quantization column.
+        ctx_combo=row['context_opt']
+        prev_ctx=ctx_combo.currentData()
+        ctx_combo.blockSignals(True)
+        ctx_combo.clear()
+        if prof is None:
+            ctx_combo.addItem('—',None)
+            ctx_combo.setEnabled(False)
+        elif summary['context_editable']:
+            max_c=summary['max_context'] if isinstance(summary['max_context'],int) and summary['max_context']>=4096 else 16384
+            opts=sorted({c for c in (4096,8192,16384,prof.get('context')) if isinstance(c,int) and 4096<=c<=min(max_c,16384)})
+            if not opts:opts=[prof.get('context') or 16384]
+            q_bit=f" · {summary['quantization']}" if summary['quantization'] not in ('—','bilinmiyor') else ''
+            for val in opts:
+                ctx_combo.addItem(f"{val}{q_bit}",val)
+            pick=prev_ctx if prev_ctx in opts else prof.get('context')
+            idx=ctx_combo.findData(pick)
+            ctx_combo.setCurrentIndex(idx if idx>=0 else 0)
+            ctx_combo.setEnabled(not self.locked and row['mode'].currentData()=='manual')
+            ctx_combo.setToolTip(f"Ollama bağlam bütçesi (4096–{min(max_c,16384)}). Kuantizasyon: {summary['quantization']}")
+        else:
+            c_val=prof.get('context')
+            loaded_c=summary.get('loaded_context')
+            q_val=summary['quantization']
+            if prof.get('provider')=='lmstudio' and isinstance(loaded_c,int) and loaded_c!=c_val:
+                ctx_combo.addItem(f"{c_val} (sunucu:{loaded_c}) · {q_val}",c_val)
+                ctx_combo.setToolTip(
+                    f"İstemci bağlam bütçesi: {c_val} · LM Studio yüklü örnek bağlamı: {loaded_c} "
+                    f"(maks: {summary['max_context']}) · Kuantizasyon: {q_val}. "
+                    'LM Studio sunucu bağlamı arayüzden yeniden yüklenmez.'
+                )
+            else:
+                ctx_combo.addItem(f"{c_val} · {q_val}",c_val)
+                ctx_combo.setToolTip(f"Sabit bağlam: {c_val} (maks: {summary['max_context']}) · Kuantizasyon: {q_val}")
+            ctx_combo.setCurrentIndex(0)
+            ctx_combo.setEnabled(False)
+        ctx_combo.blockSignals(False)
+        # Update capability/status cell.
+        cap_item=row['capability']
+        if prof is None:
+            text='Eksik / seçilmedi'
+            tip='Bu rol için geçerli yüklü bir model seçilmedi.'
+        elif summary['warnings']:
+            text='⚠ ' + summary['warnings'][0]
+            tip='\n'.join(summary['warnings'])
+        else:
+            prov_label='Yerel yüklü' if prof.get('provider') in ('lmstudio','ollama') else 'Bulut izinli'
+            text=f"{prov_label} · {summary['thinking_status']}"
+            tip=(
+                f"Sağlayıcı: {summary['provider']} | Model: {summary['model']}\n"
+                f"Uç nokta: {summary.get('endpoint_identity','—')} | Kimlik: {summary.get('account_identity','—')}\n"
+                f"Sözleşme: {summary.get('wire_contract','—')}\n"
+                f"Bağlam: {summary['context']} | Kuant.: {summary['quantization']} | Thinking: {summary['thinking_status']} | Inference: {summary['inference_state']}"
+            )
+        cap_item.setText(text)
+        cap_item.setToolTip(tip)
+
+    def _refresh_role_capabilities(self):
+        for role in ROLES:
+            self._update_role_capability_row(role)
+        self._update_validation_notice()
+
+    def _update_validation_notice(self):
+        if not hasattr(self,'validation_notice'):return
+        ok,issues=self.validate_local_setup()
+        if ok:
+            self.validation_notice.setText('Rol/profil doğrulaması: HAZIR (desteklenmeyen kombinasyon yok; güvenli varsayılanlar korunuyor).')
+        else:
+            self.validation_notice.setText('Rol/profil doğrulama uyarıları: ' + ' | '.join(issues[:4]))
+
+    def validate_local_setup(self,target_sha256=None):
+        """Local pre-flight validation of all role/provider/consent/LAB/budget combinations."""
+        issues=[]
+        if not self.catalog:
+            return True,[]
+        try:
+            doc=self.document(target_sha256 or ('0'*64))
+        except (ValueError,KeyError,TypeError) as exc:
+            issues.append(str(exc))
+            doc=None
+        if doc is not None:
+            meta_map={
+                k:(e.get('metadata') if isinstance(e.get('metadata'),dict) else (dict(running=e.get('running')) if 'running' in e else {}))
+                for k,e in self.catalog.items()
+            }
+            _ok,map_issues,_=validate_role_map_preview(
+                doc,target_sha256=target_sha256 or ('0'*64),
+                lab_context=self._lab_context,catalog_metadata=meta_map,
+            )
+            for item in map_issues:
+                if item not in issues:issues.append(item)
+        else:
+            total_calls=sum(r['calls'].value() for r in self.rows.values())
+            if total_calls>24:
+                issues.append(f'Toplam çağrı bütçesi ({total_calls}) ortak üst sınırı (24) aşıyor')
+            has_lab=self._lab_context is not None
+            gos=(self._lab_context.get('guest_os') if isinstance(self._lab_context,dict) else None) or {}
+            is_linux=isinstance(gos,dict) and gos.get('family')=='linux'
+            for role in ('planner','analyst','analyst-review','critic'):
+                row=self.rows[role]
+                if row['authority'].isChecked():
+                    if not has_lab:issues.append(f'[{role}] LAB geniş yetkisi uzak LAB seçilmeden başlatılamaz')
+                    elif is_linux:issues.append(f'[{role}] LAB geniş yetkisi Linux LAB üzerinde desteklenmez')
+        return not issues,issues
+
+    def edit_role_map(self):
+        """Operator-editable role/profile map JSON inspector & local validator."""
+        dlg=QDialog(self)
+        dlg.setWindowTitle('Rol / Profil Haritası Düzenle ve Doğrula')
+        dlg.resize(780,580)
+        lay=QVBoxLayout(dlg)
+        info=QLabel(
+            'Her rolün sağlayıcı, model, bağlam, çağrı bütçesi ve yetki atamasını inceleyin veya düzenleyin. '
+            'Yerel doğrulama tüm şema/izin/LAB sınırlarını denetler; desteklenmeyen kombinasyonlar açıkça reddedilir.'
+        )
+        info.setWordWrap(True);info.setTextFormat(Qt.PlainText);lay.addWidget(info)
+        editor=QPlainTextEdit()
+        try:
+            current_doc=self.document('0'*64)
+            editor.setPlainText(json.dumps(current_doc,ensure_ascii=False,indent=2))
+        except ValueError as exc:
+            snapshot=dict(
+                note='Mevcut panel henüz tam geçerli değil: '+str(exc),
+                roles={r:dict(mode=row['mode'].currentData(),provider=row['provider'].currentData(),
+                              model=row['model'].currentText(),calls=row['calls'].value(),
+                              pinned=row['pin'].isChecked(),full_intervention=row['authority'].isChecked())
+                       for r,row in self.rows.items()},
+            )
+            editor.setPlainText(json.dumps(snapshot,ensure_ascii=False,indent=2))
+        lay.addWidget(editor,1)
+        status=QLabel('');status.setWordWrap(True);status.setTextFormat(Qt.PlainText);lay.addWidget(status)
+        btn_row=QHBoxLayout()
+        validate_btn=QPushButton('Yerel doğrula')
+        import_btn=QPushButton('JSON içe aktar…')
+        export_btn=QPushButton('JSON dışa aktar…')
+        apply_btn=QPushButton('Haritayı uygula')
+        apply_btn.setEnabled(not self.locked)
+        close_btn=QPushButton('Kapat')
+        for b in (validate_btn,import_btn,export_btn,apply_btn,close_btn):btn_row.addWidget(b)
+        lay.addLayout(btn_row)
+
+        def _parse_and_validate():
+            raw=json.loads(editor.toPlainText())
+            ok,issues,_=validate_role_map_preview(raw,lab_context=self._lab_context)
+            if not ok:
+                status.setText('Doğrulama BAŞARISIZ:\n• ' + '\n• '.join(issues))
+                return None
+            validated=validate_policy(raw)
+            status.setText('Doğrulama BAŞARILI: Şema, bütçe, transfer izinleri ve LAB uyumluluğu geçerli.')
+            return validated
+
+        def _on_validate():
+            try:_parse_and_validate()
+            except Exception as exc:status.setText('Doğrulama hatası: '+str(exc))
+
+        def _on_import():
+            path,_=QFileDialog.getOpenFileName(dlg,'Rol haritası JSON seç','','JSON (*.json)')
+            if not path:return
+            try:
+                editor.setPlainText(Path(path).read_text(encoding='utf-8'))
+                _on_validate()
+            except OSError as exc:status.setText('Dosya okunamadı: '+str(exc))
+
+        def _on_export():
+            path,_=QFileDialog.getSaveFileName(dlg,'Rol haritasını kaydet','','JSON (*.json)')
+            if not path:return
+            try:
+                Path(path).write_text(editor.toPlainText(),encoding='utf-8')
+                status.setText('Kaydedildi: '+path)
+            except OSError as exc:status.setText('Kaydedilemedi: '+str(exc))
+
+        def _on_apply():
+            if self.locked:return
+            try:
+                validated=_parse_and_validate()
+                if validated is None:return
+                self.set_document(validated)
+                dlg.accept()
+            except Exception as exc:
+                status.setText('Uygulanamadı: '+str(exc))
+
+        validate_btn.clicked.connect(_on_validate)
+        import_btn.clicked.connect(_on_import)
+        export_btn.clicked.connect(_on_export)
+        apply_btn.clicked.connect(_on_apply)
+        close_btn.clicked.connect(dlg.reject)
+        _on_validate()
+        dlg.exec_()
+
+    def set_lmstudio_hooks(self,*,pre_apply=None,post_apply=None):
+        self._lmstudio_pre_apply=pre_apply
+        self._lmstudio_post_apply=post_apply
+
+    def lmstudio_state(self):
+        return copy.deepcopy(self._lmstudio_state) if self._lmstudio_state is not None else None
+
+    def invalidate_lmstudio_refresh(self):
+        self._lmstudio_request_seq+=1
+        self._lmstudio_state=None
+
+    def closeEvent(self,event):
+        self._closed=True
+        self.invalidate_lmstudio_refresh()
+        super().closeEvent(event)
+
+    def _models(self,role,selected=None):
+        row=self.rows[role];old=selected or row['model'].currentData();row['model'].clear()
+        for key,entry in self.catalog.items():
+            if entry['profile']['provider']==row['provider'].currentData():
+                row['model'].addItem(entry['profile']['model'],key);row['model'].setItemData(row['model'].count()-1,entry['label'],Qt.ToolTipRole)
+        index=row['model'].findData(old)
+        if index>=0:row['model'].setCurrentIndex(index)
+        elif selected is not None:
+            row['model'].addItem('Önceki seçim artık kullanılabilir değil — yeniden seçin',selected)
+            row['model'].setCurrentIndex(row['model'].count()-1)
+        elif row['mode'].currentData()=='default' and not row['pin'].isChecked():
+            row['model'].setCurrentIndex(-1)
+        self._manual(role)
+
+    def _on_fallback_slot_changed(self,combo):
+        if combo.currentData() is not None and not self.auto_fallback.isChecked():
+            self.auto_fallback.blockSignals(True)
+            self.auto_fallback.setChecked(True)
+            self.auto_fallback.blockSignals(False)
+        self._update_fallback_policy_notice()
+        self._update_notice()
+
+    def _on_auto_fallback_toggled(self,checked):
+        if not checked:
+            for combo in self.fallback_slots:
+                combo.blockSignals(True)
+                combo.setCurrentIndex(0)
+                combo.blockSignals(False)
+        self._update_fallback_policy_notice()
+        self._update_notice()
+
+    def set_catalog(self,entries):
+        if self.locked:return
+        # Collapse repeated proof receipts for the same account/model, no two-model limit.
+        merged={}
+        for e in [*self.catalog.values(),*entries]:
+            p=e['profile'];key=(p['provider'],p['model'],p.get('base'),p.get('account',{}).get('account_id'),p.get('bridge_path'))
+            merged[key]=copy.deepcopy(e)
+        self.catalog={e['id']:e for e in merged.values()}
+        for role,row in self.rows.items():
+            selected=row['model'].currentData();provider=row['provider'].currentData()
+            row['provider'].blockSignals(True);row['provider'].clear()
+            for key,label in [('lmstudio','LM Studio'),('ollama','Ollama'),('chatgpt','ChatGPT OAuth'),('gemini','Gemini API'),('antigravity','Antigravity (MCP)')]:
+                if key=='lmstudio' or any(e['profile']['provider']==key for e in self.catalog.values()):row['provider'].addItem(label,key)
+            index=row['provider'].findData(provider);row['provider'].setCurrentIndex(max(0,index));row['provider'].blockSignals(False)
+            self._models(role,selected)
+        for combo in self.fallback_slots:
+            fb_prev=combo.currentData()
+            combo.blockSignals(True)
+            combo.clear()
+            combo.addItem('— Seçilmedi —',None)
+            for key,entry in self.catalog.items():
+                combo.addItem(entry['profile']['provider']+' / '+entry['profile']['model'],key)
+                combo.setItemData(combo.count()-1,entry['label'],Qt.ToolTipRole)
+            idx=combo.findData(fb_prev)
+            combo.setCurrentIndex(idx if idx>=0 else 0)
+            combo.blockSignals(False)
+        return self.apply_default(include_manual=False)
+
+    def refresh(self,_checked=False,*,auto=False):
+        if self.locked or self._closed:return False
+        provider,base,model=self.primary()
+        if provider!='lmstudio':
+            if not auto:
+                self._update_notice('Bu panelin LM Studio yenilemesi için yerel sağlayıcı LM Studio olmalı; Ollama için "Ollama modellerini listele" düğmesini kullanın.')
+            return False
+        from rea_model_adapter import LocalModelAdapter
+        try:
+            LocalModelAdapter('lmstudio',base,'catalog-only')
+        except (ValueError,TypeError):
+            if not auto:
+                self._update_notice('Geçersiz yerel LM Studio adresi: yalnız yerel loopback HTTP adresi desteklenir.')
+            return False
+        if (_worker_running(self._lmstudio_worker)
+                and self._lmstudio_worker.base==base
+                and self._lmstudio_worker_seq==self._lmstudio_request_seq):
+            return False
+        self._lmstudio_request_seq+=1
+        seq=self._lmstudio_request_seq
+        worker=CatalogueWorker(base,request_seq=seq,auto=auto)
+        self.worker=worker
+        self._lmstudio_worker=worker
+        self._lmstudio_worker_seq=seq
+        _workers.add(worker)
+        worker.finished.connect(lambda w=worker:_workers.discard(w))
+        worker.result.connect(self._handle_lmstudio_result)
+        if auto and not self.catalog:
+            self._update_notice('Yüklü LM Studio modelleri salt-okunur kontrol ediliyor…')
+        worker.start()
+        return True
+
+    def _handle_lmstudio_result(self,entries,message):
+        worker=self.sender()
+        if worker is None or self._closed or self.locked:return
+        if worker.request_seq!=self._lmstudio_request_seq:return
+        cur_provider,cur_base,_=self.primary()
+        if cur_provider!='lmstudio' or cur_base!=worker.base:return
+        # Replace stale LM Studio availability while preserving Ollama/cloud entries.
+        self.catalog={k:e for k,e in self.catalog.items() if e['profile']['provider']!='lmstudio'}
+        if not worker.ok:
+            err=worker.error or message
+            self._lmstudio_state=dict(status='error',base=worker.base,models=(),error=err)
+            self.set_catalog([])
+            self._update_notice(
+                f'LM Studio sunucusuna erişilemedi ({err}). Otomatik model yüklenmedi; '
+                'bağlantıyı kontrol edip yenileyin veya Ollama/bulut/manuel seçimle devam edin.'
+            )
+            if self._lmstudio_post_apply is not None:
+                self._lmstudio_post_apply(dict(status='error',base=worker.base,matched=False,auto=worker.auto,error=err))
+            return
+        loaded=[e for e in entries if e.get('profile',{}).get('provider')=='lmstudio' and e.get('profile',{}).get('base')==worker.base]
+        if not loaded:
+            self._lmstudio_state=dict(status='empty',base=worker.base,models=(),error='')
+            self.set_catalog([])
+            self._update_notice(
+                'LM Studio üzerinde yüklü model bulunamadı. Otomatik model indirilmedi veya yüklenmedi; '
+                'LM Studio içinde model yükleyip yenileyin ya da başka bir sağlayıcı/manuel model seçin.'
+            )
+            if self._lmstudio_post_apply is not None:
+                self._lmstudio_post_apply(dict(status='empty',base=worker.base,matched=False,auto=worker.auto,error=''))
+            return
+        model_names=tuple(e['profile']['model'] for e in loaded)
+        self._lmstudio_state=dict(status='loaded',base=worker.base,models=model_names,error='')
+        if self._lmstudio_pre_apply is not None:
+            self._lmstudio_pre_apply(loaded,worker.base,worker.auto)
+        match=self.set_catalog(loaded)
+        if match is not None:
+            self._update_notice(message)
+        if self._lmstudio_post_apply is not None:
+            self._lmstudio_post_apply(dict(status='loaded',base=worker.base,matched=match is not None,auto=worker.auto,models=model_names))
+
+    def refresh_ollama(self,base=None):
+        if self.locked or _worker_running(self.worker):return
+        provider,form_base,_=self.primary()
+        target_base=base or (form_base if provider=='ollama' else 'http://127.0.0.1:11434')
+        self.catalog={k:e for k,e in self.catalog.items() if e['profile']['provider']!='ollama'}
+        self.worker=OllamaCatalogueWorker(target_base);_workers.add(self.worker);self.worker.finished.connect(lambda w=self.worker:_workers.discard(w));self.worker.result.connect(self._catalogue_result);self.worker.start()
+
+    def refresh_chatgpt(self):
+        if self.locked or _worker_running(self.worker):return
+        self.worker=ChatGPTCatalogueWorker(self.auth_directory);_workers.add(self.worker);self.worker.finished.connect(lambda w=self.worker:_workers.discard(w));self.worker.result.connect(self._catalogue_result);self.worker.start()
+
+    def refresh_gemini(self):
+        if self.locked or _worker_running(self.worker):return
+        self.worker=GeminiCatalogueWorker();_workers.add(self.worker);self.worker.finished.connect(lambda w=self.worker:_workers.discard(w));self.worker.result.connect(self._catalogue_result);self.worker.start()
+
+    def test_connections(self):
+        if _worker_running(self.worker):return
+        seen={};profiles=[]
+        for role in ('planner','analyst','analyst-review','critic'):
+            key=self.rows[role]['model'].currentData()
+            if key in self.catalog and key not in seen:
+                seen[key]=True;profiles.append((role,self.catalog[key]['profile']))
+        for idx,combo in enumerate(self.fallback_slots,start=1):
+            key=combo.currentData()
+            if key in self.catalog and key not in seen:
+                seen[key]=True;profiles.append((f'yedek-{idx}',self.catalog[key]['profile']))
+        for role in ACTIVE_FALLBACK_ROLES:
+            for idx,key in enumerate(self.role_fallback_preferences.get(role,()),start=1):
+                if key in self.catalog and key not in seen:
+                    seen[key]=True;profiles.append((f'{role}-yedek-{idx}',self.catalog[key]['profile']))
+        if not profiles:
+            self._update_notice('Test edilecek seçili model veya yedek bulunmuyor.');return
+        transfer=dict(allow_goal=self.goal_grant.isChecked(),allow_task_scope=self.scope_grant.isChecked(),allow_excerpts=self.excerpt_grant.isChecked())
+        self._update_notice('Seçili birincil modeller ve yedek sırası canlı bağlantı/hazırlık testinden geçiriliyor…')
+        self.worker=ConnectionTestWorker(profiles,transfer,allow_ollama_load=self.allow_ollama_load.isChecked());_workers.add(self.worker)
+        self.worker.finished.connect(lambda w=self.worker:_workers.discard(w))
+        self.worker.result.connect(self._connection_test_result);self.worker.start()
+
+    def _connection_test_result(self,outcomes):
+        self.last_connection_tests=list(outcomes)
+        lines=[]
+        for o in outcomes:
+            status='DOĞRULANDI' if o.get('ok') else 'BAŞARISIZ'
+            extra=(' ('+str(o.get('elapsed'))+'s)' if o.get('ok') else ' — '+str(o.get('reason','')))
+            prefix=f"[{o['slot']}] " if o.get('slot') else ''
+            lines.append(f"{prefix}{o.get('provider')}/{o.get('model')}: {status}{extra}")
+        self._update_fallback_policy_notice()
+        self._update_notice('Bağlantı testi: '+' | '.join(lines))
+
+    def _catalogue_result(self,entries,message):
+        self.set_catalog(entries);self._update_notice(message)
+
+    def refresh_antigravity(self):
+        if self.locked or _worker_running(self.worker):return
+        self.worker=AntigravityCatalogueWorker()
+        _workers.add(self.worker)
+        self.worker.finished.connect(lambda w=self.worker:_workers.discard(w))
+        self.worker.result.connect(self._antigravity_result)
+        self.worker.start()
+
+    def _antigravity_result(self,entries,message,state=None):
+        if self.locked:return
+        if isinstance(state,dict):
+            self._antigravity_state=copy.deepcopy(state)
+        if entries:
+            self.catalog={key:e for key,e in self.catalog.items() if e['profile']['provider']!='antigravity'}
+        self._catalogue_result(entries,message)
+
+    def choose_proof(self):
+        if self.locked:return
+        path,_=QFileDialog.getOpenFileName(self,'Başarılı OAuth inference içeren SQLite kaydı','','SQLite (*.sqlite)')
+        if not path:return
+        try:
+            entries=cloud_proof(path,self.auth_directory);self.set_catalog(entries)
+            self._update_notice('Kayıt ve seçili hesap salt okunur doğrulandı; bulut isteği gönderilmedi.')
+        except Exception as exc:self._update_notice('OAuth kaydı kullanılabilir değil: '+str(exc)[:300])
+
+    def choose_auth_directory(self):
+        if self.locked:return
+        path=QFileDialog.getExistingDirectory(self,'Mevcut AnkaRe OAuth profil dizini',str(self.auth_directory))
+        if path:
+            self.auth_directory=Path(path)
+            self._update_notice('OAuth profil dizini seçildi. Token okunarak ekrana yazılmaz, yenilenmez veya kopyalanmaz. Başarılı inference kaydıyla doğrulayın.')
+
+    def apply_default(self,include_manual=True):
+        if self.locked:return None
+        provider,base,model=self.primary()
+        match=next((k for k,e in self.catalog.items() if e['profile']['provider']==provider and e['profile']['base']==base and e['profile']['model']==model),None)
+        for role,row in self.rows.items():
+            if row['pin'].isChecked():continue
+            if not include_manual and row['mode'].currentData()=='manual':continue
+            if match is not None:
+                row['mode'].setCurrentIndex(0);row['provider'].setCurrentIndex(row['provider'].findData(provider));self._models(role,match)
+            elif row['mode'].currentData()=='default' and row['model'].currentData() in self.catalog:
+                row['model'].setCurrentIndex(-1)
+        if match is not None:
+            self._update_notice('')
+        elif model:
+            self._update_notice(
+                f'Varsayılan kural uygulanamadı: formdaki yerel model ({model}) yüklü katalogda yok; '
+                'otomatik değiştirilmedi. Yüklü bir model seçin veya manuel rol ataması yapın.'
+            )
+        else:
+            self._update_notice('Varsayılan kural uygulanamadı: formdaki yerel model yüklü katalogda yok. Manuel seçim veya katalog yenileme gerekli.')
+        return match
+
+    def set_lab_context(self,selection,ida=None,lab_tools=None,x64dbg_gui=None,hypervisor=None,guest_os=None):
+        self._lab_context=dict(selection=selection,ida=ida,lab_tools=lab_tools,x64dbg_gui=x64dbg_gui,hypervisor=hypervisor,guest_os=guest_os) if selection is not None else None
+        self._update_lab_capability_notice()
+        self.readinessChanged.emit()
+
+    def _update_lab_capability_notice(self):
+        if not hasattr(self,'lab_capability_notice'):return
+        granted=[role for role,row in self.rows.items() if row['authority'].isChecked()]
+        ctx=getattr(self,'_lab_context',None)
+        if ctx is None:
+            mode='LAB geniş seçili roller: '+', '.join(granted)+' (BAŞLATMA ENGELLİ: önce uzak LAB seçin)' if granted else 'LAB geniş KAPALI (varsayılan güvenli mod)'
+            self.lab_capability_notice.setText('Yürütme ortamı: Yerel Kubuntu · '+mode)
+            return
+        binding=(ctx.get('selection') or {}).get('binding') or {}
+        worker=binding.get('worker') or {}
+        machine=str(worker.get('machine_id','?'))[:12]
+        hv=ctx.get('hypervisor') if isinstance(ctx.get('hypervisor'),dict) else None
+        hv_desc=(f" · Proxmox {hv.get('node','?')}/{hv.get('vmid','?')}" if hv and hv.get('provider')=='proxmox' else '')
+        gos=ctx.get('guest_os') if isinstance(ctx.get('guest_os'),dict) else None
+        if gos is not None and gos.get('trusted'):
+            from rea_lab_os_context import format_guest_os_summary
+            os_desc=format_guest_os_summary(gos)
+        else:
+            os_desc=f"{worker.get('os','?')}/{worker.get('architecture','?')}"
+        os_family = (gos or {}).get('family', 'windows' if str(worker.get('os', '')).lower().startswith('win') else 'unknown')
+        os_src = (gos or {}).get('source', 'authenticated_worker')
+        lines=[f"Seçili LAB: {binding.get('lab_id','?')} · Makine: {machine}… · {os_desc} · Kaynak: {os_src}{hv_desc}"]
+        if os_family == 'linux':
+            lines.append(
+                'Linux LAB yürütme sınırı: sınırlı POSIX statik analiz adaptörleri (file/readelf/objdump/strings/rabin2/yara · '
+                'hedef ikili çalıştırılmaz; Windows PowerShell/x64dbg kapalı; canlı gdb/lldb ayrı yetki kapılı).'
+            )
+        elif granted:
+            lines.append('LAB geniş AÇIK ('+', '.join(granted)+'): PowerShell/CMD terminal, dosya sistemi (list/stat/read/hash/write/copy/move/remove), RE araç keşif/çalıştırma'
+                         +(' + IDA MCP' if ctx.get('ida') else '')+' — Kubuntu izole; Windows terminal OS sandbox değildir; orijinal PE/IDB lab_fs_* korumalı.')
+        else:
+            lines.append('LAB geniş KAPALI: yalnız salt-okunur / varsayılan kayıtlı analiz sınırları'
+                         +(' (IDA MCP bağlı)' if ctx.get('ida') else '')+'.')
+        lt=ctx.get('lab_tools')
+        if isinstance(lt,dict) and lt.get('supported'):
+            avail=', '.join(lt.get('available') or ()) or 'yok'
+            unavail=', '.join(lt.get('unavailable') or ()) or 'yok'
+            lines.append(f'Doğrulanmış LAB araçları — Kullanılabilir: {avail} | Eksik: {unavail}')
+        xg=ctx.get('x64dbg_gui')
+        if os_family == 'windows' and isinstance(xg,dict) and xg.get('supported'):
+            sess=xg.get('session') or {}
+            gui_meta=xg.get('x64dbg_gui') or {}
+            owned=[s for s in (xg.get('owned_sessions') or ()) if s.get('alive')]
+            active_str=', '.join(f"PID={s.get('debugger_pid')} hedef={str(s.get('fixture_sha256',''))[:10]}" for s in owned) or 'yok'
+            status='HAZIR' if xg.get('gui_ready') else ('KİLİTLİ/ENGELLİ: '+', '.join(xg.get('blocked_reasons') or ('hazır değil',)))
+            gate='oturum işlemleri yalnız LAB geniş AÇIK roller için etkin' if (xg.get('gui_ready') and granted) else 'oturum işlemleri kapalı (LAB geniş AÇIK + Session 1 hazır gerekli)'
+            dbg_path_bit=(f" · Seçili: {gui_meta.get('path')} [{str(gui_meta.get('sha256',''))[:12]}…]" if gui_meta.get('path') else '')
+            lines.append(
+                f"İnteraktif x64dbg GUI: {status} · Session {sess.get('active_console_session_id','?')} · SID {sess.get('user_sid','?')}{dbg_path_bit} "
+                f"· Aktif debugger: {active_str} · Yetki: {gate} · (keşif: salt-okunur; headless öncelikli)"
+            )
+        self.lab_capability_notice.setText('\n'.join(lines))
+
+    def _update_notice(self,message=None):
+        # Status messages never cache a snapshot of mutable role selections.
+        if message is not None:self._notice_status=message
+        status=getattr(self,'_notice_status','')
+        self.notice.setText((status+'\n' if status else '')+self.explanation())
+        self._update_lab_capability_notice()
+        self._update_validation_notice()
+        self._update_fallback_policy_notice()
+        self.readinessChanged.emit()
+
+    def explanation(self):
+        lines=[]
+        for role,row in self.rows.items():
+            mode='manuel seçim' if row['mode'].currentData()=='manual' else 'kural: formdaki mevcut yerel model'
+            selected=row['model'].currentText() or 'Model seçilmedi'
+            lines.append(role+': '+mode+' → '+row['provider'].currentText()+' / '+selected+
+                         (' [sabit]' if row['pin'].isChecked() else '')+
+                         (' [LAB geniş]' if row['authority'].isChecked() else ''))
+        bench=[f'{i}. {c.currentText()}' for i,c in enumerate(getattr(self,'fallback_slots',()),start=1) if c.currentData() is not None]
+        if bench and getattr(self,'auto_fallback',None) and self.auto_fallback.isChecked():
+            lines.append('Yedek sırası: '+' → '.join(bench))
+        pr_lines=[]
+        for r in ACTIVE_FALLBACK_ROLES:
+            keys=[k for k in self.role_fallback_preferences.get(r,()) if k in self.catalog]
+            if keys:
+                names=' → '.join(f"{self.catalog[k]['profile']['provider']}/{self.catalog[k]['profile']['model']}" for k in keys)
+                pr_lines.append(f'{r}: {names}')
+        if pr_lines:
+            state_lbl='AÇIK (denetimli)' if (getattr(self,'auto_fallback',None) and self.auto_fallback.isChecked()) else 'KAPALI (yalnız tercih)'
+            lines.append(f'Rol bazlı yedekler [{state_lbl}]: ' + ' | '.join(pr_lines))
+        return '\n'.join(lines)
+
+    def document(self,target):
+        roles={};profiles={}
+        for role,row in self.rows.items():
+            key=row['model'].currentData()
+            if key not in self.catalog:raise ValueError(role+': kullanılabilir model seçilmedi')
+            profile=copy.deepcopy(self.catalog[key]['profile'])
+            chosen_ctx=row['context_opt'].currentData() if 'context_opt' in row else None
+            if (profile.get('provider')=='ollama' and row['mode'].currentData()=='manual'
+                    and isinstance(chosen_ctx,int) and chosen_ctx!=profile.get('context')):
+                profile.pop('capability_snapshot',None)
+                profile.pop('capability_sha256',None)
+                profile.pop('transport',None)
+                profile['context']=chosen_ctx
+                if self.policy_schema==SCHEMA:profile=enrich_profile(profile)
+                key=fingerprint(profile)
+            elif self.policy_schema==SCHEMA:
+                profile=enrich_profile(profile)
+            profiles[key]=profile
+            if row['mode'].currentData()=='default' and not row['pin'].isChecked():
+                if (profile['provider'],profile['base'],profile['model'])!=self.primary():raise ValueError('Varsayılan kuralı uygulayın veya manuel seçim yapın')
+            roles[role]=dict(profile=key,mode=row['mode'].currentData(),locked=row['pin'].isChecked(),reasoning=copy.deepcopy(LEGACY) if self.policy_schema==SCHEMA else None,calls=row['calls'].value(),
+                full_intervention=row['authority'].isChecked(),rule='manual-pinned' if row['mode'].currentData()=='manual' else 'current-local-form-model')
+        grant=copy.deepcopy(AUTHORITY)
+        grant['full_intervention']=any(v['full_intervention'] for v in roles.values())
+        doc=dict(schema=self.policy_schema,target_sha256=target,roles=roles,profiles=profiles,authority=grant,
+            transfer=dict(allow_goal=self.goal_grant.isChecked(),allow_task_scope=self.scope_grant.isChecked(),allow_excerpts=self.excerpt_grant.isChecked()))
+        bench_ids=[]
+        per_role_doc={}
+        for role in ACTIVE_FALLBACK_ROLES:
+            r_keys=[k for k in self.role_fallback_preferences.get(role,()) if k is not None]
+            if not r_keys:continue
+            r_out=[]
+            for idx_r,fb_key in enumerate(r_keys,start=1):
+                if fb_key not in self.catalog:raise ValueError(f'{role} {idx_r}. yedek için geçerli bir model seçin')
+                if fb_key in r_out:raise ValueError(f'{role}: aynı model birden fazla yedek sırasında seçilemez')
+                fb_prof=copy.deepcopy(self.catalog[fb_key]['profile'])
+                if self.policy_schema==SCHEMA:fb_prof=enrich_profile(fb_prof)
+                profiles[fb_key]=fb_prof
+                r_out.append(fb_key)
+            per_role_doc[role]=r_out
+        if self.auto_fallback.isChecked():
+            for idx,combo in enumerate(self.fallback_slots,start=1):
+                fb_key=combo.currentData()
+                if fb_key is None:continue
+                if fb_key not in self.catalog:raise ValueError(f'{idx}. yedek için geçerli bir model seçin')
+                if fb_key in bench_ids:raise ValueError('Yedek listesinde aynı model birden fazla kez seçilemez')
+                fb_prof=copy.deepcopy(self.catalog[fb_key]['profile'])
+                if self.policy_schema==SCHEMA:fb_prof=enrich_profile(fb_prof)
+                profiles[fb_key]=fb_prof
+                bench_ids.append(fb_key)
+            if not bench_ids and not per_role_doc:
+                raise ValueError('Sıralı yedek etkinse en az bir ortak veya rol bazlı yedek model seçin')
+            fb_doc=dict(auto_fallback=True,profiles=bench_ids)
+            if per_role_doc:fb_doc['per_role']=per_role_doc
+            if self.allow_ollama_load.isChecked():fb_doc['allow_ollama_load']=True
+            doc['fallback']=fb_doc
+        elif per_role_doc or self.allow_ollama_load.isChecked():
+            fb_doc=dict(auto_fallback=False,profiles=[])
+            if per_role_doc:fb_doc['per_role']=per_role_doc
+            if self.allow_ollama_load.isChecked():fb_doc['allow_ollama_load']=True
+            doc['fallback']=fb_doc
+        return validate_policy(doc)
+
+    def set_document(self,document):
+        if document is None:
+            self.policy_schema=SCHEMA
+            self.enabled_box.setChecked(False)
+            self.auto_fallback.setChecked(False)
+            self.allow_ollama_load.setChecked(False)
+            self.role_fallback_preferences={r:[] for r in ACTIVE_FALLBACK_ROLES}
+            for combo in self.fallback_slots:
+                combo.blockSignals(True);combo.setCurrentIndex(0);combo.blockSignals(False)
+            for w in (self.goal_grant,self.scope_grant,self.excerpt_grant):w.setChecked(False)
+            for row in self.rows.values():row['authority'].setChecked(False)
+            self._update_fallback_policy_notice()
+            self._refresh_role_capabilities()
+            return
+        p=validate_policy(document);self.locked=False;self.policy_schema=p['schema']
+        cloud=next((v for v in p['profiles'].values() if v['provider']=='chatgpt'),None)
+        if cloud:self.auth_directory=Path(cloud['auth_directory'])
+        self.set_catalog([dict(id=k,label=v['model']+' — kaydedilmiş atama',profile=v) for k,v in p['profiles'].items()])
+        for role,value in p['roles'].items():
+            row=self.rows[role];row['pin'].setChecked(value['locked']);row['mode'].setCurrentIndex(row['mode'].findData(value['mode']))
+            row['provider'].setCurrentIndex(row['provider'].findData(p['profiles'][value['profile']]['provider']));self._models(role,value['profile']);row['calls'].setValue(value['calls']);row['authority'].setChecked(value['full_intervention'])
+        fb=p.get('fallback') or {}
+        fb_ids=list(fb['profiles']) if isinstance(fb.get('profiles'),list) else ([fb['profile']] if fb.get('profile') else [])
+        raw_pr=fb.get('per_role') if isinstance(fb.get('per_role'),dict) else {}
+        self.role_fallback_preferences={r:list(raw_pr.get(r) or ()) for r in ACTIVE_FALLBACK_ROLES}
+        self.auto_fallback.blockSignals(True)
+        self.auto_fallback.setChecked(bool(fb.get('auto_fallback')))
+        self.auto_fallback.blockSignals(False)
+        self.allow_ollama_load.setChecked(bool(fb.get('allow_ollama_load',False)))
+        for idx,combo in enumerate(self.fallback_slots):
+            combo.blockSignals(True)
+            target_id=fb_ids[idx] if idx<len(fb_ids) else None
+            found=combo.findData(target_id) if target_id is not None else 0
+            combo.setCurrentIndex(found if found>=0 else 0)
+            combo.blockSignals(False)
+        for widget,key in ((self.goal_grant,'allow_goal'),(self.scope_grant,'allow_task_scope'),(self.excerpt_grant,'allow_excerpts')):widget.setChecked(p['transfer'][key])
+        self._update_fallback_policy_notice()
+        self._refresh_role_capabilities()
+        self.enabled_box.setChecked(True);self._update_notice('')
+
+    def reset_defaults(self):
+        self.invalidate_lmstudio_refresh()
+        self._antigravity_state=None
+        self.locked=False
+        self.policy_schema=SCHEMA
+        self.catalog={}
+        self.last_connection_tests=[]
+        self.role_fallback_preferences={r:[] for r in ('planner','analyst','analyst-review','critic')}
+        self.enabled_box.setChecked(False)
+        self.auto_fallback.blockSignals(True);self.auto_fallback.setChecked(False);self.auto_fallback.blockSignals(False)
+        self.allow_ollama_load.setChecked(False)
+        for combo in self.fallback_slots:
+            combo.blockSignals(True);combo.clear();combo.addItem('— Seçilmedi —',None);combo.setCurrentIndex(0);combo.blockSignals(False)
+        for w in (self.goal_grant,self.scope_grant,self.excerpt_grant):w.setChecked(False)
+        for role,row in self.rows.items():
+            row['pin'].blockSignals(True);row['pin'].setChecked(False);row['pin'].blockSignals(False)
+            row['authority'].blockSignals(True);row['authority'].setChecked(False);row['authority'].blockSignals(False)
+            row['calls'].blockSignals(True);row['calls'].setValue(4 if role=='critic' else 2);row['calls'].blockSignals(False)
+            row['mode'].blockSignals(True);row['mode'].setCurrentIndex(0);row['mode'].blockSignals(False)
+            row['provider'].blockSignals(True);row['provider'].clear();row['provider'].addItem('LM Studio','lmstudio');row['provider'].setCurrentIndex(0);row['provider'].blockSignals(False)
+            row['model'].blockSignals(True);row['model'].clear();row['model'].blockSignals(False)
+            self._manual(role)
+        self._update_fallback_policy_notice()
+        self._refresh_role_capabilities()
+        self._update_notice('Otomatik seçenek: formdaki mevcut yerel modeli kullanır. Başarı/performans seçicisi değildir.')
+
+    def set_locked(self,locked):
+        self.locked=locked
+        if locked:
+            self.invalidate_lmstudio_refresh()
+        for w in (self.enabled_box,self.refresh_button,self.ollama_button,self.chatgpt_button,self.gemini_button,self.default_button,self.proof_button,self.antigravity_button,self.auth_button,self.role_fallback_button,self.auto_fallback,self.allow_ollama_load,self.goal_grant,self.scope_grant,self.excerpt_grant):w.setEnabled(not locked)
+        for combo in self.fallback_slots:combo.setEnabled(not locked)
+        for role,row in self.rows.items():
+            for key in ('mode','calls','pin'):row[key].setEnabled(not locked)
+            row['authority'].setEnabled(not locked and role not in ('semantic','critic-final'))
+            if 'context_opt' in row:
+                row['context_opt'].setEnabled(not locked and row['mode'].currentData()=='manual' and row['provider'].currentData()=='ollama')
+            self._manual(role)

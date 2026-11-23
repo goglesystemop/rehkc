@@ -115,9 +115,21 @@ class ActivationTest(unittest.TestCase):
         with self.assertRaises(PermissionError):
             permits_call(dict(self.record,phase='closed'),dict(method='submit',arguments=args))
 
-    def test_invalid_scm_closure_is_persisted_as_unknown(self):
+    def _make_ephemeral_transport(self, *, with_ssh=False):
         transport=SshLabTransport.__new__(SshLabTransport)
-        transport.profile=self.profile
+        transport.permanent=False
+        if with_ssh:
+            transport.registry={'transport':dict(mode='endpoint',port=22,user='operator',host='lab.invalid')}
+            transport.observer=Mock()
+            transport.observer._pin.return_value=('ssh-ed25519','pin')
+            transport.profile=dict(root=r'C:\ProgramData\rea-lab-'+'0'*32,manifest_sha256=MANIFEST,
+                                   relay_sha256=MANIFEST,client_profile_sha256=MANIFEST)
+        else:
+            transport.profile=self.profile
+        return transport
+
+    def test_invalid_scm_closure_is_persisted_as_unknown(self):
+        transport=self._make_ephemeral_transport()
         stopped=dict(state=1,pid=0)
         running=dict(state=4,pid=10)
         reply=dict(activation_id=fingerprint(self.doc),machine_id=MACHINE,
@@ -138,12 +150,7 @@ class ActivationTest(unittest.TestCase):
         self.assertEqual(master.record.call_args.args[2]['state'],'unknown')
 
     def test_malformed_ssh_reply_is_an_unconfirmed_outcome(self):
-        transport=SshLabTransport.__new__(SshLabTransport)
-        transport.registry={'transport':dict(mode='endpoint',port=22,user='operator',host='lab.invalid')}
-        transport.observer=Mock()
-        transport.observer._pin.return_value=('ssh-ed25519','pin')
-        transport.profile=dict(root=r'C:\ProgramData\rea-lab-'+'0'*32, manifest_sha256=MANIFEST,
-                               relay_sha256=MANIFEST,client_profile_sha256=MANIFEST)
+        transport=self._make_ephemeral_transport(with_ssh=True)
         for raw in (b'{invalid', b'[]'):
             with patch('rea_lab_ssh_transport.bounded_process',return_value=(0,raw,b'')):
                 with self.assertRaisesRegex(RecoveryRequired,'Invalid SSH relay reply'):
@@ -158,12 +165,7 @@ class ActivationTest(unittest.TestCase):
                 witness=dict(scope_sha=native['operation_id'],status=dict(state=state),scm_call='CreateServiceW')
                 fixture=('import sys,time; sys.stdin.buffer.readline(); '
                          f'print({json.dumps(witness)!r},flush=True); time.sleep(30)')
-                transport=SshLabTransport.__new__(SshLabTransport)
-                transport.registry={'transport':dict(mode='endpoint',port=22,user='operator',host='lab.invalid')}
-                transport.observer=Mock()
-                transport.observer._pin.return_value=('ssh-ed25519','pin')
-                transport.profile=dict(root=r'C:\ProgramData\rea-lab-'+'0'*32,manifest_sha256=MANIFEST,
-                                       relay_sha256=MANIFEST,client_profile_sha256=MANIFEST)
+                transport=self._make_ephemeral_transport(with_ssh=True)
                 lab=SimpleNamespace(bound=scope, _call=lambda method, **args: transport._run(
                     dict(method=method,arguments=dict(scope,**args)),5))
                 proof={}

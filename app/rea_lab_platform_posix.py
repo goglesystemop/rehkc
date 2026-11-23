@@ -11,6 +11,13 @@ import subprocess
 import tempfile
 import uuid
 
+_BOOT_ID = Path('/proc/sys/kernel/random/boot_id')
+
+
+def _process_status(proc):
+    return (proc / 'stat').read_text().rsplit(')', 1)[1].split()
+
+
 class PosixStorage:
     def private_directory(self,path):
         path=Path(path).absolute();path.mkdir(mode=0o700,parents=True,exist_ok=True);info=path.lstat()
@@ -61,10 +68,14 @@ class PosixSecrets:
         return bytes.fromhex(key)
 
 class PosixProcesses:
+    def _process_identity(self, pid):
+        proc = Path('/proc', str(pid))
+        status = _process_status(proc)
+        return dict(pid=pid, uid=proc.stat().st_uid, start_ticks=status[19],
+                    command_sha256=hashlib.sha256((proc / 'cmdline').read_bytes()).hexdigest())
+
     def identity(self,pid=None):
-        pid=pid or os.getpid();proc=Path('/proc',str(pid));status=proc.joinpath('stat').read_text().rsplit(')',1)[1].split()
-        return dict(pid=pid,uid=proc.stat().st_uid,start_ticks=status[19],boot_id=Path('/proc/sys/kernel/random/boot_id').read_text().strip(),
-                    command_sha256=hashlib.sha256(proc.joinpath('cmdline').read_bytes()).hexdigest())
+        return dict(self._process_identity(pid or os.getpid()), boot_id=_BOOT_ID.read_text().strip())
     def coordinator_identity(self):
         here=self.identity()
         return dict(host=socket.gethostname(),boot=here['boot_id'],pid=here['pid'],start=here['start_ticks'],nonce=uuid.uuid4().hex)
@@ -104,10 +115,16 @@ class PosixProcesses:
         os.kill(identity['pid'],signal.SIGKILL if force else signal.SIGTERM)
     def is_current_user(self,identity):return identity.get('uid')==os.getuid()
     def exited(self,identity):
+        pid = identity['pid']
+        boot_id = _BOOT_ID.read_text().strip()
         try:
-            if self.identity(identity['pid'])!=identity:return True
-            return Path('/proc',str(identity['pid']),'stat').read_text().rsplit(')',1)[1].split()[0]=='Z'
-        except FileNotFoundError:return True
+            if dict(self._process_identity(pid), boot_id=boot_id) != identity:
+                return True
+            status = _process_status(Path('/proc', str(pid)))
+        except (FileNotFoundError, ProcessLookupError):
+            return True
+        # The PID may have been recycled since the identity read.
+        return status[19] != identity['start_ticks'] or status[0] == 'Z'
     def available_memory(self):
         available=2*1024**3
         try:

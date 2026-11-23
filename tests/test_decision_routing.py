@@ -31,7 +31,10 @@ class Scripted:
             if mode=='format':raise ModelOutputError('fixture JSON error',dict(model=self.model,transport=self.identity,content='{"rationale":'))
             if mode=='cancel':raise AnalysisStopped('fixture cancellation')
             if mode=='unknown':raise RecoveryRequired('Fixture lost response receipt')
-            if mode=='transport':raise TimeoutError('fixture timeout with recorded receipt')
+            if mode=='ambiguous':raise TimeoutError('fixture cannot prove whether inference started')
+            if mode=='transport':
+                from rea_inference import InferenceNotSent
+                raise InferenceNotSent('fixture proves failure before inference dispatch')
             refs=body.get('decision_constraints',{}).get('required_evidence_refs',[]) or [body['evidence'][-1]['id']]
             value=dict(rationale='Fixture proposal, not a verified binary claim',hypotheses=[],evidence_refs=refs,
                 actions=[copy.deepcopy(ACTION)],assessment='sufficient',claims=[])
@@ -198,7 +201,7 @@ class StageTests(unittest.TestCase):
         c,s,l,p,a,_=self.open();c.master.deadline=time.monotonic()-1
         with self.assertRaises(AnalysisStopped):l.decide('planner','Plan',allowed_actions=[ACTION])
         self.assertEqual(p.calls,0);self.assertFalse(a)
-    def test_recorded_candidate_transport_failure_can_select_next_admitted_model(self):
+    def test_proven_not_sent_candidate_can_select_next_admitted_model(self):
         c,s,l,p,a,policy=self.open();c.close()
         first=profile('offline');first['tasks']=['planning'];second=profile('ready');second['tasks']=['planning'];second['priority']=1
         policy['profiles']=[first,second]
@@ -210,6 +213,19 @@ class StageTests(unittest.TestCase):
         value,ref=l.decide('planner','Plan',allowed_actions=[ACTION])
         self.assertIsNotNone(value);self.assertEqual([m.model for m in a],['offline','ready'])
         self.assertEqual(s.db.execute("SELECT count(*) FROM evidence WHERE kind='model_repair_attempt'").fetchone()[0],1)
+
+    def test_timeout_candidate_cannot_select_next_model_or_redispatch_on_resume(self):
+        c,s,l,p,a,policy=self.open();c.close()
+        first=profile('uncertain');first['tasks']=['planning'];second=profile('must-not-run');second['tasks']=['planning'];second['priority']=1
+        policy['profiles']=[first,second]
+        c,s,l,p,a,_=self.another(policy,primary_modes={'planner':'format'})
+        def factory(profile,policy):
+            result=Scripted(profile['model'],{'planner':'ambiguous'});a.append(result);return result
+        l.decision_router.factory=factory
+        with self.assertRaises(RecoveryRequired):l.decide('planner','Plan',allowed_actions=[ACTION])
+        self.assertEqual([m.model for m in a],['uncertain'])
+        states=c.journal.tasks(c.run_id)
+        self.assertTrue(any(row['state']=='unknown' for key,row in states.items() if key.startswith('routing-call/')))
 
     def crash_case(self,cut):
         args=[sys.executable,'-B',__file__,'--child',str(self.target),str(self.work),cut]

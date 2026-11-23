@@ -1,11 +1,13 @@
 """W2a real Linux contracts + explicitly simulated Windows-facing dependencies."""
 from dataclasses import replace
+import errno
 import io
 import json
 import os
 from pathlib import Path
 import signal
 import socketserver
+import stat
 import subprocess
 import sys
 import tempfile
@@ -15,7 +17,7 @@ from unittest.mock import patch,Mock
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
 from rea_lab_platform import (get_platform,backend_for,using_backend,PlatformUnavailable,
     ProcessOwner,PrivateStorage,SecretProvider,LocalExecutorChannel,ServiceLifecycle,ExecutionHost)
-from rea_lab_platform_posix import PosixStorage
+from rea_lab_platform_posix import PosixProcesses, PosixStorage
 from rea_orchestrator import EvidenceStore
 from rea_task_store import TaskStore
 from rea_trace import ArtifactStore
@@ -77,8 +79,17 @@ class PlatformTests(unittest.TestCase):
         except ValueError:pass
         self.assertIs(get_platform(),before)
     def test_storage_rejects_world_readable_directory(self):
-        p=self.root/'shared';p.mkdir(mode=0o755)
+        p = self.root / 'shared'
+        p.mkdir(mode=0o700)
+        p.chmod(0o755)
+        self.assertEqual(stat.S_IMODE(p.stat().st_mode), 0o755)
         with self.assertRaises(ValueError):self.storage.private_directory(p)
+    def test_storage_accepts_private_directory(self):
+        p = self.root / 'private'
+        p.mkdir(mode=0o700)
+        p.chmod(0o700)
+        self.assertEqual(stat.S_IMODE(p.stat().st_mode), 0o700)
+        self.assertEqual(self.storage.private_directory(p), p)
     def test_storage_rejects_directory_symlink(self):
         p=self.root/'link';p.symlink_to(self.root,target_is_directory=True)
         with self.assertRaises(ValueError):self.storage.private_directory(p)
@@ -203,5 +214,92 @@ class PlatformTests(unittest.TestCase):
         thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
         try:self.assertEqual(self.backend.channel.request(endpoint,b'known',1,64),b'known\n')
         finally:server.shutdown();server.server_close();thread.join();cleanup()
+
+class PosixProcessExitTests(unittest.TestCase):
+    def setUp(self):
+        self.processes = PosixProcesses()
+        self.identity = self.processes.identity()
+        self.stat_path = Path('/proc', str(self.identity['pid']), 'stat')
+        self.stat_text = self.stat_path.read_text()
+
+    def proc_stat(self, *reads):
+        actual_read = Path.read_text
+        probe = Mock(side_effect=reads)
+
+        def read(path, *args, **kwargs):
+            if path == self.stat_path:
+                return probe()
+            return actual_read(path, *args, **kwargs)
+
+        return patch.object(Path, 'read_text', new=read)
+
+    def test_exited_accepts_pid_absence_on_either_read(self):
+        for code in (errno.ENOENT, errno.ESRCH):
+            for first_reads in ((), (self.stat_text,)):
+                with self.subTest(errno=code, read=len(first_reads)+1):
+                    with self.proc_stat(*first_reads, OSError(code, os.strerror(code))):
+                        self.assertTrue(self.processes.exited(self.identity))
+
+    def test_exited_observes_normal_child_exit(self):
+        with subprocess.Popen(
+                [sys.executable, '-c', 'import sys; sys.stdin.buffer.read()'],
+                stdin=subprocess.PIPE) as child:
+            try:
+                identity = self.processes.identity(child.pid)
+                self.assertFalse(self.processes.exited(identity))
+                child.stdin.close()
+                self.assertEqual(child.wait(timeout=3), 0)
+                self.assertTrue(self.processes.exited(identity))
+            finally:
+                if child.poll() is None:
+                    child.kill()
+
+    def test_exited_propagates_uncertain_proc_errors(self):
+        for code in (errno.EACCES, errno.EPERM, errno.EIO):
+            for first_reads in ((), (self.stat_text,)):
+                with self.subTest(errno=code, read=len(first_reads)+1):
+                    with self.proc_stat(*first_reads, OSError(code, os.strerror(code))):
+                        with self.assertRaises(OSError) as error:
+                            self.processes.exited(self.identity)
+                    self.assertEqual(error.exception.errno, code)
+
+    def test_exited_does_not_treat_missing_boot_id_as_pid_absence(self):
+        boot_path = Path('/proc/sys/kernel/random/boot_id')
+        actual_read = Path.read_text
+
+        def read(path, *args, **kwargs):
+            if path == boot_path:
+                raise FileNotFoundError(errno.ENOENT, 'Missing boot identity', path)
+            return actual_read(path, *args, **kwargs)
+
+        with patch.object(Path, 'read_text', new=read):
+            with self.assertRaises(FileNotFoundError):
+                self.processes.exited(self.identity)
+
+    def test_exited_distinguishes_live_pid_reuse_on_either_read(self):
+        name, _, fields = self.stat_text.rpartition(')')
+        status = fields.split()
+        status[19] = str(int(status[19]) + 1)
+        reused_stat = name + ') ' + ' '.join(status)
+
+        for first_reads in ((), (self.stat_text,)):
+            with self.subTest(read=len(first_reads)+1):
+                with self.proc_stat(*first_reads, reused_stat), patch('rea_lab_platform_posix.os.kill') as kill:
+                    self.assertTrue(self.processes.exited(self.identity))
+                kill.assert_not_called()
+
+    def test_signal_identity_refuses_changed_birth_or_owner(self):
+        other_uid = self.identity['uid'] + 1
+        for actual, requested in (
+            (self.identity, dict(self.identity, start_ticks='different')),
+            (dict(self.identity, uid=other_uid), dict(self.identity, uid=other_uid)),
+        ):
+            with self.subTest(requested=requested):
+                with patch.object(self.processes, 'identity', return_value=actual):
+                    with patch('rea_lab_platform_posix.os.kill') as kill:
+                        with self.assertRaises(ValueError):
+                            self.processes.signal_identity(requested)
+                kill.assert_not_called()
+
 
 if __name__=='__main__':unittest.main()

@@ -1,0 +1,189 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "actions": {
+      "items": {
+        "anyOf": [
+          {
+            "additionalProperties": false,
+            "properties": {
+              "operation": {
+                "enum": [
+                  "headers",
+                  "strings",
+                  "functions"
+                ],
+                "type": "string"
+              },
+              "procedure": {
+                "enum": [
+                  ""
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "operation",
+              "procedure"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "operation": {
+                "enum": [
+                  "ghidra_decompile",
+                  "radare_disassemble",
+                  "radare_decompile",
+                  "retdec_decompile"
+                ],
+                "type": "string"
+              },
+              "procedure": {
+                "description": "Exact observed symbol or hexadecimal address; never empty.",
+                "enum": [
+                  "checksum"
+                ],
+                "maxLength": 256,
+                "minLength": 1,
+                "pattern": "^(?:0x[0-9a-fA-F]{1,16}|[A-Za-z_?$@.][A-Za-z0-9_?$@.:]{0,255})$",
+                "type": "string"
+              }
+            },
+            "required": [
+              "operation",
+              "procedure"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "maxItems": 0,
+      "type": "array"
+    },
+    "assessment": {
+      "enum": [
+        "insufficient",
+        "sufficient"
+      ],
+      "type": "string"
+    },
+    "claims": {
+      "items": {
+        "anyOf": [
+          {
+            "additionalProperties": false,
+            "properties": {
+              "abi": {
+                "enum": [
+                  "sysv_amd64_int32_1arg"
+                ],
+                "type": "string"
+              },
+              "arguments": {
+                "enum": [
+                  [
+                    3
+                  ]
+                ],
+                "items": {
+                  "maximum": 2147483647,
+                  "minimum": -2147483648,
+                  "type": "integer"
+                },
+                "maxItems": 1,
+                "minItems": 1,
+                "type": "array"
+              },
+              "evidence_refs": {
+                "items": {
+                  "enum": [
+                    1
+                  ],
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "maxItems": 16,
+                "minItems": 1,
+                "type": "array"
+              },
+              "expected_return": {
+                "maximum": 2147483647,
+                "minimum": -2147483648,
+                "type": "integer"
+              },
+              "kind": {
+                "enum": [
+                  "function_return"
+                ],
+                "type": "string"
+              },
+              "procedure": {
+                "enum": [
+                  "checksum"
+                ],
+                "maxLength": 256,
+                "minLength": 1,
+                "pattern": "^(?:0x[0-9a-fA-F]{1,16}|[A-Za-z_?$@.][A-Za-z0-9_?$@.:]{0,255})$",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "abi",
+              "procedure",
+              "arguments",
+              "expected_return",
+              "evidence_refs"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "maxItems": 3,
+      "type": "array"
+    },
+    "evidence_refs": {
+      "items": {
+        "enum": [
+          1
+        ],
+        "minimum": 1,
+        "type": "integer"
+      },
+      "maxItems": 16,
+      "type": "array"
+    },
+    "hypotheses": {
+      "items": {
+        "maxLength": 240,
+        "type": "string"
+      },
+      "maxItems": 3,
+      "type": "array"
+    },
+    "missing_requirements": {
+      "items": {
+        "maxLength": 240,
+        "minLength": 1,
+        "type": "string"
+      },
+      "maxItems": 4,
+      "type": "array"
+    },
+    "rationale": {
+      "maxLength": 600,
+      "minLength": 1,
+      "type": "string"
+    }
+  },
+  "required": [
+    "rationale",
+    "evidence_refs",
+    "hypotheses",
+    "actions",
+    "assessment"
+  ],
+  "type": "object"
+}

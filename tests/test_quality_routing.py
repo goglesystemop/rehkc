@@ -261,18 +261,20 @@ class RoutingTests(unittest.TestCase):
         self.assertFalse(r['quality_resolved']);self.assertEqual(self.created[0].calls,0)
     def test_existing_oauth_transport_carries_only_bounded_review_constraints_fixture(self):
         from rea_cloud_adapter import CloudConsent,ChatGPTModelAdapter
+        from cloud_fixtures import Store,completed
         from rea_chatgpt import ResponsesTransport
         p=profile('cloud','chatgpt');target=hashlib.sha256(self.target.read_bytes()).hexdigest()
         messages=[dict(role='system',content='Trusted static-review policy'),dict(role='user',content=json.dumps(dict(
             target_sha256=target,goal='review',role='critic',instruction='review proof',already_attempted=[],
             evidence=[dict(id=1,agent='validator',kind='claim_verdict',data_excerpt='bounded numeric proof',truncated=False)],
             decision_constraints=dict(allowed_actions=[],required_evidence_refs=[1],untrusted_extra='do not forward'))))]
-        adapter=ChatGPTModelAdapter('cloud',CloudConsent(target,True,True),store=object())
+        adapter=ChatGPTModelAdapter('cloud',CloudConsent(target,True,True),store=Store('cloud'))
         def model_round(request,projected,tools,require_tools=False):
             envelope=json.loads(projected[1]['content'])
             self.assertEqual(envelope['decision_constraints'],dict(allowed_actions=[],required_evidence_refs=[1]))
             self.assertNotIn('do not forward',json.dumps(projected));self.assertTrue(require_tools)
             self.assertEqual(request.store,adapter.store)
+            completed(request,'cloud')
             return '',[dict(function=dict(name='submit_decision',arguments='{"ready":true}'))]
         with patch.object(ResponsesTransport,'model_round',model_round):
             result=adapter.complete(messages,object_schema({'ready':{'type':'boolean'}}))

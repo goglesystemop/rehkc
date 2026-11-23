@@ -11,7 +11,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 from lab_inventory_fixtures import profile,value
-from rea_lab_ssh import SSHObserver,TEMPLATE,ECHO,encoded_template,decode_output,validate_observation,InvalidObservation,AccessBlocked,bounded_process
+from rea_lab_ssh import (SSHObserver,TEMPLATE,SESSION_TEMPLATE,ECHO,encoded_template,encode_fixed_template,
+                         decode_output,validate_observation,validate_session_observation,InvalidObservation,AccessBlocked,bounded_process)
 from rea_lab_registry import canonical
 
 class TransportTests(unittest.TestCase):
@@ -77,5 +78,49 @@ class TransportTests(unittest.TestCase):
         with self.assertRaises(TimeoutError):bounded_process([sys.executable,'-c','import time;time.sleep(3)'],b'',1024,1024,.05)
     def test_real_owned_local_process_output_budget(self):
         with self.assertRaises(InvalidObservation):bounded_process([sys.executable,'-c','print("x"*20000)'],b'',1024,1024,3)
+
+    def test_fixed_session_template_and_locale_independent_states(self):
+        encoded=encode_fixed_template(SESSION_TEMPLATE.read_text(encoding='utf-8'))
+        self.assertLess(len(encoded),7601)
+        loader=base64.b64decode(encoded).decode('utf-16le')
+        compressed=re.search("FromBase64String\\('([^']+)'",loader)[1]
+        source=gzip.decompress(base64.b64decode(compressed)).decode('utf-8')
+        self.assertIn('rea.lab-session-query/1',source)
+        self.assertNotIn('query user',source.lower())
+        self.assertNotIn('Invoke-Expression',source)
+        query=dict(schema='rea.lab-session-query/1',nonce='n1',echo=ECHO)
+        def reply(data,complete=True):
+            return dict(schema='rea.lab-session-observation/1',nonce='n1',echo=ECHO,
+                observed_utc='2026-11-22T00:00:00Z',powershell_version='5.1',powershell_edition='Desktop',
+                data=data,coverage=dict(complete=complete,truncated=False,errors=[]))
+        # Active via console_user or interactive_session_ids
+        self.assertEqual(validate_session_observation(reply(dict(console_user='HOST\\u',console_observed=True,interactive_session_ids=[1],explorer_observed=True)),query)['session_state'],'active')
+        self.assertEqual(validate_session_observation(reply(dict(console_user=None,console_observed=True,interactive_session_ids=[2],explorer_observed=True)),query)['session_state'],'active')
+        # Closed ONLY when complete and both queries observed empty
+        self.assertEqual(validate_session_observation(reply(dict(console_user=None,console_observed=True,interactive_session_ids=[],explorer_observed=True)),query)['session_state'],'closed')
+        # Unknown when coverage incomplete or either probe failed
+        self.assertEqual(validate_session_observation(reply(dict(console_user=None,console_observed=False,interactive_session_ids=[],explorer_observed=True),complete=False),query)['session_state'],'unknown')
+        self.assertEqual(validate_session_observation(reply(dict(console_user=None,console_observed=True,interactive_session_ids=[],explorer_observed=False),complete=True),query)['session_state'],'unknown')
+        # Tampered nonce rejected
+        bad=reply(dict(console_user=None,console_observed=True,interactive_session_ids=[],explorer_observed=True))
+        bad['nonce']='wrong'
+        with self.assertRaises(InvalidObservation):validate_session_observation(bad,query)
+        # SSHObserver.observe_session uses pinned SSH + fixed EncodedCommand template
+        p=profile();o=SSHObserver(p);calls=[]
+        def run(argv,stdin,*args):
+            calls.append((argv,stdin));q=json.loads(stdin)
+            out=dict(schema='rea.lab-session-observation/1',nonce=q['nonce'],echo=q['echo'],
+                observed_utc='2026-11-22T00:00:00Z',powershell_version='5.1',powershell_edition='Desktop',
+                data=dict(console_user=None,console_observed=True,interactive_session_ids=[],explorer_observed=True),
+                coverage=dict(complete=True,truncated=False,errors=[]))
+            return 0,json.dumps(out,ensure_ascii=False).encode(),b''
+        with patch.object(o,'_pin',return_value=('ssh-ed25519','AAAA')),patch('rea_lab_ssh.bounded_process',side_effect=run):
+            obs=o.observe_session()
+        argv,_=calls[0]
+        self.assertEqual(obs['session_state'],'closed')
+        self.assertIn('StrictHostKeyChecking=yes',argv)
+        self.assertIn('ClearAllForwardings=yes',argv)
+        self.assertIn('-EncodedCommand',argv[-1])
+        self.assertNotIn('query user',argv[-1].lower())
 
 if __name__=='__main__':unittest.main()

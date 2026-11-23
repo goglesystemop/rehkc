@@ -8,7 +8,7 @@ import json
 import time
 import uuid
 
-from rea_decision_repair import validate_decision
+from rea_decision_repair import validate_decision,constrain_citations
 from rea_lab_platform import get_platform
 from rea_model_adapter import validate
 from rea_operations import Invocation,fingerprint
@@ -123,8 +123,7 @@ class DecisionRouter:
             required=frozen['inputs'].get('decision_constraints',{}).get('required_evidence_refs',[])
             if 'decision_constraints' in frozen['inputs']:
                 frozen['inputs']['decision_constraints']['required_evidence_refs']=[mapping[i] for i in required]
-            frozen['schema']['properties']['evidence_refs']['items']['enum']=list(mapping.values())
-            frozen['schema']['properties']['claims']['items']['properties']['evidence_refs']['items']['enum']=list(mapping.values())
+            constrain_citations(frozen['schema'],list(mapping.values()))
             return dict(mapping={str(k):v for k,v in mapping.items()},frozen=frozen,required=[mapping[i] for i in required])
         return child.once('stage/context',imported)
 
@@ -133,7 +132,7 @@ class DecisionRouter:
         critic=self.critic if role=='critic' else None
         contract=None
         if critic:
-            contract,reused=critic.open(loop,key,required)
+            contract,reused=critic.open(loop,key,required,instruction)
             required=tuple(contract['required_refs'])
             if reused is not None:
                 if reused['value'] is not None and set(required)<=set(reused['value']['evidence_refs']):
@@ -186,7 +185,7 @@ class DecisionRouter:
                     value=copy.deepcopy(cached['value']);mapping={int(v):int(k) for k,v in cached['mapping'].items()}
                     value['evidence_refs']=[mapping[i] for i in value['evidence_refs']]
                     for claim in value.get('claims',[]):claim['evidence_refs']=[mapping[i] for i in claim['evidence_refs']]
-                    validate_decision(value,basis['input']['schema'],basis.get('required',required),allowed)
+                    validate_decision(value,basis['input']['schema'],basis.get('required',required),allowed,loop.contract)
                     if self.no_progress(loop,value,allowed):continue
                     if admitted['reason']=='repeated_action_with_admitted_novel_alternative':
                         from rea_llm_orchestration import action_key
@@ -195,8 +194,9 @@ class DecisionRouter:
                         ident=loop.master.record(role,'agent_decision',dict(decision=value,model=cached['model'],
                             transport=cached['transport'],hypothesis_status='unverified',logical_decision=key,
                             source_child_run=cached['child_run'],source_child_decision=cached['id'],
-                            source_decision_sha256=fingerprint(cached['value']),routing='pre-dispatch model handoff'),
-                            list(dict.fromkeys([admitted['evidence_ref'],*value['evidence_refs']])))
+                            source_decision_sha256=fingerprint(cached['value']),routing='pre-dispatch model handoff',
+                            **(dict(task_contract_sha256=loop.contract.digest) if loop.contract else {})),
+                            list(dict.fromkeys([admitted['evidence_ref'],*value['evidence_refs'],*([loop.contract_ref] if loop.contract_ref else [])])))
                         return dict(value=value,id=ident,imported=True)
                     if critic:
                         proposal=self.c.once('stage/'+key+'/proposal/'+profile['id'],accepted)
@@ -231,7 +231,8 @@ class DecisionRouter:
                 exists=c.journal.db.execute('SELECT 1 FROM durable_runs WHERE id=?',(child_id,)).fetchone()
                 child=RunCoordinator(c.master.path,c.master.store,registry,local_authority(registry),
                     run_id=child_id if exists else None,new_run_id=None if exists else child_id,
-                    configuration=dict(configuration_for(model=adapter,goal=loop.goal),parent_run=c.run_id,
+                    configuration=dict(configuration_for(model=adapter,goal=loop.goal,
+                        task_contract=loop.contract.document if loop.contract else None),parent_run=c.run_id,
                         workflow=SCHEMA,logical_decision=key,input_sha256=fingerprint(basis)),
                     window_seconds=max(1,min(900,int(c.master.deadline-time.monotonic()))),
                     budgets=dict(model_calls=4,tokens=262144,active_ms=14400000))

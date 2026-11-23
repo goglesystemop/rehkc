@@ -16,6 +16,19 @@ from rea_operations import canonical, fingerprint
 from rea_lab_platform import get_platform
 
 
+JOURNAL_TABLES = frozenset(('durable_runs','durable_tasks','durable_attempts',
+    'durable_events','durable_checkpoints','durable_resources','durable_approvals','durable_imports'))
+
+def journal_schema_ready(db):
+    """Read-only schema contract; call inside the reader's consistent transaction."""
+    tables=dict(db.execute("SELECT name,type FROM sqlite_master WHERE type IN ('table','view')"))
+    required=JOURNAL_TABLES|{'evidence'}
+    if any(tables.get(name) not in (None,'table') for name in required):raise ValueError('Journal schema contains a view in place of a table')
+    if not required<=tables.keys():return False
+    columns={r[1] for r in db.execute('PRAGMA table_info(durable_imports)')}
+    return 'document_sha' in columns
+
+
 class RecoveryRequired(RuntimeError):
     pass
 
@@ -25,6 +38,11 @@ class OwnershipLost(RecoveryRequired):
 
 
 class BudgetExhausted(RecoveryRequired):
+    pass
+
+
+class SafePauseReached(RecoveryRequired):
+    """Cooperative pause reached cleanly at a safe inter-step boundary."""
     pass
 
 
@@ -43,40 +61,44 @@ class TaskStore:
         with self.lock:
             self.db.execute('PRAGMA busy_timeout=5000')
             self.db.execute('PRAGMA synchronous=FULL')
-            self.db.executescript('''
-              CREATE TABLE IF NOT EXISTS durable_runs (
-                id TEXT PRIMARY KEY, target TEXT NOT NULL, config TEXT NOT NULL,
-                document TEXT NOT NULL, state TEXT NOT NULL, owner TEXT, fence INTEGER NOT NULL DEFAULT 0,
-                heartbeat REAL, created REAL NOT NULL, deadline REAL NOT NULL, budgets TEXT NOT NULL,
-                consumed TEXT NOT NULL);
-              CREATE TABLE IF NOT EXISTS durable_tasks (
-                run TEXT NOT NULL, id TEXT NOT NULL, spec TEXT NOT NULL, digest TEXT NOT NULL,
-                idem TEXT NOT NULL, state TEXT NOT NULL, attempts INTEGER NOT NULL DEFAULT 0,
-                receipt INTEGER, error TEXT, PRIMARY KEY(run,id), UNIQUE(run,idem));
-              CREATE TABLE IF NOT EXISTS durable_attempts (
-                run TEXT NOT NULL, task TEXT NOT NULL, attempt INTEGER NOT NULL, fence INTEGER NOT NULL,
-                state TEXT NOT NULL, started REAL NOT NULL, ended REAL, error TEXT,
-                PRIMARY KEY(run,task,attempt));
-              CREATE TABLE IF NOT EXISTS durable_events (
-                seq INTEGER PRIMARY KEY, run TEXT NOT NULL, task TEXT, event TEXT NOT NULL,
-                payload TEXT NOT NULL, utc REAL NOT NULL);
-              CREATE TABLE IF NOT EXISTS durable_checkpoints (
-                run TEXT NOT NULL, key TEXT NOT NULL, revision INTEGER NOT NULL, payload TEXT NOT NULL,
-                digest TEXT NOT NULL, PRIMARY KEY(run,key,revision));
-              CREATE TABLE IF NOT EXISTS durable_resources (
-                key TEXT PRIMARY KEY, run TEXT NOT NULL, task TEXT NOT NULL, fence INTEGER NOT NULL);
-              CREATE TABLE IF NOT EXISTS durable_approvals (
-                run TEXT NOT NULL, task TEXT NOT NULL, digest TEXT NOT NULL, reason TEXT NOT NULL,
-                PRIMARY KEY(run,task));
-              CREATE TABLE IF NOT EXISTS durable_imports (
-                run TEXT NOT NULL,task TEXT NOT NULL,source TEXT NOT NULL,receipt_sha TEXT NOT NULL,
-                document TEXT NOT NULL,document_sha TEXT NOT NULL,PRIMARY KEY(run,task,source));
-              CREATE INDEX IF NOT EXISTS durable_tasks_state ON durable_tasks(run,state);
-              CREATE INDEX IF NOT EXISTS evidence_run_target ON evidence(run,target,id);
-            ''')
-            if 'document_sha' not in {r[1] for r in self.db.execute('PRAGMA table_info(durable_imports)')}:
-                self.db.execute("ALTER TABLE durable_imports ADD COLUMN document_sha TEXT NOT NULL DEFAULT ''")
-            self.db.commit()
+            try:
+                self.db.executescript('''BEGIN IMMEDIATE;
+                  CREATE TABLE IF NOT EXISTS durable_runs (
+                    id TEXT PRIMARY KEY, target TEXT NOT NULL, config TEXT NOT NULL,
+                    document TEXT NOT NULL, state TEXT NOT NULL, owner TEXT, fence INTEGER NOT NULL DEFAULT 0,
+                    heartbeat REAL, created REAL NOT NULL, deadline REAL NOT NULL, budgets TEXT NOT NULL,
+                    consumed TEXT NOT NULL);
+                  CREATE TABLE IF NOT EXISTS durable_tasks (
+                    run TEXT NOT NULL, id TEXT NOT NULL, spec TEXT NOT NULL, digest TEXT NOT NULL,
+                    idem TEXT NOT NULL, state TEXT NOT NULL, attempts INTEGER NOT NULL DEFAULT 0,
+                    receipt INTEGER, error TEXT, PRIMARY KEY(run,id), UNIQUE(run,idem));
+                  CREATE TABLE IF NOT EXISTS durable_attempts (
+                    run TEXT NOT NULL, task TEXT NOT NULL, attempt INTEGER NOT NULL, fence INTEGER NOT NULL,
+                    state TEXT NOT NULL, started REAL NOT NULL, ended REAL, error TEXT,
+                    PRIMARY KEY(run,task,attempt));
+                  CREATE TABLE IF NOT EXISTS durable_events (
+                    seq INTEGER PRIMARY KEY, run TEXT NOT NULL, task TEXT, event TEXT NOT NULL,
+                    payload TEXT NOT NULL, utc REAL NOT NULL);
+                  CREATE TABLE IF NOT EXISTS durable_checkpoints (
+                    run TEXT NOT NULL, key TEXT NOT NULL, revision INTEGER NOT NULL, payload TEXT NOT NULL,
+                    digest TEXT NOT NULL, PRIMARY KEY(run,key,revision));
+                  CREATE TABLE IF NOT EXISTS durable_resources (
+                    key TEXT PRIMARY KEY, run TEXT NOT NULL, task TEXT NOT NULL, fence INTEGER NOT NULL);
+                  CREATE TABLE IF NOT EXISTS durable_approvals (
+                    run TEXT NOT NULL, task TEXT NOT NULL, digest TEXT NOT NULL, reason TEXT NOT NULL,
+                    PRIMARY KEY(run,task));
+                  CREATE TABLE IF NOT EXISTS durable_imports (
+                    run TEXT NOT NULL,task TEXT NOT NULL,source TEXT NOT NULL,receipt_sha TEXT NOT NULL,
+                    document TEXT NOT NULL,document_sha TEXT NOT NULL,PRIMARY KEY(run,task,source));
+                  CREATE INDEX IF NOT EXISTS durable_tasks_state ON durable_tasks(run,state);
+                  CREATE INDEX IF NOT EXISTS evidence_run_target ON evidence(run,target,id);
+                ''')
+                if 'document_sha' not in {r[1] for r in self.db.execute('PRAGMA table_info(durable_imports)')}:
+                    self.db.execute("ALTER TABLE durable_imports ADD COLUMN document_sha TEXT NOT NULL DEFAULT ''")
+                self.db.commit()
+            except BaseException:
+                self.db.rollback()
+                raise
 
     @contextmanager
     def transaction(self):
@@ -148,6 +170,7 @@ class TaskStore:
         with self.lock:
             state = self._owned(run, owner, fence)
             if state == 'paused': raise RecoveryRequired('Run paused by operator')
+            if state == 'cancelled': raise RecoveryRequired('Run cancelled by operator')
 
     def heartbeat(self, run, owner, fence):
         with self.transaction():
@@ -171,7 +194,7 @@ class TaskStore:
             self._interrupt(run,'Coordinator stopped before completion receipt')
 
     def set_state(self, run, state, reason, owner=None, fence=None):
-        if state not in ('waiting','running','paused','resuming','completed','failed','approval_required','unknown'):
+        if state not in ('waiting','running','paused','resuming','completed','failed','approval_required','unknown','cancelled'):
             raise ValueError('Invalid run state')
         with self.transaction():
             if owner is not None:self._owned(run, owner, fence)
@@ -233,7 +256,9 @@ class TaskStore:
 
     def claim(self, run, task, owner, fence):
         with self.transaction():
-            if self._owned(run,owner,fence)=='paused':raise RecoveryRequired('Run paused before claim')
+            cur_state = self._owned(run,owner,fence)
+            if cur_state == 'paused':raise RecoveryRequired('Run paused before claim')
+            if cur_state == 'cancelled':raise RecoveryRequired('Run cancelled before claim')
             row = self.tasks(run)[task]
             if row['state'] != 'waiting':return False
             spec = row['spec']
@@ -387,3 +412,138 @@ class TaskStore:
         with self.lock:
             row = self.db.execute('SELECT digest FROM durable_approvals WHERE run=? AND task=?',(run,task)).fetchone()
             return row is not None and row[0] == self.tasks(run)[task]['digest']
+
+
+def cancel_run(state_path, run_id, *, reason='operator_cancelled'):
+    """Persist durable operator cancellation with immutable SQLite evidence, checkpoint, and event lineage.
+
+    Completed runs remain sealed and cannot be retroactively cancelled.
+    Cancelled runs cannot be resumed; operators must start a new run.
+    """
+    from datetime import datetime, timezone
+    from rea_orchestrator import EvidenceStore
+    if not isinstance(reason, str) or not 1 <= len(reason.strip()) <= 240:
+        raise ValueError('Invalid cancellation reason')
+    store = EvidenceStore(state_path)
+    store.run_limits = getattr(store, 'run_limits', {})
+    store.run_limits[run_id] = (4096, 64 * 1024**2)
+    try:
+        journal = TaskStore(store)
+        with journal.transaction():
+            row = journal.run(run_id)
+            if row['state'] == 'completed':
+                raise RecoveryRequired('Tamamlanmış RUN iptal edilemez')
+            if row['state'] == 'cancelled':
+                cp = journal.load_checkpoint(run_id, 'operator-cancelled')
+                return dict(run_id=run_id, state='cancelled', already_cancelled=True,
+                            cancellation=cp.get('result') if isinstance(cp, dict) else None)
+            ts = datetime.now(timezone.utc).isoformat()
+            prev_state = row['state']
+            alive = bool(row['owner'] and owner_alive(row['owner']) is not False)
+            payload = dict(
+                schema='rea.run-cancelled/1',
+                run_id=run_id,
+                target_sha256=row['target'],
+                previous_state=prev_state,
+                timestamp_utc=ts,
+                reason=reason.strip(),
+                operator_authorized=True,
+                owner_alive_at_cancel=alive,
+            )
+            ev_id = store.append(run_id, row['target'], 'operator', 'operator_run_cancelled', payload)
+            if not alive:
+                journal._interrupt(run_id, 'Cancelled by operator: ' + reason.strip())
+                journal.db.execute('UPDATE durable_runs SET owner=NULL,heartbeat=NULL WHERE id=?', (run_id,))
+            journal.db.execute("UPDATE durable_runs SET state='cancelled' WHERE id=?", (run_id,))
+            last_rev = journal.db.execute(
+                'SELECT COALESCE(MAX(revision), 0) FROM durable_checkpoints WHERE run=? AND key=?',
+                (run_id, 'operator-cancelled'),
+            ).fetchone()[0]
+            rev = last_rev + 1
+            cp_state = dict(result=dict(payload, evidence_ref=ev_id))
+            envelope = dict(run=run_id, target=row['target'], config=row['config'],
+                            key='operator-cancelled', revision=rev, state=cp_state)
+            journal.db.execute(
+                'INSERT INTO durable_checkpoints VALUES(?,?,?,?,?)',
+                (run_id, 'operator-cancelled', rev, canonical(envelope), fingerprint(envelope)),
+            )
+            journal._event(run_id, None, 'operator_cancelled', dict(
+                evidence_ref=ev_id, previous_state=prev_state, reason=reason.strip(), timestamp_utc=ts))
+        return dict(run_id=run_id, state='cancelled', already_cancelled=False,
+                    evidence_ref=ev_id, cancellation=dict(payload, evidence_ref=ev_id))
+    finally:
+        store.close()
+
+
+def request_safe_pause(state_path, run_id, *, reason='operator_safe_pause'):
+    """Persist a cooperative safe-boundary pause request with immutable SQLite audit lineage.
+
+    Does NOT mutate durable_runs.state or interrupt an in-flight HTTP/tool step.
+    The active coordinator finishes the current step, commits its operation_receipt,
+    acknowledges the pause request at the next safe step boundary, and exits cleanly
+    in durable state='paused' so resume replays completed receipts without duplication.
+    """
+    from datetime import datetime, timezone
+    from rea_orchestrator import EvidenceStore
+    if not isinstance(reason, str) or not 1 <= len(reason.strip()) <= 240:
+        raise ValueError('Invalid safe pause reason')
+    store = EvidenceStore(state_path)
+    store.run_limits = getattr(store, 'run_limits', {})
+    store.run_limits[run_id] = (4096, 64 * 1024**2)
+    try:
+        journal = TaskStore(store)
+        with journal.transaction():
+            row = journal.run(run_id)
+            if row['state'] == 'completed':
+                raise RecoveryRequired('Tamamlanmış RUN duraklatılamaz')
+            if row['state'] == 'cancelled':
+                raise RecoveryRequired('İptal edilmiş RUN duraklatılamaz')
+            existing_cp = journal.load_checkpoint(run_id, 'operator-pause-request')
+            existing_res = existing_cp.get('result') if isinstance(existing_cp, dict) else None
+            if (isinstance(existing_res, dict)
+                    and existing_res.get('active') is True
+                    and existing_res.get('requested_fence') == row['fence']):
+                return dict(
+                    run_id=run_id,
+                    already_requested=True,
+                    evidence_ref=existing_res.get('evidence_ref'),
+                    pause_request=existing_res,
+                )
+            ts = datetime.now(timezone.utc).isoformat()
+            running_tasks = sorted(
+                tid for tid, t in journal.tasks(run_id).items() if t.get('state') == 'running'
+            )
+            payload = dict(
+                schema='rea.safe-pause-request/1',
+                run_id=run_id,
+                target_sha256=row['target'],
+                previous_state=row['state'],
+                requested_fence=row['fence'],
+                running_tasks=running_tasks,
+                timestamp_utc=ts,
+                reason=reason.strip(),
+                operator_authorized=True,
+                mode='after_current_safe_step',
+            )
+            ev_id = store.append(run_id, row['target'], 'operator', 'operator_pause_requested', payload)
+            last_rev = journal.db.execute(
+                'SELECT COALESCE(MAX(revision), 0) FROM durable_checkpoints WHERE run=? AND key=?',
+                (run_id, 'operator-pause-request'),
+            ).fetchone()[0]
+            rev = last_rev + 1
+            record = dict(payload, active=True, acknowledged=False, evidence_ref=ev_id)
+            envelope = dict(
+                run=run_id, target=row['target'], config=row['config'],
+                key='operator-pause-request', revision=rev, state=dict(result=record),
+            )
+            journal.db.execute(
+                'INSERT INTO durable_checkpoints VALUES(?,?,?,?,?)',
+                (run_id, 'operator-pause-request', rev, canonical(envelope), fingerprint(envelope)),
+            )
+            journal._event(run_id, None, 'operator_pause_requested', dict(
+                evidence_ref=ev_id, requested_fence=row['fence'],
+                running_tasks=running_tasks, reason=reason.strip(), timestamp_utc=ts,
+            ))
+        return dict(run_id=run_id, already_requested=False, evidence_ref=ev_id, pause_request=record)
+    finally:
+        store.close()

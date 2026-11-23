@@ -15,7 +15,7 @@ from rea_reference_analysis import REPORT, SCHEMA
 TABLES = {'durable_runs', 'durable_tasks', 'durable_checkpoints', 'evidence'}
 TASKS = {'reference/ghidra', 'reference/frida', 'reference/x64dbg', 'debug/correlation'}
 TASK_STATES = {'waiting', 'running', 'completed', 'failed', 'unknown', 'approval_required'}
-RUN_STATES = TASK_STATES | {'paused', 'resuming'}
+RUN_STATES = TASK_STATES | {'paused', 'resuming', 'cancelled'}
 
 
 @contextmanager

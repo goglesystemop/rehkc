@@ -67,10 +67,11 @@ class EvidenceStore:
             self.condition.notify_all()
             return cur.lastrowid
 
-    def read(self, run, target, kind=None):
+    def read(self, run, target, kind=None, *, through=None, provenance=False):
         with self.condition:
-            rows = self.db.execute('SELECT * FROM evidence WHERE run=? AND target=? ORDER BY id',
-                                   (run, target)).fetchall()
+            rows = self.db.execute('SELECT * FROM evidence WHERE run=? AND target=?'+
+                                   (' AND id<=?' if through is not None else '')+' ORDER BY id',
+                                   (run,target,through) if through is not None else (run,target)).fetchall()
         result = []
         for row in rows:
             ident, _, _, agent, category, payload, parents, digest, timestamp, thread_id = row
@@ -79,6 +80,7 @@ class EvidenceStore:
             if kind is None or kind == category:
                 result.append(dict(id=ident, agent=agent, kind=category, payload=json.loads(payload),
                                    parents=json.loads(parents), timestamp_ns=timestamp, thread_id=thread_id))
+                if provenance:result[-1].update(run=run,target=target,source_sha256=digest)
         return result
 
     def close(self):

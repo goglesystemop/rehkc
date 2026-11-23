@@ -19,6 +19,15 @@ def validate_action(action):
     from rea_semantic_fixture import HOLDOUT
     from rea_model_adapter import validate
     from rea_lab_portable_policy import ACTION as PORTABLE_ACTION
+    from rea_lab_tools import LAB_TOOL_OPERATIONS, validate_lab_tool_action
+    from rea_lab_x64dbg_gui import X64DBG_GUI_OPERATIONS, validate_x64dbg_gui_action
+    from rea_lab_linux_tools import LINUX_STATIC_OPERATIONS, validate_linux_static_action
+    if isinstance(action,dict) and action.get('operation') in LINUX_STATIC_OPERATIONS:
+        return validate_linux_static_action(action)
+    if isinstance(action,dict) and action.get('operation') in LAB_TOOL_OPERATIONS:
+        return validate_lab_tool_action(action)
+    if isinstance(action,dict) and action.get('operation') in X64DBG_GUI_OPERATIONS:
+        return validate_x64dbg_gui_action(action)
     if isinstance(action,dict) and action.get('operation')==PORTABLE_ACTION:
         if set(action)!={'operation'}:raise ValueError('Portable PE preflight takes no arguments')
         return
@@ -72,6 +81,15 @@ class AgentTools:
     def execute(self, ctx, action):
         validate_action(action)
         ctx.check()
+        from rea_task_contract import bound_contract
+        contract=bound_contract(ctx.master)
+        if contract:contract.action(action)
+        result=self._execute(ctx,action)
+        ctx.check()
+        if contract:contract.observation(action,result,ctx.master.digest)
+        return result
+
+    def _execute(self, ctx, action):
         operation = action['operation']
         if operation in IDA_OPERATIONS:
             if self.ida is None: raise ValueError('No operator-configured IDA provider')
@@ -94,8 +112,10 @@ class AgentTools:
         lease = self.pool.acquire(self.engine, ctx.path, m.digest, m.stop, m.deadline,
             time.monotonic(), check=ctx.check, expected_signature=m.before)
         healthy = False
+        failure = None
         with self.lock: self.clients.append(lease.client)
         try:
+            started_ns = time.monotonic_ns()
             router = SelectedTargetTools(lease.client, ctx.path, lease.inventory,
                 lambda event: None, digest=m.digest, expected_signature=m.before,
                 read_cache=False, enable_cache=False)
@@ -103,12 +123,22 @@ class AgentTools:
             ctx.check()
             data = observation(result)
             if result.get('isError') or data.get('ok') is False:
-                raise ValueError('Ghidra returned failure: '+str(data)[:3000])
+                from rea_ghidra_diagnostics import provider_failure
+                failure = provider_failure(data)
+                failure.update(procedure=procedure, observed_at_ns=time.time_ns(),
+                               started_monotonic_ns=started_ns,
+                               observed_monotonic_ns=time.monotonic_ns(),
+                               mcp_pid=lease.client.process.pid, session_reused=lease.reused)
+                raise ValueError('Ghidra returned failure: '+failure['error'].get('code','unreported'))
             healthy = True
             return {'engine':'ghidra', 'session_reused':lease.reused,
                     'pid':lease.client.process.pid, 'result':data}
         finally:
             lease.release(healthy=healthy)
+            if failure is not None:
+                from rea_ghidra_diagnostics import KIND
+                failure.update(released_monotonic_ns=time.monotonic_ns(),mcp_exit_code=lease.client.process.poll())
+                ctx.publish(KIND,failure)
 
     def close(self):
         if self._pool is not None:self._pool.close()

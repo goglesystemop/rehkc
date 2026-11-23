@@ -159,3 +159,148 @@ def evaluate(instructions,entry,argument,check=lambda:None):
         else:raise Unsupported('Unsupported instruction '+op+' '+text[:80])
         pc=next_pc
     raise Unsupported('Instruction step budget exhausted')
+
+
+CALL_METHOD='elf-objdump-bounded-direct-call/2'
+CALL_LIMITS=dict(depth=8,steps=8192,stack=4096,functions=6)
+
+
+def evaluate_calls(functions,entry,argument,check=lambda:None,*,limits=None):
+    """Opt-in exact-byte direct calls; /1 evaluate is intentionally unchanged.
+
+    functions maps exact ELF entries to individually byte-checked decode maps.
+    No external/indirect calls, recursion, memory outside private stack, guessed
+    register values, or partial return values. Stack includes real return PCs.
+    Caller-saved registers follow the actual decoded callee, not an ABI guess.
+    """
+    limits=dict(CALL_LIMITS if limits is None else limits)
+    if (set(limits)!=set(CALL_LIMITS) or any(type(v) is not int or not 1<=v<=CALL_LIMITS[k] for k,v in limits.items())
+            or entry not in functions or not 1<=len(functions)<=limits['functions']):
+        raise Unsupported('Direct-call bounds/entry outside enrolled scope')
+    top=0x100008;floor=top-limits['stack'];u64=2**64-1
+    names=['rax','rbx','rcx','rdx','rsi','rdi','rbp','rsp',*[f'r{i}' for i in range(8,16)]]
+    unknown={n:object() for n in names};regs=dict(unknown,rsp=top,rdi=argument&MASK)
+    aliases={**{'e'+n[1:]:n for n in names[:6]},'ebp':'rbp','esp':'rsp',**{f'r{i}d':f'r{i}' for i in range(8,16)}}
+    mem={};comparison=None;trace=[];calls=[];max_depth=1
+    preserved=('rbx','rbp','r12','r13','r14','r15')
+    def addr(text,width):
+        m=re.fullmatch(r'(?:DWORD|QWORD) PTR \[(rbp|rsp)([+-]0x[0-9a-f]+)?\]',text)
+        if not m or type(regs[m[1]]) is not int:raise Unsupported('Unsupported/private memory operand '+text)
+        a=regs[m[1]]+(int(m[2],16) if m[2] else 0)
+        # Live stack plus SysV red zone, but never above the entry stack.
+        if not max(floor,regs['rsp']-128)<=a or a+width>top:raise Unsupported('Private stack access limit')
+        return a
+    def load(a,width,opaque=False):
+        if any(a+i not in mem for i in range(width)):raise Unsupported('Uninitialized stack read')
+        v=[mem[a+i] for i in range(width)]
+        if all(type(x) is int for x in v):return int.from_bytes(bytes(v),'little')
+        if opaque and width==8 and all(isinstance(x,tuple) and x==(v[0][0],i) for i,x in enumerate(v)):return v[0][0]
+        raise Unsupported('Unknown stack data')
+    def save(a,width,value):
+        data=list(value.to_bytes(width,'little')) if type(value) is int else [(value,i) for i in range(width)]
+        for i,b in enumerate(data):mem[a+i]=b
+    def read(text,opaque=False):
+        if text in regs:
+            v=regs[text]
+            if type(v) is not int and not opaque:raise Unsupported('Uninitialized register '+text)
+            return v
+        if text in aliases:
+            v=read(aliases[text])
+            return v&MASK
+        if re.fullmatch(r'-?(?:0x[0-9a-f]+|[0-9]+)',text):return int(text,0)&u64
+        width=4 if text.startswith('DWORD PTR ') else 8 if text.startswith('QWORD PTR ') else 0
+        if not width:raise Unsupported('Unsupported operand '+text)
+        return load(addr(text,width),width,opaque)
+    def write(text,value):
+        if text in regs:regs[text]=value if type(value) is not int else value&u64;return
+        if text in aliases:
+            if type(value) is not int:raise Unsupported('Unknown low-word value')
+            regs[aliases[text]]=value&MASK;return  # x86-64 zero-extends 32-bit writes
+        width=4 if text.startswith('DWORD PTR ') else 8 if text.startswith('QWORD PTR ') else 0
+        if not width or type(value) is not int:raise Unsupported('Unsupported memory write')
+        save(addr(text,width),width,value&((1<<(8*width))-1))
+    def push(v):
+        sp=regs['rsp']-8
+        if sp<floor:raise Unsupported('Stack budget exhausted')
+        regs['rsp']=sp;save(sp,8,v)
+    def pop():
+        sp=regs['rsp']
+        if sp+8>top:raise Unsupported('Stack underflow')
+        v=load(sp,8,True)
+        for i in range(8):del mem[sp+i]
+        regs['rsp']+=8;return v
+    frames=[dict(entry=entry,return_pc=None,sp=top,saved={n:regs[n] for n in preserved})]
+    pc=entry
+    for _ in range(limits['steps']):
+        check();frame=frames[-1];instructions=functions[frame['entry']]
+        if pc not in instructions:raise Unsupported('Control flow outside current function')
+        trace.append(pc);next_pc,op,text=instructions[pc];a=[x.strip() for x in text.split(',')] if text else []
+        if op in ('endbr64','nop') and not a:pass
+        elif op=='push' and len(a)==1 and a[0] in regs and a[0]!='rsp':push(read(a[0],True))
+        elif op=='pop' and len(a)==1 and a[0] in regs and a[0]!='rsp':write(a[0],pop())
+        elif op=='leave' and not a:
+            if type(regs['rbp']) is not int or not floor<=regs['rbp']<=frame['sp']-8:raise Unsupported('Invalid frame restoration')
+            regs['rsp']=regs['rbp'];regs['rbp']=pop()
+        elif op in ('add','sub') and len(a)==2 and a[0]=='rsp':
+            if not re.fullmatch('0x[0-9a-f]+',a[1]):raise Unsupported('Unknown stack adjustment')
+            sp=regs['rsp']+(-1 if op=='sub' else 1)*int(a[1],16)
+            if not floor<=sp<=frame['sp']:raise Unsupported('Stack adjustment outside frame')
+            regs['rsp']=sp;comparison=None
+        elif op=='mov' and len(a)==2:write(a[0],read(a[1],a[0] in regs))
+        elif op=='lea' and len(a)==2 and a[0] in aliases:
+            expr=a[1];total=0;pos=0
+            if not expr.startswith('[') or not expr.endswith(']'):raise Unsupported('Unknown LEA')
+            expr=expr[1:-1]
+            for m in re.finditer(r'([+-]?)([a-z][a-z0-9]*|0x[0-9a-f]+|[0-9]+)(?:\*([1248]))?',expr):
+                if m.start()!=pos or (pos and not m[1]):raise Unsupported('Unknown LEA expression')
+                v=read(m[2]);total+=(-1 if m[1]=='-' else 1)*v*int(m[3] or 1);pos=m.end()
+            if pos!=len(expr):raise Unsupported('Unknown LEA tail')
+            write(a[0],total);comparison=None
+        elif op in ('add','sub','xor','and','or','imul') and len(a)==2 and (a[0] in aliases or a[0].startswith('DWORD PTR ')):
+            if op in ('xor','sub') and a[0]==a[1] and a[0] in aliases:x=y=0
+            else:x,y=read(a[0]),read(a[1])
+            value={'add':lambda:x+y,'sub':lambda:x-y,'xor':lambda:x^y,'and':lambda:x&y,'or':lambda:x|y,'imul':lambda:x*y}[op]()
+            write(a[0],value);comparison=None
+        elif op=='imul' and len(a)==3 and a[0] in aliases:write(a[0],read(a[1])*read(a[2]));comparison=None
+        elif op in ('shl','sal','shr','sar') and len(a)==2 and a[0] in aliases:
+            value=read(a[0]);count=read(a[1])&31
+            write(a[0],value<<count if op in ('shl','sal') else signed(value)>>count if op=='sar' else value>>count)
+            comparison=None
+        elif op in ('cmp','test') and len(a)==2:
+            if any(x in regs for x in a):raise Unsupported('Only low-word comparison flags supported')
+            x,y=read(a[0])&MASK,read(a[1])&MASK;comparison=(x,y) if op=='cmp' else (x&y,0)
+        elif op=='call':
+            m=re.fullmatch(r'([0-9a-f]+)(?: <[^\n]*>)?',text)
+            if not m:raise Unsupported('Indirect call unsupported')
+            target=int(m[1],16)
+            if target not in functions:raise Unsupported('Call target not enrolled')
+            if target in [f['entry'] for f in frames]:raise Unsupported('Recursion unsupported')
+            if len(frames)>=limits['depth']:raise Unsupported('Call depth exhausted')
+            if regs['rsp']%16:raise Unsupported('SysV call stack misaligned')
+            if next_pc not in instructions:raise Unsupported('Return address outside caller')
+            push(next_pc);frames.append(dict(entry=target,return_pc=next_pc,sp=regs['rsp'],saved={n:regs[n] for n in preserved}))
+            calls.append(dict(caller=hex(frame['entry']),callee=hex(target),return_pc=hex(next_pc)))
+            max_depth=max(max_depth,len(frames));next_pc=target;comparison=None
+        elif op=='jmp' or op in ('je','jz','jne','jnz','jl','jle','jg','jge','jb','jbe','ja','jae','js','jns'):
+            m=re.fullmatch(r'([0-9a-f]+)(?: <[^\n]*>)?',text)
+            if not m or int(m[1],16) not in instructions:raise Unsupported('Indirect/out-of-function branch')
+            taken=op=='jmp'
+            if not taken:
+                if comparison is None:raise Unsupported('Unknown flags')
+                x,y=comparison;sx,sy=signed(x),signed(y)
+                taken={'je':x==y,'jz':x==y,'jne':x!=y,'jnz':x!=y,'jl':sx<sy,'jle':sx<=sy,'jg':sx>sy,'jge':sx>=sy,
+                    'jb':x<y,'jbe':x<=y,'ja':x>y,'jae':x>=y,'js':signed((x-y)&MASK)<0,'jns':signed((x-y)&MASK)>=0}[op]
+            if taken:next_pc=int(m[1],16)
+        elif op=='ret' and not a:
+            if regs['rsp']!=frame['sp'] or any(regs[n]!=frame['saved'][n] for n in preserved):
+                raise Unsupported('Callee-saved register or stack restoration violation')
+            if len(frames)==1:
+                return dict(observed_return=signed(read('eax')),steps=len(trace),call_trace=calls,max_depth=max_depth,
+                    trace_sha256=hashlib.sha256(','.join(hex(x) for x in trace).encode()).hexdigest(),
+                    trace_addresses=[hex(x) for x in trace[:128]],trace_truncated=len(trace)>128)
+            ret=pop()
+            if ret!=frame['return_pc']:raise Unsupported('Return address mismatch')
+            frames.pop();next_pc=ret;comparison=None
+        else:raise Unsupported('Unsupported direct-call instruction '+op+' '+text[:80])
+        pc=next_pc
+    raise Unsupported('Direct-call step budget exhausted')

@@ -1,0 +1,364 @@
+{
+  "schema": "ankare.task-form-acceptance/1",
+  "date": "2026-11-18",
+  "head": "4a328ed",
+  "branch": "feat/local-orchestration-core",
+  "commit_created": false,
+  "pushed": false,
+  "code_identity": "39199375b85b50963524dbbd45aa8d64782a44d8d435ac39aa48ffa9524c3052",
+  "model_free": {
+    "baseline": 1036,
+    "final_passed": 1059,
+    "failed": 0,
+    "skipped": 0,
+    "new_tests": 23,
+    "suites": 68
+  },
+  "live": {
+    "status": "passed",
+    "run_id": "8cb9056616194af583abb435be070940",
+    "platform": "wayland",
+    "desktop": "KDE",
+    "session": "wayland",
+    "interaction": "Actual exposed Wayland widgets, QTest mouse/keyboard; no offscreen in live acceptance",
+    "form": {
+      "procedure": "checksum",
+      "arguments": [
+        3
+      ],
+      "required_engine": "ghidra",
+      "alternatives": [],
+      "user_json_file": false
+    },
+    "record_path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-contract-form-20261118/live-kde/data/goal-runs/1c16eaa5bd2a40e4a1771139278c9ebe/run.json",
+    "state_path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-contract-form-20261118/live-kde/data/goal-runs/1c16eaa5bd2a40e4a1771139278c9ebe/state.sqlite",
+    "invalid_input_blocked_before_worker": true,
+    "row_add_remove": true,
+    "explicit_alternative_toggle": true,
+    "counts": {
+      "http.jsonl": 8,
+      "responses.jsonl": 8,
+      "native.jsonl": 2,
+      "decoder.jsonl": 2
+    },
+    "resumes": [
+      {
+        "repeat": 0,
+        "run_id": "8cb9056616194af583abb435be070940",
+        "counts": {
+          "http.jsonl": 8,
+          "responses.jsonl": 8,
+          "native.jsonl": 2,
+          "decoder.jsonl": 2
+        },
+        "snapshot": {
+          "evidence": {
+            "count": 119,
+            "sha256": "f948e60f8df8b683ec5bcdd131115ea8f532405ab1f01ad707ee240eaab72164"
+          },
+          "durable_tasks": {
+            "count": 20,
+            "sha256": "73f2f23c86aa69e5e7eb300c550ee278e64b4ab0afe8ff565ed75144feb82c1c"
+          },
+          "durable_attempts": {
+            "count": 20,
+            "sha256": "ff0ce6cc1986cca78db0d2f49c23fe4b1b2b0f7105534355ba7204cc8b81963b"
+          },
+          "durable_checkpoints": {
+            "count": 64,
+            "sha256": "44390b64ac2fc60bbe049cfab194143f401a145af850b7ecfd36495e3aada269"
+          },
+          "durable_imports": {
+            "count": 0,
+            "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+          }
+        }
+      },
+      {
+        "repeat": 1,
+        "run_id": "8cb9056616194af583abb435be070940",
+        "counts": {
+          "http.jsonl": 8,
+          "responses.jsonl": 8,
+          "native.jsonl": 2,
+          "decoder.jsonl": 2
+        },
+        "snapshot": {
+          "evidence": {
+            "count": 119,
+            "sha256": "f948e60f8df8b683ec5bcdd131115ea8f532405ab1f01ad707ee240eaab72164"
+          },
+          "durable_tasks": {
+            "count": 20,
+            "sha256": "73f2f23c86aa69e5e7eb300c550ee278e64b4ab0afe8ff565ed75144feb82c1c"
+          },
+          "durable_attempts": {
+            "count": 20,
+            "sha256": "ff0ce6cc1986cca78db0d2f49c23fe4b1b2b0f7105534355ba7204cc8b81963b"
+          },
+          "durable_checkpoints": {
+            "count": 64,
+            "sha256": "44390b64ac2fc60bbe049cfab194143f401a145af850b7ecfd36495e3aada269"
+          },
+          "durable_imports": {
+            "count": 0,
+            "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+          }
+        }
+      },
+      {
+        "repeat": 2,
+        "run_id": "8cb9056616194af583abb435be070940",
+        "counts": {
+          "http.jsonl": 8,
+          "responses.jsonl": 8,
+          "native.jsonl": 2,
+          "decoder.jsonl": 2
+        },
+        "snapshot": {
+          "evidence": {
+            "count": 119,
+            "sha256": "f948e60f8df8b683ec5bcdd131115ea8f532405ab1f01ad707ee240eaab72164"
+          },
+          "durable_tasks": {
+            "count": 20,
+            "sha256": "73f2f23c86aa69e5e7eb300c550ee278e64b4ab0afe8ff565ed75144feb82c1c"
+          },
+          "durable_attempts": {
+            "count": 20,
+            "sha256": "ff0ce6cc1986cca78db0d2f49c23fe4b1b2b0f7105534355ba7204cc8b81963b"
+          },
+          "durable_checkpoints": {
+            "count": 64,
+            "sha256": "44390b64ac2fc60bbe049cfab194143f401a145af850b7ecfd36495e3aada269"
+          },
+          "durable_imports": {
+            "count": 0,
+            "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+          }
+        }
+      }
+    ],
+    "offline_evidence_ref": 66,
+    "model": "gemma4-12b",
+    "model_config_unchanged": true,
+    "contract": {
+      "coverage": {
+        "contract_sha256": "40013cd77137ae1944cde37d87b0919e2092a04e99ae69d71c8943371e4e5d31",
+        "functions": [
+          {
+            "arguments": [
+              3
+            ],
+            "procedure": "checksum",
+            "proof_refs": [
+              89,
+              91
+            ],
+            "tool_refs": [
+              66
+            ]
+          }
+        ],
+        "goal_verified": false,
+        "missing": [],
+        "observations": [
+          {
+            "action": {
+              "operation": "ghidra_decompile",
+              "procedure": "checksum"
+            },
+            "engine": "ghidra",
+            "evidence_ref": 66
+          }
+        ],
+        "satisfied": true,
+        "scope": "Requested function/inputs and explicit engine policy only; no whole-program proof"
+      },
+      "document": {
+        "alternative_engines": [],
+        "functions": [
+          {
+            "arguments": [
+              3
+            ],
+            "procedure": "checksum"
+          }
+        ],
+        "required_engine": "ghidra",
+        "schema": "rea.analysis-task-contract/1",
+        "target_sha256": "681540b144ed58855313cc40a328fd96e7611861f1f7abb53ef09f905bc4f76a"
+      },
+      "evidence_ref": 1,
+      "sha256": "40013cd77137ae1944cde37d87b0919e2092a04e99ae69d71c8943371e4e5d31"
+    },
+    "critic": {
+      "actions": [
+        {
+          "operation": "ghidra_decompile",
+          "procedure": "checksum"
+        }
+      ],
+      "assessment": "sufficient",
+      "claims": [
+        {
+          "abi": "sysv_amd64_int32_1arg",
+          "arguments": [
+            3
+          ],
+          "evidence_refs": [
+            66
+          ],
+          "expected_return": 18,
+          "kind": "function_return",
+          "procedure": "checksum"
+        }
+      ],
+      "evidence_refs": [
+        1,
+        33,
+        66
+      ],
+      "hypotheses": [
+        "The checksum function calculates a sum by iterating 4 times, adding the loop counter and the input parameter to a running total."
+      ],
+      "rationale": "The 'checksum' function was successfully located at 0x40113f and decompiled using the required Ghidra engine. The logic involves a loop summing an index and an input parameter."
+    },
+    "effective_critic_assessment": "scoped_claims_verified",
+    "goal_verified": false,
+    "native_cleanup": [
+      {
+        "confirmed": true,
+        "child_pids": [
+          {
+            "pid": 57180,
+            "exit_code": 0
+          }
+        ]
+      },
+      {
+        "confirmed": true,
+        "child_pids": []
+      },
+      {
+        "confirmed": true,
+        "child_pids": []
+      },
+      {
+        "confirmed": true,
+        "child_pids": []
+      },
+      {
+        "confirmed": true,
+        "child_pids": []
+      },
+      {
+        "confirmed": true,
+        "child_pids": []
+      },
+      {
+        "confirmed": true,
+        "child_pids": []
+      }
+    ],
+    "interruption": {
+      "first_supervisor_exit": 143,
+      "source": "SIGTERM source not established; not counted as controlled SIGKILL",
+      "recovery": "SAME run through three real GUI resume clicks; no new inference/native/decoder"
+    }
+  },
+  "protected_records": {
+    "checked": 908,
+    "changed": [],
+    "missing": [],
+    "all_unchanged": true
+  },
+  "unchanged_core_sources": [
+    "app/rea_task_contract.py",
+    "app/rea_run_coordinator.py",
+    "app/rea_task_store.py",
+    "app/rea_narrative.py",
+    "app/rea_model_evaluation.py",
+    "app/rea_llm_orchestration.py"
+  ],
+  "changed_this_task": [
+    {
+      "path": "app/rehkc_task_form.py",
+      "sha256": "39928947be3e609ed521fc84b31823a444cff588ef5320ec9b380bd41ee4746c",
+      "new": true
+    },
+    {
+      "path": "app/rehkc_goal_ui.py",
+      "sha256": "d77c578e44e50d0512dce55b7ebc3fc4b30839b01329a47069c274ba1b3301b2",
+      "new": false
+    },
+    {
+      "path": "tests/task_form_gui_resume.py",
+      "sha256": "eca9ab6f30cd133931301cbb4fdee8cccbc6770462c1341ee6f3533648edb385",
+      "new": true
+    },
+    {
+      "path": "tests/test_task_form.py",
+      "sha256": "423e44249fa4699b0bc41f23fa24a7ca380b6734c6b73c2f7ea83b10b453c67a",
+      "new": true
+    },
+    {
+      "path": "tests/task_form_live.py",
+      "sha256": "ae108eeb305b19e880efe179f99051b8bf3a391e4a1970ea82b15cc02592f9fc",
+      "new": true
+    },
+    {
+      "path": "docs/ANKARE-TASK-FORM.md",
+      "sha256": "2573eeaef18f77918109f562673739cc0503ba5d586c5de7ec2c7eccb9dc4aab",
+      "new": true
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-contract-form-20261118/baseline-regression/linux-full.json",
+      "sha256": "018c2cd8e69e7d157286e9facd03d9f5b84684f8bdf4520a3a8acd7fa6d7c985"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-contract-form-20261118/final-regression/linux-full.json",
+      "sha256": "ab0671a2cb21ef445480109e907bf2810f454412efc6f1312988e34605e020ff"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-contract-form-20261118/live-kde/proof.json",
+      "sha256": "098e30abc662593fc0709f817c91453ffa2b489a58eb06dd7aa5e589ba79e7dd"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-contract-form-20261118/live-kde/data/goal-runs/1c16eaa5bd2a40e4a1771139278c9ebe/state.sqlite",
+      "sha256": "2bf72ef0ddafde1d869775b4197e368d47733a98dcc0e70da3fc0652606f0871"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-contract-form-20261118/live-kde/invalid-input.png",
+      "sha256": "4d322934f0194abe0e435535a54578e9e09cd2b3bac2ca98d21445ef6c16d1bf"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-contract-form-20261118/live-kde/form-ready.png",
+      "sha256": "9426dd6e50c723cb12dec1ec7cb91a1509bc30b0844779c34cb970110f638181"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-contract-form-20261118/live-kde/completed-evidence.png",
+      "sha256": "ea6e89036737aa810ff5dcf8f1eeebc3b5fc62e5dddb6d03d968eff091fac60d"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-contract-form-20261118/preserved-after.json",
+      "sha256": "a3b0e51d2f65d239f81da3e71ad87e8652948612436d93312482d7fc4630932b"
+    }
+  ],
+  "boundaries": {
+    "model_tournament": false,
+    "new_model_load_or_unload": false,
+    "installed_040_changed": false,
+    "vm_or_procmon_operations": false,
+    "github_operations": false
+  },
+  "limitations": [
+    "New form supports one signed int32 input per row; legacy multiple/empty arguments remain read-only without truncation",
+    "Engine selection expresses a mandatory requirement, not live provider availability",
+    "Existing code/config pin is preserved; old-version runs are not migrated for execution",
+    "Live supervisor exit 143 source was not established; not counted as a controlled SIGKILL; same-run GUI recovery was verified",
+    "Live GUI used the actual GoalDialog in a separate visible Wayland window; menu opening was not separately retested"
+  ]
+}

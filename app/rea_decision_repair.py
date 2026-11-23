@@ -4,6 +4,7 @@ import re
 
 from rea_agent_tools import validate_action
 from rea_model_adapter import ModelOutputError, validate
+from rea_task_contract import ContractViolation
 
 
 class DecisionRejected(ValueError):
@@ -13,7 +14,8 @@ class DecisionRejected(ValueError):
 
 
 FORBIDDEN = {'shell', 'command', 'commands', 'script', 'python', 'code', 'exec', 'eval',
-             'target', 'target_sha256', 'model', 'transport', 'credentials', 'authority'}
+             'target', 'target_sha256', 'model', 'transport', 'credentials', 'authority',
+             'task_contract', 'contract_sha256'}
 
 
 def operations(schema):
@@ -23,6 +25,16 @@ def operations(schema):
     for branch in schema.get('anyOf', []):
         result.update(operations(branch))
     return result
+
+
+def constrain_citations(schema,refs):
+    """One citation projection for ordinary and task-scoped anyOf claims."""
+    schema['properties']['evidence_refs']['items']['enum']=list(refs)
+    def visit(item):
+        if 'anyOf' in item:
+            for branch in item['anyOf']:visit(branch)
+        else:item['properties']['evidence_refs']['items']['enum']=list(refs)
+    visit(schema['properties']['claims']['items'])
 
 
 def guard(value, schema, allowed_actions):
@@ -55,7 +67,7 @@ def guard(value, schema, allowed_actions):
                     raise DecisionRejected('unsafe_procedure', False)
 
 
-def validate_decision(value, schema, required_refs, allowed_actions):
+def validate_decision(value, schema, required_refs, allowed_actions, task_contract=None,*,claim_evidence_refs=None):
     guard(value, schema, allowed_actions)
     try:
         validate(value, schema)
@@ -67,14 +79,19 @@ def validate_decision(value, schema, required_refs, allowed_actions):
         raise DecisionRejected('missing_required_causal_refs', True)
     if any(not set(claim['evidence_refs'])<=set(value['evidence_refs']) for claim in value.get('claims',[])):
         raise DecisionRejected('claim_refs_outside_decision', True)
+    if claim_evidence_refs is not None and any(not set(claim['evidence_refs'])<=set(claim_evidence_refs) for claim in value.get('claims',[])):
+        raise DecisionRejected('claim_refs_not_analytical',True)
     try:
         for action in value['actions']:
             validate_action(action)
     except ValueError as exc:
         raise DecisionRejected('unsafe_action: ' + str(exc), False) from exc
+    if task_contract:
+        try:task_contract.decision(value)
+        except ContractViolation as exc:raise DecisionRejected(exc.code,exc.repairable) from exc
 
 
-def output_rejection(exc, schema, required_refs, allowed_actions):
+def output_rejection(exc, schema, required_refs, allowed_actions, task_contract=None):
     """Only typed, bounded model-output failures qualify; transport/policy errors do not."""
     if not isinstance(exc, ModelOutputError):
         return None
@@ -96,7 +113,7 @@ def output_rejection(exc, schema, required_refs, allowed_actions):
             return DecisionRejected('unverifiable_action_scope', False)
         return DecisionRejected('decision_json_format', True)
     try:
-        validate_decision(value, schema, required_refs, allowed_actions)
+        validate_decision(value, schema, required_refs, allowed_actions,task_contract)
     except DecisionRejected as rejected:
         return rejected
     # E.g. truncated transport finish despite an otherwise valid JSON value.

@@ -14,7 +14,7 @@ from rea_task_store import RecoveryRequired
 EMPTY = object_schema({})
 
 
-def registry_for(tools=None, model=None, decision_policy=None):
+def registry_for(tools=None, model=None, decision_policy=None,*,claim_profile=None,numerical_adjudication=None,context_policy=None):
     registry = OperationRegistry()
     if decision_policy is not None:
         from rea_quality_routing import register_routing_operations
@@ -37,16 +37,31 @@ def registry_for(tools=None, model=None, decision_policy=None):
         registry.register(Operation('core.'+name,'1',EMPTY,handler,discover=local_discovery,recover=local_read_recovery))
     if model is not None:
         from rea_claims import PARAMETERS, identity, verify
-        decoder=identity()
+        decoder=claim_profile if claim_profile is not None else identity()
+        if claim_profile is not None:
+            from rea_claims import call_identity,decode_call_function
+            if call_identity(decoder['procedures'])!=decoder:raise RecoveryRequired('Invalid explicit direct-call profile')
+            registry.register(Operation('core.claim_decode','2',object_schema({'procedure':{'type':'string','enum':decoder['procedures']}}),
+                lambda ctx,p:decode_call_function(ctx,p,decoder),discover=local_discovery,recover=None,
+                verification='Exact ELF function bytes and pinned decoder; ambiguous read is not automatically repeated'))
         def verify_claim(ctx,params):return verify(ctx,params,decoder)
-        registry.register(Operation('core.claim_verify','1',PARAMETERS,verify_claim,
-            discover=local_discovery,recover=local_read_recovery,
+        if numerical_adjudication is not None:
+            from rea_claims import adjudication_policy,observe,OBS_PARAMETERS,recover_observation,recover_comparison
+            if numerical_adjudication!=adjudication_policy() or claim_profile is None:raise RecoveryRequired('Invalid observation policy/profile')
+            registry.register(Operation('core.binary_observe','1',OBS_PARAMETERS,lambda ctx,p:observe(ctx,p,decoder),
+                effect='compute',discover=local_discovery,recover=recover_observation,max_attempts=1,
+                verification='Pinned target/ABI/input, complete bounded evaluation, durable observation; no model expected value'))
+        registry.register(Operation('core.claim_verify','2' if numerical_adjudication is not None else '1',PARAMETERS,verify_claim,
+            discover=local_discovery,recover=recover_comparison if numerical_adjudication is not None else local_read_recovery,
+            max_attempts=1 if numerical_adjudication is not None else 2,
             verification='Target bytes, pinned independent decoder, declared ABI and bounded instruction evaluation'))
-        registry.register(Operation('agent.decision','1',object_schema({
+        capacity=bool(context_policy and context_policy.get('schema')=='rea.context-policy/3')
+        from rea_context import recover_capacity_decision
+        registry.register(Operation('agent.decision','2' if capacity else '1',object_schema({
             'role':{'type':'string','maxLength':64},'instruction':{'type':'string','maxLength':2500},
             'required_refs':{'type':'array','items':{'type':'integer','minimum':1},'maxItems':16},
             'constraints':{'type':'string','maxLength':4096}}),None,effect='compute',
-            discover=local_discovery,recover=local_read_recovery,
+            discover=local_discovery,recover=recover_capacity_decision if capacity else local_read_recovery,
             verification='JSON Schema, causal citations, model identity and persisted budget reservation'))
         registry.register(Operation('agent.review','1',EMPTY,None,effect='compute',discover=local_discovery,recover=local_read_recovery))
     if tools is not None:
@@ -84,13 +99,19 @@ def registry_for(tools=None, model=None, decision_policy=None):
     return registry
 
 
-def local_authority(registry):
+def local_authority(registry, selected_lab=None):
     from rea_lab_frida import OPERATION, PRIVILEGE
     privileges=['user']
     op=registry.operations.get('analysis.'+OPERATION)
     if op and op.effect=='instrumentation' and op.privilege==PRIVILEGE:
         privileges.append(PRIVILEGE)
-    return Authority('local-operator',{'local':{'operations':list(registry.operations),'privileges':privileges}})
+    operations=list(registry.operations)
+    grants={'local':{'operations':operations,'privileges':privileges}}
+    if selected_lab is not None:
+        remote=[name for name in operations if name.startswith('analysis.')]
+        grants['local']['operations']=[name for name in operations if name not in remote]
+        grants[selected_lab]={'operations':remote,'privileges':['user']}
+    return Authority('local-operator',grants)
 
 
 def static_tasks():
@@ -151,8 +172,11 @@ def frida_validation_agent(ctx):
         [baseline['id'],*(x['observation'] for x in checks)])
 
 
-def configuration_for(tools=None, model=None, goal=None, rounds=2):
+def configuration_for(tools=None, model=None, goal=None, rounds=2,task_contract=None):
     config = dict(goal=goal,rounds=rounds)
+    if task_contract is not None:
+        from rea_task_contract import TaskContract
+        config['task_contract']=TaskContract.parse(task_contract).document
     if model is not None:
         from rea_claims import identity
         config.update(model=model.identity,claim_validator=identity())
@@ -174,6 +198,7 @@ def configuration_for(tools=None, model=None, goal=None, rounds=2):
             ida=tools.ida
             config['ida']=dict(key=ida.key,targets=ida.targets,allow_open=ida.allow_open,state=str(ida.state.resolve()))
             if ida.instances:config['ida']['instances']=ida.instances
+            if getattr(ida,'input_paths',None):config['ida']['input_paths']=ida.input_paths
         if tools.sandbox is not None:
             # Operator must keep the same profiles; this is a fingerprint, not a secret export.
             from dataclasses import asdict

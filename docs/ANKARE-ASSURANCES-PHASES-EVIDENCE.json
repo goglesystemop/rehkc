@@ -1,0 +1,1172 @@
+{
+  "schema": "ankare.assurance-phases-evidence/1",
+  "branch": "feat/local-orchestration-core",
+  "head": "4a328ed3abd1a49fd5c03f324f2c56db99127048",
+  "regression": {
+    "suites": 89,
+    "tests": 1435,
+    "skipped": 2,
+    "failed_suites": [],
+    "source_unchanged": true
+  },
+  "passed": 1433,
+  "new_tests": 29,
+  "real_inference": 0,
+  "cloud_inference": 0,
+  "native_analysis": 0,
+  "model_load_unload": 0,
+  "scripted_connect_syscalls": 0,
+  "protected_comparison": {
+    "total": 1384,
+    "unchanged": 1380,
+    "changed": [
+      "app/rea_inference_receipts.py",
+      "app/rea_model_capabilities.py",
+      "app/rea_role_policy.py",
+      "app/rea_role_models.py"
+    ],
+    "deleted": []
+  },
+  "scripted_cases": {
+    "accepted": {
+      "run": "90830a9b3e0a4982847f7e3026b77149",
+      "status": "decision_accepted",
+      "scripted_respond_calls": 1,
+      "real_inference": 0,
+      "phase_names": [
+        "pre_dispatch",
+        "handoff",
+        "post_terminal"
+      ],
+      "phase_times": [
+        1795157950813277990,
+        1795157951123997050,
+        1795157951283255208
+      ],
+      "task_receipts": [
+        {
+          "id": "routing-v2/17b660f9ef891b1e58160f64b8393e7b94bf448e8b27789debf0030cb706a5d5",
+          "state": "completed",
+          "receipt": 9
+        }
+      ],
+      "evidence": [
+        {
+          "id": 1,
+          "kind": "source_evidence_excerpt"
+        },
+        {
+          "id": 2,
+          "kind": "source_evidence_excerpt"
+        },
+        {
+          "id": 3,
+          "kind": "inference_assurance_phase_v3"
+        },
+        {
+          "id": 4,
+          "kind": "inference_assurance_phase_v3"
+        },
+        {
+          "id": 5,
+          "kind": "model_provider_event"
+        },
+        {
+          "id": 6,
+          "kind": "model_provider_event"
+        },
+        {
+          "id": 7,
+          "kind": "inference_terminal_v2"
+        },
+        {
+          "id": 8,
+          "kind": "inference_outcome_v2"
+        },
+        {
+          "id": 9,
+          "kind": "operation_receipt"
+        },
+        {
+          "id": 10,
+          "kind": "inference_assurance_phase_v3"
+        }
+      ],
+      "usage": {
+        "schema": "rea.inference-outcome/2",
+        "verified_terminal_count": 1,
+        "verified_requests": [
+          "17b660f9ef891b1e58160f64b8393e7b94bf448e8b27789debf0030cb706a5d5"
+        ],
+        "actual_usage": {
+          "input_tokens": 10,
+          "output_tokens": 10,
+          "total_tokens": 20,
+          "reasoning_tokens": null
+        },
+        "not_sent": [],
+        "unknown": [],
+        "reservations": {
+          "active_ms": 30000,
+          "attempts": 1,
+          "cost_micros": 0,
+          "model_calls": 1,
+          "tokens": 20480
+        },
+        "usage_measurement_schema": "rea.usage-measurement/1",
+        "measurements": [
+          {
+            "request": "17b660f9ef891b1e58160f64b8393e7b94bf448e8b27789debf0030cb706a5d5",
+            "measurement": {
+              "input": "provider_reported",
+              "output": "provider_reported",
+              "reasoning": {
+                "source": "sdk.fragment.tokensCount",
+                "state": "approximate",
+                "value": 4
+              },
+              "schema": "rea.usage-measurement/1"
+            }
+          }
+        ]
+      },
+      "offline_replays": [
+        {
+          "status": "decision_accepted",
+          "snapshot": {
+            "run": "90830a9b3e0a4982847f7e3026b77149",
+            "target": "9e667080b2bb132e4409969861bb6bdc6b361eed7dc49ee7a167b9ebb1e965be",
+            "config": "127a2b0cf010d7eb06b13303d3e3b0982ff83c4f97a2662fe1477cff80e49676",
+            "state": "completed",
+            "consumed": {
+              "active_ms": 30000,
+              "attempts": 1,
+              "cost_micros": 0,
+              "model_calls": 1,
+              "tokens": 20480
+            },
+            "tables": {
+              "evidence": {
+                "count": 10,
+                "sha256": "eba9ae96a173fc55c553a0add0ce4af3d669c89c5707da9a5cb92616a755ce74"
+              },
+              "durable_tasks": {
+                "count": 1,
+                "sha256": "a8ae2a48f3b63c41a938f36d81e9657c51fb0ea99d5912bf98f0ff1837a6de1a"
+              },
+              "durable_attempts": {
+                "count": 1,
+                "sha256": "5e65740904a28537fbfece1e28c2df021fe3269d592ec8931cc4a6a2c5bcf2aa"
+              },
+              "durable_checkpoints": {
+                "count": 7,
+                "sha256": "6c33e3a44d4c903e35e64537c4d98b9f6b767aabe2501a4e5433ff09d94ac27b"
+              },
+              "durable_imports": {
+                "count": 0,
+                "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+              }
+            }
+          }
+        },
+        {
+          "status": "decision_accepted",
+          "snapshot": {
+            "run": "90830a9b3e0a4982847f7e3026b77149",
+            "target": "9e667080b2bb132e4409969861bb6bdc6b361eed7dc49ee7a167b9ebb1e965be",
+            "config": "127a2b0cf010d7eb06b13303d3e3b0982ff83c4f97a2662fe1477cff80e49676",
+            "state": "completed",
+            "consumed": {
+              "active_ms": 30000,
+              "attempts": 1,
+              "cost_micros": 0,
+              "model_calls": 1,
+              "tokens": 20480
+            },
+            "tables": {
+              "evidence": {
+                "count": 10,
+                "sha256": "eba9ae96a173fc55c553a0add0ce4af3d669c89c5707da9a5cb92616a755ce74"
+              },
+              "durable_tasks": {
+                "count": 1,
+                "sha256": "a8ae2a48f3b63c41a938f36d81e9657c51fb0ea99d5912bf98f0ff1837a6de1a"
+              },
+              "durable_attempts": {
+                "count": 1,
+                "sha256": "5e65740904a28537fbfece1e28c2df021fe3269d592ec8931cc4a6a2c5bcf2aa"
+              },
+              "durable_checkpoints": {
+                "count": 7,
+                "sha256": "6c33e3a44d4c903e35e64537c4d98b9f6b767aabe2501a4e5433ff09d94ac27b"
+              },
+              "durable_imports": {
+                "count": 0,
+                "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "negative": {
+      "run": "09634c56b06b4349b41f474d3005683c",
+      "status": "terminal_rejected",
+      "scripted_respond_calls": 1,
+      "real_inference": 0,
+      "phase_names": [
+        "pre_dispatch",
+        "handoff",
+        "post_terminal"
+      ],
+      "phase_times": [
+        1795157952215371498,
+        1795157952504336556,
+        1795157952609877475
+      ],
+      "task_receipts": [
+        {
+          "id": "routing-v2/0465b45a621c9516d82234063c99cb3a4f711669a540cfba1fd1b3b047d293d8",
+          "state": "completed",
+          "receipt": 9
+        }
+      ],
+      "evidence": [
+        {
+          "id": 1,
+          "kind": "source_evidence_excerpt"
+        },
+        {
+          "id": 2,
+          "kind": "source_evidence_excerpt"
+        },
+        {
+          "id": 3,
+          "kind": "inference_assurance_phase_v3"
+        },
+        {
+          "id": 4,
+          "kind": "inference_assurance_phase_v3"
+        },
+        {
+          "id": 5,
+          "kind": "model_provider_event"
+        },
+        {
+          "id": 6,
+          "kind": "model_provider_event"
+        },
+        {
+          "id": 7,
+          "kind": "inference_terminal_v2"
+        },
+        {
+          "id": 8,
+          "kind": "inference_outcome_v2"
+        },
+        {
+          "id": 9,
+          "kind": "operation_receipt"
+        },
+        {
+          "id": 10,
+          "kind": "inference_assurance_phase_v3"
+        }
+      ],
+      "usage": {
+        "schema": "rea.inference-outcome/2",
+        "verified_terminal_count": 1,
+        "verified_requests": [
+          "0465b45a621c9516d82234063c99cb3a4f711669a540cfba1fd1b3b047d293d8"
+        ],
+        "actual_usage": {
+          "input_tokens": 10,
+          "output_tokens": 10,
+          "total_tokens": 20,
+          "reasoning_tokens": null
+        },
+        "not_sent": [],
+        "unknown": [],
+        "reservations": {
+          "active_ms": 30000,
+          "attempts": 1,
+          "cost_micros": 0,
+          "model_calls": 1,
+          "tokens": 20480
+        },
+        "usage_measurement_schema": "rea.usage-measurement/1",
+        "measurements": [
+          {
+            "request": "0465b45a621c9516d82234063c99cb3a4f711669a540cfba1fd1b3b047d293d8",
+            "measurement": {
+              "input": "provider_reported",
+              "output": "provider_reported",
+              "reasoning": {
+                "source": "sdk.fragment.tokensCount",
+                "state": "approximate",
+                "value": 4
+              },
+              "schema": "rea.usage-measurement/1"
+            }
+          }
+        ]
+      },
+      "offline_replays": [
+        {
+          "status": "terminal_rejected",
+          "snapshot": {
+            "run": "09634c56b06b4349b41f474d3005683c",
+            "target": "9e667080b2bb132e4409969861bb6bdc6b361eed7dc49ee7a167b9ebb1e965be",
+            "config": "3d4f0fb1f296a011584b13927c4dc2835ec12a0fb28e2559f952a3cf342434fb",
+            "state": "failed",
+            "consumed": {
+              "active_ms": 30000,
+              "attempts": 1,
+              "cost_micros": 0,
+              "model_calls": 1,
+              "tokens": 20480
+            },
+            "tables": {
+              "evidence": {
+                "count": 10,
+                "sha256": "44a839f0d5ef01b57cbb1aef2590063d145f2adbf6b2a7b0db8229744714c876"
+              },
+              "durable_tasks": {
+                "count": 1,
+                "sha256": "1b18afe0949fb9a6df018ab9cd636dddff465d80a3d6021ecd0cf2d0b966f3ed"
+              },
+              "durable_attempts": {
+                "count": 1,
+                "sha256": "5e9438b49661b7c191dad4f4b926ed8a1cc1a6f382c2c739214cbc9b3615f6e2"
+              },
+              "durable_checkpoints": {
+                "count": 7,
+                "sha256": "fd48a8413c83521cbe20040b053d2c5746a080e11a1bbd47dec868cd3b6002ab"
+              },
+              "durable_imports": {
+                "count": 0,
+                "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+              }
+            }
+          }
+        },
+        {
+          "status": "terminal_rejected",
+          "snapshot": {
+            "run": "09634c56b06b4349b41f474d3005683c",
+            "target": "9e667080b2bb132e4409969861bb6bdc6b361eed7dc49ee7a167b9ebb1e965be",
+            "config": "3d4f0fb1f296a011584b13927c4dc2835ec12a0fb28e2559f952a3cf342434fb",
+            "state": "failed",
+            "consumed": {
+              "active_ms": 30000,
+              "attempts": 1,
+              "cost_micros": 0,
+              "model_calls": 1,
+              "tokens": 20480
+            },
+            "tables": {
+              "evidence": {
+                "count": 10,
+                "sha256": "44a839f0d5ef01b57cbb1aef2590063d145f2adbf6b2a7b0db8229744714c876"
+              },
+              "durable_tasks": {
+                "count": 1,
+                "sha256": "1b18afe0949fb9a6df018ab9cd636dddff465d80a3d6021ecd0cf2d0b966f3ed"
+              },
+              "durable_attempts": {
+                "count": 1,
+                "sha256": "5e9438b49661b7c191dad4f4b926ed8a1cc1a6f382c2c739214cbc9b3615f6e2"
+              },
+              "durable_checkpoints": {
+                "count": 7,
+                "sha256": "fd48a8413c83521cbe20040b053d2c5746a080e11a1bbd47dec868cd3b6002ab"
+              },
+              "durable_imports": {
+                "count": 0,
+                "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "inflight": {
+      "run": "b209b313d1ab4653adedce16fb9b3f37",
+      "status": "unknown",
+      "scripted_respond_calls": 1,
+      "real_inference": 0,
+      "phase_names": [
+        "pre_dispatch",
+        "handoff"
+      ],
+      "phase_times": [
+        1795157954038444123,
+        1795157954331713959
+      ],
+      "task_receipts": [
+        {
+          "id": "routing-v2/62110fbce8f4a4813625fe0f32711565709ccaf0477f831d6ad16d4a21999c6b",
+          "state": "approval_required",
+          "receipt": null
+        }
+      ],
+      "evidence": [
+        {
+          "id": 1,
+          "kind": "source_evidence_excerpt"
+        },
+        {
+          "id": 2,
+          "kind": "source_evidence_excerpt"
+        },
+        {
+          "id": 3,
+          "kind": "inference_assurance_phase_v3"
+        },
+        {
+          "id": 4,
+          "kind": "inference_assurance_phase_v3"
+        },
+        {
+          "id": 5,
+          "kind": "model_provider_event"
+        }
+      ],
+      "usage": {
+        "schema": "rea.inference-outcome/2",
+        "verified_terminal_count": 0,
+        "verified_requests": [],
+        "actual_usage": {
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "total_tokens": 0,
+          "reasoning_tokens": 0
+        },
+        "not_sent": [],
+        "unknown": [
+          "62110fbce8f4a4813625fe0f32711565709ccaf0477f831d6ad16d4a21999c6b"
+        ],
+        "reservations": {
+          "active_ms": 60000,
+          "attempts": 1,
+          "cost_micros": 0,
+          "model_calls": 1,
+          "tokens": 20480
+        }
+      },
+      "offline_replays": [
+        {
+          "status": "unknown",
+          "snapshot": {
+            "run": "b209b313d1ab4653adedce16fb9b3f37",
+            "target": "9e667080b2bb132e4409969861bb6bdc6b361eed7dc49ee7a167b9ebb1e965be",
+            "config": "b6c2fbb165f9e0a2ff4b4ed36ea2dc7bfaa0640ddcfea38caf88e65bbf57b9d0",
+            "state": "approval_required",
+            "consumed": {
+              "active_ms": 90000,
+              "attempts": 1,
+              "cost_micros": 0,
+              "model_calls": 1,
+              "tokens": 20480
+            },
+            "tables": {
+              "evidence": {
+                "count": 5,
+                "sha256": "42e3cdac092a236e610149bb8079e7aa7034758a2d0b4b1df25ecc6c2646b706"
+              },
+              "durable_tasks": {
+                "count": 1,
+                "sha256": "a5baf03ac0b30a254753a0805f521d7a0876556fb1c35f40cf1f2f595de59c15"
+              },
+              "durable_attempts": {
+                "count": 1,
+                "sha256": "8c2709f37dc95094b4bfa4116d624d726827c573f5546a831b252c1a77af1af8"
+              },
+              "durable_checkpoints": {
+                "count": 4,
+                "sha256": "0487a04f8a231255b6397982944d475a3347e30d9e2fc748cc5218bb224144db"
+              },
+              "durable_imports": {
+                "count": 0,
+                "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+              }
+            }
+          }
+        },
+        {
+          "status": "unknown",
+          "snapshot": {
+            "run": "b209b313d1ab4653adedce16fb9b3f37",
+            "target": "9e667080b2bb132e4409969861bb6bdc6b361eed7dc49ee7a167b9ebb1e965be",
+            "config": "b6c2fbb165f9e0a2ff4b4ed36ea2dc7bfaa0640ddcfea38caf88e65bbf57b9d0",
+            "state": "approval_required",
+            "consumed": {
+              "active_ms": 120000,
+              "attempts": 1,
+              "cost_micros": 0,
+              "model_calls": 1,
+              "tokens": 20480
+            },
+            "tables": {
+              "evidence": {
+                "count": 5,
+                "sha256": "42e3cdac092a236e610149bb8079e7aa7034758a2d0b4b1df25ecc6c2646b706"
+              },
+              "durable_tasks": {
+                "count": 1,
+                "sha256": "a5baf03ac0b30a254753a0805f521d7a0876556fb1c35f40cf1f2f595de59c15"
+              },
+              "durable_attempts": {
+                "count": 1,
+                "sha256": "8c2709f37dc95094b4bfa4116d624d726827c573f5546a831b252c1a77af1af8"
+              },
+              "durable_checkpoints": {
+                "count": 4,
+                "sha256": "0487a04f8a231255b6397982944d475a3347e30d9e2fc748cc5218bb224144db"
+              },
+              "durable_imports": {
+                "count": 0,
+                "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "ack_failure": {
+      "run": "4cea3667abcf47cd9babaf9befdf4211",
+      "status": "unknown",
+      "scripted_respond_calls": 0,
+      "real_inference": 0,
+      "phase_names": [
+        "pre_dispatch"
+      ],
+      "phase_times": [
+        1795157955392545439
+      ],
+      "task_receipts": [
+        {
+          "id": "routing-v2/a97c2200c5da7b87c4a9909e955fc5c38944346d79c3231e45e909f2948d3167",
+          "state": "approval_required",
+          "receipt": null
+        }
+      ],
+      "evidence": [
+        {
+          "id": 1,
+          "kind": "source_evidence_excerpt"
+        },
+        {
+          "id": 2,
+          "kind": "source_evidence_excerpt"
+        },
+        {
+          "id": 3,
+          "kind": "inference_assurance_phase_v3"
+        }
+      ],
+      "usage": {
+        "schema": "rea.inference-outcome/2",
+        "verified_terminal_count": 0,
+        "verified_requests": [],
+        "actual_usage": {
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "total_tokens": 0,
+          "reasoning_tokens": 0
+        },
+        "not_sent": [],
+        "unknown": [
+          "a97c2200c5da7b87c4a9909e955fc5c38944346d79c3231e45e909f2948d3167"
+        ],
+        "reservations": {
+          "active_ms": 30000,
+          "attempts": 1,
+          "cost_micros": 0,
+          "model_calls": 1,
+          "tokens": 20480
+        }
+      },
+      "offline_replays": [
+        {
+          "status": "unknown",
+          "snapshot": {
+            "run": "4cea3667abcf47cd9babaf9befdf4211",
+            "target": "9e667080b2bb132e4409969861bb6bdc6b361eed7dc49ee7a167b9ebb1e965be",
+            "config": "e54e6bacd45eb476ea51482b2309a274fc7742487895e96f848cae582ec05653",
+            "state": "approval_required",
+            "consumed": {
+              "active_ms": 60000,
+              "attempts": 1,
+              "cost_micros": 0,
+              "model_calls": 1,
+              "tokens": 20480
+            },
+            "tables": {
+              "evidence": {
+                "count": 3,
+                "sha256": "272893510fa1cada7b174dcc3d8e32117e104c5164186b8a8fff96ff490844ce"
+              },
+              "durable_tasks": {
+                "count": 1,
+                "sha256": "31d25eab5f3dd81a8f8c05909d0f917e5b247e427212e5204f34b01bc0d06d07"
+              },
+              "durable_attempts": {
+                "count": 1,
+                "sha256": "1a9285f6853d6ebe8adc5bd862e289f58acda863a1acb387acdc50438f7e6773"
+              },
+              "durable_checkpoints": {
+                "count": 3,
+                "sha256": "23c633211f1dc22d5201a39f50d8ca99928ffbeb8e555eb608aa56e742baa86d"
+              },
+              "durable_imports": {
+                "count": 0,
+                "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+              }
+            }
+          }
+        },
+        {
+          "status": "unknown",
+          "snapshot": {
+            "run": "4cea3667abcf47cd9babaf9befdf4211",
+            "target": "9e667080b2bb132e4409969861bb6bdc6b361eed7dc49ee7a167b9ebb1e965be",
+            "config": "e54e6bacd45eb476ea51482b2309a274fc7742487895e96f848cae582ec05653",
+            "state": "approval_required",
+            "consumed": {
+              "active_ms": 90000,
+              "attempts": 1,
+              "cost_micros": 0,
+              "model_calls": 1,
+              "tokens": 20480
+            },
+            "tables": {
+              "evidence": {
+                "count": 3,
+                "sha256": "272893510fa1cada7b174dcc3d8e32117e104c5164186b8a8fff96ff490844ce"
+              },
+              "durable_tasks": {
+                "count": 1,
+                "sha256": "31d25eab5f3dd81a8f8c05909d0f917e5b247e427212e5204f34b01bc0d06d07"
+              },
+              "durable_attempts": {
+                "count": 1,
+                "sha256": "1a9285f6853d6ebe8adc5bd862e289f58acda863a1acb387acdc50438f7e6773"
+              },
+              "durable_checkpoints": {
+                "count": 3,
+                "sha256": "23c633211f1dc22d5201a39f50d8ca99928ffbeb8e555eb608aa56e742baa86d"
+              },
+              "durable_imports": {
+                "count": 0,
+                "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "pre_rejected": {
+      "run": "3894dd2609294855871cf373eb8a8811",
+      "status": "not_sent",
+      "scripted_respond_calls": 0,
+      "real_inference": 0,
+      "phase_names": [
+        "pre_dispatch",
+        "post_terminal"
+      ],
+      "phase_times": [
+        1795157956555534929,
+        1795157956597405273
+      ],
+      "task_receipts": [
+        {
+          "id": "routing-v2/0a41bb39b9101b856ad8b68b6066912ff80d84808ec3928d5d41c4cd9a7b6d7d",
+          "state": "completed",
+          "receipt": 5
+        }
+      ],
+      "evidence": [
+        {
+          "id": 1,
+          "kind": "source_evidence_excerpt"
+        },
+        {
+          "id": 2,
+          "kind": "source_evidence_excerpt"
+        },
+        {
+          "id": 3,
+          "kind": "inference_assurance_phase_v3"
+        },
+        {
+          "id": 4,
+          "kind": "inference_outcome_v2"
+        },
+        {
+          "id": 5,
+          "kind": "operation_receipt"
+        },
+        {
+          "id": 6,
+          "kind": "inference_assurance_phase_v3"
+        }
+      ],
+      "usage": {
+        "schema": "rea.inference-outcome/2",
+        "verified_terminal_count": 0,
+        "verified_requests": [],
+        "actual_usage": {
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "total_tokens": 0,
+          "reasoning_tokens": 0
+        },
+        "not_sent": [
+          "0a41bb39b9101b856ad8b68b6066912ff80d84808ec3928d5d41c4cd9a7b6d7d"
+        ],
+        "unknown": [],
+        "reservations": {
+          "active_ms": 30000,
+          "attempts": 1,
+          "cost_micros": 0,
+          "model_calls": 1,
+          "tokens": 20480
+        }
+      },
+      "offline_replays": [
+        {
+          "status": "not_sent",
+          "snapshot": {
+            "run": "3894dd2609294855871cf373eb8a8811",
+            "target": "9e667080b2bb132e4409969861bb6bdc6b361eed7dc49ee7a167b9ebb1e965be",
+            "config": "4341d2ac071767c8a924b9f3854ac0ed3297863e0582802638306da0c3e06cd2",
+            "state": "failed",
+            "consumed": {
+              "active_ms": 30000,
+              "attempts": 1,
+              "cost_micros": 0,
+              "model_calls": 1,
+              "tokens": 20480
+            },
+            "tables": {
+              "evidence": {
+                "count": 6,
+                "sha256": "d615816f4f1ebeb724d4e8a938123d4f8807ef731f93ca85e3fc705912fcff89"
+              },
+              "durable_tasks": {
+                "count": 1,
+                "sha256": "f5019d9121e76f20495ce254b996d1155516963d6daa5ba5c490999224f4148d"
+              },
+              "durable_attempts": {
+                "count": 1,
+                "sha256": "4e7ee9e0c31abc8b195e60ad17a3ec86064755f1811e4f3a88214dbeaefe8780"
+              },
+              "durable_checkpoints": {
+                "count": 5,
+                "sha256": "8122f89f498a000650877269d547c29f111f5f34c69da05c77e326b4a0fb1fad"
+              },
+              "durable_imports": {
+                "count": 0,
+                "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+              }
+            }
+          }
+        },
+        {
+          "status": "not_sent",
+          "snapshot": {
+            "run": "3894dd2609294855871cf373eb8a8811",
+            "target": "9e667080b2bb132e4409969861bb6bdc6b361eed7dc49ee7a167b9ebb1e965be",
+            "config": "4341d2ac071767c8a924b9f3854ac0ed3297863e0582802638306da0c3e06cd2",
+            "state": "failed",
+            "consumed": {
+              "active_ms": 30000,
+              "attempts": 1,
+              "cost_micros": 0,
+              "model_calls": 1,
+              "tokens": 20480
+            },
+            "tables": {
+              "evidence": {
+                "count": 6,
+                "sha256": "d615816f4f1ebeb724d4e8a938123d4f8807ef731f93ca85e3fc705912fcff89"
+              },
+              "durable_tasks": {
+                "count": 1,
+                "sha256": "f5019d9121e76f20495ce254b996d1155516963d6daa5ba5c490999224f4148d"
+              },
+              "durable_attempts": {
+                "count": 1,
+                "sha256": "4e7ee9e0c31abc8b195e60ad17a3ec86064755f1811e4f3a88214dbeaefe8780"
+              },
+              "durable_checkpoints": {
+                "count": 5,
+                "sha256": "8122f89f498a000650877269d547c29f111f5f34c69da05c77e326b4a0fb1fad"
+              },
+              "durable_imports": {
+                "count": 0,
+                "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "sources": {
+    "app/rea_inference_receipts.py": "371e7b971dd5504e51d82e53439b711de75e57b209fc3c75b131df936ab47b16",
+    "app/rea_model_capabilities.py": "11a2c3688985fcfefbadc1aec62af4b3e4299d2990959f0b76a35375a46f00eb",
+    "app/rea_role_policy.py": "112fa7a572d2dd1f6c61999e0e29177f4eee4952eadd502c2ad4e3c71705f341",
+    "app/rea_role_models.py": "7ddd9e8100b617d1fec8271bb6846105c86c1f99729fa07ebeb3d09b6b76ef91",
+    "tests/test_phase_assurances.py": "2f7d8b108229e135adbe892614af38dade4a222cac722da1e578dd72dd4e2ebc",
+    "docs/ANKARE-ASSURANCES-PHASES.md": "9b62b1aad862ab270f0bae75a8c891623c54fc7ad087a9730850796c3678a6cd"
+  },
+  "artifacts": {
+    "../ankare-phase-assurances-20261120/final-source-pin.json": "d3cdd08252182d6bdb5443f75c9620fc45356953d16356abc9fb65645a8fb370",
+    "../ankare-phase-assurances-20261120/recovery-boundaries.log": "35d9cd1bc66f8a2dbdd2aeea9e5a3c05804b49535666c6103dca09932a17e132",
+    "../ankare-phase-assurances-20261120/final-scripted-console.log": "496b37e97e7f23b1740a4fcb508d7f277de90bc58f5c22dbed45b29598ebe0cf",
+    "../ankare-phase-assurances-20261120/fourth-tests.log": "6aee28f5cab51640cc6a171d715b3362af724d9b986abc9734e903998603bbd3",
+    "../ankare-phase-assurances-20261120/run_regression.py": "2c7b48557398bb0e1d382ea3adde73c0c21bdd79e469b12c141bf6741cbd9333",
+    "../ankare-phase-assurances-20261120/final-scripted-connect.trace": "fa556e9b1c67f8f74493755d946c4cc6c7afe96b0896e210cb3c9f18a51c75b1",
+    "../ankare-phase-assurances-20261120/scripted-connect-enabled.trace": "c006e316ecabc0c3542a8468209b48e8c0210ff0fceb64c0e97532041424eae1",
+    "../ankare-phase-assurances-20261120/scripted-console-enabled.log": "73ff597b27e124fc620f5a890529c836eb4336a3acb3b42a35a058127e71a874",
+    "../ankare-phase-assurances-20261120/run_stabilized_regression.py": "73e209c313611bc14cee5bc1f2812778423fbfc428dfa3988a0ae040845f5272",
+    "../ankare-phase-assurances-20261120/second-tests.log": "19e22161e00272d148c529ff7cfbea7e1454192e9487d52feae0e703742fef2d",
+    "../ankare-phase-assurances-20261120/scripted_acceptance_final.py": "332dbcddafa0f8ae9d7224475dbeb15820994f67e396d5fe366e58891be26cd1",
+    "../ankare-phase-assurances-20261120/fifth-tests.log": "02a46940d7735a7e9f135998dfa6b670ccd440153be93f1907f3b9310009b296",
+    "../ankare-phase-assurances-20261120/scripted-console.log": "2421224bba335e2933fa1ec2f986b80c293e6bc8dfccae65943a2bcb5cc10b65",
+    "../ankare-phase-assurances-20261120/scripted-connect.trace": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "../ankare-phase-assurances-20261120/before.json": "7fd596afc55194be67ebb424ac85651a4179a9389d1092acce0ee7b0085bb252",
+    "../ankare-phase-assurances-20261120/scripted_acceptance.py": "d4ced4bef86821bba4b9a13517436c8f47f484542dee53389ced10e993892743",
+    "../ankare-phase-assurances-20261120/third-tests.log": "f683971d3747d71f310f13749b8dfd674bf9c9e33af1c70438963044930106cb",
+    "../ankare-phase-assurances-20261120/first-tests.log": "1b4a1a2012689d576751b88bd912306bc329f2d509a481aa9758e85deb571bc0",
+    "../ankare-phase-assurances-20261120/stabilized-console.log": "5fa81369cf219726677cd500aed98efeb4061968495354f789512d9f93ac760c",
+    "../ankare-phase-assurances-20261120/regression-console.log": "2d4a730a95de4186c44b0d56f0b02edc3ef6d2f510e50566ba2592279bc7785c",
+    "../ankare-phase-assurances-20261120/scripted-acceptance.json": "23259c839c63f5539069f8b9abae0d4a975bf576df3bed0fb2a552e004dd1335",
+    "../ankare-phase-assurances-20261120/stabilized-source-pin.json": "c38f0e81e537210bb13ccba2b67962c50a056d6a88410eab34d5bcecc00e8736",
+    "../ankare-phase-assurances-20261120/sixth-tests.log": "5f0ffe086c055e0c305ff6d69785a6d32147dc890837c78e33af953bb941d2ce",
+    "../ankare-phase-assurances-20261120/negative/first.json": "f209fa6ed997b9d1007736657d4d5297c0d2f7abfab1c164cff2ea5c045f783a",
+    "../ankare-phase-assurances-20261120/negative/invoked": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+    "../ankare-phase-assurances-20261120/negative/run-id": "defb32c7516b9b3da7988d791a239f31551283cf79682f07d955d3446d4bc261",
+    "../ankare-phase-assurances-20261120/negative/bridge-order.jsonl": "341a54424fcad10b50d3f803b89eb2874e988640dc5637156ecaaca89d8f26e4",
+    "../ankare-phase-assurances-20261120/negative/phases.json": "892b1533886150060026827f012c462361a59ec5ca5215a385dac1cd55efc65d",
+    "../ankare-phase-assurances-20261120/negative/replay-1.json": "584e57664da08efad984f6888dae5f15d18f54ff5a0e3d5d07e59a5e986e97a4",
+    "../ankare-phase-assurances-20261120/negative/owned.elf": "9e667080b2bb132e4409969861bb6bdc6b361eed7dc49ee7a167b9ebb1e965be",
+    "../ankare-phase-assurances-20261120/negative/index.cjs": "dd77d280afa72901b6d5378af09f66de163216ded237a5201e48b89f612e8af4",
+    "../ankare-phase-assurances-20261120/negative/replay-2.json": "584e57664da08efad984f6888dae5f15d18f54ff5a0e3d5d07e59a5e986e97a4",
+    "../ankare-phase-assurances-20261120/negative/runtime.fixture": "dcb7caeaf9d8ac7f924a14f01157bfa8c7f66c8231688394df5c4f7dbeb99495",
+    "../ankare-phase-assurances-20261120/negative/state.sqlite": "598cfedc6796881331e4a08606f96d73ea1f3dc6f599df15d832f95a0f555b59",
+    "../ankare-phase-assurances-20261120/negative/experiment.json": "4ec1b11cf6d046bdfee658a2bba39482d01d0ea4724f424f14b19924d457dd7c",
+    "../ankare-phase-assurances-20261120/pre_rejected/first.json": "8629ae7bbc5027d9b2d53891b8ee01861b845fbd737ce32ade7976fb4e9649c3",
+    "../ankare-phase-assurances-20261120/pre_rejected/run-id": "7b72cd5ba3945a31fa22ea384941622231ec1e12517af32009ad181e8e144472",
+    "../ankare-phase-assurances-20261120/pre_rejected/phases.json": "9da3b6451af87ce9d8fb0a967acf64a0a18ff070ce0bc4f878f7c71494943ad7",
+    "../ankare-phase-assurances-20261120/pre_rejected/replay-1.json": "b2bbb9aace197bc81e03d6ec6c43ce610a73cb7510f3ecca4a06dbabf2ec872e",
+    "../ankare-phase-assurances-20261120/pre_rejected/owned.elf": "9e667080b2bb132e4409969861bb6bdc6b361eed7dc49ee7a167b9ebb1e965be",
+    "../ankare-phase-assurances-20261120/pre_rejected/index.cjs": "dd77d280afa72901b6d5378af09f66de163216ded237a5201e48b89f612e8af4",
+    "../ankare-phase-assurances-20261120/pre_rejected/replay-2.json": "b2bbb9aace197bc81e03d6ec6c43ce610a73cb7510f3ecca4a06dbabf2ec872e",
+    "../ankare-phase-assurances-20261120/pre_rejected/runtime.fixture": "dcb7caeaf9d8ac7f924a14f01157bfa8c7f66c8231688394df5c4f7dbeb99495",
+    "../ankare-phase-assurances-20261120/pre_rejected/state.sqlite": "e62ecae99f6392097d3e47f0957a5859ed26a0fd732ed9065bc4ae552f0681c2",
+    "../ankare-phase-assurances-20261120/pre_rejected/experiment.json": "689dd7481d3f0815b75b7b144ac8275b07f0567510b7ef2eb38bae9824ebfb18",
+    "../ankare-phase-assurances-20261120/ack_failure/first.json": "d8bd9d58b391cac5960e877358932e210029905a9d9537188f0313de1948337e",
+    "../ankare-phase-assurances-20261120/ack_failure/run-id": "dfb5b608679eef5eb3822b3e3c01a6147d35cd26c3437fe9ee1e60f39c6f3012",
+    "../ankare-phase-assurances-20261120/ack_failure/phases.json": "a2fa1494ad3c9b235683fe536d01a7a0c56e59ff628aadd663e141432eb7ed08",
+    "../ankare-phase-assurances-20261120/ack_failure/replay-1.json": "9b095b8b1865f80122c4503df99c5e5172573aa99b658ac19dae9a87cc32912a",
+    "../ankare-phase-assurances-20261120/ack_failure/owned.elf": "9e667080b2bb132e4409969861bb6bdc6b361eed7dc49ee7a167b9ebb1e965be",
+    "../ankare-phase-assurances-20261120/ack_failure/index.cjs": "dd77d280afa72901b6d5378af09f66de163216ded237a5201e48b89f612e8af4",
+    "../ankare-phase-assurances-20261120/ack_failure/replay-2.json": "b305998780bc99dd8b0ba090b1637ae21d65edd86ddccfb0c9a3a35d3b3712c9",
+    "../ankare-phase-assurances-20261120/ack_failure/runtime.fixture": "dcb7caeaf9d8ac7f924a14f01157bfa8c7f66c8231688394df5c4f7dbeb99495",
+    "../ankare-phase-assurances-20261120/ack_failure/state.sqlite": "ab4745b51c6f96594e6c7acdaaeb849d5c3301fc7d00ddf728a601f8f1f5beb1",
+    "../ankare-phase-assurances-20261120/ack_failure/experiment.json": "d3a2c582f558f318847368c305fc4f74b5687e526c416311b3bb896584151320",
+    "../ankare-phase-assurances-20261120/stabilized-regression/windows_services.log": "4bce5c0fdb1a280b74f292a075cd2a02c6a54e2ca7ad65cf51d91ee7eab4b222",
+    "../ankare-phase-assurances-20261120/stabilized-regression/windows_w4d.log": "f21cf8f81dbfe5d72a7e0bee6069a3c3fc0e651e4938e2d690e9e9ff41748af0",
+    "../ankare-phase-assurances-20261120/stabilized-regression/windows_management.log": "25660486d75d5f4b9efa5b4fdd11e9e694dfc634802c6601b239be93e2d13722",
+    "../ankare-phase-assurances-20261120/stabilized-regression/windows_x64dbg.log": "7a8878bee5faee3c6644436b810dc5bc340964cc6ef0cadcb880e7ff05ff7432",
+    "../ankare-phase-assurances-20261120/stabilized-regression/static_inspection.log": "b1f37be8a478ffa0cb9909b8c2300227799af11a31bf0f41c0fffbe317bc2ba7",
+    "../ankare-phase-assurances-20261120/stabilized-regression/results.json": "2450eedda9e6e90ec166017e4f1256d77cfa4bd14d10ab32197576d6d6358154",
+    "../ankare-phase-assurances-20261120/stabilized-regression/local_build.log": "d70df7d8f760863ca42dd401107dd10598056cc43dd06c9d7a7b6be55b7ec295",
+    "../ankare-phase-assurances-20261120/stabilized-regression/windows_frida.log": "a09986fa43e451d3ad08eb8c5141936055de9e876794a7a931ec41ddb5f72ce6",
+    "../ankare-phase-assurances-20261120/stabilized-regression/tool_environment.log": "53b77ed73b881186e0f76e3a51bce55b2d9b1423f4fc18759eb12e7a5b519b65",
+    "../ankare-phase-assurances-20261120/stabilized-regression/reference_state.log": "1b9010f3ee76d9299c23d33a008e23fde33424e267614ab416c262a38d66483f",
+    "../ankare-phase-assurances-20261120/stabilized-regression/native_roles.log": "6f54d42b608b5af2eab1ee1d335152a4e93fbc39d0a29004a7c87b0cde84b557",
+    "../ankare-phase-assurances-20261120/stabilized-regression/windows_procmon.log": "fa5d3dcd9fb47c1ba854ccc1c710f96de5fc5d5537bcfd4abb196183dbac35cb",
+    "../ankare-phase-assurances-20261120/stabilized-regression/task_contract.log": "dd2d195587112e8e17ae8795b63666edc8b8d25de9a71228bbb686f3f9d29406",
+    "../ankare-phase-assurances-20261120/stabilized-regression/direct_oauth.log": "efe89fc6c553f23c94b19438a4548bfc522b12e6d0db15e4fe257b9b1d8e6317",
+    "../ankare-phase-assurances-20261120/stabilized-regression/decision_repair.log": "8924e632c68dab335331b8db66d21c0774ccfe44476e90f9359660b890d79859",
+    "../ankare-phase-assurances-20261120/stabilized-regression/cleanup_runtime.log": "2a6f3ffb7a9826b94e1b6f8ee5ac782247c7188cb6ef2feea78eeb9c187f4c13",
+    "../ankare-phase-assurances-20261120/stabilized-regression/durable_tasks.log": "3a9cd87db9616a7bc4d8ecb84e9994ca11528c002d4e195390669c7b26b7a9c9",
+    "../ankare-phase-assurances-20261120/stabilized-regression/native_phase4.log": "ca76ae23d74a4f8311220fb98bf9133410292fe2127b0b3238e002043c23db77",
+    "../ankare-phase-assurances-20261120/stabilized-regression/windows_broker.log": "d03ce458f2a6cd2b4f27522f3aacad03ce1872c028853507c3ad02ca621bdcad",
+    "../ankare-phase-assurances-20261120/stabilized-regression/critic_followup.log": "e834be7d22f501e1f26c89e0c7b3a45270be51709480870e44a0a0ddd6da939e",
+    "../ankare-phase-assurances-20261120/stabilized-regression/routing_ui.log": "4c4276477ba1a5902e56dbde029c32f181f84aa471440060cf9a2c18cdddc011",
+    "../ankare-phase-assurances-20261120/stabilized-regression/inflight_observation.log": "698d16d7b93c4bd9707d3cfacda6fb1e0fea99ed0cda6e69bedc42772940540a",
+    "../ankare-phase-assurances-20261120/stabilized-regression/windows_x64dbg_watchpoint.log": "34a82a30511a2175a5286cff0751874e9220ce5fb08cab87b09cc04e220f6b31",
+    "../ankare-phase-assurances-20261120/stabilized-regression/windows_package.log": "feabb4add9e2ca3374e538560634d1ec97dc4f4ce89aab12f3d726e36ea9b2f6",
+    "../ankare-phase-assurances-20261120/stabilized-regression/analysis_progress.log": "c52527d66bb936e262f911ff9ac50d98c887c93192887476862dde833f8989f5",
+    "../ankare-phase-assurances-20261120/stabilized-regression/windows_procmon_lifecycle.log": "ab1e1ec9101286819f7ffa179e4f3ac618e82e24fd0944e4794e8bb23ee39b53",
+    "../ankare-phase-assurances-20261120/stabilized-regression/sandbox.log": "9be4a1a36691871811f4e3ecb57af859abd3731cae41b05e424bbe98fb14ffb0",
+    "../ankare-phase-assurances-20261120/stabilized-regression/sdk_budget.log": "7d6acb65b061004534ba9284dc96d01099209fcdf0f5483dba1f087ce2afbd05",
+    "../ankare-phase-assurances-20261120/stabilized-regression/windows_x64dbg_advanced.log": "9aa93753b9ab48c248183981fdc8678fdf23ce8f63f829d54b7ac22420a0f8ff",
+    "../ankare-phase-assurances-20261120/stabilized-regression/lab_recovery.log": "d8b6bcd8bea3b0b3ae796453a0813d4d8163f3dcb4a9b9fa4a595681bc3a505c",
+    "../ankare-phase-assurances-20261120/stabilized-regression/narrative_attribution.log": "3d453f7ecd962bb36560d335f8e8aa50dfc204a3d5e32f037d45a70cddcf84ea",
+    "../ankare-phase-assurances-20261120/stabilized-regression/windows_ida.log": "799ec047ed0df73af716562d17d06fb5231062f31fb10254d2c43c97e4a7ed79",
+    "../ankare-phase-assurances-20261120/stabilized-regression/task_contract_recovery.log": "599fdea90214bc0b5e9ffa69feab387e359c4e3347108421600b657e28d14597",
+    "../ankare-phase-assurances-20261120/stabilized-regression/windows_tshark.log": "5cff30e4caa031dadbf39b9fc2b0da7f76d16d96760173b2475f0bc1e377782f",
+    "../ankare-phase-assurances-20261120/stabilized-regression/task_form.log": "03eee3dc636cd784c65668409f172829977011a86667011c6284fd3bae1faa18",
+    "../ankare-phase-assurances-20261120/stabilized-regression/reference_analysis.log": "3925fdc9720ea0acfb70d190536ec2098889b81e26b863c8ad0c0115b2ed47f8",
+    "../ankare-phase-assurances-20261120/stabilized-regression/analysis_sessions.log": "7e502684e620b5c299e523793da51985cec60d95e6cef2a949861915f14e4883",
+    "../ankare-phase-assurances-20261120/stabilized-regression/role_inflight_recovery.log": "2c9234c5a7bd48c04a1a051901000e61d8073063e2b3b47bbc76d983de21cf41",
+    "../ankare-phase-assurances-20261120/stabilized-regression/native_v2_live.log": "9575eb237faa020ef5a9ff85235ef647f952bcdfac2c686bb9ada9055bb122fb",
+    "../ankare-phase-assurances-20261120/stabilized-regression/goal_ui.log": "9eb1d067734338527e7b7ecba51f5ac01d52f08fcb763eb16e9afc41da4a8dad",
+    "../ankare-phase-assurances-20261120/stabilized-regression/critic_closure.log": "43fe9641251bc4b5e5a6c2a99fd548da2f9c439abc5f5259d96d8ab24590762c",
+    "../ankare-phase-assurances-20261120/stabilized-regression/wire_schema.log": "670a39115e7523a8984e4842e16547cb2094b03fad392b037b4b9dc8b2656e62",
+    "../ankare-phase-assurances-20261120/stabilized-regression/managed_tools.log": "bed49f2fb66b23f6bb85e96c718abdb5d8abec49b28a073980ec1121d1eb4925",
+    "../ankare-phase-assurances-20261120/stabilized-regression/lab_platform.log": "47f8951e0f0cee9ab7839c421ead696e08236052d4dfa6cbaa3ae28d9694767b",
+    "../ankare-phase-assurances-20261120/stabilized-regression/model_capabilities.log": "032c069b3f63ef013dd2eed969628e9dd169e1e7d5a8bb38690dbbc33229a4b2",
+    "../ankare-phase-assurances-20261120/stabilized-regression/mcp_timeouts.log": "1accf03b283bbca6e2877414ecb1aab996a434e701d78cf1365dc4b2ad604efe",
+    "../ankare-phase-assurances-20261120/stabilized-regression/task_contract_ui.log": "3a827d6c1696c6557ff327c32f0ef4f639b0fb12b9c6af0d1b6f353f66cf536d",
+    "../ankare-phase-assurances-20261120/stabilized-regression/durable_engine_proof.log": "698d16d7b93c4bd9707d3cfacda6fb1e0fea99ed0cda6e69bedc42772940540a",
+    "../ankare-phase-assurances-20261120/stabilized-regression/negative_receipts.log": "5d1b5cb44b125182dc8aafd2d5f39e48b0610d6f16661532727e7b5bfbdd6940",
+    "../ankare-phase-assurances-20261120/stabilized-regression/lab_ssh.log": "c5389f0cb32a80ff45c90f24fc3fbf1bc6b9a5617cab52b463e77c761b2a7e4d",
+    "../ankare-phase-assurances-20261120/stabilized-regression/sdk_public.log": "f752877e0262244bad68d13d538cefd12cc50b3abb1f0af068205fc1cafa3b8f",
+    "../ankare-phase-assurances-20261120/stabilized-regression/staged_analysis.log": "e407b99b92dad431942f70878d81b95ee0333f90169aaf000c8f8cbd4d741c15",
+    "../ankare-phase-assurances-20261120/stabilized-regression/local_responses.log": "117865c867c390374cb5a7a9ebc6237cdf5e3a1d228719e240d41c24ed4c2e54",
+    "../ankare-phase-assurances-20261120/stabilized-regression/orchestration.log": "a2cd2a268075b6cfa3f022be3bdba85986bcb0956cd49c848fc2c625fd2847c5",
+    "../ankare-phase-assurances-20261120/stabilized-regression/function_picker.log": "1aaf0975723533e924139c4ee7797098c59f7e06d9d0878b834c3b64504d3c74",
+    "../ankare-phase-assurances-20261120/stabilized-regression/assurances.log": "b28212db2744746830f95e6a4ea6f181af717ee2dd4bb019cc2e765b7830567a",
+    "../ankare-phase-assurances-20261120/stabilized-regression/saved_code.log": "5f3621f052653ff1b0445b677a9f2d9da5498083ff71d6afbb09862ae7b2293b",
+    "../ankare-phase-assurances-20261120/stabilized-regression/role_panel.log": "5eb211b0c4d46eea3933d3eedfa16b6ab539c68900b0e891b31b79de9d8f9f26",
+    "../ankare-phase-assurances-20261120/stabilized-regression/sdk_reasoning.log": "a06081bcaadbd0d719ce5b9d7164155f7f625370835dd727fad936f6b52cb309",
+    "../ankare-phase-assurances-20261120/stabilized-regression/native_planner_prompt.log": "35e173770e8b2ae664bb6a561f29ed51afa8d5f7cc9761dbdfa594317be439b2",
+    "../ankare-phase-assurances-20261120/stabilized-regression/lab_registry.log": "d5b7036bbe23fe70d9478fd0fdcfe83ae4a268ef56cfc06a95c1c08d0049033a",
+    "../ankare-phase-assurances-20261120/stabilized-regression/lab_worker.log": "38550edf2ddb6d5b1b60ea4ab548dde52feee85a1e1a55510ad876caa76e9d99",
+    "../ankare-phase-assurances-20261120/stabilized-regression/semantic_hybrid.log": "e68df21350c2e606673c38dcf5dfe4b1a31fc6d26c59ea10313ff44bd46d0cfc",
+    "../ankare-phase-assurances-20261120/stabilized-regression/summary.json": "199bf01929137f9b156ef9ff6d0744e55c8e5835d66d6028673e2faaa2686d88",
+    "../ankare-phase-assurances-20261120/stabilized-regression/decision_routing.log": "b19c5e068a3a3efcdc33f27cb6f6e3c0ea615c44a9439145a27e79b3980e1a53",
+    "../ankare-phase-assurances-20261120/stabilized-regression/system_dependencies.log": "102146849abe1d3cdd9248bb8b1888aad9610cab4226d121b3af6a48c9f2d05a",
+    "../ankare-phase-assurances-20261120/stabilized-regression/model_evaluation_ui.log": "8063a753d5a27f9bf5df38205df284514284ea23475546c71c080f565394cbd1",
+    "../ankare-phase-assurances-20261120/stabilized-regression/role_models.log": "a0fe5bbf6e3a9701698077a0567debc62e51ce5a8bfa4cb5aa1c5d74f7ea08bb",
+    "../ankare-phase-assurances-20261120/stabilized-regression/task_contract_live_driver.log": "652295db86ebe4e3670afbf60170669e03593244866d0e1d2c30987c8d7a249e",
+    "../ankare-phase-assurances-20261120/stabilized-regression/reference_ui.log": "828ae2c64ac5f1f246a1bd4019a46903e060f2b9eac471ae07cb93a21b373ccd",
+    "../ankare-phase-assurances-20261120/stabilized-regression/platform_imports.log": "a43e93437059690a8c60b711178a4fde729750f5a55bc42bf26c311976a43a0b",
+    "../ankare-phase-assurances-20261120/stabilized-regression/codex_boundary.log": "451a0775b11104562f21bab6cd0e6df184fe204fc44439cde7f429341d1d1538",
+    "../ankare-phase-assurances-20261120/stabilized-regression/claim_validation.log": "799a0e182bf36fb44be14b0d91878780adb58ddee722b163ceda061e917658af",
+    "../ankare-phase-assurances-20261120/stabilized-regression/narrative.log": "85fa1c4bc8ae7e4b40e9f49db2fbbc8719ad044e29590d9baf2078d179d26990",
+    "../ankare-phase-assurances-20261120/stabilized-regression/quality_routing.log": "daa1dc23f4d96eae046096646244b6efdbadbe0ac7e9a7414454d0865ae8919c",
+    "../ankare-phase-assurances-20261120/stabilized-regression/model_completion.log": "52c9fce837df84c1c400c1e7fc8b69b5947063719feeffc5c31d9c7e828e75a3",
+    "../ankare-phase-assurances-20261120/stabilized-regression/sqlite_readiness.log": "383e0baf215e9424889987d6e0826730370a7d89175bac3f9d7c2fa76c2b1879",
+    "../ankare-phase-assurances-20261120/stabilized-regression/windows_platform.log": "e953b76b93474ce3b380d27070d22d5ff990a94288e5c6ed4d45b5b967b4677d",
+    "../ankare-phase-assurances-20261120/stabilized-regression/lab_execution.log": "88faae0cdad681da70f71a435005eec8891f40abe1b913004de9a49bc106d241",
+    "../ankare-phase-assurances-20261120/stabilized-regression/copilot_repetition.log": "fb4c899005e41b12f88f2538afa1d5f4e3560d91dfc077fdd7b160de329bcac0",
+    "../ankare-phase-assurances-20261120/stabilized-regression/critic_routing.log": "7e72c3b5f43aa70b2114ddd8cddc35503d8c5f863132b9fe23a39e11331b3f9d",
+    "../ankare-phase-assurances-20261120/stabilized-regression/ida.log": "9b103024f1d59d1f53f7c8a15386baca2d8f5337d9c3f4268b87cd437423fe4f",
+    "../ankare-phase-assurances-20261120/stabilized-regression/phase_assurances.log": "6bb76d9372312ae45d9ba27995593bf77a2623e8ae20d470c9e59192b8a5cbb2",
+    "../ankare-phase-assurances-20261120/stabilized-regression/durable_workflows.log": "e486905871b41165f607c9b0d30b690c4f4fc35d23837b0a3fbf8898a3aefb73",
+    "../ankare-phase-assurances-20261120/stabilized-regression/lab_manager.log": "addcd3897312a676aa96b79bf3d61f49fbf901dec8278e5b4b57aba304236df3",
+    "../ankare-phase-assurances-20261120/stabilized-regression/tool_ui.log": "1bf49b8f6de218ac4eb9f355607ca5376af92abc5a7a69a0ba82b61f6125fe9c",
+    "../ankare-phase-assurances-20261120/stabilized-regression/functional_isolation.log": "7df7fc134c37b388190fd160549af9625e4a53bd8a9ceee0eaddc20d9bd469f3",
+    "../ankare-phase-assurances-20261120/stabilized-regression/code_export.log": "858d5ef82ec6869fb65c5de6f118eac938e87707033cb22719c7b357e90a44eb",
+    "../ankare-phase-assurances-20261120/stabilized-regression/native_reasoning.log": "8c3ca19a6a7ef3da1853d374e20616dcc563214a436f6d6a5fe4da0a5fd72ff3",
+    "../ankare-phase-assurances-20261120/stabilized-regression/model_evaluation.log": "5ea7d6236d5665241c8e6919fbf85999cd6f68864aac84532db53ee386aeec77",
+    "../ankare-phase-assurances-20261120/stabilized-regression/llm_orchestration.log": "513dce91d5da218f9cfd52f1b8d7f56f9766016d7126be81e45b22f70d0df6d8",
+    "../ankare-phase-assurances-20261120/final-regression/windows_services.log": "a5757ae79899b33bea360f24a7e28d75e144aeb067984582f4eb2fd3d3ae82be",
+    "../ankare-phase-assurances-20261120/final-regression/windows_w4d.log": "e00da7e465fbb1b007f5d736308609b32bb1a35656e71b4274a4472930943589",
+    "../ankare-phase-assurances-20261120/final-regression/windows_management.log": "0490208e5a254f2f2e6e0f70f7a5ee55157accf27688d6887c0492cc0a5b37e0",
+    "../ankare-phase-assurances-20261120/final-regression/windows_x64dbg.log": "4a47540567d76f65510115143aff5a8b11fe4010a9ff51e8497f60d84ce55347",
+    "../ankare-phase-assurances-20261120/final-regression/static_inspection.log": "db5fe92c6a039b5dd6de26fa9e26fa7078742aa0e500d2120568df9223dc7d50",
+    "../ankare-phase-assurances-20261120/final-regression/results.json": "9a505b986f53f29a90a7f81024b5f026ba3d0cac889cd388b366d19938f27560",
+    "../ankare-phase-assurances-20261120/final-regression/local_build.log": "d70df7d8f760863ca42dd401107dd10598056cc43dd06c9d7a7b6be55b7ec295",
+    "../ankare-phase-assurances-20261120/final-regression/windows_frida.log": "e410b41ac2902a8f37002362c9d51c92596174b5c48501223a69246485292fbe",
+    "../ankare-phase-assurances-20261120/final-regression/tool_environment.log": "279538fe812d165bb22f5a84ab94b40efa9072957816601b6c80f1ba281fa35e",
+    "../ankare-phase-assurances-20261120/final-regression/reference_state.log": "40ca486838d221c325895202ea121c5971fc2f6911a6dac3a4c81e3511c0952a",
+    "../ankare-phase-assurances-20261120/final-regression/native_roles.log": "e45b533cde56c3c802fe93b54f57685458df96a4fadf9bae65b41c3d11d25dbb",
+    "../ankare-phase-assurances-20261120/final-regression/windows_procmon.log": "8c66e481075ed9a3ef0726ae434a08318e673893ef9c60261cdf8b7f9527afd9",
+    "../ankare-phase-assurances-20261120/final-regression/task_contract.log": "1b5b53920320c6dc5a979f8de8cc7c08099f290743d2d2f958ed2a43af987f7c",
+    "../ankare-phase-assurances-20261120/final-regression/direct_oauth.log": "2246e6bff6ef04012c82bb260fb883e4e7941540cf4f4bcb84f6a7e20ff3e366",
+    "../ankare-phase-assurances-20261120/final-regression/decision_repair.log": "0d638ee6fc35a34675a709e2b7041fed4f66d70dc21d1a338a64d925c0bad476",
+    "../ankare-phase-assurances-20261120/final-regression/cleanup_runtime.log": "57e7af0423c2f8e7810fcc69441d12782f6240c1b2a1cfd9fef7a763926dfc14",
+    "../ankare-phase-assurances-20261120/final-regression/durable_tasks.log": "e2269fd5c9e04c6c5b3b8a0823e6e35ff7b27ee0c9ad8e701ec7bce335d912c4",
+    "../ankare-phase-assurances-20261120/final-regression/native_phase4.log": "f9fd52ad1ff09651c49285b6e7e5150e81914830dccc08a31e4bc415681bbcbb",
+    "../ankare-phase-assurances-20261120/final-regression/windows_broker.log": "0f7e4b97443e54aca647179972594d13bb587afcbf151fab8228148587ea844a",
+    "../ankare-phase-assurances-20261120/final-regression/critic_followup.log": "42777d682de463b34e3a4ad2072f9a815291f1a029575342babe7dfc8408a369",
+    "../ankare-phase-assurances-20261120/final-regression/routing_ui.log": "1a18ff22ce580d00673de117a3b1ef7a29d75cda0b5316ddcf1548eb1fc19776",
+    "../ankare-phase-assurances-20261120/final-regression/inflight_observation.log": "698d16d7b93c4bd9707d3cfacda6fb1e0fea99ed0cda6e69bedc42772940540a",
+    "../ankare-phase-assurances-20261120/final-regression/windows_x64dbg_watchpoint.log": "34a82a30511a2175a5286cff0751874e9220ce5fb08cab87b09cc04e220f6b31",
+    "../ankare-phase-assurances-20261120/final-regression/windows_package.log": "feabb4add9e2ca3374e538560634d1ec97dc4f4ce89aab12f3d726e36ea9b2f6",
+    "../ankare-phase-assurances-20261120/final-regression/analysis_progress.log": "45793ac9d799d71f201c4bc84b3ae0e60dbc7fd56160b968d0750706d9aca544",
+    "../ankare-phase-assurances-20261120/final-regression/windows_procmon_lifecycle.log": "9272238430fdcc4bb05aa8ed158e46370897e86a5bc441bad07eb796d6c45096",
+    "../ankare-phase-assurances-20261120/final-regression/sandbox.log": "75f35c64ec74616288db66d9f27c2a5be2905248cbd32f21ae3c1aa73c03ff01",
+    "../ankare-phase-assurances-20261120/final-regression/sdk_budget.log": "83a787d4c8b59a24b4bb0e77939daeb1eaddf69a10ac828250c8e45821d7dd98",
+    "../ankare-phase-assurances-20261120/final-regression/windows_x64dbg_advanced.log": "d41367a042fe657d43cc5e9759df185a81a54ec7abd9dfefa49a2ee719604e8a",
+    "../ankare-phase-assurances-20261120/final-regression/lab_recovery.log": "100a5d22d091be53cca63e835b55408a31cec4dd2d2cfdc21a3b0b5a001cfdb7",
+    "../ankare-phase-assurances-20261120/final-regression/narrative_attribution.log": "83cb1bcc1342285b285cd70deef776fc2ccdea534e7a1c62812e88df72ed8438",
+    "../ankare-phase-assurances-20261120/final-regression/windows_ida.log": "0a95a7bd238cd7bc01df20c81710012149df26e88800f511d1b7406fd2be65bd",
+    "../ankare-phase-assurances-20261120/final-regression/task_contract_recovery.log": "107a63291b1413f49c90fd1d5512042bd0c3e078bf43ea1f2efd2bc18ec7579b",
+    "../ankare-phase-assurances-20261120/final-regression/windows_tshark.log": "e6f690d1924644dac6d14031dae051537693bbee03b71c4025f4b1dcd5de9736",
+    "../ankare-phase-assurances-20261120/final-regression/task_form.log": "4632222deece667479142a1ec755b34645fe99787b44e50ad97827a1efdc1df5",
+    "../ankare-phase-assurances-20261120/final-regression/reference_analysis.log": "8f995b9ff015107c1f92c6fd8c7b8065308955913874a8e321adbd21768d5077",
+    "../ankare-phase-assurances-20261120/final-regression/analysis_sessions.log": "2cc87c89c966636585d02403c75cf3048b3afad11ca4a9a6a9e9f846d2f9d366",
+    "../ankare-phase-assurances-20261120/final-regression/role_inflight_recovery.log": "eca1c3d1a308a94c1390db856da77964e20160a439f7d8c17fb0db977b757264",
+    "../ankare-phase-assurances-20261120/final-regression/native_v2_live.log": "cdce9dacd69c950e6eb9e42c4f3418d2c0549f51e1c677cd8a2b02b51b89caac",
+    "../ankare-phase-assurances-20261120/final-regression/goal_ui.log": "14eb3a78ea719287926958fff31232b63759641566e7566168a5a6e399b0ae26",
+    "../ankare-phase-assurances-20261120/final-regression/critic_closure.log": "b7da814894844292a9a371a2b94755420a370d800251ba64f8c5e8e594fc3bd2",
+    "../ankare-phase-assurances-20261120/final-regression/wire_schema.log": "670a39115e7523a8984e4842e16547cb2094b03fad392b037b4b9dc8b2656e62",
+    "../ankare-phase-assurances-20261120/final-regression/managed_tools.log": "0ff2b13497a588c58e7856719788d5cca20ed6c7a7c8f1e56e2aa05bbbe87181",
+    "../ankare-phase-assurances-20261120/final-regression/lab_platform.log": "ddee9ac784f50d7f8c3b222e6f6d6f54ab51077b912bbb779f7ec434fc17b961",
+    "../ankare-phase-assurances-20261120/final-regression/model_capabilities.log": "e381fb0459319811ee190c77dd8da9056d32bdb97e3f0d3702020ed649811a6c",
+    "../ankare-phase-assurances-20261120/final-regression/mcp_timeouts.log": "15d2dc048c33666a5d2a9b9f81d8cc1683b2628dc4163372dfcf6ff3ceb8cdf3",
+    "../ankare-phase-assurances-20261120/final-regression/task_contract_ui.log": "e4ad34b1636f932c7d551ade3b696279da3013292d034dfe5b4b31fae8b81579",
+    "../ankare-phase-assurances-20261120/final-regression/durable_engine_proof.log": "698d16d7b93c4bd9707d3cfacda6fb1e0fea99ed0cda6e69bedc42772940540a",
+    "../ankare-phase-assurances-20261120/final-regression/negative_receipts.log": "3cf5248029dfb4562d650d954b4d865ce7fb8845c299cc5a1eb67dee65a40254",
+    "../ankare-phase-assurances-20261120/final-regression/lab_ssh.log": "c5389f0cb32a80ff45c90f24fc3fbf1bc6b9a5617cab52b463e77c761b2a7e4d",
+    "../ankare-phase-assurances-20261120/final-regression/sdk_public.log": "890ff1a2d0b9fd233947666a637c1c414b7a92034cbb0fd64bf0655640bfebdf",
+    "../ankare-phase-assurances-20261120/final-regression/staged_analysis.log": "48d16b4c88bd49aab838102729af9f71dc92a5398f224c15ca63eb4a8436cc56",
+    "../ankare-phase-assurances-20261120/final-regression/local_responses.log": "ba01af0fc3993c61927dceddc1863afa5f64a623fa684f0069353b42c5680373",
+    "../ankare-phase-assurances-20261120/final-regression/orchestration.log": "39c4be8eb3ee25bbbb2e15a8b2353f5f44100f91c611697af50013b87d357b7b",
+    "../ankare-phase-assurances-20261120/final-regression/function_picker.log": "b471ddcdc225ecd772ee72233e77430500d696c680e43484b54572b7eec202cc",
+    "../ankare-phase-assurances-20261120/final-regression/assurances.log": "a08ac6cbf66019d494b8719597d597788849fe50b57cc068ed3b167a15245f54",
+    "../ankare-phase-assurances-20261120/final-regression/saved_code.log": "a2c79a3a787c437f409a9c1e5e61e07e3fd46f0dcff2c29d45cad8c93fef66e6",
+    "../ankare-phase-assurances-20261120/final-regression/role_panel.log": "d8bf18110fba95b34d009b5a521d3c535939baee7150d971bf2ee0f2b1b27ec6",
+    "../ankare-phase-assurances-20261120/final-regression/sdk_reasoning.log": "bfc437e2476e3eb99c1107fbcf527752fcbdd5032c137550fa37125ab94a69ec",
+    "../ankare-phase-assurances-20261120/final-regression/native_planner_prompt.log": "c57bdec5f19166a93690118c71d5c3ee68b3bfc2827da2e950a0cdc421d4bd4f",
+    "../ankare-phase-assurances-20261120/final-regression/lab_registry.log": "d5b7036bbe23fe70d9478fd0fdcfe83ae4a268ef56cfc06a95c1c08d0049033a",
+    "../ankare-phase-assurances-20261120/final-regression/lab_worker.log": "b18429fb054c237c31165f9d11509037c971415d60d3958e6d9054f534b1012a",
+    "../ankare-phase-assurances-20261120/final-regression/semantic_hybrid.log": "88938a4e6dacae447005887560cdc1b05b801080fbba3f2f9f3b92c87e74d7b0",
+    "../ankare-phase-assurances-20261120/final-regression/summary.json": "39dab8d655b09ef0acfa9108579e41c1fc311359c61a86c2820028112339c8ca",
+    "../ankare-phase-assurances-20261120/final-regression/decision_routing.log": "a0c89eaa7a045ad00f55c95c8596a9d8b9f8e2a50cfaf83959fa19d11a0cc067",
+    "../ankare-phase-assurances-20261120/final-regression/system_dependencies.log": "d7d8a51afce3102e816f9ccd6da4cb5f41585e16e968da0ab52f242196500a26",
+    "../ankare-phase-assurances-20261120/final-regression/model_evaluation_ui.log": "2f176ad8745a1405e9667b719dc53017bb9ab27595d9389bd0c7b17937f7888a",
+    "../ankare-phase-assurances-20261120/final-regression/role_models.log": "b579532df51de279e5e67c010618405654e930154f3e674fe3229d6e0cb80cd4",
+    "../ankare-phase-assurances-20261120/final-regression/task_contract_live_driver.log": "e12137efc563f4465212fba471d7b78357f22786d4b5499b5a1e7b9a75714cac",
+    "../ankare-phase-assurances-20261120/final-regression/reference_ui.log": "1efbb4aec19a8960dc1f832ab20a8abb7348d69262897020d0824d936e292963",
+    "../ankare-phase-assurances-20261120/final-regression/platform_imports.log": "0a7bc1d16d98ad92cfbd86a8b672e6840b33873d04666089ec61ba8024cab58c",
+    "../ankare-phase-assurances-20261120/final-regression/codex_boundary.log": "451a0775b11104562f21bab6cd0e6df184fe204fc44439cde7f429341d1d1538",
+    "../ankare-phase-assurances-20261120/final-regression/claim_validation.log": "616932d139b1bb5a9e3dcf707099af9ce0bf8a9854544f6eba95ae8fcee664c1",
+    "../ankare-phase-assurances-20261120/final-regression/narrative.log": "450fe88e536716f111e18ae1e080ba3d88dc3330c1a2f835b858ba62fb1533c5",
+    "../ankare-phase-assurances-20261120/final-regression/quality_routing.log": "bbe29dfd954742b74bcc83fa04edbcf643a361aa4bc2b57d34cdb4d09a43b478",
+    "../ankare-phase-assurances-20261120/final-regression/model_completion.log": "ac52de621c4eae45ed6ebe80a115420209033447119618c7137c5a6b16223bbe",
+    "../ankare-phase-assurances-20261120/final-regression/sqlite_readiness.log": "0bbdda42dd98336ee13bb205017d83625382dfc19b1f7a12222fdde926df977f",
+    "../ankare-phase-assurances-20261120/final-regression/windows_platform.log": "e7caabddae0c9524357f4cb13489a704c398750bf42888f9468d1a3ba8768222",
+    "../ankare-phase-assurances-20261120/final-regression/lab_execution.log": "4b3839a619c1c02c2cefcb9a723a9e7fdc0d53654b8b19c4a1a746c8a7d9b4ed",
+    "../ankare-phase-assurances-20261120/final-regression/copilot_repetition.log": "21fa8c7c47792ef44931a830aa03878c7898ed4bd1829fd1db4df8582c074ccf",
+    "../ankare-phase-assurances-20261120/final-regression/critic_routing.log": "e8fb00b7359ea2bdc21ba865427309aeab384f5ebf411f040a4b5350d385aa80",
+    "../ankare-phase-assurances-20261120/final-regression/ida.log": "0ac1ddf27979356943dea3c3af137f3aa92e51b154b67323a419f776d814e4b7",
+    "../ankare-phase-assurances-20261120/final-regression/phase_assurances.log": "df811be3bb6ea9b2dcb15a8bc385ba142f4e2ef2a28c58163561ca4dcf0f5566",
+    "../ankare-phase-assurances-20261120/final-regression/durable_workflows.log": "834446f2764dad1ff2d9bcd23c34d398311ab7698f36fafb299ec62ae42e3828",
+    "../ankare-phase-assurances-20261120/final-regression/lab_manager.log": "bd2c06d684104b35b47655a7c600e38a78d5cb84968414944bdeb6a31c44bcf6",
+    "../ankare-phase-assurances-20261120/final-regression/tool_ui.log": "1bf49b8f6de218ac4eb9f355607ca5376af92abc5a7a69a0ba82b61f6125fe9c",
+    "../ankare-phase-assurances-20261120/final-regression/functional_isolation.log": "994d0d4af7ad1fe079035016863753226f3c5a489b35c976e454d229a39ce76c",
+    "../ankare-phase-assurances-20261120/final-regression/code_export.log": "051d4b5539e70bb5090648920315e7c0f9e73b8f1fe1f4b5c0eb8805ccb8975d",
+    "../ankare-phase-assurances-20261120/final-regression/native_reasoning.log": "108d8f8e76ea1c270e430b8f471c5b33b68644160dd6837b45c0a6fd8b3af22e",
+    "../ankare-phase-assurances-20261120/final-regression/model_evaluation.log": "8bb97ceb3a3f0fcc1b83ccf90b49c02ef124507904ca5a8a59bd42977c89fcac",
+    "../ankare-phase-assurances-20261120/final-regression/llm_orchestration.log": "4bce5c0fdb1a280b74f292a075cd2a02c6a54e2ca7ad65cf51d91ee7eab4b222",
+    "../ankare-phase-assurances-20261120/final-scripted/scripted-acceptance.json": "2db360089c61bb58c3e5644db38e42c79a4c080171154982cef8bd1f8eef4f91",
+    "../ankare-phase-assurances-20261120/accepted/first.json": "706e973a79b199e8c51b36d9790f785681c282b4d1af08abfaad00d69ac7b409",
+    "../ankare-phase-assurances-20261120/accepted/invoked": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+    "../ankare-phase-assurances-20261120/accepted/run-id": "b369edeb1fe43ed1320220cae4829e1511a38cfe6bd2b18425cbe0d8e8828f24",
+    "../ankare-phase-assurances-20261120/accepted/bridge-order.jsonl": "341a54424fcad10b50d3f803b89eb2874e988640dc5637156ecaaca89d8f26e4",
+    "../ankare-phase-assurances-20261120/accepted/phases.json": "d0d49ee270eac2e843019483b683750fcfbde672aceffa9d4c3d86a65f27deed",
+    "../ankare-phase-assurances-20261120/accepted/replay-1.json": "e8ee27c629b543601952aca155a8841dee90d2377425fb8ce4e9e13f863a1b7b",
+    "../ankare-phase-assurances-20261120/accepted/owned.elf": "9e667080b2bb132e4409969861bb6bdc6b361eed7dc49ee7a167b9ebb1e965be",
+    "../ankare-phase-assurances-20261120/accepted/index.cjs": "dd77d280afa72901b6d5378af09f66de163216ded237a5201e48b89f612e8af4",
+    "../ankare-phase-assurances-20261120/accepted/replay-2.json": "e8ee27c629b543601952aca155a8841dee90d2377425fb8ce4e9e13f863a1b7b",
+    "../ankare-phase-assurances-20261120/accepted/runtime.fixture": "dcb7caeaf9d8ac7f924a14f01157bfa8c7f66c8231688394df5c4f7dbeb99495",
+    "../ankare-phase-assurances-20261120/accepted/state.sqlite": "b62687e95515aa30f1ef0352044e68a08fc4b49e1311257e2b04e9b1e6a25f7a",
+    "../ankare-phase-assurances-20261120/accepted/experiment.json": "b65da8dc08f85c8611e32d4192c0302c6bf5ee898f61e15995a67c089794db87",
+    "../ankare-phase-assurances-20261120/inflight/first.json": "8626ba376a8e6055fb74eddb71d9a34e6593f606cd23148a1e78108876cc42cf",
+    "../ankare-phase-assurances-20261120/inflight/invoked": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+    "../ankare-phase-assurances-20261120/inflight/run-id": "a1547645e102f1e1f3c1f13dd6970719ec0b9009dabea959bd789de02f19b7ee",
+    "../ankare-phase-assurances-20261120/inflight/bridge-order.jsonl": "341a54424fcad10b50d3f803b89eb2874e988640dc5637156ecaaca89d8f26e4",
+    "../ankare-phase-assurances-20261120/inflight/phases.json": "a4525d692a988c356c5b662a1bce0477c6bca1a11a9de83af0a7400d93752deb",
+    "../ankare-phase-assurances-20261120/inflight/replay-1.json": "e6d2b1b587daceca36853c4bd26de387f621d19a36feae44911246ba4abe0377",
+    "../ankare-phase-assurances-20261120/inflight/owned.elf": "9e667080b2bb132e4409969861bb6bdc6b361eed7dc49ee7a167b9ebb1e965be",
+    "../ankare-phase-assurances-20261120/inflight/index.cjs": "dd77d280afa72901b6d5378af09f66de163216ded237a5201e48b89f612e8af4",
+    "../ankare-phase-assurances-20261120/inflight/replay-2.json": "1c2522eb831cf4f35d180c323159e4a9cf69f0668ccc8a7250da6a76f7ec368c",
+    "../ankare-phase-assurances-20261120/inflight/runtime.fixture": "dcb7caeaf9d8ac7f924a14f01157bfa8c7f66c8231688394df5c4f7dbeb99495",
+    "../ankare-phase-assurances-20261120/inflight/state.sqlite": "254b9f6f0b146a7f469cfa1e98ce1a590404ca615b76d09f173e98128d8a5a5b",
+    "../ankare-phase-assurances-20261120/inflight/experiment.json": "e3e074231075be99cd28f439dee5c11e2cbd0a9a8028190ccbb87062140ead97",
+    "../ankare-phase-assurances-20261120/inflight/fake-sdk/package.json": "1d2c2323734d87d72e2ee9426f5bbb9d71ef14d9ac2a68c29e9bb3148e123764",
+    "../ankare-phase-assurances-20261120/inflight/fake-sdk/dist/index.cjs": "12b6253943b2e472e0d4206bbbb1f4af268585eff78ed0d87b11b1672e2dbfba",
+    "../ankare-phase-assurances-20261120/accepted/fake-sdk/package.json": "1d2c2323734d87d72e2ee9426f5bbb9d71ef14d9ac2a68c29e9bb3148e123764",
+    "../ankare-phase-assurances-20261120/accepted/fake-sdk/dist/index.cjs": "f16ce10b629fb06c7c1f2dbfb0068abae3c320f9cbdd7fc911168affeec50bd3",
+    "../ankare-phase-assurances-20261120/final-scripted/negative/first.json": "8a406d43e0951883e6923e88d796feec55beb2d6cb4bc531312197a13bcd486b",
+    "../ankare-phase-assurances-20261120/final-scripted/negative/invoked": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+    "../ankare-phase-assurances-20261120/final-scripted/negative/run-id": "ce27129e4c044330c305ecf31275f935f698b7cb6982b2d364c9c74a392d8c6c",
+    "../ankare-phase-assurances-20261120/final-scripted/negative/bridge-order.jsonl": "341a54424fcad10b50d3f803b89eb2874e988640dc5637156ecaaca89d8f26e4",
+    "../ankare-phase-assurances-20261120/final-scripted/negative/phases.json": "f3ee45b6bb4ef4cb99df91a03727aa74c66dfb438f65169ee68d8bd1cdc3eac6",
+    "../ankare-phase-assurances-20261120/final-scripted/negative/replay-1.json": "6a180fa816202eefbbfb62c4a984d8543921f95067073bb4c89c7f9d5f45e441",
+    "../ankare-phase-assurances-20261120/final-scripted/negative/owned.elf": "9e667080b2bb132e4409969861bb6bdc6b361eed7dc49ee7a167b9ebb1e965be",
+    "../ankare-phase-assurances-20261120/final-scripted/negative/index.cjs": "dd77d280afa72901b6d5378af09f66de163216ded237a5201e48b89f612e8af4",
+    "../ankare-phase-assurances-20261120/final-scripted/negative/replay-2.json": "6a180fa816202eefbbfb62c4a984d8543921f95067073bb4c89c7f9d5f45e441",
+    "../ankare-phase-assurances-20261120/final-scripted/negative/runtime.fixture": "dcb7caeaf9d8ac7f924a14f01157bfa8c7f66c8231688394df5c4f7dbeb99495",
+    "../ankare-phase-assurances-20261120/final-scripted/negative/state.sqlite": "4fa21ebb92832235e148f3b9f859506de950425aba38e788a185e3d48784b596",
+    "../ankare-phase-assurances-20261120/final-scripted/negative/experiment.json": "0a1a8f52d87350fbc15c07187754b7a8304190667ec5ca07a22f236e56b8000a",
+    "../ankare-phase-assurances-20261120/final-scripted/pre_rejected/first.json": "f3709b76035ab91417cabefb6e2a8856a647f5f515a189ccd4653f4e777817b3",
+    "../ankare-phase-assurances-20261120/final-scripted/pre_rejected/run-id": "3f7292a194c6dde9b1ce0f542cbfa2598a14e65914a5bf509d6a0e271d4cb95d",
+    "../ankare-phase-assurances-20261120/final-scripted/pre_rejected/phases.json": "d9f1314487c6701fb318d031267456f4c72c6d65cb008f71f43d42fdd2f783ab",
+    "../ankare-phase-assurances-20261120/final-scripted/pre_rejected/replay-1.json": "3ec8d6f9958b17dc6677bfe192f4b4ad3f9e4603e8df69944af4a0ca54360b89",
+    "../ankare-phase-assurances-20261120/final-scripted/pre_rejected/owned.elf": "9e667080b2bb132e4409969861bb6bdc6b361eed7dc49ee7a167b9ebb1e965be",
+    "../ankare-phase-assurances-20261120/final-scripted/pre_rejected/index.cjs": "dd77d280afa72901b6d5378af09f66de163216ded237a5201e48b89f612e8af4",
+    "../ankare-phase-assurances-20261120/final-scripted/pre_rejected/replay-2.json": "3ec8d6f9958b17dc6677bfe192f4b4ad3f9e4603e8df69944af4a0ca54360b89",
+    "../ankare-phase-assurances-20261120/final-scripted/pre_rejected/runtime.fixture": "dcb7caeaf9d8ac7f924a14f01157bfa8c7f66c8231688394df5c4f7dbeb99495",
+    "../ankare-phase-assurances-20261120/final-scripted/pre_rejected/state.sqlite": "999ba797027a0ae273d2b6d3d36600496da824526c14e484ea0f381d91a579d0",
+    "../ankare-phase-assurances-20261120/final-scripted/pre_rejected/experiment.json": "cddb8f65323e056d045e06ef2c886a2ef77e9da8ebee753609d1a39e1b97c3e1",
+    "../ankare-phase-assurances-20261120/final-scripted/ack_failure/first.json": "e017f2eeefc0922ab8d46cbf28a6afd4a55abd9c203b5dc845cbb66fcca633a7",
+    "../ankare-phase-assurances-20261120/final-scripted/ack_failure/run-id": "b5e0f4a7fa85b39c0809d1981a818e4a251a62b58883dea12564aff4fdc7469b",
+    "../ankare-phase-assurances-20261120/final-scripted/ack_failure/phases.json": "8935e998d00e4ad1bc0e959aaaa2ec2f948a6a7f947a3588396e43293a485e48",
+    "../ankare-phase-assurances-20261120/final-scripted/ack_failure/replay-1.json": "3a675c71b4aa198543fe922823515b359f942206eec1e73d1e49fec6446729f5",
+    "../ankare-phase-assurances-20261120/final-scripted/ack_failure/owned.elf": "9e667080b2bb132e4409969861bb6bdc6b361eed7dc49ee7a167b9ebb1e965be",
+    "../ankare-phase-assurances-20261120/final-scripted/ack_failure/index.cjs": "dd77d280afa72901b6d5378af09f66de163216ded237a5201e48b89f612e8af4",
+    "../ankare-phase-assurances-20261120/final-scripted/ack_failure/replay-2.json": "0ad07f4ae501b0d3afb11a8ac34c9c903f786b78d4d7452472bb739372b6747a",
+    "../ankare-phase-assurances-20261120/final-scripted/ack_failure/runtime.fixture": "dcb7caeaf9d8ac7f924a14f01157bfa8c7f66c8231688394df5c4f7dbeb99495",
+    "../ankare-phase-assurances-20261120/final-scripted/ack_failure/state.sqlite": "63ce7a35b4c74ab6a068c023865a0d836b27970178a1abc0d77db5c84e320ce7",
+    "../ankare-phase-assurances-20261120/final-scripted/ack_failure/experiment.json": "2c716ed4988dea5e136384bd2b3088480e4fd12db76ee3cd32740863d2bd7e08",
+    "../ankare-phase-assurances-20261120/final-scripted/accepted/first.json": "9c85bc065e920eba3284fba1b22f797fc8cb7b25f19fb62e6925ffc15d21f2bf",
+    "../ankare-phase-assurances-20261120/final-scripted/accepted/invoked": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+    "../ankare-phase-assurances-20261120/final-scripted/accepted/run-id": "5a262e5c1822111166fad1a740768d5943013df223c5bc3fbcd2d7e87a9f9520",
+    "../ankare-phase-assurances-20261120/final-scripted/accepted/bridge-order.jsonl": "341a54424fcad10b50d3f803b89eb2874e988640dc5637156ecaaca89d8f26e4",
+    "../ankare-phase-assurances-20261120/final-scripted/accepted/phases.json": "b5fa5ad84849e716ef08083e90fd8e8bfe8ca4cd3bebc674353db7939a9be255",
+    "../ankare-phase-assurances-20261120/final-scripted/accepted/replay-1.json": "1a395bcfc869401088cf7460d81106629767fccd84f0e2dbc439c1498c6d944c",
+    "../ankare-phase-assurances-20261120/final-scripted/accepted/owned.elf": "9e667080b2bb132e4409969861bb6bdc6b361eed7dc49ee7a167b9ebb1e965be",
+    "../ankare-phase-assurances-20261120/final-scripted/accepted/index.cjs": "dd77d280afa72901b6d5378af09f66de163216ded237a5201e48b89f612e8af4",
+    "../ankare-phase-assurances-20261120/final-scripted/accepted/replay-2.json": "1a395bcfc869401088cf7460d81106629767fccd84f0e2dbc439c1498c6d944c",
+    "../ankare-phase-assurances-20261120/final-scripted/accepted/runtime.fixture": "dcb7caeaf9d8ac7f924a14f01157bfa8c7f66c8231688394df5c4f7dbeb99495",
+    "../ankare-phase-assurances-20261120/final-scripted/accepted/state.sqlite": "7cf543650e81a8df41b9b6b8ae7bca52ab5b06cff1b444c75a62d58285c3394a",
+    "../ankare-phase-assurances-20261120/final-scripted/accepted/experiment.json": "ffaa4f332b2c6d393e8aad00c1626e38fab690298e2343460b2aaedc90cf9207",
+    "../ankare-phase-assurances-20261120/final-scripted/inflight/first.json": "d7a4f56e6d69e6f299ecd3b717dc02fb46d4db800aef46b6e6706371937e8658",
+    "../ankare-phase-assurances-20261120/final-scripted/inflight/invoked": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+    "../ankare-phase-assurances-20261120/final-scripted/inflight/run-id": "ec382bf0a6fa36dba9dde9dc11f05a1e2cce215d45459ee81858c366abb10e9f",
+    "../ankare-phase-assurances-20261120/final-scripted/inflight/bridge-order.jsonl": "341a54424fcad10b50d3f803b89eb2874e988640dc5637156ecaaca89d8f26e4",
+    "../ankare-phase-assurances-20261120/final-scripted/inflight/phases.json": "2dbfd7aec88bf0558ac8f727ed72249ce09e0cb5f00f3e6736c800e6f503f446",
+    "../ankare-phase-assurances-20261120/final-scripted/inflight/replay-1.json": "d28dc0283e22a385edbd7b789d196df6ee6850d8f8fead116a9eaf6a16010f6e",
+    "../ankare-phase-assurances-20261120/final-scripted/inflight/owned.elf": "9e667080b2bb132e4409969861bb6bdc6b361eed7dc49ee7a167b9ebb1e965be",
+    "../ankare-phase-assurances-20261120/final-scripted/inflight/index.cjs": "dd77d280afa72901b6d5378af09f66de163216ded237a5201e48b89f612e8af4",
+    "../ankare-phase-assurances-20261120/final-scripted/inflight/replay-2.json": "5f1cab10b144024c84b49de75d0e23c15fc8b51ea122d13b06305bea0b7a7495",
+    "../ankare-phase-assurances-20261120/final-scripted/inflight/runtime.fixture": "dcb7caeaf9d8ac7f924a14f01157bfa8c7f66c8231688394df5c4f7dbeb99495",
+    "../ankare-phase-assurances-20261120/final-scripted/inflight/state.sqlite": "9a3ea6965dcdc81fa443154c0bba2cb4680248cb7c6d3af89c0f39b9c6821bf3",
+    "../ankare-phase-assurances-20261120/final-scripted/inflight/experiment.json": "22d1c69bc04d0acac6bddd0352aacd5dd8f64efa665a91bd4ec4c13fba8d2dd7",
+    "../ankare-phase-assurances-20261120/final-scripted/inflight/fake-sdk/package.json": "1d2c2323734d87d72e2ee9426f5bbb9d71ef14d9ac2a68c29e9bb3148e123764",
+    "../ankare-phase-assurances-20261120/final-scripted/inflight/fake-sdk/dist/index.cjs": "0886a6d72a77e72c2654e008210cba22dedb679d16900f88f4a4247dbd2a93a6",
+    "../ankare-phase-assurances-20261120/final-scripted/accepted/fake-sdk/package.json": "1d2c2323734d87d72e2ee9426f5bbb9d71ef14d9ac2a68c29e9bb3148e123764",
+    "../ankare-phase-assurances-20261120/final-scripted/accepted/fake-sdk/dist/index.cjs": "9731627a5c74e39f4f951d4c2a7d38ca55de50681e2c2f2542266cad6042b7a5",
+    "../ankare-phase-assurances-20261120/final-scripted/ack_failure/fake-sdk/package.json": "1d2c2323734d87d72e2ee9426f5bbb9d71ef14d9ac2a68c29e9bb3148e123764",
+    "../ankare-phase-assurances-20261120/final-scripted/ack_failure/fake-sdk/dist/index.cjs": "6e3868eba200886614a193855dd22f73100d8b56e1b51f17372e0bbb5f51cf3d",
+    "../ankare-phase-assurances-20261120/final-scripted/pre_rejected/fake-sdk/package.json": "1d2c2323734d87d72e2ee9426f5bbb9d71ef14d9ac2a68c29e9bb3148e123764",
+    "../ankare-phase-assurances-20261120/final-scripted/pre_rejected/fake-sdk/dist/index.cjs": "c92ae6073c015f7f1fe3bd8427fad1d9d07f23364c6db41828ef7267a864a9d9",
+    "../ankare-phase-assurances-20261120/final-scripted/negative/fake-sdk/package.json": "1d2c2323734d87d72e2ee9426f5bbb9d71ef14d9ac2a68c29e9bb3148e123764",
+    "../ankare-phase-assurances-20261120/final-scripted/negative/fake-sdk/dist/index.cjs": "8203337b23e29905432244c40017d9f05887a13f88acca84e44f064ade5d4731",
+    "../ankare-phase-assurances-20261120/ack_failure/fake-sdk/package.json": "1d2c2323734d87d72e2ee9426f5bbb9d71ef14d9ac2a68c29e9bb3148e123764",
+    "../ankare-phase-assurances-20261120/ack_failure/fake-sdk/dist/index.cjs": "a77a3a41af8d2fe4ab08b18e4f74442ca76a2661b9c44d779190e12e6d504d25",
+    "../ankare-phase-assurances-20261120/pre_rejected/fake-sdk/package.json": "1d2c2323734d87d72e2ee9426f5bbb9d71ef14d9ac2a68c29e9bb3148e123764",
+    "../ankare-phase-assurances-20261120/pre_rejected/fake-sdk/dist/index.cjs": "12671c03598a1afa133e7f53c40ba707ba01b44b348463bae01665eb5496b71b",
+    "../ankare-phase-assurances-20261120/negative/fake-sdk/package.json": "1d2c2323734d87d72e2ee9426f5bbb9d71ef14d9ac2a68c29e9bb3148e123764",
+    "../ankare-phase-assurances-20261120/negative/fake-sdk/dist/index.cjs": "d17b7b3629e9d5b0d013088ee5c3a43be3d5cbdb8f457eb20ee29cc090e4e63d"
+  },
+  "production_admission": "blocked",
+  "server_configuration": "not_verified",
+  "budget_enforcement": "not_verified",
+  "normal_factory_sdk_enabled": false,
+  "gui_thinking_enabled": false,
+  "commit_created": false,
+  "push": false
+}

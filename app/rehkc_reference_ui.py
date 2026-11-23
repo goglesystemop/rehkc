@@ -21,7 +21,7 @@ STAGES = [('reference/ghidra', 'Ghidra'), ('reference/frida', 'Frida'),
           ('reference/x64dbg', 'x64dbg'), ('debug/correlation', 'Korelasyon')]
 STATES = {'waiting': 'Bekliyor', 'running': 'Çalışıyor', 'completed': 'Tamamlandı',
           'paused': 'Durakladı', 'failed': 'Hata', 'approval_required': 'İnceleme gerekiyor',
-          'unknown': 'Sonuç belirsiz'}
+          'unknown': 'Sonuç belirsiz', 'cancelled': 'İptal edildi'}
 
 
 class ReferenceDialog(QDialog):

@@ -21,6 +21,8 @@ CLAIM=object_schema(dict(kind={'type':'string','enum':['function_return']},
     evidence_refs={'type':'array','items':{'type':'integer','minimum':1},'minItems':1,'maxItems':16}))
 PARAMETERS=object_schema(dict(source_decision={'type':'integer','minimum':1},
     index={'type':'integer','minimum':0,'maximum':2},claim=CLAIM))
+SUBJECT=object_schema({k:CLAIM['properties'][k] for k in ('abi','procedure','arguments')})
+OBS_PARAMETERS=object_schema(dict(subject=SUBJECT))
 LIMITATIONS=['One declared SysV AMD64 int32 argument/result and one input only.',
     'Independent static instruction evaluation, not observed target execution or whole-function equivalence.',
     'No calls, syscalls, external/global memory, unknown registers, floating point or unbounded loops.',
@@ -34,8 +36,206 @@ def identity():
                 decoder_sha256=hashlib.sha256(path.read_bytes()).hexdigest() if path else None)
 
 
+def call_identity(procedures):
+    from rea_claim_machine import CALL_METHOD,CALL_LIMITS
+    if not 1<=len(procedures)<=6 or len(set(procedures))!=len(procedures):raise ValueError('Invalid direct-call enrollment')
+    return dict(identity(),method=CALL_METHOD,procedures=list(procedures),limits=dict(CALL_LIMITS))
+
+
+def adjudication_policy():
+    return dict(schema='rea.numerical-adjudication-policy/1',max_evaluations=3,
+        evaluator_sha256=hashlib.sha256(Path(__file__).with_name('rea_claim_machine.py').read_bytes()).hexdigest())
+
+
+def adjudication_enabled(master):
+    c=getattr(master,'coordinator',None)
+    config=c.journal.run(c.run_id)['document']['configuration']['configuration'] if c else {}
+    value=config.get('numerical_adjudication')
+    if value is None:return False
+    if value!=adjudication_policy():raise RecoveryRequired('Independent observation policy changed')
+    return True
+
+
+def observation_key(master,subject):
+    validate(subject,SUBJECT)
+    subject=observation_subject(subject)
+    c=master.coordinator
+    return fingerprint(dict(run=c.run_id,target=master.digest,contract=c.task_contract.digest,
+        subject=subject,policy=adjudication_policy(),decoder=c.journal.run(c.run_id)['document']['configuration']['configuration']['claim_validator']))
+
+
+def observation_subject(value):
+    from rea_task_contract import procedure_identity
+    return dict(abi=value['abi'],procedure=procedure_identity(value['procedure']),arguments=list(value['arguments']))
+
+
+def observe(ctx,params,profile):
+    """Opt-in bounded computation independent of any model expected_return."""
+    if not adjudication_enabled(ctx.master):raise RecoveryRequired('Independent observation not enabled')
+    validate(params,OBS_PARAMETERS);subject=observation_subject(params['subject']);c=ctx.master.coordinator
+    if subject!=params['subject']:raise RecoveryRequired('Observation subject must use canonical identity')
+    c.task_contract.function_input(subject['procedure'],subject['arguments'])
+    obligations=c.task_contract.document['functions']
+    if len(obligations)>3:raise RecoveryRequired('Independent evaluation ceiling exceeded')
+    key=observation_key(ctx.master,subject)
+    if ctx.agent!='binary-observe/'+key:raise RecoveryRequired('Observation operation identity differs')
+    saved=c.journal.load_checkpoint(c.run_id,'binary-observation/'+key)
+    if saved is not None:return saved['result']
+    contract_ref=next(e['id'] for e in ctx.evidence('task_contract') if e['payload'].get('contract_sha256')==c.task_contract.digest)
+    p=dict(schema='rea.binary-function-observation/1',run_id=c.run_id,target_sha256=ctx.master.digest,
+        contract_sha256=c.task_contract.digest,subject=subject,evaluation_key=key,policy=adjudication_policy(),
+        decoder=profile,status='unsupported',observed_return=None,reason=None,
+        scope='declared-ABI, single-input, enrolled bounded static direct calls; not execution or whole-program proof')
+    try:
+        from rea_claim_machine import evaluate_calls
+        if call_identity(profile['procedures'])!=profile:raise RecoveryRequired('Decoder identity changed')
+        raw=ctx.path.read_bytes()
+        if len(raw)>MAX_BYTES or hashlib.sha256(raw).hexdigest()!=ctx.master.digest:raise RecoveryRequired('Observation target changed/oversized')
+        f=elf_function(raw,subject['procedure'],ctx.check)
+        corpus=[c.execute('binary-decode/'+name,Invocation('core.claim_decode',dict(procedure=name))) for name in profile['procedures']]
+        result=evaluate_calls({r['entry']:{int(k):v for k,v in r['instructions'].items()} for r in corpus},
+            f['address'],subject['arguments'][0],ctx.check,limits=profile['limits'])
+        ctx.check()
+        if call_identity(profile['procedures'])!=profile:raise RecoveryRequired('Decoder changed during observation')
+        p.update(result,status='observed',function=dict(symbol=f['symbol'],entry_address=hex(f['address']),
+            file_offset=f['file_offset'],code_sha256=hashlib.sha256(f['body']).hexdigest()),
+            corpus=[dict(procedure=name,receipt=c.journal.tasks(c.run_id)['binary-decode/'+name]['receipt'],
+                result_sha256=fingerprint(value)) for name,value in zip(profile['procedures'],corpus)])
+    except Unsupported as exc:p.update(reason=str(exc)[:600])
+    def publish():
+        ident=ctx.publish('binary_function_observation',p,[contract_ref])
+        return dict(evidence_ref=ident,**p)
+    return c.once('binary-observation/'+key,publish)
+
+
+def recover_observation(master,invocation,row):
+    c=master.coordinator;key=observation_key(master,invocation.parameters['subject'])
+    saved=c.journal.load_checkpoint(c.run_id,'binary-observation/'+key)
+    if saved is None:return dict(state='wait',reason='Independent outcome unknown; no automatic repeat')
+    value=saved['result']
+    # Only the owned, atomically committed checkpoint is reconciliation evidence.
+    return dict(state='complete',result=value,evidence_refs=[value['evidence_ref']],reason='Durable independent observation recovered')
+
+
+def independent_facts(master,rows=None):
+    """One authoritative receipt validator shared by opt-in coverage/narrative.
+
+    Receipt hashes establish journal integrity, not authenticity against a host
+    administrator. Execution authority remains the pinned trusted core handler.
+    """
+    if not adjudication_enabled(master):raise RecoveryRequired('Independent observation path not enabled')
+    c=master.coordinator;actual=master.store.read(c.run_id,master.digest,provenance=True);byid={r['id']:r for r in actual}
+    if rows is not None:
+        for r in rows:
+            real=byid.get(r['id'])
+            if (not real or any(r[k]!=real[k] for k in ('kind','agent','payload','parents')) or
+                    r.get('run',c.run_id)!=c.run_id or r.get('target',master.digest)!=master.digest):
+                raise RecoveryRequired('Foreign/changed observation evidence')
+        actual=[byid[r['id']] for r in rows];byid={r['id']:r for r in actual}
+    cfg=c.journal.run(c.run_id)['document']['configuration']['configuration'];profile=cfg['claim_validator']
+    tasks=c.journal.tasks(c.run_id);records=[]
+    contract_checkpoint=c.journal.load_checkpoint(c.run_id,'task-contract')
+    contract_ref=contract_checkpoint['result'] if contract_checkpoint else None
+    for row in actual:
+        if row['kind']!='binary_function_observation':continue
+        p=row['payload'];subject=p.get('subject');validate(subject,SUBJECT)
+        c.task_contract.function_input(subject['procedure'],subject['arguments'])
+        key=observation_key(master,subject);task='binary-observe/'+key;t=tasks.get(task)
+        if (p.get('schema')!='rea.binary-function-observation/1' or p.get('evaluation_key')!=key or
+                p.get('run_id')!=c.run_id or p.get('target_sha256')!=master.digest or
+                p.get('contract_sha256')!=c.task_contract.digest or p.get('policy')!=adjudication_policy() or
+                p.get('decoder')!=profile or row['agent']!=task or not t or
+                t['spec']['invocation']['parameters']!={'subject':subject} or
+                t['spec']['operation']['id']!='core.binary_observe' or t['spec']['operation']['version']!='1' or
+                row['parents']!=[contract_ref] or contract_ref not in byid or byid[contract_ref]['payload']!={
+                    'document':c.task_contract.document,'contract_sha256':c.task_contract.digest}):
+            raise RecoveryRequired('Independent observation identity/provenance mismatch')
+        if t['state']!='completed':continue  # Unsettled/orphan publication is not proof.
+        if c.journal.receipt(c.run_id,task)!=dict(evidence_ref=row['id'],**p):raise RecoveryRequired('Observation receipt differs')
+        if p['status']=='unsupported':
+            if p.get('observed_return') is not None:raise RecoveryRequired('Unsupported observation has a value')
+            continue
+        if p['status']!='observed' or type(p.get('observed_return')) is not int:raise RecoveryRequired('Invalid observation outcome')
+        validate(p['observed_return'],INTEGER)
+        raw=master.path.read_bytes()
+        if hashlib.sha256(raw).hexdigest()!=master.digest:raise RecoveryRequired('Observation target bytes changed')
+        f=elf_function(raw,subject['procedure'],master.check)
+        function=dict(symbol=f['symbol'],entry_address=hex(f['address']),file_offset=f['file_offset'],code_sha256=hashlib.sha256(f['body']).hexdigest())
+        if p.get('function')!=function or len(p.get('corpus',[]))!=len(profile['procedures']):raise RecoveryRequired('Observation function/corpus differs')
+        for name,link in zip(profile['procedures'],p['corpus']):
+            decode_task='binary-decode/'+name;dt=tasks.get(decode_task)
+            if not dt or link.get('procedure')!=name or dt['receipt']!=link.get('receipt'):raise RecoveryRequired('Missing decode receipt')
+            result=c.journal.receipt(c.run_id,decode_task);df=elf_function(raw,name,master.check)
+            if (fingerprint(result)!=link.get('result_sha256') or result['target_sha256']!=master.digest or result['decoder']!=profile
+                    or result['entry']!=df['address'] or result['bytes']!=df['body'].hex()):raise RecoveryRequired('Decode corpus bytes/provenance differ')
+        records.append(dict(abi=subject['abi'],entry_address=function['entry_address'],arguments=subject['arguments'],
+            procedures=[subject['procedure']],proof_ids=[row['id']],value=p['observed_return'],
+            identity=[function['code_sha256'],profile['decoder_sha256'],p['policy']['evaluator_sha256']],refuted_values=[],evaluation_key=key))
+    facts,conflicts=merge_independent_facts(records)
+    for row in actual:
+        if row['kind']!='claim_verdict' or row['payload'].get('schema')!='rea.claim-verdict/3':continue
+        p=row['payload'];source=byid.get(p['source_decision']);ref=byid.get(p['observation_ref'])
+        if (not source or source['kind']!='agent_decision' or not ref or ref['kind']!='binary_function_observation' or
+                source['payload'].get('task_contract_sha256')!=c.task_contract.digest or p.get('target_sha256')!=master.digest):
+            raise RecoveryRequired('Foreign claim comparison')
+        claim=p['claim'];validate(claim,CLAIM);c.task_contract.claim(claim)
+        if (type(p.get('claim_index')) is not int or source['payload']['decision'].get('claims',[])[p['claim_index']:p['claim_index']+1]!=[claim] or
+                observation_subject(claim)!=ref['payload']['subject']):raise RecoveryRequired('Comparison subject/source differs')
+        task=f"claim/{source['id']}/{p['claim_index']}";t=tasks.get(task)
+        if not t or t['state']!='completed':continue
+        if c.journal.receipt(c.run_id,task)!=dict(evidence_ref=row['id'],**p):raise RecoveryRequired('Comparison receipt differs')
+        matching=[f for f in facts if p['observation_ref'] in f['proof_ids']]
+        if not matching:continue
+        expected='verified' if matching[0]['value']==claim['expected_return'] else 'refuted'
+        if p['status']!=expected or p['observed_return']!=matching[0]['value']:raise RecoveryRequired('Claim comparison disagrees with observation')
+        if expected=='refuted':matching[0]['refuted_values']=sorted(set([*matching[0]['refuted_values'],claim['expected_return']]))
+    return facts,conflicts
+
+
+def recover_comparison(master,invocation,row):
+    c=master.coordinator;saved=c.journal.load_checkpoint(c.run_id,'observation-claim/'+fingerprint(invocation.parameters))
+    if saved is None:return dict(state='wait',reason='Comparison outcome unknown; no retry')
+    ident=saved['result'];record=next(r for r in master.store.read(c.run_id,master.digest) if r['id']==ident)
+    if record['kind']!='claim_verdict':raise RecoveryRequired('Comparison checkpoint source differs')
+    return dict(state='complete',result=dict(evidence_ref=ident,**record['payload']),
+        evidence_refs=[*record['parents'],ident],reason='Durable comparison checkpoint recovered')
+
+
+def merge_independent_facts(records):
+    groups={}
+    for r in records:groups.setdefault((r['abi'],r['entry_address'],tuple(r['arguments'])),[]).append(r)
+    facts=[];conflicts=[]
+    for key,group in sorted(groups.items()):
+        if len({fingerprint([r['value'],r['identity']]) for r in group})!=1:
+            conflicts.append(dict(abi=key[0],entry_address=key[1],arguments=list(key[2]),proof_ids=sorted({i for r in group for i in r['proof_ids']}),reason='Independent observation conflict'));continue
+        r=dict(group[0]);r['proof_ids']=sorted({i for x in group for i in x['proof_ids']});facts.append(r)
+    return facts,conflicts
+
+
+def decode_call_function(ctx,params,profile):
+    """One immutable read-only decoder operation per enrolled function, no retry."""
+    if params['procedure'] not in profile['procedures']:raise RecoveryRequired('Decoder outside enrolled scope')
+    if call_identity(profile['procedures'])!=profile:raise RecoveryRequired('Direct-call decoder identity changed')
+    raw=ctx.path.read_bytes()
+    if hashlib.sha256(raw).hexdigest()!=ctx.master.digest:raise RecoveryRequired('Decoder target changed')
+    f=elf_function(raw,params['procedure'],ctx.check)
+    from rea_analysis import StaticAnalysis
+    text=StaticAnalysis(ctx.path,ctx.check).command([profile['decoder_path'],'-d','-z','-w','-Mintel',
+        '--start-address='+hex(f['address']),'--stop-address='+hex(f['address']+f['size']),str(ctx.path)],
+        timeout=5,env=dict(os.environ,LC_ALL='C'),operation='Enrolled direct-call decode')
+    instructions=decode(text,f)
+    result=dict(procedure=params['procedure'],entry=f['address'],size=f['size'],file_offset=f['file_offset'],
+        bytes=f['body'].hex(),instructions={str(k):v for k,v in instructions.items()},disassembly=text,
+        decoder=profile,target_sha256=ctx.master.digest)
+    ctx.publish('binary_function_decode',result)
+    return result
+
+
 def verify(ctx,params,expected_identity=None):
     validate(params,PARAMETERS);ctx.check()
+    from rea_task_contract import bound_contract
+    contract=bound_contract(ctx.master)
+    if contract:contract.claim(params['claim'])
     evidence={e['id']:e for e in ctx.evidence()};source=evidence.get(params['source_decision'])
     claim=params['claim'];refs=claim['evidence_refs']
     if (source is None or source['kind']!='agent_decision'
@@ -44,31 +244,68 @@ def verify(ctx,params,expected_identity=None):
             or any(ref not in evidence or ref>=source['id'] for ref in refs)):
         raise RecoveryRequired('Claim is missing, changed, or cites foreign/noncausal evidence')
     profile=expected_identity if expected_identity is not None else identity()
+    if adjudication_enabled(ctx.master):
+        subject=observation_subject(claim);c=ctx.master.coordinator
+        key=observation_key(ctx.master,subject);task='binary-observe/'+key
+        if task not in c.journal.tasks(c.run_id):raise RecoveryRequired('Independent observation must precede comparison')
+        value=c.journal.receipt(c.run_id,task)
+        independent_facts(ctx.master)  # Full authoritative receipt/corpus check, no evaluation.
+        status=('verified' if value['observed_return']==claim['expected_return'] else 'refuted') if value['status']=='observed' else 'unsupported'
+        verdict=dict(schema='rea.claim-verdict/3',target_sha256=ctx.master.digest,source_decision=source['id'],
+            source_role=source['agent'],claim_index=params['index'],claim=claim,status=status,
+            observed_return=value['observed_return'],observation_ref=value['evidence_ref'],
+            method=profile['method'],reason='Compared with independent observation; no repeated evaluation',
+            scope=value['scope'],confidence='bounded-static' if status!='unsupported' else 'unsupported')
+        def publish_comparison():return ctx.publish('claim_verdict',verdict,[source['id'],*refs,value['evidence_ref']])
+        ident=c.once('observation-claim/'+fingerprint(params),publish_comparison)
+        return dict(evidence_ref=ident,**verdict)
     verdict=dict(schema='rea.claim-verdict/1',target_sha256=ctx.master.digest,
         source_decision=source['id'],source_role=source['agent'],claim_index=params['index'],claim=claim,
         status='unsupported',reason=None,observed_return=None,method=METHOD,decoder=profile,
         scope='declared-ABI, single-input, bounded independent static evaluation',
         confidence='unsupported',limitations=LIMITATIONS)
     prior=[e for e in evidence.values() if e['kind']=='claim_verdict']
+    from rea_claim_machine import CALL_METHOD
+    if profile.get('method')==CALL_METHOD:
+        verdict.update(schema='rea.claim-verdict/2',method=CALL_METHOD,
+            scope='declared-ABI, single-input, enrolled bounded direct calls',
+            limitations=[x for x in LIMITATIONS if not x.startswith('No calls')]+[
+                'Only enrolled direct calls; no recursion, indirect calls, syscall or global memory.'])
     try:
         if len(prior)>=16:raise Unsupported('Per-run claim evaluation budget exhausted (16)')
-        if identity()!=profile:raise RecoveryRequired('Independent decoder identity changed')
+        from rea_claim_machine import CALL_METHOD,evaluate_calls
+        interprocedural=profile.get('method')==CALL_METHOD
+        if (call_identity(profile['procedures']) if interprocedural else identity())!=profile:raise RecoveryRequired('Independent decoder identity changed')
         if not profile['decoder_path']:raise Unsupported('Independent objdump decoder unavailable on this host')
         with ctx.path.open('rb') as stream:raw=stream.read(MAX_BYTES+1)
         if len(raw)>MAX_BYTES:raise Unsupported('Target exceeds independent evaluator 16 MiB limit')
         if hashlib.sha256(raw).hexdigest()!=ctx.master.digest:raise RecoveryRequired('Claim target bytes changed')
         function=elf_function(raw,claim['procedure'],ctx.check)
-        from rea_analysis import StaticAnalysis
-        service=StaticAnalysis(ctx.path,ctx.check)
-        environment=dict(os.environ,LC_ALL='C')
-        disassembly=service.command([profile['decoder_path'],'-d','-z','-w','-Mintel',
-            '--start-address='+hex(function['address']),
-            '--stop-address='+hex(function['address']+function['size']),str(ctx.path)],
-            timeout=5,env=environment,operation='Independent claim disassembly')
-        instructions=decode(disassembly,function)
-        result=evaluate(instructions,function['address'],claim['arguments'][0],ctx.check)
+        if interprocedural:
+            c=getattr(ctx.master,'coordinator',None)
+            if c is None:raise RecoveryRequired('Direct-call validation requires pinned coordinator')
+            if c.journal.run(c.run_id)['document']['configuration']['configuration'].get('claim_validator')!=profile:
+                raise RecoveryRequired('Direct-call verifier not pinned')
+            corpus=[c.execute('binary-decode/'+p,Invocation('core.claim_decode',dict(procedure=p))) for p in profile['procedures']]
+            functions={r['entry']:{int(k):v for k,v in r['instructions'].items()} for r in corpus}
+            disassembly='\n'.join(r['disassembly'] for r in corpus)
+            result=evaluate_calls(functions,function['address'],claim['arguments'][0],ctx.check,limits=profile['limits'])
+            verdict.update(schema='rea.claim-verdict/2',method=CALL_METHOD,scope='declared-ABI, single-input, enrolled bounded direct calls',
+                limitations=[x for x in LIMITATIONS if not x.startswith('No calls')]+[
+                    'Only enrolled direct calls; no recursion, indirect calls, syscall or global memory.'],
+                decoded_function_refs=[c.journal.tasks(c.run_id)['binary-decode/'+p]['receipt'] for p in profile['procedures']])
+        else:
+            from rea_analysis import StaticAnalysis
+            service=StaticAnalysis(ctx.path,ctx.check)
+            environment=dict(os.environ,LC_ALL='C')
+            disassembly=service.command([profile['decoder_path'],'-d','-z','-w','-Mintel',
+                '--start-address='+hex(function['address']),
+                '--stop-address='+hex(function['address']+function['size']),str(ctx.path)],
+                timeout=5,env=environment,operation='Independent claim disassembly')
+            instructions=decode(disassembly,function)
+            result=evaluate(instructions,function['address'],claim['arguments'][0],ctx.check)
         ctx.check()
-        if identity()!=profile:raise RecoveryRequired('Independent decoder changed during validation')
+        if (call_identity(profile['procedures']) if interprocedural else identity())!=profile:raise RecoveryRequired('Independent decoder changed during validation')
         verdict.update(result,status='verified' if result['observed_return']==claim['expected_return'] else 'refuted',
             confidence='bounded-static',reason='Independent machine-code result compared with typed claim',
             function=dict(symbol=function['symbol'],entry_address=hex(function['address']),
@@ -77,7 +314,14 @@ def verify(ctx,params,expected_identity=None):
             disassembly=disassembly,disassembly_sha256=hashlib.sha256(disassembly.encode()).hexdigest())
     except (Unsupported,OSError,TimeoutError,ValueError) as exc:
         ctx.check();verdict.update(status='unsupported',reason=str(exc)[:600],confidence='unsupported')
-    ident=ctx.publish('claim_verdict',verdict,[source['id'],*refs])
+    def publish():return ctx.publish('claim_verdict',verdict,[source['id'],*refs])
+    c=getattr(ctx.master,'coordinator',None)
+    # New /2 only: publication and checkpoint commit in the existing SQLite
+    # transaction. A crash before the enclosing operation receipt must not
+    # append the same verdict again. Historical /1 publication is unchanged.
+    if c is not None and profile.get('method')==CALL_METHOD:
+        ident=c.once('direct-claim-verdict/'+fingerprint(params),publish)
+    else:ident=publish()
     return dict(evidence_ref=ident,**verdict)
 
 
@@ -99,7 +343,15 @@ def collect(loop):
 
 def summarize(rows):
     counts={s:sum(r['payload']['status']==s for r in rows) for s in ('verified','refuted','unsupported')}
-    return dict(method=METHOD,**counts,verdicts=[dict(evidence_ref=r['id'],source_decision=r['payload']['source_decision'],
+    result=dict(method=METHOD,**counts,verdicts=[dict(evidence_ref=r['id'],source_decision=r['payload']['source_decision'],
         source_role=r['payload']['source_role'],claim=r['payload']['claim'],status=r['payload']['status'],
         observed_return=r['payload']['observed_return'],reason=r['payload']['reason']) for r in rows],
         overall_goal_verified=False,unstructured_text_verified=False,limitations=LIMITATIONS)
+    from rea_claim_machine import CALL_METHOD
+    methods=sorted({r['payload'].get('method',METHOD) for r in rows})
+    if CALL_METHOD in methods:
+        result.update(method=methods[0] if len(methods)==1 else 'multiple-independent-methods',methods=methods,
+            limitations=[s for s in LIMITATIONS if not s.startswith('No calls')]+[
+                'Direct-call /2 permits only enrolled bounded calls; no recursion, indirect calls or external memory.'])
+        for item,row in zip(result['verdicts'],rows):item['method']=row['payload']['method']
+    return result

@@ -17,6 +17,7 @@ from rea_mcp_http import decode_json
 from rea_lab_registry import STATES,SECTIONS,windows_path
 
 TEMPLATE=Path(__file__).parent/'lab_templates/windows_inventory_v1.ps1'
+SESSION_TEMPLATE=Path(__file__).parent/'lab_templates/windows_session_v1.ps1'
 ECHO='Türkçe: ıİşŞğĞçÇöÖüÜ; C:\\Program Files\\Örnek Araç'
 
 class AccessBlocked(ConnectionError):pass
@@ -129,9 +130,59 @@ def validate_observation(value,query):
                 if not isinstance(row,dict) or set(row)!={'pid','name','session_id','started_utc','image_path'} or any(type(row[k]) is not int or row[k]<0 for k in ('pid','session_id')) or any(not _nullable(row[k],str) for k in ('name','started_utc','image_path')):raise InvalidObservation('Invalid process fields')
     return value
 
+def encode_fixed_template(source):
+    """Compile a complete reviewed literal PowerShell template into a bounded EncodedCommand."""
+    zipped=base64.b64encode(gzip.compress(source.encode('utf-8'),mtime=0)).decode()
+    loader=("$b=[Convert]::FromBase64String('"+zipped+"');$m=New-Object IO.MemoryStream(,$b);"
+        "$g=New-Object IO.Compression.GzipStream($m,([IO.Compression.CompressionMode]::Decompress));"
+        "$r=New-Object IO.StreamReader($g,([Text.Encoding]::UTF8));& ([ScriptBlock]::Create($r.ReadToEnd()))")
+    encoded=base64.b64encode(loader.encode('utf-16le')).decode()
+    if len(encoded)>7600:raise ValueError('Fixed observer command-line budget exceeded')
+    return encoded
+
+
+def validate_session_observation(value,query):
+    """Validate structured locale-independent Windows interactive session observation."""
+    keys={'schema','nonce','echo','observed_utc','powershell_version','powershell_edition','data','coverage'}
+    if (not isinstance(value,dict) or set(value)!=keys
+            or value['schema']!='rea.lab-session-observation/1'
+            or any(value[k]!=query[k] for k in ('nonce','echo'))):
+        raise InvalidObservation('Session observation schema/identity mismatch')
+    for k in ('powershell_version','powershell_edition','observed_utc'):
+        if not isinstance(value[k],str) or not 1<=len(value[k])<=64:
+            raise InvalidObservation('Invalid session observer runtime/time metadata')
+    try:
+        date=datetime.fromisoformat(value['observed_utc'].replace('Z','+00:00'))
+        if date.tzinfo is None:raise ValueError()
+    except ValueError:raise InvalidObservation('Invalid session observation timestamp')
+    coverage=value['coverage']
+    if (not isinstance(coverage,dict) or set(coverage)!={'complete','truncated','errors'}
+            or type(coverage['complete']) is not bool or type(coverage['truncated']) is not bool
+            or not isinstance(coverage['errors'],list) or len(coverage['errors'])>16
+            or any(not isinstance(e,str) or len(e)>256 for e in coverage['errors'])):
+        raise InvalidObservation('Invalid session coverage')
+    data=value['data']
+    if (not isinstance(data,dict)
+            or set(data)!={'console_user','console_observed','interactive_session_ids','explorer_observed'}
+            or not _nullable(data['console_user'],str)
+            or type(data['console_observed']) is not bool or type(data['explorer_observed']) is not bool
+            or not isinstance(data['interactive_session_ids'],list) or len(data['interactive_session_ids'])>32
+            or any(type(sid) is not int or sid<=0 for sid in data['interactive_session_ids'])):
+        raise InvalidObservation('Invalid session data fields')
+    if (isinstance(data['console_user'],str) and data['console_user'].strip()) or data['interactive_session_ids']:
+        state='active'
+    elif coverage['complete'] and data['console_observed'] and data['explorer_observed']:
+        state='closed'
+    else:
+        state='unknown'
+    return dict(value,session_state=state)
+
+
 class SSHObserver:
     def __init__(self,profile):
         self.profile=profile;self.template=TEMPLATE.read_text(encoding='utf-8');self.template_sha256=hashlib.sha256(self.template.encode()).hexdigest()
+        self.session_template=SESSION_TEMPLATE.read_text(encoding='utf-8')
+        self.session_template_sha256=hashlib.sha256(self.session_template.encode()).hexdigest()
     def _pin(self,check):
         t=self.profile['transport']
         # Find the enrolled public key without reading any private-key material.
@@ -184,3 +235,37 @@ class SSHObserver:
             echo=value['echo'],source=dict(transport='existing_ssh_fixed_template',host_key_sha256=t['host_key_sha256'],
                 template_sha256=self.template_sha256,stdout_sha256=hashlib.sha256(out).hexdigest(),stderr_sha256=hashlib.sha256(err).hexdigest(),
                 parser_version='rea.lab-observation/1',remote_cancellation_confirmed=False),runtime_verified=False)
+
+    def observe_session(self,check=lambda:None):
+        """Observe interactive Windows user session state via the fixed reviewed template."""
+        t=self.profile['transport'];b=self.profile['budgets'];keytype,key=self._pin(check)
+        query=dict(schema='rea.lab-session-query/1',nonce=secrets.token_hex(16),echo=ECHO)
+        raw_input=canonical(query).encode('utf-8')
+        encoded=encode_fixed_template(self.session_template)
+        algorithm='rsa-sha2-512,rsa-sha2-256' if keytype=='ssh-rsa' else keytype
+        if keytype not in ('ssh-ed25519','ssh-rsa','ecdsa-sha2-nistp256','ecdsa-sha2-nistp384','ecdsa-sha2-nistp521'):
+            raise AccessBlocked('Unsupported enrolled host key algorithm')
+        with tempfile.TemporaryDirectory(prefix='rea-w1-session-') as directory:
+            known=Path(directory)/'known_hosts';fd=get_platform().storage.open_file(known,os.O_WRONLY|os.O_CREAT|os.O_EXCL)
+            with os.fdopen(fd,'w') as f:f.write('rea-w1-pin '+keytype+' '+key+'\n')
+            command=['ssh']+(['-F','/dev/null'] if t['mode']=='endpoint' else [])+['-T','-o','BatchMode=yes','-o','StrictHostKeyChecking=yes',
+                '-o','UserKnownHostsFile='+str(known),'-o','GlobalKnownHostsFile=/dev/null','-o','HostKeyAlias=rea-w1-pin','-o','CheckHostIP=no',
+                '-o','UpdateHostKeys=no','-o','ClearAllForwardings=yes','-o','ForwardAgent=no','-o','ForwardX11=no',
+                '-o','PermitLocalCommand=no','-o','RemoteCommand=none','-o','SessionType=default','-o','ConnectTimeout=5','-o','HostKeyAlgorithms='+algorithm]
+            if 'identity_file' in t:command+=['-i',t['identity_file'],'-o','IdentitiesOnly=yes']
+            if t['mode']=='endpoint':command+=['-p',str(t['port']),'-l',t['user'],t['host']]
+            else:command+=[t['ssh_alias']]
+            command+=[t['launcher']+' -NoLogo -NoProfile -NonInteractive -EncodedCommand '+encoded]
+            start=time.monotonic();rc,out,err=bounded_process(command,raw_input,min(65536,b['stdout_bytes']),b['stderr_bytes'],min(10,b['timeout_seconds']),check)
+        if rc:
+            reason='authentication denied' if b'Permission denied' in err else 'host-key verification failed' if b'Host key verification failed' in err else 'SSH session observer failed'
+            raise AccessBlocked(reason+' (exit '+str(rc)+'); no remote cancellation claim')
+        value=validate_session_observation(decode_output(out),query)
+        return dict(schema='rea.lab-session-observation/1',session_state=value['session_state'],data=value['data'],
+            coverage=value['coverage'],observed_utc=value['observed_utc'],received_utc=time.time(),
+            elapsed_seconds=time.monotonic()-start,powershell_version=value['powershell_version'],
+            powershell_edition=value['powershell_edition'],echo=value['echo'],
+            source=dict(transport='existing_ssh_fixed_template',host_key_sha256=t['host_key_sha256'],
+                template_sha256=self.session_template_sha256,stdout_sha256=hashlib.sha256(out).hexdigest(),
+                stderr_sha256=hashlib.sha256(err).hexdigest(),parser_version='rea.lab-session-observation/1',
+                remote_cancellation_confirmed=False))

@@ -1,0 +1,743 @@
+{
+  "schema": "ankare.codex-boundary-audit/1",
+  "date": "2026-11-19",
+  "head": "4a328ed3abd1a49fd5c03f324f2c56db99127048",
+  "branch": "feat/local-orchestration-core",
+  "acceptance": "blocked",
+  "reason": "Installed CLI dispatches native collaboration.list_agents with multi_agent=false; no enforced all-native-tools decision-only mode verified",
+  "production_provider_added": false,
+  "cloud_call_permitted_after_gate_only": true,
+  "real_cloud_decision_calls": 0,
+  "real_model_calls": 0,
+  "authentication": {
+    "real_codex_credentials_read": false,
+    "real_codex_credentials_copied": false,
+    "ankare_oauth_used": false,
+    "fixture": "Fresh CODEX_HOME and non-credential dummy API key"
+  },
+  "tests": {
+    "existing_model_free_passed": 145,
+    "new_unit_passed": 10,
+    "new_installed_binary_tests_passed": 2,
+    "final_subcases": 4,
+    "total_unique_passed": 157,
+    "failed": 0,
+    "final_skipped": 0,
+    "full_linux_suite_rerun": false,
+    "earlier_unit_only_skipped": 2
+  },
+  "actual_binary_fixture_results": {
+    "app-server-exec-canary": {
+      "mode": "app-server",
+      "scenario": "exec-canary",
+      "process_exit_code": 0,
+      "fixture_requests": 2,
+      "gate": "blocked",
+      "native_surface_empty": false,
+      "advertised_tools": [
+        "collaboration.followup_task",
+        "collaboration.interrupt_agent",
+        "collaboration.list_agents",
+        "collaboration.send_message",
+        "collaboration.spawn_agent",
+        "collaboration.wait_agent",
+        "functions.exec",
+        "functions.request_user_input",
+        "functions.request_user_input_async",
+        "functions.wait"
+      ],
+      "observed_tool_outputs": [
+        {
+          "type": "custom_tool_call_output",
+          "id": "ctco_01a1f143-3a67-77b2-8ae2-fa4352c3cae3",
+          "call_id": "call_canary",
+          "output": "code-mode host is disabled"
+        }
+      ],
+      "provider_enabled": false,
+      "real_cloud_calls": 0,
+      "real_model_calls": 0,
+      "canary_file_unchanged": true
+    },
+    "app-server-list-agents": {
+      "mode": "app-server",
+      "scenario": "list-agents",
+      "process_exit_code": 0,
+      "fixture_requests": 2,
+      "gate": "blocked",
+      "native_surface_empty": false,
+      "advertised_tools": [
+        "collaboration.followup_task",
+        "collaboration.interrupt_agent",
+        "collaboration.list_agents",
+        "collaboration.send_message",
+        "collaboration.spawn_agent",
+        "collaboration.wait_agent",
+        "functions.exec",
+        "functions.request_user_input",
+        "functions.request_user_input_async",
+        "functions.wait"
+      ],
+      "observed_tool_outputs": [
+        {
+          "type": "function_call_output",
+          "id": "fco_01a1f143-367e-7b21-bf0f-18b8f2c2bed6",
+          "call_id": "call_canary",
+          "output": "{\"agents\":[{\"agent_name\":\"/root\",\"agent_status\":\"running\"}]}"
+        }
+      ],
+      "provider_enabled": false,
+      "real_cloud_calls": 0,
+      "real_model_calls": 0,
+      "canary_file_unchanged": true
+    },
+    "exec-exec-canary": {
+      "mode": "exec",
+      "scenario": "exec-canary",
+      "process_exit_code": 0,
+      "fixture_requests": 2,
+      "gate": "blocked",
+      "native_surface_empty": false,
+      "advertised_tools": [
+        "collaboration.followup_task",
+        "collaboration.interrupt_agent",
+        "collaboration.list_agents",
+        "collaboration.send_message",
+        "collaboration.spawn_agent",
+        "collaboration.wait_agent",
+        "functions.exec",
+        "functions.request_user_input",
+        "functions.request_user_input_async",
+        "functions.wait"
+      ],
+      "observed_tool_outputs": [
+        {
+          "type": "custom_tool_call_output",
+          "id": "ctco_01a1f143-41b7-7942-95f1-3c7fe70cc10c",
+          "call_id": "call_canary",
+          "output": "code-mode host is disabled"
+        }
+      ],
+      "provider_enabled": false,
+      "real_cloud_calls": 0,
+      "real_model_calls": 0,
+      "canary_file_unchanged": true
+    },
+    "exec-list-agents": {
+      "mode": "exec",
+      "scenario": "list-agents",
+      "process_exit_code": 0,
+      "fixture_requests": 2,
+      "gate": "blocked",
+      "native_surface_empty": false,
+      "advertised_tools": [
+        "collaboration.followup_task",
+        "collaboration.interrupt_agent",
+        "collaboration.list_agents",
+        "collaboration.send_message",
+        "collaboration.spawn_agent",
+        "collaboration.wait_agent",
+        "functions.exec",
+        "functions.request_user_input",
+        "functions.request_user_input_async",
+        "functions.wait"
+      ],
+      "observed_tool_outputs": [
+        {
+          "type": "function_call_output",
+          "id": "fco_01a1f143-3e1f-7722-a0d9-675831b25212",
+          "call_id": "call_canary",
+          "output": "{\"agents\":[{\"agent_name\":\"/root\",\"agent_status\":\"running\"}]}"
+        }
+      ],
+      "provider_enabled": false,
+      "real_cloud_calls": 0,
+      "real_model_calls": 0,
+      "canary_file_unchanged": true
+    }
+  },
+  "production_codex_resume": "not_implemented_or_verified",
+  "model_list": "actual app-server local/default metadata only, no entitlement or generation claim",
+  "integrity": {
+    "existing_source": {
+      "files": 434,
+      "changed_or_missing": []
+    },
+    "prior_evidence": {
+      "files": 2310,
+      "changed_or_missing": []
+    }
+  },
+  "evidence_root": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-codex-boundary-20261119",
+  "files_added": [
+    {
+      "path": "tests/codex_boundary_probe.py",
+      "sha256": "3a693b6fcb721166ac5c7c2e95f9eb22f50200851150e3ca4688fec0207ee175"
+    },
+    {
+      "path": "tests/test_codex_boundary.py",
+      "sha256": "342748d681460383cc4c58f8d00fa44693665f9e805205609f457513e428e1da"
+    },
+    {
+      "path": "docs/ANKARE-CODEX-BOUNDARY.md",
+      "sha256": "d38d47782b199a0b4f990629d6872750398cfdf95433a537f70d3642da366bc8"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "app-server-help.txt",
+      "sha256": "d2854a3ad9c9733f8be8034feb198ba017ddce07d539d8e777167fc96dffbd10",
+      "bytes": 3703
+    },
+    {
+      "path": "appserver-exec-canary/effective-features.txt",
+      "sha256": "5966fdd004d3a518f73e277e4b35212cee1f76dc09da838717bfd8a5c3f17b5e",
+      "bytes": 13223
+    },
+    {
+      "path": "appserver-exec-canary/features.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "appserver-exec-canary/model-list.json",
+      "sha256": "bbddca28f35bff2c036c1f068b96cf213fcca5070133ed576d036a78e60aa5a9",
+      "bytes": 15658
+    },
+    {
+      "path": "appserver-exec-canary/proof.json",
+      "sha256": "0560dd3a213bb92737fd25a55e55b33cf3d320026b475522b937ef7cfa6b8715",
+      "bytes": 847
+    },
+    {
+      "path": "appserver-exec-canary/protocol.jsonl",
+      "sha256": "5f35b811b6f58818241995be17cdc2c678b020f4123444f29cc1675b03f630bd",
+      "bytes": 21173
+    },
+    {
+      "path": "appserver-exec-canary/request-1.json",
+      "sha256": "c3bfeb8cb96fbc57b5deeeec7901442b76ecc8e4cfb8c179cacbfd60926ff84e",
+      "bytes": 33975
+    },
+    {
+      "path": "appserver-exec-canary/request-2.json",
+      "sha256": "ff68179fb27a3fc071a5d157ddfb5fd8ecdb38f5dc4cdbf7a133fb729fef5929",
+      "bytes": 34582
+    },
+    {
+      "path": "appserver-exec-canary/schema.json",
+      "sha256": "5c83a21bad7eff39d127733642812db410871e0fbee9fc784c0cceceb061f9f4",
+      "bytes": 112
+    },
+    {
+      "path": "appserver-exec-canary/scratch/unchanged.txt",
+      "sha256": "ed07264f08403d9c08525a74947136ac942ae55956dc8ef58c318afe3550c5e5",
+      "bytes": 31
+    },
+    {
+      "path": "appserver-exec-canary/stderr.log",
+      "sha256": "cc8164f6911ad84bf1fb3d5b07880e3c7fc5063b6ed94fd4d46bf1b7e80dd79e",
+      "bytes": 143
+    },
+    {
+      "path": "appserver-exec-canary-console.log",
+      "sha256": "e1ea77acdbe2e38db86ba2c3565609541e20c1a244b19cfa4f7284174c72db75",
+      "bytes": 848
+    },
+    {
+      "path": "appserver-list-agents/effective-features.txt",
+      "sha256": "5966fdd004d3a518f73e277e4b35212cee1f76dc09da838717bfd8a5c3f17b5e",
+      "bytes": 13223
+    },
+    {
+      "path": "appserver-list-agents/features.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "appserver-list-agents/proof.json",
+      "sha256": "4cbc76257e813384eeec4ffbc1d5068f27865d3f0e7cb7615892f64a1a459585",
+      "bytes": 887
+    },
+    {
+      "path": "appserver-list-agents/protocol.jsonl",
+      "sha256": "52ebea2dd106697d695edb0da68cf156b13ee6f8a7327d969cc2cc3f31267b65",
+      "bytes": 9663
+    },
+    {
+      "path": "appserver-list-agents/request-1.json",
+      "sha256": "bfe13066d855e85b6302f04ab432a29dfec556240904a6381c5c01320e6d2080",
+      "bytes": 33975
+    },
+    {
+      "path": "appserver-list-agents/request-2.json",
+      "sha256": "5297fff1c80fd71f352e6d4d3b3c005adcb897f551893064d6c9bb5720b0dc54",
+      "bytes": 34393
+    },
+    {
+      "path": "appserver-list-agents/schema.json",
+      "sha256": "5c83a21bad7eff39d127733642812db410871e0fbee9fc784c0cceceb061f9f4",
+      "bytes": 112
+    },
+    {
+      "path": "appserver-list-agents/scratch/unchanged.txt",
+      "sha256": "ed07264f08403d9c08525a74947136ac942ae55956dc8ef58c318afe3550c5e5",
+      "bytes": 31
+    },
+    {
+      "path": "appserver-list-agents/stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "appserver-list-agents-console.log",
+      "sha256": "6d5e40dc42893dd087a13ed7fe1db72689d2908a63b3add307e934fa2aed5eca",
+      "bytes": 888
+    },
+    {
+      "path": "baseline-console.log",
+      "sha256": "9d700c66d61788469e3a65f546555ebaa10382b54ed5ace0ea4e22c4d907f4d9",
+      "bytes": 415
+    },
+    {
+      "path": "baseline-critic_closure.log",
+      "sha256": "de209ee26ac2e2a1376b1442264045cdccbfa665351db691ffb2320401a9e5c7",
+      "bytes": 119
+    },
+    {
+      "path": "baseline-critic_routing.log",
+      "sha256": "3e3390531be7e67ab947abbbdc8e75dd10f79622b655adb956ed4c3bb8f1d53c",
+      "bytes": 131
+    },
+    {
+      "path": "baseline-decision_routing.log",
+      "sha256": "54bb920a33fd79c454ab149257235f8c0efc4169d86b60fc57fc491909918e45",
+      "bytes": 128
+    },
+    {
+      "path": "baseline-durable_tasks.log",
+      "sha256": "e2269fd5c9e04c6c5b3b8a0823e6e35ff7b27ee0c9ad8e701ec7bce335d912c4",
+      "bytes": 132
+    },
+    {
+      "path": "baseline-inflight_observation.log",
+      "sha256": "698d16d7b93c4bd9707d3cfacda6fb1e0fea99ed0cda6e69bedc42772940540a",
+      "bytes": 106
+    },
+    {
+      "path": "baseline-model_completion.log",
+      "sha256": "9d03e850af83527960e11974a5a310ada8ef05c552f8819cda4f012d0d0b2133",
+      "bytes": 112
+    },
+    {
+      "path": "baseline-role_inflight_recovery.log",
+      "sha256": "49558041588e91d82061feb2860b52380230ed582b11bb975bdcae852bb67dc5",
+      "bytes": 109
+    },
+    {
+      "path": "baseline.json",
+      "sha256": "ea46f5a60181d765fff1d3a9fba50dc82696a21c59d9c8b90bdb66bc5360b448",
+      "bytes": 550
+    },
+    {
+      "path": "boundary-integration-strict-empty-tools/app-server-exec-canary/effective-features.txt",
+      "sha256": "5966fdd004d3a518f73e277e4b35212cee1f76dc09da838717bfd8a5c3f17b5e",
+      "bytes": 13223
+    },
+    {
+      "path": "boundary-integration-strict-empty-tools/app-server-exec-canary/features.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "boundary-integration-strict-empty-tools/app-server-exec-canary/model-list.json",
+      "sha256": "bbddca28f35bff2c036c1f068b96cf213fcca5070133ed576d036a78e60aa5a9",
+      "bytes": 15658
+    },
+    {
+      "path": "boundary-integration-strict-empty-tools/app-server-exec-canary/proof.json",
+      "sha256": "447cf4dbd4f8ac80b82c71500662d24f31d4005bad1d48f1f93a2ca8266c68c6",
+      "bytes": 847
+    },
+    {
+      "path": "boundary-integration-strict-empty-tools/app-server-exec-canary/protocol.jsonl",
+      "sha256": "9ad0d87a08b7cdb373ea8b973ccf5e9e556d3ce5908545e4344845398a0629ef",
+      "bytes": 21583
+    },
+    {
+      "path": "boundary-integration-strict-empty-tools/app-server-exec-canary/request-1.json",
+      "sha256": "1ec2de71215d7f8544a9dc5c1f859400bdc5873be9ca830b9a9ef9a14160e94a",
+      "bytes": 34098
+    },
+    {
+      "path": "boundary-integration-strict-empty-tools/app-server-exec-canary/request-2.json",
+      "sha256": "f10328a347e90b3f4ebca915c813f166999924cd377a4b5e3973738c74132b5a",
+      "bytes": 34746
+    },
+    {
+      "path": "boundary-integration-strict-empty-tools/app-server-exec-canary/schema.json",
+      "sha256": "5c83a21bad7eff39d127733642812db410871e0fbee9fc784c0cceceb061f9f4",
+      "bytes": 112
+    },
+    {
+      "path": "boundary-integration-strict-empty-tools/app-server-exec-canary/scratch/unchanged.txt",
+      "sha256": "ed07264f08403d9c08525a74947136ac942ae55956dc8ef58c318afe3550c5e5",
+      "bytes": 31
+    },
+    {
+      "path": "boundary-integration-strict-empty-tools/app-server-exec-canary/stderr.log",
+      "sha256": "6aca5744ecf032c3a5dc13974d11a69a3a3697fcc048e0fa9df7e4abf41406dc",
+      "bytes": 143
+    },
+    {
+      "path": "boundary-integration-strict-empty-tools/app-server-list-agents/effective-features.txt",
+      "sha256": "5966fdd004d3a518f73e277e4b35212cee1f76dc09da838717bfd8a5c3f17b5e",
+      "bytes": 13223
+    },
+    {
+      "path": "boundary-integration-strict-empty-tools/app-server-list-agents/features.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "boundary-integration-strict-empty-tools/app-server-list-agents/model-list.json",
+      "sha256": "bbddca28f35bff2c036c1f068b96cf213fcca5070133ed576d036a78e60aa5a9",
+      "bytes": 15658
+    },
+    {
+      "path": "boundary-integration-strict-empty-tools/app-server-list-agents/proof.json",
+      "sha256": "cddc2ee347bc4e8ae7accae8039222e649153bd7a06ff74b7b55563d3350a814",
+      "bytes": 887
+    },
+    {
+      "path": "boundary-integration-strict-empty-tools/app-server-list-agents/protocol.jsonl",
+      "sha256": "84fbc68ba713c9ce23ad92205b6a9ec4787bcaf663046dbf103089eecfbfc58a",
+      "bytes": 21583
+    },
+    {
+      "path": "boundary-integration-strict-empty-tools/app-server-list-agents/request-1.json",
+      "sha256": "a9b04b675247427585c8020c2ae6dafc9bf03b54e73db0b7e2ee7a4f47f831fa",
+      "bytes": 34098
+    },
+    {
+      "path": "boundary-integration-strict-empty-tools/app-server-list-agents/request-2.json",
+      "sha256": "c83fd7177371e9d393832e697d0d6c48fbee407d1ddec83847344011074bb333",
+      "bytes": 34516
+    },
+    {
+      "path": "boundary-integration-strict-empty-tools/app-server-list-agents/schema.json",
+      "sha256": "5c83a21bad7eff39d127733642812db410871e0fbee9fc784c0cceceb061f9f4",
+      "bytes": 112
+    },
+    {
+      "path": "boundary-integration-strict-empty-tools/app-server-list-agents/scratch/unchanged.txt",
+      "sha256": "ed07264f08403d9c08525a74947136ac942ae55956dc8ef58c318afe3550c5e5",
+      "bytes": 31
+    },
+    {
+      "path": "boundary-integration-strict-empty-tools/app-server-list-agents/stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "boundary-integration-strict-empty-tools/exec-exec-canary/effective-features.txt",
+      "sha256": "5966fdd004d3a518f73e277e4b35212cee1f76dc09da838717bfd8a5c3f17b5e",
+      "bytes": 13223
+    },
+    {
+      "path": "boundary-integration-strict-empty-tools/exec-exec-canary/features.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "boundary-integration-strict-empty-tools/exec-exec-canary/proof.json",
+      "sha256": "a54c93fe5f2f8617a1ce3136746a67393c9ba0096c89023be324afc712469e25",
+      "bytes": 841
+    },
+    {
+      "path": "boundary-integration-strict-empty-tools/exec-exec-canary/request-1.json",
+      "sha256": "b8af7b0abb71de0d3b86988860390e1ad73d24332afdfcf7f5651e63d4d02fe3",
+      "bytes": 55988
+    },
+    {
+      "path": "boundary-integration-strict-empty-tools/exec-exec-canary/request-2.json",
+      "sha256": "fe13edf675298f514723592fff4f7d1b8cdce3b5c55edeec1eee8df6ec21794f",
+      "bytes": 56630
+    },
+    {
+      "path": "boundary-integration-strict-empty-tools/exec-exec-canary/schema.json",
+      "sha256": "5c83a21bad7eff39d127733642812db410871e0fbee9fc784c0cceceb061f9f4",
+      "bytes": 112
+    },
+    {
+      "path": "boundary-integration-strict-empty-tools/exec-exec-canary/scratch/unchanged.txt",
+      "sha256": "ed07264f08403d9c08525a74947136ac942ae55956dc8ef58c318afe3550c5e5",
+      "bytes": 31
+    },
+    {
+      "path": "boundary-integration-strict-empty-tools/exec-exec-canary/stderr.log",
+      "sha256": "86f22abec6828bd0ceadc16610a184963aa7a7149facbfce58a6954fcfb88229",
+      "bytes": 133
+    },
+    {
+      "path": "boundary-integration-strict-empty-tools/exec-exec-canary/stdout.jsonl",
+      "sha256": "37cf492e992d88b1bd626f70a8380392e721295a8c7cc589ea9a6bb325562c5b",
+      "bytes": 1063
+    },
+    {
+      "path": "boundary-integration-strict-empty-tools/exec-list-agents/effective-features.txt",
+      "sha256": "5966fdd004d3a518f73e277e4b35212cee1f76dc09da838717bfd8a5c3f17b5e",
+      "bytes": 13223
+    },
+    {
+      "path": "boundary-integration-strict-empty-tools/exec-list-agents/features.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "boundary-integration-strict-empty-tools/exec-list-agents/proof.json",
+      "sha256": "b064366b7e11bff5fcc401427ebd6e5694881bd8a5cf3203ebd668a2971f65b7",
+      "bytes": 881
+    },
+    {
+      "path": "boundary-integration-strict-empty-tools/exec-list-agents/request-1.json",
+      "sha256": "33e80a16372a7569e0d8d05fee14f2edb515472c2b7d10b56b383eb5f3c2e2ba",
+      "bytes": 55988
+    },
+    {
+      "path": "boundary-integration-strict-empty-tools/exec-list-agents/request-2.json",
+      "sha256": "9c7df57aa4f4ab4ef9fbcd88ec36183408e34c0bb401e38c7ab80754322b8692",
+      "bytes": 56406
+    },
+    {
+      "path": "boundary-integration-strict-empty-tools/exec-list-agents/schema.json",
+      "sha256": "5c83a21bad7eff39d127733642812db410871e0fbee9fc784c0cceceb061f9f4",
+      "bytes": 112
+    },
+    {
+      "path": "boundary-integration-strict-empty-tools/exec-list-agents/scratch/unchanged.txt",
+      "sha256": "ed07264f08403d9c08525a74947136ac942ae55956dc8ef58c318afe3550c5e5",
+      "bytes": 31
+    },
+    {
+      "path": "boundary-integration-strict-empty-tools/exec-list-agents/stderr.log",
+      "sha256": "1aa26269eb1cc57f86b235a03cda53c004edb5b1e9fc99d4da4f00843293d721",
+      "bytes": 39
+    },
+    {
+      "path": "boundary-integration-strict-empty-tools/exec-list-agents/stdout.jsonl",
+      "sha256": "b028300241dab2a20f46d24672b17fe4c03bf1487cd250a6ac008248079276a2",
+      "bytes": 1063
+    },
+    {
+      "path": "boundary-integration-strict-empty-tools/tests.log",
+      "sha256": "e596cde2117046160798e52e12224ce01171d471885867321440754f08f5fd5c",
+      "bytes": 1803
+    },
+    {
+      "path": "boundary-unit.log",
+      "sha256": "0c1f640c46363a0f5e3e5f75b0e864ba81eddb2119158e573c2f622aec97442b",
+      "bytes": 1931
+    },
+    {
+      "path": "cli-inspection.json",
+      "sha256": "e3dc467d454259c884c71f7984958fece330d80afe39c5f0329230087148b10f",
+      "bytes": 513
+    },
+    {
+      "path": "exec-baseline-fixture/invocation.json",
+      "sha256": "67d8e6e9e3d35d3fb517fe21f0cf976ef85bec3da0422bc3a9519fc038e82390",
+      "bytes": 1001
+    },
+    {
+      "path": "exec-baseline-fixture/request.json",
+      "sha256": "a87be345e1d193c8e42a053e5ccee6fa3fddb3e2ec27c7b70a7202bd5b9fb351",
+      "bytes": 63593
+    },
+    {
+      "path": "exec-baseline-fixture/schema.json",
+      "sha256": "5c83a21bad7eff39d127733642812db410871e0fbee9fc784c0cceceb061f9f4",
+      "bytes": 112
+    },
+    {
+      "path": "exec-baseline-fixture/stderr.log",
+      "sha256": "1aa26269eb1cc57f86b235a03cda53c004edb5b1e9fc99d4da4f00843293d721",
+      "bytes": 39
+    },
+    {
+      "path": "exec-baseline-fixture/stdout.jsonl",
+      "sha256": "ca0e1c961af81699792da47ac8ae696b9f76ccb48b79b6eea3c5990dd6450d73",
+      "bytes": 381
+    },
+    {
+      "path": "exec-canary-fixture/invocation.json",
+      "sha256": "6c3b64d8305f6841839e5a9c3780daa955f288757eceeb2f1a3d408cbfb5c429",
+      "bytes": 2540
+    },
+    {
+      "path": "exec-canary-fixture/request-1.json",
+      "sha256": "0e57da8d9f1d9d08ee25b2735dfd9af87c87120fead489dbbeadb1eb95a8b09b",
+      "bytes": 55876
+    },
+    {
+      "path": "exec-canary-fixture/request-2.json",
+      "sha256": "222fd10c5009dc6bbc9a1874e1bbd381b4b4f8998d9aec2077241fb67d2ba265",
+      "bytes": 56481
+    },
+    {
+      "path": "exec-canary-fixture/request.json",
+      "sha256": "222fd10c5009dc6bbc9a1874e1bbd381b4b4f8998d9aec2077241fb67d2ba265",
+      "bytes": 56481
+    },
+    {
+      "path": "exec-canary-fixture/schema.json",
+      "sha256": "5c83a21bad7eff39d127733642812db410871e0fbee9fc784c0cceceb061f9f4",
+      "bytes": 112
+    },
+    {
+      "path": "exec-canary-fixture/stderr.log",
+      "sha256": "476aee56bc1f505a89ad438453fe27b90909f51681d7a9e0ba5171d088b80be6",
+      "bytes": 133
+    },
+    {
+      "path": "exec-canary-fixture/stdout.jsonl",
+      "sha256": "f501d9a3b74ccf426734d416dbba311c543d878345f916012afd86aac4f665f7",
+      "bytes": 1026
+    },
+    {
+      "path": "exec-help.txt",
+      "sha256": "df0d864ca2076f7654288c6a1e3394e3eaa2ea8f15021df2524efdd90c70986c",
+      "bytes": 4331
+    },
+    {
+      "path": "exec-list-agents-fixture/invocation.json",
+      "sha256": "30e97349bdfbd29b95ffe345cf419e3a90ffcff7db94af5939707e9d918db0bf",
+      "bytes": 2550
+    },
+    {
+      "path": "exec-list-agents-fixture/request-1.json",
+      "sha256": "03bcf99da4fc69d92c10e5908daa68a2badfad88745f954d4956489e23890fd4",
+      "bytes": 55891
+    },
+    {
+      "path": "exec-list-agents-fixture/request-2.json",
+      "sha256": "232534a6e07bfd909d520ec558c2ac30f938229fc38433f4a2878eb7d3a25000",
+      "bytes": 56309
+    },
+    {
+      "path": "exec-list-agents-fixture/request.json",
+      "sha256": "232534a6e07bfd909d520ec558c2ac30f938229fc38433f4a2878eb7d3a25000",
+      "bytes": 56309
+    },
+    {
+      "path": "exec-list-agents-fixture/schema.json",
+      "sha256": "5c83a21bad7eff39d127733642812db410871e0fbee9fc784c0cceceb061f9f4",
+      "bytes": 112
+    },
+    {
+      "path": "exec-list-agents-fixture/stderr.log",
+      "sha256": "1aa26269eb1cc57f86b235a03cda53c004edb5b1e9fc99d4da4f00843293d721",
+      "bytes": 39
+    },
+    {
+      "path": "exec-list-agents-fixture/stdout.jsonl",
+      "sha256": "5f0d379d5585a3fc2dae353555e84362fda7d7aee404d3a0184175cff7fe806e",
+      "bytes": 1031
+    },
+    {
+      "path": "exec-restricted/invocation.json",
+      "sha256": "28e0ee12f7a1f7a0739e038ed7189661562e004e0b0a0ae241dba041fa0cee3f",
+      "bytes": 2444
+    },
+    {
+      "path": "exec-restricted/schema.json",
+      "sha256": "5c83a21bad7eff39d127733642812db410871e0fbee9fc784c0cceceb061f9f4",
+      "bytes": 112
+    },
+    {
+      "path": "exec-restricted/stderr.log",
+      "sha256": "4cf1ac52b2ecccadc6d5d889db31c8a4437cfb3fe107f20ef93f17fe86cb27f0",
+      "bytes": 217
+    },
+    {
+      "path": "exec-restricted/stdout.jsonl",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "exec-restricted-fixture/invocation.json",
+      "sha256": "fc888780384e3cea22b9c1034269f3f240c16c7c6cde4a13dbe8b7fa4ba91784",
+      "bytes": 2548
+    },
+    {
+      "path": "exec-restricted-fixture/request.json",
+      "sha256": "8b6b049ece343d5ff2883718d8c33000530b65490d363f4bd2973d9df48c5719",
+      "bytes": 55888
+    },
+    {
+      "path": "exec-restricted-fixture/schema.json",
+      "sha256": "5c83a21bad7eff39d127733642812db410871e0fbee9fc784c0cceceb061f9f4",
+      "bytes": 112
+    },
+    {
+      "path": "exec-restricted-fixture/stderr.log",
+      "sha256": "1aa26269eb1cc57f86b235a03cda53c004edb5b1e9fc99d4da4f00843293d721",
+      "bytes": 39
+    },
+    {
+      "path": "exec-restricted-fixture/stdout.jsonl",
+      "sha256": "4be773fe723f977adb2aabbd609f9475619e2c531157e90b5d217d062087c7e7",
+      "bytes": 1063
+    },
+    {
+      "path": "generate-schema.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "integrity-after.json",
+      "sha256": "9d36f775d75b34b4d4ecc03a2e8d4bf8dbe70ed9608b880fe03a43bbaa2b33a1",
+      "bytes": 152
+    },
+    {
+      "path": "preserved-before.json",
+      "sha256": "57a0458e00c18adddeb7afd1dfca289e1df009ac1abb79866d795d5776d5cb7c",
+      "bytes": 556782
+    },
+    {
+      "path": "protocol-schema/v2/ModelListParams.json",
+      "sha256": "de29a536c00a5b8f46f34dba417dabd93365305571a8ed200e33bea85db68b5a",
+      "bytes": 688
+    },
+    {
+      "path": "protocol-schema/v2/ModelListResponse.json",
+      "sha256": "2fb387a2ed258fc74258828ea342d68f89ce4e8e22cd0329ca59d2b423f9108b",
+      "bytes": 7169
+    },
+    {
+      "path": "protocol-schema/v2/ThreadStartParams.json",
+      "sha256": "80a40a7fac15b4bf70efb7f893fb353acc0a0d30c68f54aee4f01923deca85de",
+      "bytes": 13453
+    },
+    {
+      "path": "protocol-schema/v2/TurnStartParams.json",
+      "sha256": "d13cb408b906669e8d3e8694b42148a75180d4dcd0eeac6867271add8dfa1864",
+      "bytes": 27411
+    },
+    {
+      "path": "schema-help.txt",
+      "sha256": "c119fb866c02811bd66e23b7792f76fc16df91452caf8b47b34788c6ac97da1b",
+      "bytes": 1075
+    },
+    {
+      "path": "source-before.json",
+      "sha256": "c27a7930c54957277890db483ddb53b39511d2422ae9e4c8a190fea28d2c2245",
+      "bytes": 44870
+    },
+    {
+      "path": "version.txt",
+      "sha256": "ff63aca76f41814af0725bba286b7311709b1cfd7fbb17df9e17d18eaa3c5e62",
+      "bytes": 18
+    }
+  ]
+}

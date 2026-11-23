@@ -1,5 +1,6 @@
 """Local-only, bounded model interface. No ambient credentials or cloud transport."""
 import http.client
+import copy
 import ipaddress
 import json
 import re
@@ -64,7 +65,7 @@ class LocalModelAdapter:
     _gates = {}
     _gates_lock = threading.Lock()
 
-    def __init__(self, provider, base, model, max_calls=12, output_tokens=768, context=8192):
+    def __init__(self, provider, base, model, max_calls=12, output_tokens=768, context=8192, *, decision_binding=None):
         if provider not in ('ollama', 'lmstudio'):
             raise ValueError('Cloud disabled here; existing OAuth is not an API key')
         u = urlsplit(base)
@@ -76,9 +77,14 @@ class LocalModelAdapter:
             local = False
         if not local:
             raise ValueError('Only literal loopback addresses allowed; no cloud data transfer')
-        if not 1 <= max_calls <= 24 or not 64 <= output_tokens <= 1024 or not 4096 <= context <= 16384:
+        if not 1 <= max_calls <= 24 or not 64 <= output_tokens <= 4096 or not 4096 <= context <= 65536:
             raise ValueError('Invalid model budgets')
         self.provider, self.base, self.model = provider, base, model
+        if decision_binding is not None:
+            from rea_model_capabilities import validate_binding
+            expected_transport = '/api/chat' if provider == 'ollama' else '/v1/chat/completions'
+            validate_binding(decision_binding, expected_transport)
+        self.decision_binding=copy.deepcopy(decision_binding)
         self.host, self.port = u.hostname, u.port
         self.max_calls, self.output_tokens, self.context = max_calls, output_tokens, context
         self.calls = 0
@@ -90,10 +96,12 @@ class LocalModelAdapter:
 
     @property
     def identity(self):
-        return {'provider':self.provider, 'model':self.model, 'origin':self.base,
+        identity={'provider':self.provider, 'model':self.model, 'origin':self.base,
                 'transport':'/api/chat' if self.provider == 'ollama' else '/v1/chat/completions',
                 'authentication':'local_no_credentials', 'reasoning_requested':'off',
                 'output_token_limit':self.output_tokens, 'input_context_budget':self.context}
+        if self.decision_binding is not None:identity['decision_binding']=copy.deepcopy(self.decision_binding)
+        return identity
 
     def request(self, path, payload, check=lambda:None, timeout=120):
         check()
@@ -118,7 +126,13 @@ class LocalModelAdapter:
         watcher = threading.Thread(target=monitor, name='rea-model-cancel', daemon=True)
         watcher.start()
         try:
-            connection.connect()
+            try:
+                connection.connect()
+            except OSError as exc:
+                if failures:
+                    raise failures[0] from exc
+                from rea_inference import InferenceNotSent
+                raise InferenceNotSent(f'{self.provider} sunucusuna bağlanılamadı: {exc}') from exc
             sockets.append(connection.sock)
             connection.sock.settimeout(timeout)
             connection.request('POST' if payload is not None else 'GET', path,

@@ -55,21 +55,31 @@ def tool_environment():
     for key in ['JAVA_HOME','RETDEC_INSTALL_DIR']:
         if os.environ.get(key):paths.append(str(Path(os.environ[key])/'bin'))
     os.environ['PATH']=os.pathsep.join(paths+[os.environ.get('PATH','/usr/local/bin:/usr/bin:/bin')])
-    os.environ['REA_BIN_PATH']=str(APP/'rea-engine')
-    os.environ['REA_DIAGNOSTIC_ROOT']=str(APP)
+    if not (os.environ.get('REA_BIN_PATH') and Path(os.environ['REA_BIN_PATH']).is_file()):
+        os.environ['REA_BIN_PATH']=str(APP/'rea-engine')
+    if not os.environ.get('REA_DIAGNOSTIC_ROOT'):
+        engine_dir=Path(os.environ['REA_BIN_PATH']).resolve().parent
+        os.environ['REA_DIAGNOSTIC_ROOT']=str(APP if (APP/'doctor-runtime').is_dir() else engine_dir)
 
 
 def dependencies():
     missing=set()
-    plugins=list((ROOT/'runtime/python/lib').glob('python*/site-packages/PyQt5/Qt5/plugins/platforms/libqxcb.so'))
+    runtime_lib=ROOT/'runtime/python/lib'
+    if not runtime_lib.is_dir():
+        runtime_lib=Path(sys.executable).resolve().parent.parent/'lib'
+    plugins=list(runtime_lib.glob('python*/site-packages/PyQt5/Qt5/plugins/platforms/libqxcb.so'))
     for name in ['QtCore','QtGui','QtWidgets']:
-        plugins.extend((ROOT/'runtime/python/lib').glob('python*/site-packages/PyQt5/'+name+'*.so'))
+        plugins.extend(runtime_lib.glob('python*/site-packages/PyQt5/'+name+'*.so'))
     if plugins and shutil.which('ldd'):
         for library in plugins:
             p=subprocess.run(['ldd',str(library)],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,timeout=10)
             for line in p.stdout.splitlines():
                 if '=> not found' in line:missing.add(line.strip().split()[0])
-    return {'version':VERSION,'architecture':platform.machine(),'libc':platform.libc_ver(),
+    channel=os.environ.get('REHKC_CHANNEL','stable').strip().lower() or 'stable'
+    return {'version':VERSION,'channel':channel,'app_root':str(APP),
+        'runtime_python':str(Path(sys.executable).resolve()),
+        'rea_bin':os.environ.get('REA_BIN_PATH',''),
+        'architecture':platform.machine(),'libc':platform.libc_ver(),
         'python':platform.python_version(),'missing_x11_libraries':sorted(missing),
         'optional_tools':{name:shutil.which(name) for name in ['objdump','strings','readelf','nm','radare2','r2','rabin2','retdec-decompiler','java','javac']},
         'ghidra_configured':bool(os.environ.get('GHIDRA_INSTALL_DIR'))}
@@ -87,13 +97,18 @@ def main():
     parser.add_argument('--screenshot',type=Path)
     parser.add_argument('target',nargs='?')
     args=parser.parse_args()
+    channel=os.environ.get('REHKC_CHANNEL','stable').strip().lower() or 'stable'
+    is_dev=(channel=='dev')
     if args.tools:
         import rehkc_tools
         return rehkc_tools.main([args.tools]+(['--if-due'] if args.if_due else []))
     tool_environment()
-    if args.version:print('REHKC '+VERSION+' / REA 6.7.0');return 0
+    if args.version:
+        print(('AnkaRe Development '+VERSION+'-dev / REA 6.7.0 ('+str(APP)+')') if is_dev else ('REHKC '+VERSION+' / REA 6.7.0'))
+        return 0
     if args.engine is not None:
-        os.execv(str(APP/'rea-engine'),[str(APP/'rea-engine'),*args.engine])
+        engine=os.environ.get('REA_BIN_PATH') or str(APP/'rea-engine')
+        os.execv(engine,[engine,*args.engine])
     if args.doctor:
         result=dependencies();print(json.dumps(result,ensure_ascii=False,indent=2));return 1 if result['missing_x11_libraries'] else 0
     private=None
@@ -109,16 +124,38 @@ def main():
     os.environ.pop('QT_QPA_PLATFORM_PLUGIN_PATH',None)
     try:
         from PyQt5.QtCore import QTimer, QT_VERSION_STR, PYQT_VERSION_STR, qVersion
-        from PyQt5.QtWidgets import QApplication
+        from PyQt5.QtWidgets import QApplication, QLabel
+        from PyQt5.QtGui import QIcon
         import rea_gui as gui
     except ImportError as exc:
         print('GUI dependency error: '+str(exc)+'\nRun ./run --doctor and see docs/INSTALL.md.',file=sys.stderr);return 1
+    app_name=os.environ.get('REHKC_APP_NAME') or ('AnkaRe Development' if is_dev else 'REHKC')
+    org_name=os.environ.get('REHKC_ORG_NAME') or ('AnkaRe-Dev' if is_dev else 'REHKC')
+    desktop_file=os.environ.get('REHKC_DESKTOP_FILE') or ('io.github.goglesystemop.ankare-dev' if is_dev else 'io.github.goglesystemop.rehkc')
+    window_title=os.environ.get('REHKC_WINDOW_TITLE') or ('AnkaRe Development [DEV · Live Source] — REA Desktop' if is_dev else 'REHKC — REA Desktop')
     application=QApplication([sys.argv[0]])
-    application.setApplicationName('REHKC')
-    application.setOrganizationName('REHKC')
-    application.setDesktopFileName('io.github.goglesystemop.rehkc')
+    application.setApplicationName(app_name)
+    application.setOrganizationName(org_name)
+    application.setDesktopFileName(desktop_file)
     window=gui.ReaMainWindow(target_file=args.target)
-    window.setWindowTitle('REHKC — REA Desktop')
+    window.setWindowTitle(window_title)
+    icon_override=os.environ.get('REHKC_WINDOW_ICON','')
+    if icon_override and Path(icon_override).is_file():
+        dev_icon=QIcon(icon_override)
+        application.setWindowIcon(dev_icon)
+        window.setWindowIcon(dev_icon)
+    if is_dev:
+        lbl_title=window.findChild(QLabel,'AppTitle')
+        if lbl_title is not None:lbl_title.setText('AnkaRe Development')
+        badge=window.findChild(QLabel,'BadgePill')
+        if badge is not None:
+            badge.setText('DEV · LIVE SOURCE')
+            badge.setStyleSheet('background-color:#FEF3C7;color:#92400E;border:1px solid #F59E0B;border-radius:10px;padding:3px 8px;font-size:11px;font-weight:700;')
+        lbl_sub=window.findChild(QLabel,'AppSubtitle')
+        if lbl_sub is not None:
+            short_root='/'.join(APP.parts[-3:]) if len(APP.parts)>=3 else str(APP)
+            lbl_sub.setText('Live source checkout • '+short_root)
+            lbl_sub.setToolTip(str(APP))
     window.show()
     if not args.smoke_test:
         from rehkc_tool_ui import install_tool_menu
@@ -134,7 +171,11 @@ def main():
             finishing=True
             result=dependencies();result.update(qt=qVersion(),qt_binding_build=QT_VERSION_STR,pyqt=PYQT_VERSION_STR,
                 platform=application.platformName(),visible=window.isVisible(),
+                app_name=application.applicationName(),
+                window_title=window.windowTitle(),
                 desktop_file=application.desktopFileName(),
+                gui_module=str(Path(gui.__file__).resolve()),
+                menus=[a.text() for a in window.menuBar().actions()],
                 providers=[window.combo_provider.itemData(i) for i in range(window.combo_provider.count())],
                 engine_catalog=len(window.command_catalog or {}),
                 config_isolated=str(gui.CONFIG_DIR).startswith(private.name),

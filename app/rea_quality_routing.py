@@ -5,6 +5,7 @@ shell, new scheduler, ambient cloud fallback, or model-selected permission.
 """
 import argparse
 import copy
+from contextlib import nullcontext
 import json
 import time
 import uuid
@@ -69,8 +70,9 @@ def policy_document(document):
             LocalModelAdapter(profile['provider'],profile['base'],profile['model'],context=profile['context'])
     consent=p['cloud_consent']
     if consent is not None:
-        if set(consent)!={'target_sha256','allow_goal','allow_excerpts'}:raise ValueError('Invalid target-scoped cloud consent')
-        if any(type(consent[k]) is not bool for k in ('allow_goal','allow_excerpts')):raise ValueError('Invalid consent flags')
+        if (not {'target_sha256','allow_goal','allow_excerpts'}<=set(consent)
+                or set(consent)-{'target_sha256','allow_goal','allow_excerpts','allow_task_scope'}):raise ValueError('Invalid target-scoped cloud consent')
+        if any(type(consent[k]) is not bool for k in set(consent)-{'target_sha256'}):raise ValueError('Invalid consent flags')
         from rea_cloud_adapter import CloudConsent
         # Validate the target and goal grant without transferring anything.
         CloudConsent(**consent).project([{'role':'system','content':''},{'role':'user','content':json.dumps(dict(
@@ -111,7 +113,8 @@ def source_snapshot(store,run,target):
     if identity is None:identity=r['document']['configuration']['configuration'].get('model')
     return dict(run=run,target_sha256=target,rows=rows,report=report,current_id=current_id,
         model_identity=identity,reason=reason,eligible=reason in ('independent_quality_failure','model_decision_failure'),
-        retrospective=retrospective,facts=facts,fact_count=len(facts),evidence_sha256=fingerprint(rows),source_config=r['config'],consumed=r['consumed'])
+        retrospective=retrospective,facts=facts,fact_count=len(facts),evidence_sha256=fingerprint(rows),source_config=r['config'],consumed=r['consumed'],
+        task_contract=r['document']['configuration']['configuration'].get('task_contract'))
 
 
 def model_key(identity):
@@ -153,7 +156,7 @@ def make_adapter(profile,policy):
 def prepare_local(adapter,profile,check):
     """Only installed models; NEVER unload, download, update, or start a server."""
     check()
-    if profile['provider']=='chatgpt':return dict(state='configured_oauth',context_observed=False)
+    if profile['provider']=='chatgpt':return adapter.prepare()
     if profile['provider']=='ollama':
         catalog=adapter.request('/api/tags',None,check)['models']
         match=[x for x in catalog if x.get('name')==profile['model'] or x.get('model')==profile['model']]
@@ -227,7 +230,11 @@ def inference_key(child_id,messages,schema):
     return fingerprint(dict(child=child_id,messages=normalized,schema=schema))
 
 
-def register_routing_operations(registry):
+def register_routing_operations(registry,*,receipt_version=1):
+    if receipt_version not in (1,2):raise ValueError('Unknown receipt version')
+    if receipt_version==2:
+        from rea_inference_receipts import register
+        register(registry,local_discovery)
     registry.register(Operation('routing.inference','1',object_schema(dict(request={'type':'string','minLength':64,'maxLength':64},
         profile={'type':'string','maxLength':256})),None,effect='compute',discover=local_discovery,
         recover=None,verification='Persistent shared reservation; uncertain remote inference requires review, never blind retry'))
@@ -249,10 +256,36 @@ class MeteredAdapter:
     def identity(self):return self.adapter.identity
     @property
     def calls(self):return self.adapter.calls
-    def has_response(self,messages,schema):
-        key='routing-call/'+inference_key(self.child_id,messages,schema)
-        return self.parent.journal.tasks(self.parent.run_id).get(key,{}).get('state')=='completed'
-    def complete(self,messages,schema=None,*,tools=None,check=lambda:None,timeout=None):
+    def has_response(self,messages,schema,*,admission_identity=None):
+        from rea_inference_receipts import enabled,binding_for,OP
+        if enabled(self.adapter):
+            binding=binding_for(self,messages,schema,admission_identity)
+            key='routing-v2/'+binding['request']
+            state=self.parent.journal.tasks(self.parent.run_id).get(key,{}).get('state')
+            if state not in (None,'waiting','completed'):
+                def no_dispatch(ctx,params):raise RecoveryRequired('No redispatch allowed')
+                self.parent.execute(key,Invocation(OP,binding),handler=no_dispatch)
+                state=self.parent.journal.tasks(self.parent.run_id)[key]['state']
+            return state=='completed'
+        if admission_identity is not None:raise ValueError('Version2 receipt required')
+        request=inference_key(self.child_id,messages,schema)
+        key='routing-call/'+request
+        state=self.parent.journal.tasks(self.parent.run_id).get(key,{}).get('state')
+        if state not in (None,'waiting','completed'):
+            # Let the existing coordinator reconcile/mark approval_required before
+            # the parent decision reserves another inference. Never dispatch here.
+            invocation=Invocation('routing.inference',dict(request=request,profile=self.profile['id']))
+            def no_dispatch(ctx,params):
+                raise RecoveryRequired('Persisted inference requires reconciliation; no new request')
+            self.parent.execute(key,invocation,handler=no_dispatch)
+            return self.parent.journal.tasks(self.parent.run_id)[key]['state']=='completed'
+        return state=='completed'
+    def complete(self,messages,schema=None,*,tools=None,check=lambda:None,timeout=None,admission=None,admission_identity=None):
+        from rea_inference_receipts import enabled,complete
+        if enabled(self.adapter):
+            if tools:raise RecoveryRequired('No native tools allowed')
+            return complete(self,messages,schema,check,timeout,admission,admission_identity)
+        if admission is not None or admission_identity is not None:raise ValueError('Version2 receipt required for atomic admission')
         if tools:raise RecoveryRequired('Quality review never dispatches native tools')
         # Checkpoint JSON uses canonical object order. Hash JSON content as a
         # value, not an order-sensitive serialized string, across worker restarts.
@@ -267,14 +300,26 @@ class MeteredAdapter:
                 # Fresh resource discovery for NEW requests only. A completed
                 # response can be replayed without contacting a remote service.
                 self.prepare(self.adapter,dict(self.profile,allow_load=False),guard)
-                response=self.adapter.complete(messages,schema,check=guard,
-                    timeout=min(timeout or self.request_timeout,max(.01,p.master.deadline-time.monotonic())))
+                observer=getattr(self.adapter,'observing',None)
+                with observer(lambda event:ctx.publish('model_provider_event',event)) if observer else nullcontext():
+                    response=self.adapter.complete(messages,schema,check=guard,
+                        timeout=min(timeout or self.request_timeout,max(.01,p.master.deadline-time.monotonic())))
                 if response['model']!=self.model or response['transport']!=self.identity:
                     raise RecoveryRequired('Actual response model identity mismatch')
                 result=dict(ok=True,response=response)
             except ModelOutputError as exc:
                 result=dict(ok=False,error=str(exc),response=exc.response,kind='format')
-            except (OSError,TimeoutError,ValueError,MemoryError) as exc:
+            except RecoveryRequired as exc:
+                ctx.publish('model_provider_stop',dict(reason=type(exc).__name__,provenance=getattr(exc,'provenance',{})))
+                raise
+            except (OSError,MemoryError) as exc:
+                from rea_inference import InferenceUnresolved,InferenceNotSent
+                if not isinstance(exc,InferenceNotSent):
+                    ctx.publish('model_provider_stop',dict(reason='unresolved',error_type=type(exc).__name__))
+                    raise InferenceUnresolved('Inference transport outcome unknown; candidate switch refused') from exc
+                # The trusted transport explicitly proved no remote dispatch.
+                guard();result=dict(ok=False,error=type(exc).__name__,kind='transport',request_not_sent=True)
+            except ValueError as exc:
                 guard();result=dict(ok=False,error=type(exc).__name__,kind='transport')
             ctx.publish('routing_inference_receipt',dict(request=request,profile=self.profile['id'],
                 child_run=self.child_id,result=result,model=self.identity))
@@ -286,7 +331,12 @@ class MeteredAdapter:
         saved=p.execute('routing-call/'+request,invocation,handler=execute,charges=charges)
         if saved['ok']:return saved['response']
         if saved['kind']=='format':raise ModelOutputError(saved['error'],saved['response'])
-        raise ConnectionError('Recorded model transport failure; not automatically redispatched')
+        # Only the durable receipt's attested pre-dispatch failure permits a fallback.
+        # Generic socket errors can occur after the request was transmitted.
+        from rea_inference import InferenceNotSent,InferenceUnresolved
+        if saved.get('request_not_sent') is True:
+            raise InferenceNotSent('Durable receipt attests that inference was not dispatched')
+        raise InferenceUnresolved('Recorded provider failure; dispatch outcome not attested')
 
 
 def route(target,store,source_store,source_run,policy,*,resume=None,adapter_factory=make_adapter,prepare=prepare_local):
@@ -297,7 +347,8 @@ def route(target,store,source_store,source_run,policy,*,resume=None,adapter_fact
     registry=OperationRegistry()
     register_routing_operations(registry)
     p=RunCoordinator(target,store,registry,local_authority(registry),run_id=resume,
-        configuration=dict(workflow=SCHEMA,policy=policy,source_run=source_run,source_evidence_sha256=source['evidence_sha256']),
+        configuration=dict(workflow=SCHEMA,policy=policy,source_run=source_run,source_evidence_sha256=source['evidence_sha256'],
+            **(dict(task_contract=source['task_contract']) if source['task_contract'] else {})),
         window_seconds=policy['limits']['seconds'],wall_seconds=policy['limits']['seconds'],
         budgets=dict({k:v for k,v in policy['limits'].items() if k in ('model_calls','tokens','cost_micros')},
                      active_ms=max(3600000,4*policy['limits']['seconds']*1000)))
@@ -333,7 +384,7 @@ def route(target,store,source_store,source_run,policy,*,resume=None,adapter_fact
                 exists=p.journal.db.execute('SELECT 1 FROM durable_runs WHERE id=?',(assigned['child_run'],)).fetchone()
                 child=RunCoordinator(target,store,child_registry,local_authority(child_registry),
                     run_id=assigned['child_run'] if exists else None,new_run_id=None if exists else assigned['child_run'],
-                    configuration=dict(configuration_for(model=model,goal='Review existing static evidence'),
+                    configuration=dict(configuration_for(model=model,goal='Review existing static evidence',task_contract=source['task_contract']),
                         workflow=SCHEMA,source_evidence_sha256=source['evidence_sha256'],parent_run=p.run_id),
                     window_seconds=max(1,min(policy['limits']['seconds'],int(p.master.deadline-time.monotonic()))),
                     budgets=dict(model_calls=4,tokens=262144,active_ms=4*policy['limits']['seconds']*1000))
