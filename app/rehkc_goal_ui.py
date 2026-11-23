@@ -1250,7 +1250,12 @@ class GoalDialog(ReferenceDialog):
                 and pstate.get('lab_trusted_policy_active')
                 and pstate.get('lab_require_per_action_confirmation') is False):
             prop_ref=res.get('proposal_ref')
-            for idx, item in enumerate(res.get('proposed_actions') or ()):
+            prop_doc=res.get('proposal') if isinstance(res.get('proposal'),dict) else {}
+            proposed=prop_doc.get('proposed_actions')
+            if proposed is None:
+                proposed=res.get('proposed_actions')
+            eff_client=lab_client if lab_client is not None else (tools if hasattr(tools,'execute_guest_privileged') else None)
+            for idx, item in enumerate(proposed or ()):
                 act=item.get('action') if isinstance(item,dict) else None
                 if (isinstance(act,dict) and item.get('admissible') is True
                         and act.get('operation') in GUEST_OPERATIONS):
@@ -1260,7 +1265,7 @@ class GoalDialog(ReferenceDialog):
                         prop_ref,
                         idx,
                         privilege_bridge=self.privilege_bridge,
-                        lab_client=lab_client,
+                        lab_client=eff_client,
                     )
                     auto_executed.append(exec_res)
         if auto_executed:
@@ -1288,7 +1293,10 @@ class GoalDialog(ReferenceDialog):
             if coordinator is None:
                 if not self.job_dir or not self.state_path or not self.run_id:
                     raise ValueError('Kalıcı görev bağlı değil')
-                owned_store,owned_coord,owned_tools,_prior= _reconstruct_coordinator(self.job_dir)
+                owned_store,owned_coord,owned_tools,_prior= _reconstruct_coordinator(
+                    self.job_dir,
+                    trust_store=getattr(self.privilege_panel,'trust_store',None),
+                )
                 coord=owned_coord
                 eff_tools=owned_tools if tools is None else tools
                 # Keep privilege panel synced with reconstructed fence if needed only when unchanged.
@@ -1299,11 +1307,12 @@ class GoalDialog(ReferenceDialog):
                 self.state_path,self.run_id,proposal_ref,action_index,'approved',
                 reason=reason,coordinator=coord,
             )
+            eff_client=lab_client if lab_client is not None else (eff_tools if hasattr(eff_tools,'execute_guest_privileged') else None)
             res=execute_engineer_action(
                 coord,eff_tools,proposal_ref,action_index,
                 approval_ref=dec['decision_ref'],
                 privilege_bridge=self.privilege_bridge,
-                lab_client=lab_client,
+                lab_client=eff_client,
             )
         finally:
             if owned_coord is not None:
@@ -1345,15 +1354,51 @@ class GoalDialog(ReferenceDialog):
             for part in focus_str.split(','):
                 if part.strip():
                     focus_list.append(int(part.strip()))
-        # When an operator-confirmed live GUI privilege grant is active in this process, invoke in-session
-        # so the in-memory RunPrivilegeBridge grant (bound to PROCESS_BOOT_NONCE) is visible without persisting live grants!
-        if self._has_active_live_privilege_grant():
+        # When an operator-confirmed live GUI privilege grant is active in this process — OR the selected
+        # LAB is verified in the operator's persistent per-LAB trust store — invoke in-session so the
+        # in-memory RunPrivilegeBridge grant (bound to PROCESS_BOOT_NONCE) is visible without persisting live grants!
+        panel_trust_st=self.privilege_panel._trusted_lab_status() if hasattr(self,'privilege_panel') else {}
+        trusted_lab_ready=bool(panel_trust_st.get('trusted') and panel_trust_st.get('reason')=='verified_live')
+        if self._has_active_live_privilege_grant() or trusted_lab_ready:
             from rea_engineer_cli import _reconstruct_coordinator
+            from rea_privilege_grants import GRANT_TYPE_LAB_FULL, TRUSTED_LAB_POLICY_MODE
             store=coord=tools=None
+            reattached_temp=False
+            prior_run_state=None
             try:
-                store,coord,tools,_prior=_reconstruct_coordinator(self.job_dir)
+                store,coord,tools,prior_run_state=_reconstruct_coordinator(
+                    self.job_dir,
+                    trust_store=getattr(self.privilege_panel,'trust_store',None),
+                )
+                eff_client=tools if hasattr(tools,'execute_guest_privileged') else None
+                mgr=getattr(self.privilege_panel,'manager',None)
+                cur_lab_g=mgr.active_grant(GRANT_TYPE_LAB_FULL,self.run_id) if (mgr is not None and self.run_id) else None
+                is_trusted_policy_flow=bool(
+                    trusted_lab_ready
+                    or (isinstance(cur_lab_g,dict) and cur_lab_g.get('authorization_source')==TRUSTED_LAB_POLICY_MODE)
+                )
+                if eff_client is not None and is_trusted_policy_flow:
+                    if coord.journal.run(coord.run_id).get('state')=='resuming':
+                        coord.journal.set_state(
+                            coord.run_id,'running','Trusted LAB Yardımcı Mühendis oturumu başladı',
+                            coord.owner,coord.fence,
+                        )
+                    if getattr(self.privilege_bridge,'_attached_lab_client',None) is None:
+                        self.privilege_bridge.attach_lab_client(eff_client)
+                        reattached_temp=True
+                    if (getattr(self.privilege_panel,'_run_fence',None)!=coord.fence
+                            or getattr(self.privilege_panel,'_run_state',None) not in ('running','active','waiting')):
+                        self.privilege_panel.bind_durable_run(
+                            job_dir=self.job_dir,
+                            state_path=self.state_path,
+                            run_id=coord.run_id,
+                            target_sha256=coord.master.digest,
+                            run_state='running',
+                            run_fence=coord.fence,
+                        )
                 self.invoke_assistant_engineer_in_session(
                     coord,text,focus_refs=focus_list,request_nonce=nonce,
+                    tools=tools,lab_client=eff_client,
                 )
                 return True
             except Exception as exc:
@@ -1362,6 +1407,12 @@ class GoalDialog(ReferenceDialog):
             finally:
                 if coord is not None:
                     try:coord.close(completed=False,reason='in_session_engineer_invoke_done')
+                    except Exception:pass
+                if prior_run_state=='paused' and hasattr(self,'privilege_panel') and self.privilege_panel.manager is not None and self.run_id:
+                    try:self.privilege_panel.manager.invalidate_on_run_lifecycle_change(self.run_id,'paused')
+                    except Exception:pass
+                if reattached_temp:
+                    try:self.privilege_bridge.detach_lab_client()
                     except Exception:pass
                 if tools is not None and hasattr(tools,'close'):
                     try:tools.close()

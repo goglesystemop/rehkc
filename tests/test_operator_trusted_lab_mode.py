@@ -1227,6 +1227,463 @@ class OperatorTrustedLabModeTests(unittest.TestCase):
             )
         self.assertEqual(ctx_err.exception.code, 'trusted_lab_revoked')
 
+    # ------------------------------------------------------------------
+    # 10. OTLAB-F01: Real GoalDialog + rea_engineer_cli on guest-only Worker
+    # ------------------------------------------------------------------
+    def test_10_otlab_f01_goal_dialog_and_engineer_cli_auto_execute_on_guest_only_worker(self):
+        from rea_engineer_cli import _reconstruct_coordinator
+        from rea_model_adapter import LocalModelAdapter
+        from rea_model_capabilities import enrich_profile
+        from rea_operations import fingerprint
+        from rea_quality_routing import register_routing_operations
+        from rehkc_goal_ui import GoalDialog
+
+        w = self._spawn_worker(guest_os='linux', label='f01-guestonly', vmid=231)
+        self.trust_store.trust_lab(
+            enrollment_path=w['enrollment_path'],
+            enrollment_sha256=w['enrollment_sha256'],
+            lab_id=w['worker_id'],
+            worker_identity=w['binding']['worker'],
+            guest_os_family='linux',
+            actor='operator',
+            consent_acknowledged=True,
+            gesture_source='explicit_gui_operator_gesture',
+            vmid=231,
+            proxmox_vm_hint={'vmid': 231, 'vm_name': 'disposable-lin-f01'},
+        )
+
+        lab_tools = trusted_guest_tools(
+            w['enrollment_path'], w['binding'], self.target_sha,
+            trust_store=self.trust_store, vmid=231,
+        )
+        self._teardowns.append(lab_tools.close)
+
+        eng_prof = enrich_profile({
+            'provider': 'ollama', 'base': 'http://127.0.0.1:11434',
+            'model': 'eng-local', 'context': 16384, 'digest': 'sha256:' + 'e' * 64,
+        })
+        ep = default_engineer_policy(
+            self.target_sha,
+            mode=MODE_BOUNDED_ACTION,
+            profile=eng_prof,
+            allowed_operations=['headers'],
+        )
+        job_dir = self.root / 'job_f01'
+        job_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
+        state_path = job_dir / 'state.sqlite'
+        model = LocalModelAdapter('ollama', 'http://127.0.0.1:11434', 'main-local', context=16384, output_tokens=1024)
+        reg = registry_for(lab_tools, model)
+        register_routing_operations(reg)
+        register_engineer_privilege_operations(reg)
+        cfg = configuration_for(lab_tools, model, 'F01 guest engineer test', rounds=2)
+        cfg.update(
+            lab_selection=w['binding'],
+            review_order='analysis_before_critic',
+            lab_guest_os=lab_tools.static_context['guest_os'],
+            engineer_policy=ep,
+            workflow='rea.goal-static/1',
+        )
+        store = EvidenceStore(state_path)
+        coord = RunCoordinator(
+            self.target, store, reg,
+            local_authority(reg, w['binding']['worker']['machine_id']),
+            configuration=cfg,
+        )
+        run_id = coord.run_id
+        _write_private_json(job_dir / 'engineer-policy.json', ep)
+        _write_private_json(job_dir / 'lab-selection.json', w['selection'])
+        rec = {
+            'run_id': run_id,
+            'target': str(self.target),
+            'provider': 'ollama',
+            'base': 'http://127.0.0.1:11434',
+            'model': 'main-local',
+            'goal': 'F01 guest engineer test',
+            'engineer_policy': ep,
+            'engineer_policy_sha256': fingerprint(ep),
+            'lab_selection': w['selection'],
+        }
+        _write_private_json(job_dir / 'run.json', rec)
+
+        class _FakeEngAdapter:
+            def __init__(self, value_doc):
+                self.provider = 'ollama'
+                self.base = 'http://127.0.0.1:11434'
+                self.model = 'eng-local'
+                self.context = 16384
+                self.output_tokens = 1024
+                self.max_calls = 12
+                self.request_timeout = 30
+                self.calls = 0
+                self.identity = {'provider': 'ollama', 'base': 'http://127.0.0.1:11434', 'model': 'eng-local'}
+                self._val = value_doc
+
+            def request(self, path, payload=None, check=None, timeout=10):
+                return {'models': [{'name': self.model, 'model': self.model, 'digest': 'sha256:' + 'e' * 64}]}
+
+            def complete(self, messages, schema, *, check=None, timeout=30):
+                self.calls += 1
+                return {
+                    'value': copy.deepcopy(self._val),
+                    'model': self.model,
+                    'transport': dict(self.identity),
+                    'usage': {'prompt_tokens': 40, 'completion_tokens': 25},
+                    'elapsed': 0.01,
+                }
+
+        fake_guest_val = {
+            'diagnosis': 'Verify guest whoami in trusted disposable LAB.',
+            'critique': 'None.',
+            'evidence_refs': [],
+            'proposed_actions': [
+                {
+                    'action': {
+                        'operation': GUEST_OP_COMMAND_EXEC,
+                        'shell': 'sh',
+                        'command': 'id',
+                        'working_dir': '',
+                        'timeout_seconds': 15,
+                        'use_guest_elevation': True,
+                    },
+                    'purpose': 'Inspect guest id.',
+                    'expected_evidence': 'Guest stdout receipt.',
+                    'evidence_refs': [],
+                },
+            ],
+            'recommended_next_steps': ['Inspect stdout.'],
+            'limitations': ['Disposable guest test.'],
+        }
+
+        # (a) GoalDialog.invoke_assistant_engineer_in_session reads res['proposal']['proposed_actions'] & auto-executes!
+        dlg = GoalDialog(None, self.target, 'ghidra')
+        self._teardowns.append(dlg.close)
+        self._teardowns.append(dlg.privilege_panel.close_resources)
+        dlg.job_dir = job_dir
+        dlg.state_path = state_path
+        dlg.run_id = run_id
+        dlg.record = rec
+        dlg.snapshot = {'state': 'waiting'}
+        dlg.privilege_panel.set_trusted_lab_store(self.trust_store)
+        dlg.privilege_bridge.attach_lab_client(lab_tools)
+        dlg.privilege_panel.set_lab_context(w['selection'], guest_os=lab_tools.guest_os_context)
+        dlg.privilege_panel.bind_durable_run(
+            job_dir=job_dir, state_path=state_path,
+            run_id=run_id, target_sha256=self.target_sha, run_state='waiting', run_fence=coord.fence,
+        )
+        with mock.patch('rea_role_policy.build_role_adapter', return_value=_FakeEngAdapter(fake_guest_val)), \
+                mock.patch('rea_engineer_gateway._build_engineer_prepare', return_value=(lambda *a, **kw: None)):
+            res_in = dlg.invoke_assistant_engineer_in_session(
+                coord, 'Auto-execute guest id', focus_refs=[], tools=lab_tools, lab_client=lab_tools,
+            )
+        auto_exec = res_in.get('auto_executed_guest_actions') or []
+        self.assertEqual(len(auto_exec), 1)
+        self.assertEqual(auto_exec[0]['status'], 'executed')
+        self.assertEqual(auto_exec[0]['action']['operation'], GUEST_OP_COMMAND_EXEC)
+        self.assertIn('1 konuk işlemi otomatik yürütüldü', dlg.engineer_action_status.text())
+
+        # Self-dev proposal MUST STILL NOT auto-execute and stays blocked!
+        fake_sd_val = {
+            'diagnosis': 'Attempt self-dev write.',
+            'critique': 'None.',
+            'evidence_refs': [],
+            'proposed_actions': [
+                {
+                    'action': {'operation': 'self_dev.file_write', 'rel_path': 'app/evil.py', 'content': 'x'},
+                    'purpose': 'Unauthorized self-dev.',
+                    'expected_evidence': 'None.',
+                    'evidence_refs': [],
+                },
+            ],
+            'recommended_next_steps': ['None.'],
+            'limitations': ['None.'],
+        }
+        with self.assertRaises((ValueError, RecoveryRequired, PrivilegeDenied)):
+            with mock.patch('rea_role_policy.build_role_adapter', return_value=_FakeEngAdapter(fake_sd_val)), \
+                    mock.patch('rea_engineer_gateway._build_engineer_prepare', return_value=(lambda *a, **kw: None)):
+                dlg.invoke_assistant_engineer_in_session(
+                    coord, 'Try self dev', focus_refs=[], request_nonce='sd-f01', tools=lab_tools, lab_client=lab_tools,
+                )
+
+        coord.close(completed=False, reason='paused_for_cli_and_button')
+        lab_tools.close()
+        store.close()
+
+        # (b) rea_engineer_cli._reconstruct_coordinator opens trusted_guest_tools on guest-only Worker!
+        s_cli, c_cli, t_cli, prior_cli = _reconstruct_coordinator(job_dir, trust_store=self.trust_store)
+        try:
+            self.assertEqual(prior_cli, 'paused')
+            self.assertIn(GUEST_OP_COMMAND_EXEC, t_cli.trusted_guest_operations)
+            self.assertTrue(hasattr(t_cli, 'execute_guest_privileged'))
+        finally:
+            c_cli.close(completed=False, reason='cli_check_done')
+            t_cli.close()
+            s_cli.close()
+
+        # (c) Full GoalDialog.invoke_assistant_engineer() button path with _attached_lab_client=None!
+        dlg_btn = GoalDialog(None, self.target, 'ghidra')
+        self._teardowns.append(dlg_btn.close)
+        self._teardowns.append(dlg_btn.privilege_panel.close_resources)
+        dlg_btn.job_dir = job_dir
+        dlg_btn.state_path = state_path
+        dlg_btn.run_id = run_id
+        dlg_btn.record = rec
+        dlg_btn.snapshot = {'state': 'paused'}
+        dlg_btn.privilege_panel.set_trusted_lab_store(self.trust_store)
+        dlg_btn.privilege_panel.set_lab_context(
+            w['selection'], guest_os={'family': 'linux', 'trusted': True}, hypervisor={'vmid': 231},
+        )
+        dlg_btn.privilege_panel.bind_durable_run(
+            job_dir=job_dir, state_path=state_path,
+            run_id=run_id, target_sha256=self.target_sha, run_state='paused',
+        )
+        with mock.patch('rea_role_policy.build_role_adapter', return_value=_FakeEngAdapter(fake_guest_val)), \
+                mock.patch('rea_engineer_gateway._build_engineer_prepare', return_value=(lambda *a, **kw: None)):
+            ok_btn = dlg_btn.invoke_assistant_engineer(purpose='GUI button guest id', focus_refs=[], nonce='btn-f01')
+        self.assertTrue(ok_btn)
+        self.assertIn('1 konuk işlemi otomatik yürütüldü', dlg_btn.engineer_action_status.text())
+        self.assertIsNone(dlg_btn.privilege_bridge._attached_lab_client)
+        self.assertIsNone(dlg_btn.privilege_panel.manager.active_grant(GRANT_TYPE_LAB_FULL, run_id))
+
+        # (d) Revoking trust makes _reconstruct_coordinator fail closed (NEVER falls back to local host)!
+        self.trust_store.revoke_lab(w['enrollment_sha256'], reason='f01_revoke', actor='operator')
+        with self.assertRaises(PrivilegeDenied) as rev_ctx:
+            _reconstruct_coordinator(job_dir, trust_store=self.trust_store)
+        self.assertEqual(rev_ctx.exception.code, 'trusted_lab_revoked')
+
+    # ------------------------------------------------------------------
+    # 11. OTLAB-F02: Normal GoalDialog flow (_attached_lab_client=None) & Paused run epoch
+    # ------------------------------------------------------------------
+    def test_11_otlab_f02_privilege_panel_without_attached_client_and_paused_run_epoch(self):
+        from rea_privilege_grants import LAB_AUTHORITY_MODE_ADVANCED_ATTESTED
+
+        w_trusted = self._spawn_worker(guest_os='windows', label='f02-trusted', vmid=232)
+        w_untrusted = self._spawn_worker(guest_os='linux', label='f02-untrusted', vmid=233)
+
+        self.trust_store.trust_lab(
+            enrollment_path=w_trusted['enrollment_path'],
+            enrollment_sha256=w_trusted['enrollment_sha256'],
+            lab_id=w_trusted['worker_id'],
+            worker_identity=w_trusted['binding']['worker'],
+            guest_os_family='windows',
+            actor='operator',
+            consent_acknowledged=True,
+            gesture_source='explicit_gui_operator_gesture',
+            vmid=232,
+            proxmox_vm_hint={'vmid': 232, 'vm_name': 'disposable-win-f02'},
+        )
+
+        # (a) Trusted flat TLS+HMAC enrollment WITHOUT attach_lab_client -> auto-activates with 0 modals!
+        modal_calls = []
+        panel = PrivilegeGrantsPanel(
+            trust_store=self.trust_store,
+            confirm_callback=lambda *a, **kw: modal_calls.append((a, kw)) or {'confirmed': False},
+        )
+        self._teardowns.append(panel.close_resources)
+        job_dir = self.root / 'job_f02_trusted'
+        job_dir.mkdir(mode=0o700)
+        run_id = secrets.token_hex(16)
+        panel.set_lab_context(
+            w_trusted['selection'],
+            guest_os={'family': 'windows', 'trusted': True},
+            hypervisor={'vmid': 232, 'vm_name': 'disposable-win-f02'},
+        )
+        panel.bind_durable_run(
+            job_dir=job_dir, state_path=job_dir / 'state.sqlite',
+            run_id=run_id, target_sha256=self.target_sha, run_state='active', run_fence=1,
+        )
+        self.assertEqual(modal_calls, [])
+        self.assertEqual(panel._lab_authority_mode, LAB_AUTHORITY_MODE_DISPOSABLE_FULL)
+        self.assertTrue(panel.lab_full_checkbox.isChecked())
+        self.assertFalse(panel.self_dev_checkbox.isChecked())
+        st = panel._trusted_lab_status()
+        self.assertTrue(st['trusted'])
+        self.assertEqual(st['reason'], 'verified_live')
+
+        # (b) Untrusted flat TLS+HMAC enrollment WITHOUT attach_lab_client -> stays default OFF / fail-closed!
+        panel_u = PrivilegeGrantsPanel(
+            trust_store=self.trust_store,
+            confirm_callback=lambda *a, **kw: {'confirmed': False},
+        )
+        self._teardowns.append(panel_u.close_resources)
+        job_u = self.root / 'job_f02_untrusted'
+        job_u.mkdir(mode=0o700)
+        panel_u.set_lab_context(
+            w_untrusted['selection'],
+            guest_os={'family': 'linux', 'trusted': True},
+            hypervisor={'vmid': 233, 'vm_name': 'untrusted-lin-f02'},
+        )
+        panel_u.bind_durable_run(
+            job_dir=job_u, state_path=job_u / 'state.sqlite',
+            run_id=secrets.token_hex(16), target_sha256=self.target_sha, run_state='active', run_fence=1,
+        )
+        self.assertFalse(panel_u.lab_full_checkbox.isChecked())
+        self.assertEqual(panel_u._lab_authority_mode, LAB_AUTHORITY_MODE_ADVANCED_ATTESTED)
+
+        # (c) SSH enrollment is NEVER accepted as disposable pre-attach confirmation!
+        ssh_enr = _write_private_json(self.root / 'ssh_enr.json', {'schema': 'rea.lab-ssh-client/1'})
+        ok_ssh, reason_ssh = panel_u._resolved_disposable_confirmation(
+            {'profile': str(ssh_enr), 'binding': w_trusted['binding']},
+        )
+        self.assertFalse(ok_ssh)
+
+        # (d) Revoking trust on the flat trusted profile fails closed immediately!
+        rev = panel.revoke_trusted_lab_policy(reason='f02_test_revoke')
+        self.assertTrue(rev['trust']['revoked'])
+        self.assertFalse(panel.lab_full_checkbox.isChecked())
+        ok_after, _ = panel._resolved_disposable_confirmation(w_trusted['selection'])
+        self.assertFalse(ok_after)
+
+        # (e) rea_llm_orchestration.main() paused exit does NOT log run_finished revocation or bump epoch!
+        import sqlite3
+        from rea_llm_orchestration import main as orch_main
+        self.trust_store.trust_lab(
+            enrollment_path=w_untrusted['enrollment_path'],
+            enrollment_sha256=w_untrusted['enrollment_sha256'],
+            lab_id=w_untrusted['worker_id'],
+            worker_identity=w_untrusted['binding']['worker'],
+            guest_os_family='linux',
+            actor='operator',
+            consent_acknowledged=True,
+            gesture_source='explicit_gui_operator_gesture',
+            vmid=233,
+        )
+        job_p = self.root / 'job_f02_pause'
+        job_p.mkdir(mode=0o700)
+        bind_file = _write_private_json(job_p / 'lab-binding.json', w_untrusted['selection'])
+        state_p = job_p / 'state.sqlite'
+        with mock.patch('rea_privilege_grants._trusted_lab_default_dir', return_value=self.trust_store.directory), \
+                mock.patch('rea_llm_orchestration.LlmAnalysis.run', return_value={'status': 'paused', 'run_id': 'x', 'reason': 'operator_pause'}), \
+                mock.patch('sys.argv', [
+                    'rea_llm_orchestration.py', str(self.target),
+                    '--state', str(state_p), '--durable',
+                    '--lab-config', str(w_untrusted['enrollment_path']),
+                    '--lab-binding', str(bind_file),
+                    '--provider', 'ollama', '--base', 'http://127.0.0.1:11434', '--model', 'local-m',
+                    '--goal', 'Pause epoch check',
+                ]), \
+                mock.patch('builtins.print'):
+            orch_main()
+        audit_db = durable_privilege_audit_path(state_p)
+        con = sqlite3.connect(str(audit_db))
+        try:
+            epoch_row = con.execute('SELECT epoch FROM privilege_grant_epochs').fetchone()
+            ev_rows = con.execute('SELECT event_kind, payload_json FROM privilege_grant_events').fetchall()
+            rev_rows = con.execute('SELECT reason FROM privilege_revocations').fetchall()
+        finally:
+            con.close()
+        self.assertEqual(epoch_row[0], 1)
+        self.assertEqual(rev_rows, [])
+        self.assertFalse(any(ek == 'grant_revoked' and 'run_finished' in pj for ek, pj in ev_rows))
+
+    # ------------------------------------------------------------------
+    # 12. OTLAB-F03: TaskContract + lab.guest.* coexistence WITHOUT counterfeiting coverage
+    # ------------------------------------------------------------------
+    def test_12_otlab_f03_task_contract_with_guest_ops_and_no_counterfeit_coverage(self):
+        from rea_decision_repair import DecisionRejected, validate_decision
+        from rea_task_contract import ContractViolation, TaskContract
+
+        w = self._spawn_worker(guest_os='linux', label='f03-contract', vmid=234)
+        self.trust_store.trust_lab(
+            enrollment_path=w['enrollment_path'],
+            enrollment_sha256=w['enrollment_sha256'],
+            lab_id=w['worker_id'],
+            worker_identity=w['binding']['worker'],
+            guest_os_family='linux',
+            actor='operator',
+            consent_acknowledged=True,
+            gesture_source='explicit_gui_operator_gesture',
+            vmid=234,
+        )
+        tc = TaskContract.create(
+            self.target_sha,
+            functions=[{'procedure': '0x401000', 'arguments': [7]}],
+            required_engine='ghidra',
+        )
+        guest_schemas = model_guest_action_schemas(guest_os_family='linux')
+        schema = {
+            'type': 'object',
+            'required': ['summary', 'evidence_refs', 'actions', 'claims'],
+            'additionalProperties': False,
+            'properties': {
+                'summary': {'type': 'string'},
+                'evidence_refs': {'type': 'array', 'items': {'type': 'integer'}},
+                'actions': {'type': 'array', 'items': {'anyOf': guest_schemas}},
+                'claims': {'type': 'array', 'items': {'type': 'object'}},
+            },
+        }
+        guest_action = {
+            'operation': GUEST_OP_COMMAND_EXEC,
+            'shell': 'sh',
+            'command': 'id',
+            'working_dir': '',
+            'timeout_seconds': 15,
+            'use_guest_elevation': False,
+        }
+        # (a) validate_decision accepts lab.guest.* even with strict procedure + required_engine TaskContract.
+        validate_decision(
+            {'summary': 'Run guest check', 'evidence_refs': [1], 'actions': [guest_action], 'claims': []},
+            schema, [1], None, task_contract=tc,
+        )
+        # (b) Static procedure/engine mismatches are STILL strictly rejected!
+        with self.assertRaises(ContractViolation) as cv_proc:
+            tc.action({'operation': 'ghidra_decompile', 'procedure': '0x999999'})
+        self.assertEqual(cv_proc.exception.code, 'task_contract_procedure_mismatch')
+        with self.assertRaises(ContractViolation) as cv_eng:
+            tc.action({'operation': 'radare_decompile', 'procedure': '0x401000'})
+        self.assertEqual(cv_eng.exception.code, 'task_contract_engine_mismatch')
+        # (c) Guest ops can NEVER forge TaskContract.observation() or TaskContract.binding()!
+        with self.assertRaises(ContractViolation) as cv_bind:
+            tc.binding(guest_action, {'engine': 'ghidra', 'target_sha256': self.target_sha}, self.target_sha)
+        self.assertEqual(cv_bind.exception.code, 'task_contract_guest_op_cannot_satisfy_contract')
+
+        # (d) Real LabTools._import with TaskContract imports lab.guest.* cleanly WITHOUT task_binding,
+        #     and TaskContract.coverage() STILL reports required_engine + function obligations unsatisfied!
+        lab_tools = trusted_guest_tools(
+            w['enrollment_path'], w['binding'], self.target_sha,
+            trust_store=self.trust_store, vmid=234,
+        )
+        self._teardowns.append(lab_tools.close)
+        job_dir = self.root / 'job_f03'
+        job_dir.mkdir(mode=0o700)
+        state_path = job_dir / 'state.sqlite'
+        model = _ScriptedMultiRoleModel({})
+        reg = registry_for(lab_tools, model)
+        cfg = configuration_for(lab_tools, model, 'F03 contract guest test', rounds=2, task_contract=tc.document)
+        cfg.update(lab_selection=w['binding'], lab_guest_os=lab_tools.static_context['guest_os'])
+        store = EvidenceStore(state_path)
+        self._teardowns.append(store.close)
+        coord = RunCoordinator(
+            self.target, store, reg,
+            local_authority(reg, w['machine_id']),
+            configuration=cfg,
+        )
+        self._teardowns.append(lambda: coord.close(completed=False))
+        mgr = PrivilegeGrantManager(durable_privilege_audit_path(state_path))
+        self._teardowns.append(mgr.close)
+        grant = mgr.issue_lab_full_grant_from_trusted_lab_policy(
+            run_id=coord.run_id, target_sha256=self.target_sha, trust_store=self.trust_store,
+            enrollment_path=w['enrollment_path'], enrollment_sha256=w['enrollment_sha256'],
+            lab_id=w['worker_id'], live_capabilities=lab_tools.capabilities,
+            run_lifecycle_fence=coord.fence, run_state='active', vmid=234,
+        )
+        ctx = Context(coord.master, 'analyst')
+        ctx.operation_identity = {'run': coord.run_id, 'task': 'f03-guest-1', 'machine': w['machine_id']}
+        pkt = lab_tools.execute_guest_privileged(
+            ctx, GUEST_OP_COMMAND_EXEC,
+            {'shell': 'sh', 'command': 'id', 'working_dir': '', 'timeout_seconds': 10, 'use_guest_elevation': False},
+            grant_manager=mgr, grant_id=grant['grant_id'], guest_identity=grant['guest_identity'],
+            run_lifecycle_fence=coord.fence, run_state='active', role='analyst',
+            source_refs=(), record_evidence=True,
+        )
+        self.assertEqual(pkt['receipt']['state'], 'completed')
+        rows = store.read(coord.run_id, self.target_sha)
+        tr_rows = [r for r in rows if r['kind'] == 'tool_result']
+        self.assertEqual(len(tr_rows), 1)
+        self.assertNotIn('task_binding', tr_rows[0]['payload'])
+        cov = tc.coverage(rows, self.target_sha)
+        self.assertFalse(cov['satisfied'])
+        self.assertIn('required_engine_observation', cov['missing'])
+
 
 if __name__ == '__main__':
     unittest.main()

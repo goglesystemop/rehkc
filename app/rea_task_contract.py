@@ -98,7 +98,7 @@ class TaskContract:
 
     def action(self,action):
         doc=self.document;op=action['operation']
-        if op in DISCOVERY:return  # Discovery cannot satisfy an engine requirement.
+        if op in DISCOVERY or (isinstance(op,str) and op.startswith('lab.guest.')):return  # Discovery and guest ops cannot satisfy an engine/procedure contract.
         if self.procedures and (not isinstance(action.get('procedure'),str) or
                 procedure_identity(action['procedure']) not in set(self.procedures)):
             raise ContractViolation('task_contract_procedure_mismatch',True)
@@ -164,6 +164,9 @@ class TaskContract:
             subject=invocation.parameters['subject'];self.function_input(subject['procedure'],subject['arguments'])
 
     def observation(self,action,result,target):
+        op=action.get('operation') if isinstance(action,dict) else None
+        if isinstance(op,str) and op.startswith('lab.guest.'):
+            raise ContractViolation('task_contract_guest_op_cannot_satisfy_contract')
         self.check_target(target);self.action(action)
         if not isinstance(result,dict):raise ContractViolation('task_contract_unidentified_result')
         expected=OPERATION_ENGINES.get(action['operation'])
@@ -205,7 +208,7 @@ class TaskContract:
             if row['kind']=='tool_result' and p.get('task_binding',{}).get('contract_sha256')==self.digest:
                 if p['task_binding']['target_sha256']!=target:raise ContractViolation('task_contract_foreign_evidence')
                 self.observation(p['action'],p['result'],target)
-                if p['action']['operation'] not in DISCOVERY:
+                if p['action']['operation'] not in DISCOVERY and not str(p['action']['operation']).startswith('lab.guest.'):
                     observed.append(dict(evidence_ref=row['id'],action=p['action'],engine=p['result'].get('engine')))
             if row['kind']=='claim_verdict' and p.get('status')=='verified':
                 self.check_target(p['target_sha256']);self.claim(p['claim'])

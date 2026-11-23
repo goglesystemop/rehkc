@@ -133,7 +133,8 @@ class LlmAnalysis:
         self.master, self.model, self.tools = master, model, tools
         self.allowed_tools = frozenset(allowed_tools) if allowed_tools is not None else None
         self.trusted_lab_runtime = trusted_lab_runtime if isinstance(trusted_lab_runtime, dict) else None
-        self.trusted_guest_ops = frozenset(getattr(tools, 'trusted_guest_operations', ()) or ())
+        raw_guest_ops = getattr(tools, 'trusted_guest_operations', None)
+        self.trusted_guest_ops = frozenset(raw_guest_ops) if isinstance(raw_guest_ops, (set, frozenset, list, tuple)) else frozenset()
         self.trusted_lab_guest_enabled = bool(
             self.trusted_lab_runtime is not None
             and self.trusted_guest_ops
@@ -2370,7 +2371,7 @@ def main(argv=None, *, static_ui=False):
             from rea_decision_routing import DecisionRouter
             analysis.decision_router=DecisionRouter(coordinator,model,stage_policy)
         report=analysis.run()
-        if trusted_grant_manager is not None:
+        if trusted_grant_manager is not None and report.get('status') not in ('paused',):
             trusted_grant_manager.revoke_all_for_run(master.run_id,reason='run_finished',actor='system')
         closed=tools.close()
         if a.lab_config:

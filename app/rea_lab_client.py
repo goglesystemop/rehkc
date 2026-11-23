@@ -297,7 +297,8 @@ class LabTools:
                 limitation='SHA256 of the enrolled input read by the Windows executor. The input was not executed.'
             safe_action = {k: v for k, v in action.items() if k != 'grant_token'} if isinstance(action, dict) else action
             payload=dict(action=safe_action,result=result,status='observed',limitations=[limitation])
-            if hasattr(self,'static_context') and c.task_contract is not None:
+            if (hasattr(self,'static_context') and c.task_contract is not None
+                    and not str(action.get('operation','')).startswith('lab.guest.')):
                 binding=c.task_contract.binding(safe_action,result,ctx.master.digest)
                 payload['task_binding']=dict(binding,operation_identity=identity)
             ref=ctx.publish('tool_result',payload,[own,*parents,*provider_refs])

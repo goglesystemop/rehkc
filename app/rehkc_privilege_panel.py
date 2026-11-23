@@ -492,6 +492,21 @@ class PrivilegeGrantsPanel(QGroupBox):
     def set_trusted_lab_store(self, trust_store):
         """Inject a custom `TrustedLabPolicyStore` (e.g., per-catalog config dir or isolated test store)."""
         self.trust_store = TrustedLabPolicyStore() if trust_store is None else trust_store
+        if self._lab_selection is not None and self._attached_lab_client is None:
+            disp_ok, _ = self._resolved_disposable_confirmation(self._lab_selection)
+            if (disp_ok and not self._user_opted_advanced_attestation
+                    and self._lab_authority_mode != LAB_AUTHORITY_MODE_DISPOSABLE_FULL):
+                self.set_lab_context(
+                    self._lab_selection,
+                    guest_os=self._lab_guest_os,
+                    hypervisor=self._lab_hypervisor,
+                    transport_kind=self._lab_transport_kind,
+                    ssh_host_key_sha256=self._lab_ssh_host_key_sha256,
+                    worker_authenticated=self._lab_worker_authenticated,
+                    lab_authority_mode=LAB_AUTHORITY_MODE_DISPOSABLE_FULL,
+                    require_live_probe=self._lab_require_live_probe,
+                )
+                return
         self._maybe_activate_trusted_lab_grant()
         self._refresh_ui()
 
@@ -669,6 +684,7 @@ class PrivilegeGrantsPanel(QGroupBox):
             return False, 'binding_worker_not_disposable_confirmed'
         try:
             from rea_lab_registry import load_json
+            from rea_lab_relay_policy import PERMANENT_SCHEMA
             from rea_lab_selection import check_binding
             from rea_lab_trusted_worker_readiness import (
                 DISPOSABLE_LAB_ENROLLMENT_SCHEMA,
@@ -676,10 +692,28 @@ class PrivilegeGrantsPanel(QGroupBox):
             )
             check_binding(p, binding)
             raw_doc = load_json(p, private=True)
-            if not isinstance(raw_doc, dict) or raw_doc.get('schema') != DISPOSABLE_LAB_ENROLLMENT_SCHEMA:
+            if not isinstance(raw_doc, dict):
                 return False, 'enrollment_not_disposable_schema'
-            validate_disposable_lab_full_guest_enrollment(raw_doc)
-            return True, 'verified_disposable_enrollment_binding'
+            raw_schema = raw_doc.get('schema')
+            if raw_schema == DISPOSABLE_LAB_ENROLLMENT_SCHEMA:
+                validate_disposable_lab_full_guest_enrollment(raw_doc)
+                return True, 'verified_disposable_enrollment_binding'
+            if raw_schema in ('rea.lab-ssh-client/1', PERMANENT_SCHEMA):
+                return False, 'enrollment_ssh_not_disposable'
+            if self.trust_store is not None:
+                enr_sha = binding.get('enrollment_sha256')
+                lab_id = binding.get('lab_id')
+                hv = self._lab_hypervisor if isinstance(self._lab_hypervisor, dict) else None
+                self.trust_store.verify_for_live_worker(
+                    enrollment_path=p,
+                    enrollment_sha256=enr_sha,
+                    lab_id=lab_id,
+                    live_capabilities={**nw, 'inventory': {'os': nw.get('os', '')}},
+                    vmid=(hv or {}).get('vmid'),
+                    proxmox_vm_hint=hv,
+                )
+                return True, 'verified_trusted_lab_policy_binding'
+            return False, 'enrollment_not_disposable_schema'
         except Exception:
             return False, 'enrollment_binding_verification_failed'
 

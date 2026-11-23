@@ -36,7 +36,7 @@ def _pause_handler(signum, frame):
     raise AnalysisStopped('Yardımcı Mühendis işlemi duraklatıldı')
 
 
-def _reconstruct_coordinator(job_dir, *, timeout=180):
+def _reconstruct_coordinator(job_dir, *, timeout=180, trust_store=None):
     """Reconstruct exact RunCoordinator + tools matching the pinned run.json and SQLite record."""
     job_dir = Path(job_dir).resolve(strict=True)
     record_path = job_dir / 'run.json'
@@ -126,11 +126,56 @@ def _reconstruct_coordinator(job_dir, *, timeout=180):
             assoc = validate_association(load_json(job_dir / 'lab-association.json', private=True))
             if assoc != record['lab_association'] or fingerprint(assoc) != record['lab_association_sha256']:
                 raise RecoveryRequired('lab-association.json bütünlüğü uyuşmuyor')
+            if (assoc['worker']['enrollment_sha256'] != lab_binding['enrollment_sha256']
+                    or assoc['worker']['lab_id'] != lab_binding['lab_id']):
+                raise RecoveryRequired('Seçili Proxmox ilişkisi LAB seçimiyle uyuşmuyor')
             lab_association = assoc
-        from rea_lab_selection import static_tools
-        tools = static_tools(Path(sel['profile']), lab_binding, target_digest)
+        hv_hint = (
+            {
+                'provider': lab_association['provider'],
+                'endpoint': lab_association['endpoint'],
+                'node': lab_association['vm']['node'],
+                'vmid': lab_association['vm']['vmid'],
+                'last_observed_name': lab_association['vm']['last_observed_name'],
+            }
+            if lab_association is not None else None
+        )
+        from rea_lab_selection import static_tools, trusted_guest_tools
+        from rea_privilege_grants import TrustedLabPolicyStore
+        eff_trust_store = TrustedLabPolicyStore() if trust_store is None else trust_store
+        rec_trust = None
+        try:
+            rec_trust = eff_trust_store.load(lab_binding['enrollment_sha256'])
+        except Exception:
+            rec_trust = None
+        if isinstance(rec_trust, dict) and rec_trust.get('enabled') is True:
+            tools = trusted_guest_tools(
+                Path(sel['profile']),
+                lab_binding,
+                target_digest,
+                trust_store=eff_trust_store,
+                proxmox_vm_hint=hv_hint,
+                vmid=(hv_hint or {}).get('vmid'),
+            )
+        else:
+            try:
+                tools = static_tools(Path(sel['profile']), lab_binding, target_digest)
+            except RecoveryRequired:
+                if isinstance(rec_trust, dict) and rec_trust.get('enabled') is False:
+                    # Surface exact revocation denial instead of misleading static-op error.
+                    trusted_guest_tools(
+                        Path(sel['profile']),
+                        lab_binding,
+                        target_digest,
+                        trust_store=eff_trust_store,
+                        proxmox_vm_hint=hv_hint,
+                        vmid=(hv_hint or {}).get('vmid'),
+                    )
+                raise
         if lab_guest_os_context is not None:
             tools.guest_os_context = copy.deepcopy(lab_guest_os_context)
+            if isinstance(getattr(tools, 'static_context', None), dict):
+                tools.static_context['guest_os'] = copy.deepcopy(lab_guest_os_context)
     else:
         tools = AgentTools(record['engine'])
 
