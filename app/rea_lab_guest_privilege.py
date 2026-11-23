@@ -1161,6 +1161,165 @@ def _looks_like_operator_or_hypervisor_host() -> bool:
     return Path('/etc/pve').exists() or Path('/home/poyrazhkc/.local/share/rehkc').exists()
 
 
+_WINDOWS_SAFE_ENV_KEYS = (
+    'SYSTEMROOT',
+    'WINDIR',
+    'COMSPEC',
+    'PATHEXT',
+    'PATH',
+    'TEMP',
+    'TMP',
+    'COMPUTERNAME',
+    'USERNAME',
+    'USERDOMAIN',
+    'USERPROFILE',
+    'PROGRAMDATA',
+    'PROGRAMFILES',
+    'PROGRAMFILES(X86)',
+    'COMMONPROGRAMFILES',
+    'COMMONPROGRAMFILES(X86)',
+    'LOCALAPPDATA',
+    'APPDATA',
+    'PUBLIC',
+    'HOMEDRIVE',
+    'HOMEPATH',
+    'NUMBER_OF_PROCESSORS',
+    'PROCESSOR_ARCHITECTURE',
+    'OS',
+    'PSMODULEPATH',
+)
+
+
+def _clean_windows_guest_env(source_env=None) -> dict:
+    """Build an allowlist-only Windows guest environment (preserves System32/PowerShell, strips secrets)."""
+    src = os.environ if source_env is None else source_env
+    by_upper = {str(k).upper(): (str(k), str(v)) for k, v in src.items()}
+    env = {}
+    for key in _WINDOWS_SAFE_ENV_KEYS:
+        if key in by_upper:
+            orig_k, orig_v = by_upper[key]
+            env[orig_k] = orig_v
+    sysroot = env.get('SystemRoot') or env.get('SYSTEMROOT') or r'C:\Windows'
+    if not any(k.upper() == 'SYSTEMROOT' for k in env):
+        env['SystemRoot'] = sysroot
+    if not any(k.upper() == 'WINDIR' for k in env):
+        env['windir'] = sysroot
+    if not any(k.upper() == 'COMSPEC' for k in env):
+        env['ComSpec'] = sysroot.rstrip('\\') + r'\System32\cmd.exe'
+    if not any(k.upper() == 'PATHEXT' for k in env):
+        env['PATHEXT'] = '.COM;.EXE;.BAT;.CMD;.VBS;.VBE;.JS;.JSE;.WSF;.WSH;.MSC'
+    if not any(k.upper() == 'PATH' for k in env):
+        sr = sysroot.rstrip('\\')
+        env['PATH'] = f'{sr}\\System32;{sr};{sr}\\System32\\Wbem;{sr}\\System32\\WindowsPowerShell\\v1.0'
+    return env
+
+
+def _terminate_windows_process_tree(proc):
+    """Best-effort Windows process-tree termination without POSIX os.killpg/SIGKILL."""
+    if proc.poll() is not None:
+        return
+    try:
+        subprocess.run(
+            ['taskkill.exe', '/PID', str(proc.pid), '/T', '/F'],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            timeout=3,
+            check=False,
+        )
+    except Exception:
+        pass
+    if proc.poll() is None:
+        try:
+            proc.kill()
+        except Exception:
+            pass
+
+
+def _default_windows_command_runner(argv, *, cwd=None, timeout=30, cancel_event=None, elevated=False):
+    """Real Windows guest-side bounded command runner with safe Windows env and tree termination on cancel."""
+    clean_env = _clean_windows_guest_env()
+    creationflags = (
+        getattr(subprocess, 'CREATE_NEW_PROCESS_GROUP', 0)
+        | getattr(subprocess, 'CREATE_NO_WINDOW', 0)
+    )
+    proc = subprocess.Popen(
+        list(argv),
+        cwd=cwd or None,
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        env=clean_env,
+        creationflags=creationflags,
+    )
+    out_chunks = []
+    err_chunks = []
+
+    def _drain(stream, sink, limit):
+        total = 0
+        try:
+            while True:
+                blk = stream.read(4096)
+                if not blk:
+                    break
+                if total < limit:
+                    keep = blk[: max(0, limit - total)]
+                    sink.append(keep)
+                    total += len(keep)
+        except Exception:
+            pass
+
+    t_out = threading.Thread(target=_drain, args=(proc.stdout, out_chunks, MAX_GUEST_CMD_STDOUT), daemon=True)
+    t_err = threading.Thread(target=_drain, args=(proc.stderr, err_chunks, MAX_GUEST_CMD_STDERR), daemon=True)
+    t_out.start()
+    t_err.start()
+
+    t0 = time.monotonic()
+    deadline = t0 + max(1, min(120, int(timeout)))
+    cancelled = False
+    timed_out = False
+    try:
+        while proc.poll() is None:
+            if cancel_event is not None and cancel_event.is_set():
+                cancelled = True
+                _terminate_windows_process_tree(proc)
+                break
+            if time.monotonic() >= deadline:
+                timed_out = True
+                _terminate_windows_process_tree(proc)
+                break
+            time.sleep(0.02)
+        try:
+            proc.wait(timeout=3)
+        except Exception:
+            _terminate_windows_process_tree(proc)
+    finally:
+        if proc.poll() is None:
+            _terminate_windows_process_tree(proc)
+            try:
+                proc.wait(timeout=2)
+            except Exception:
+                pass
+        t_out.join(timeout=2)
+        t_err.join(timeout=2)
+        for st in (proc.stdout, proc.stderr):
+            try:
+                if st is not None:
+                    st.close()
+            except Exception:
+                pass
+    out_raw = b''.join(out_chunks)
+    err_raw = b''.join(err_chunks)
+    return {
+        'exit_code': -15 if cancelled else (-9 if timed_out else int(proc.returncode if proc.returncode is not None else -1)),
+        'cancelled_best_effort': cancelled,
+        'timed_out': timed_out,
+        'stdout': out_raw[:MAX_GUEST_CMD_STDOUT].decode('utf-8', 'replace'),
+        'stderr': err_raw[:MAX_GUEST_CMD_STDERR].decode('utf-8', 'replace'),
+        'rollback_guaranteed': False,
+    }
+
+
 def _default_posix_command_runner(argv, *, cwd=None, timeout=30, cancel_event=None, elevated=False):
     """Real POSIX guest-side bounded command runner with clean env and process-group SIGKILL on cancel."""
     clean_env = {
@@ -1604,6 +1763,7 @@ class _ProductionGuestBackendBase:
             'network_isolation_attestation_classification': self.network_isolation_attestation_classification,
             'network_isolation_failure_code': self.network_isolation_failure_code,
             'elevation_authorized': self.elevation_authorized,
+            'enabled': True,
             'operations': list(GUEST_OPERATIONS),
         }
         self.static_identity = static_guest_privilege_identity(self.native_identity)
@@ -1905,6 +2065,8 @@ class _ProductionGuestBackendBase:
             flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC
             if hasattr(os, 'O_NOFOLLOW'):
                 flags |= os.O_NOFOLLOW
+            if hasattr(os, 'O_BINARY'):
+                flags |= os.O_BINARY
             fd = os.open(str(p), flags, 0o600)
             try:
                 os.write(fd, data)
@@ -1923,6 +2085,8 @@ class _ProductionGuestBackendBase:
             flags = os.O_RDONLY
             if hasattr(os, 'O_NOFOLLOW'):
                 flags |= os.O_NOFOLLOW
+            if hasattr(os, 'O_BINARY'):
+                flags |= os.O_BINARY
             fd = os.open(str(p), flags)
             try:
                 raw = os.read(fd, min(int(params['max_bytes']), MAX_GUEST_FILE_BYTES))
@@ -1965,6 +2129,10 @@ class _ProductionGuestBackendBase:
             raise PrivilegeDenied(
                 'unsupported_host_platform',
                 'Windows konuk yürütücüsü POSIX ana makinede doğrudan alt süreç çalıştıramaz',
+            )
+        if self.guest_os_family == 'windows' and os.name == 'nt':
+            return _default_windows_command_runner(
+                argv, cwd=cwd, timeout=timeout, cancel_event=cancel_event, elevated=elevated,
             )
         return _default_posix_command_runner(
             argv, cwd=cwd, timeout=timeout, cancel_event=cancel_event, elevated=elevated,
