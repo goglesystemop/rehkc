@@ -1021,6 +1021,584 @@ for line in sys.stdin:
                 self.assertEqual(win_popen.call_args.kwargs.get("creationflags"), 0x00000200 | 0x08000000)
                 self.assertFalse(win_popen.call_args.kwargs.get("start_new_session"))
 
+    def test_r3_single_prepare_on_success_and_catalog_failure_with_make_roles(self):
+        """AGCD-F01 R3 (Attack-1 & Attack-3): production make_roles + MeteredAdapter spawns antigravity_models ONCE."""
+        import hashlib
+        import rea_antigravity_adapter as ag
+        from rea_operations import Authority, OperationRegistry, fingerprint
+        from rea_orchestrator import EvidenceStore
+        from rea_quality_routing import register_routing_operations
+        from rea_run_coordinator import RunCoordinator
+
+        with tempfile.TemporaryDirectory(prefix="agcd-r3-t1-") as temp:
+            root = Path(temp)
+            target_file = root / "t1.bin"
+            target_file.write_bytes(b"\x7fELF" + bytes(60) + b"r3-t1\0")
+            sha = hashlib.sha256(target_file.read_bytes()).hexdigest()
+            prof = enrich_profile(dict(
+                provider="antigravity", base=None, model=MODEL, context=16384,
+                bridge_path=str(DEFAULT_BRIDGE.resolve()), bridge_sha256=ag.BRIDGE_SHA256,
+            ))
+            pid_key = fingerprint(prof)
+            pol = validate_policy({
+                "schema": SCHEMA, "target_sha256": sha,
+                "roles": {
+                    r: {"profile": pid_key, "mode": "manual", "locked": True,
+                        "reasoning": copy.deepcopy(LEGACY), "calls": 2,
+                        "full_intervention": False, "rule": "manual-pinned"}
+                    for r in ROLES
+                },
+                "profiles": {pid_key: prof},
+                "authority": copy.deepcopy(AUTHORITY),
+                "transfer": {"allow_goal": True, "allow_excerpts": False, "allow_task_scope": True},
+            }, sha)
+            env = [
+                {"role": "system", "content": "Return structured decision."},
+                {"role": "user", "content": json.dumps({
+                    "target_sha256": sha, "goal": "R3 single prepare", "role": "planner",
+                    "instruction": "Return marker", "evidence": [],
+                })},
+            ]
+
+            # 1) Success path: exactly 1 antigravity_models + 1 antigravity_complete
+            log_ok = root / "ok.log"
+            br_ok = self._write_bridge_script(root, "br_ok.py", f"""
+import json, sys
+from pathlib import Path
+log = Path({str(log_ok)!r})
+for line in sys.stdin:
+    req = json.loads(line)
+    if req.get("method") == "initialize":
+        sys.stdout.write(json.dumps({{"jsonrpc":"2.0","id":1,"result":{{"protocolVersion":"2025-06-18","serverInfo":{{"name":"ankare-antigravity-bridge"}}}}}}) + "\\n")
+        sys.stdout.flush()
+    elif req.get("method") == "tools/call":
+        name = req["params"]["name"]
+        with log.open("a") as f: f.write(name + "\\n")
+        if name == "antigravity_models":
+            sys.stdout.write(json.dumps({{"jsonrpc":"2.0","id":2,"result":{{"content":[{{"type":"text","text":json.dumps({{"models":{{{MODEL!r}:"Sonnet"}}}})}}],"isError":False}}}}) + "\\n")
+        else:
+            sys.stdout.write(json.dumps({{"jsonrpc":"2.0","id":2,"result":{{"content":[{{"type":"text","text":json.dumps({{"requested_model":{MODEL!r},"role":"planner","structured_output":{{"marker":"ANKARE_TEST_OK"}},"usage":{{"total_tokens":12}}}})}}],"isError":False}}}}) + "\\n")
+        sys.stdout.flush()
+""")
+            s1 = EvidenceStore(root / "ok.sqlite")
+            reg1 = OperationRegistry()
+            register_routing_operations(reg1)
+            auth1 = Authority("r3", {"local": {"operations": ["routing.inference"], "privileges": ["user"]}})
+            roles1, prep1 = make_roles(pol, sha)
+            c1 = RunCoordinator(target_file, s1, reg1, auth1,
+                                configuration={"role_models": roles1.identity, "role_policy": pol},
+                                window_seconds=15, budgets={"model_calls": 4, "tokens": 131072})
+            try:
+                roles1.bind(c1, prep1)
+                with patch.object(ag, "trusted_bridge", return_value=br_ok), \
+                     patch.object(ag, "bridge_digest", return_value=ag.BRIDGE_SHA256):
+                    res = roles1.complete(env, SCHEMA_ONE)
+                self.assertEqual(res["value"], {"marker": "ANKARE_TEST_OK"})
+                lines_ok = log_ok.read_text().splitlines()
+                self.assertEqual(lines_ok, ["antigravity_models", "antigravity_complete"])
+                ev_phases = [e["payload"].get("phase") for e in s1.read(c1.run_id, c1.master.digest, "model_provider_event")]
+                self.assertIn("prepare_catalog_confirmed", ev_phases)
+                self.assertIn("mcp_dispatch_started", ev_phases)
+                self.assertIn("mcp_dispatch_completed", ev_phases)
+                c1.close(completed=True)
+                self.assertEqual(c1.journal.run(c1.run_id)["state"], "completed")
+            finally:
+                c1.close()
+                s1.close()
+
+            # 2) Catalog failure (exit 1): InferenceNotSent with exactly 1 antigravity_models spawn (not 2!)
+            log_fail = root / "fail.log"
+            br_fail = self._write_bridge_script(root, "br_fail.py", f"""
+import sys
+from pathlib import Path
+with Path({str(log_fail)!r}).open("a") as f: f.write("spawn\\n")
+sys.exit(1)
+""")
+            s2 = EvidenceStore(root / "fail.sqlite")
+            roles2, prep2 = make_roles(pol, sha)
+            c2 = RunCoordinator(target_file, s2, reg1, auth1,
+                                configuration={"role_models": roles2.identity, "role_policy": pol},
+                                window_seconds=15, budgets={"model_calls": 4, "tokens": 131072})
+            try:
+                roles2.bind(c2, prep2)
+                with patch.object(ag, "trusted_bridge", return_value=br_fail), \
+                     patch.object(ag, "bridge_digest", return_value=ag.BRIDGE_SHA256):
+                    with self.assertRaises(InferenceNotSent):
+                        roles2.complete(env, SCHEMA_ONE)
+                self.assertEqual(len(log_fail.read_text().splitlines()), 1)
+                self.assertIsNone(roles2.expected("planner").unresolved)
+            finally:
+                c2.close()
+                s2.close()
+
+    def test_r3_pre_dispatch_cancel_and_wall_deadline_revert_routing_v1_and_allow_clean_resume(self):
+        """AGCD-F01/F03 R3 (Attack-2 & Attack-5): post-claim/pre-Popen cancel or wall_deadline reverts task & refunds budget."""
+        import hashlib
+        import time
+        import rea_antigravity_adapter as ag
+        from rea_operations import Authority, OperationRegistry, fingerprint
+        from rea_orchestrator import AnalysisStopped, EvidenceStore
+        from rea_quality_routing import register_routing_operations
+        from rea_run_coordinator import RunCoordinator
+        from rea_task_store import BudgetExhausted
+
+        with tempfile.TemporaryDirectory(prefix="agcd-r3-t2-") as temp:
+            root = Path(temp)
+            target_file = root / "t2.bin"
+            target_file.write_bytes(b"\x7fELF" + bytes(60) + b"r3-t2\0")
+            sha = hashlib.sha256(target_file.read_bytes()).hexdigest()
+            prof = enrich_profile(dict(
+                provider="antigravity", base=None, model=MODEL, context=16384,
+                bridge_path=str(DEFAULT_BRIDGE.resolve()), bridge_sha256=ag.BRIDGE_SHA256,
+            ))
+            pid_key = fingerprint(prof)
+            pol = validate_policy({
+                "schema": SCHEMA, "target_sha256": sha,
+                "roles": {
+                    r: {"profile": pid_key, "mode": "manual", "locked": True,
+                        "reasoning": copy.deepcopy(LEGACY), "calls": 2,
+                        "full_intervention": False, "rule": "manual-pinned"}
+                    for r in ROLES
+                },
+                "profiles": {pid_key: prof},
+                "authority": copy.deepcopy(AUTHORITY),
+                "transfer": {"allow_goal": True, "allow_excerpts": False, "allow_task_scope": True},
+            }, sha)
+            env = [
+                {"role": "system", "content": "Return structured decision."},
+                {"role": "user", "content": json.dumps({
+                    "target_sha256": sha, "goal": "R3 pre-dispatch", "role": "planner",
+                    "instruction": "Return marker", "evidence": [],
+                })},
+            ]
+            reg = OperationRegistry()
+            register_routing_operations(reg)
+            auth = Authority("r3", {"local": {"operations": ["routing.inference"], "privileges": ["user"]}})
+
+            for case_name in ("wall_deadline_post_claim", "cancel_on_prepare_event", "cancel_on_dispatch_started_event"):
+                with self.subTest(case=case_name):
+                    sub = root / case_name
+                    sub.mkdir()
+                    log_p = sub / "calls.log"
+                    br = self._write_bridge_script(sub, "br.py", f"""
+import json, sys
+from pathlib import Path
+log = Path({str(log_p)!r})
+for line in sys.stdin:
+    req = json.loads(line)
+    if req.get("method") == "initialize":
+        sys.stdout.write(json.dumps({{"jsonrpc":"2.0","id":1,"result":{{"protocolVersion":"2025-06-18","serverInfo":{{"name":"ankare-antigravity-bridge"}}}}}}) + "\\n")
+        sys.stdout.flush()
+    elif req.get("method") == "tools/call":
+        name = req["params"]["name"]
+        with log.open("a") as f: f.write(name + "\\n")
+        if name == "antigravity_models":
+            sys.stdout.write(json.dumps({{"jsonrpc":"2.0","id":2,"result":{{"content":[{{"type":"text","text":json.dumps({{"models":{{{MODEL!r}:"Sonnet"}}}})}}],"isError":False}}}}) + "\\n")
+        else:
+            sys.stdout.write(json.dumps({{"jsonrpc":"2.0","id":2,"result":{{"content":[{{"type":"text","text":json.dumps({{"requested_model":{MODEL!r},"role":"planner","structured_output":{{"marker":"ANKARE_TEST_OK"}},"usage":{{"total_tokens":12}}}})}}],"isError":False}}}}) + "\\n")
+        sys.stdout.flush()
+""")
+                    st = EvidenceStore(sub / "state.sqlite")
+                    roles, prep = make_roles(pol, sha)
+                    coord = RunCoordinator(target_file, st, reg, auth,
+                                           configuration={"role_models": roles.identity, "role_policy": pol},
+                                           window_seconds=15, wall_seconds=60,
+                                           budgets={"model_calls": 4, "tokens": 131072})
+                    pinned = coord.run_id
+                    roles.bind(coord, prep)
+                    planner = roles.expected("planner")
+                    if case_name == "wall_deadline_post_claim":
+                        orig_claim = coord.journal.claim
+                        def _claim_expire(*a, **kw):
+                            ok = orig_claim(*a, **kw)
+                            coord.wall_deadline = time.time() - 1.0
+                            return ok
+                        coord.journal.claim = _claim_expire
+                        patch_cm = patch.object(planner, "_emit_event", planner._emit_event)
+                        expected_exc = BudgetExhausted
+                    else:
+                        target_phase = "prepare_catalog_confirmed" if case_name == "cancel_on_prepare_event" else "mcp_dispatch_started"
+                        orig_emit = planner._emit_event
+                        def _cancel_emit(payload, tp=target_phase, oe=orig_emit):
+                            if isinstance(payload, dict) and payload.get("phase") == tp and planner._observer is not None:
+                                coord.master.stop.set()
+                            return oe(payload)
+                        patch_cm = patch.object(planner, "_emit_event", side_effect=_cancel_emit)
+                        expected_exc = AnalysisStopped
+
+                    try:
+                        with patch_cm, \
+                             patch.object(ag, "trusted_bridge", return_value=br), \
+                             patch.object(ag, "bridge_digest", return_value=ag.BRIDGE_SHA256):
+                            with self.assertRaises(expected_exc):
+                                roles.complete(env, SCHEMA_ONE)
+                        self.assertEqual(planner.calls, 0)
+                        self.assertIsNone(planner.unresolved)
+                        calls_before = log_p.read_text().splitlines()
+                        self.assertEqual(calls_before, ["antigravity_models"])
+                        tasks_before = coord.journal.tasks(pinned)
+                        self.assertEqual(len(tasks_before), 1)
+                        row_before = next(iter(tasks_before.values()))
+                        self.assertEqual((row_before["state"], row_before["attempts"]), ("waiting", 0))
+                        consumed_before = coord.journal.run(pinned)["consumed"]
+                        self.assertEqual(consumed_before["attempts"], 0)
+                        self.assertEqual(consumed_before["model_calls"], 0)
+                        self.assertEqual(st.read(pinned, coord.master.digest, "model_provider_stop"), [])
+                        coord.close(completed=False)
+                        self.assertEqual(coord.journal.run(pinned)["state"], "paused")
+
+                        # Resume cleanly when wall_deadline is still valid (skip wall_deadline case where persistent wall expired)
+                        if case_name != "wall_deadline_post_claim":
+                            roles_b, prep_b = make_roles(pol, sha)
+                            coord_b = RunCoordinator(target_file, st, reg, auth, run_id=pinned,
+                                                     configuration={"role_models": roles_b.identity, "role_policy": pol},
+                                                     window_seconds=15, wall_seconds=60,
+                                                     budgets={"model_calls": 4, "tokens": 131072})
+                            try:
+                                roles_b.bind(coord_b, prep_b)
+                                with patch.object(ag, "trusted_bridge", return_value=br), \
+                                     patch.object(ag, "bridge_digest", return_value=ag.BRIDGE_SHA256):
+                                    res = roles_b.complete(env, SCHEMA_ONE)
+                                self.assertEqual(res["value"], {"marker": "ANKARE_TEST_OK"})
+                                row_after = next(iter(coord_b.journal.tasks(pinned).values()))
+                                self.assertEqual((row_after["state"], row_after["attempts"]), ("completed", 1))
+                                coord_b.close(completed=True)
+                                self.assertEqual(coord_b.journal.run(pinned)["state"], "completed")
+                            finally:
+                                coord_b.close()
+                    finally:
+                        coord.close()
+                        st.close()
+
+    def test_r3_routing_v2_pre_claim_and_post_claim_pre_dispatch_cancel_allow_clean_resume(self):
+        """AGCD-F01/F03 R3 (Attack-6): routing.inference.v2 pre-claim & post-claim pre-dispatch cancel + single prepare on error."""
+        from contextlib import contextmanager
+        import hashlib
+        from rea_inference_receipts import NegativeInference, OP as V2_OP, SCHEMA as V2_SCHEMA
+        from rea_operations import Authority, OperationRegistry
+        from rea_orchestrator import AnalysisStopped, EvidenceStore
+        from rea_quality_routing import MeteredAdapter, register_routing_operations
+        from rea_run_coordinator import RunCoordinator
+
+        class _V2FixtureAdapter:
+            model = "fixture-v2"
+            context = 8192
+            output_tokens = 512
+            max_calls = 4
+            request_timeout = 30
+            calls = 0
+            unresolved = None
+            _dispatch_seq = 0
+
+            def __init__(self, fail_pre_dispatch=False):
+                self._obs = None
+                self._fail_pre = fail_pre_dispatch
+
+            @property
+            def identity(self):
+                return {"provider": "lmstudio", "model": self.model, "receipt_schema": V2_SCHEMA}
+
+            @contextmanager
+            def observing(self, cb):
+                prev = self._obs
+                self._obs = cb
+                try:
+                    yield
+                finally:
+                    self._obs = prev
+
+            def complete(self, messages, schema=None, *, tools=None, check=lambda: None, timeout=None):
+                check()
+                if self._fail_pre:
+                    raise AnalysisStopped("Analysis cancelled")
+                self._dispatch_seq += 1
+                self.calls += 1
+                term = {
+                    "schema": V2_SCHEMA, "model": self.model,
+                    "usage": {"input_tokens": 10, "output_tokens": 5, "total_tokens": 15, "reasoning_tokens": 0},
+                }
+                if self._obs:
+                    self._obs({"phase": "terminal_verified", "terminal_receipt": term})
+                return {
+                    "value": {"marker": "ANKARE_TEST_OK"}, "model": self.model,
+                    "transport": self.identity, "provenance": {"terminal_receipt": term},
+                    "usage": term["usage"],
+                }
+
+        with tempfile.TemporaryDirectory(prefix="agcd-r3-v2-") as temp:
+            root = Path(temp)
+            target_file = root / "v2.bin"
+            target_file.write_bytes(b"r3-v2-fixture")
+            sha = hashlib.sha256(target_file.read_bytes()).hexdigest()
+            env = [
+                {"role": "system", "content": "Return structured decision."},
+                {"role": "user", "content": json.dumps({
+                    "target_sha256": sha, "goal": "R3 v2", "role": "planner",
+                    "instruction": "Return OK", "evidence": [],
+                })},
+            ]
+            reg = OperationRegistry()
+            register_routing_operations(reg, receipt_version=2)
+            auth = Authority("r3", {"local": {"operations": [V2_OP], "privileges": ["user"]}})
+
+            for mode in ("pre_claim_prepare_cancel", "post_claim_pre_dispatch_cancel"):
+                with self.subTest(mode=mode):
+                    sub = root / mode
+                    sub.mkdir()
+                    st = EvidenceStore(sub / "v2.sqlite")
+                    ad = _V2FixtureAdapter(fail_pre_dispatch=(mode == "post_claim_pre_dispatch_cancel"))
+                    cfg = {"adapter": ad.identity}
+                    c1 = RunCoordinator(target_file, st, reg, auth, configuration=cfg,
+                                        window_seconds=15, budgets={"model_calls": 1, "tokens": 16384})
+                    pinned = c1.run_id
+                    def _prep(a, p, chk):
+                        if mode == "pre_claim_prepare_cancel":
+                            c1.master.stop.set()
+                        chk()
+                    m1 = MeteredAdapter(ad, c1, {"id": "planner", "provider": "lmstudio", "cost_per_call_micros": 0},
+                                        pinned + "/v2", {}, _prep)
+                    try:
+                        with self.assertRaises(AnalysisStopped):
+                            m1.complete(env, SCHEMA_ONE)
+                        self.assertEqual(ad.calls, 0)
+                        self.assertEqual(c1.journal.run(pinned)["consumed"]["model_calls"], 0)
+                        self.assertTrue(all(v["state"] == "waiting" and v["attempts"] == 0 for v in c1.journal.tasks(pinned).values()))
+                        c1.close(completed=False)
+                        self.assertEqual(c1.journal.run(pinned)["state"], "paused")
+
+                        ad2 = _V2FixtureAdapter(fail_pre_dispatch=False)
+                        c2 = RunCoordinator(target_file, st, reg, auth, run_id=pinned, configuration=cfg,
+                                            window_seconds=15, budgets={"model_calls": 1, "tokens": 16384})
+                        try:
+                            m2 = MeteredAdapter(ad2, c2, {"id": "planner", "provider": "lmstudio", "cost_per_call_micros": 0},
+                                                pinned + "/v2", {}, lambda a, p, chk: chk())
+                            res = m2.complete(env, SCHEMA_ONE)
+                            self.assertEqual(res["value"], {"marker": "ANKARE_TEST_OK"})
+                            self.assertEqual(c2.journal.run(pinned)["consumed"]["model_calls"], 1)
+                            c2.close(completed=True)
+                            self.assertEqual(c2.journal.run(pinned)["state"], "completed")
+                        finally:
+                            c2.close()
+                    finally:
+                        c1.close()
+                        st.close()
+
+            # Prepare raising InferenceNotSent must invoke prepare exactly ONCE and store not_sent v2 receipt
+            sub3 = root / "v2_prep_not_sent"
+            sub3.mkdir()
+            st3 = EvidenceStore(sub3 / "v2.sqlite")
+            ad3 = _V2FixtureAdapter()
+            c3 = RunCoordinator(target_file, st3, reg, auth, configuration={"adapter": ad3.identity},
+                                window_seconds=15, budgets={"model_calls": 1, "tokens": 16384})
+            prep_calls = []
+            def _fail_prep(a, p, chk):
+                prep_calls.append(1)
+                raise InferenceNotSent("catalog unreachable")
+            m3 = MeteredAdapter(ad3, c3, {"id": "planner", "provider": "lmstudio", "cost_per_call_micros": 0},
+                                c3.run_id + "/v2", {}, _fail_prep)
+            try:
+                with self.assertRaises(NegativeInference) as cm:
+                    m3.complete(env, SCHEMA_ONE)
+                self.assertEqual(len(prep_calls), 1)
+                self.assertEqual(cm.exception.response["outcome"]["status"], "not_sent")
+            finally:
+                c3.close()
+                st3.close()
+
+    def test_r3_engineer_gateway_single_prepare_pre_dispatch_cancel_and_idempotent_resume(self):
+        """AGCD-F01/F03 R3 (Attack-7): Yardimci Muhendis Antigravity path spawns prepare once, reverts pre-Popen cancel, resumes cleanly."""
+        import hashlib
+        import rea_antigravity_adapter as ag
+        from rea_engineer_gateway import MODE_REVIEW_ONLY, default_engineer_policy, invoke_engineer
+        from rea_operations import Authority, OperationRegistry
+        from rea_orchestrator import AnalysisStopped, EvidenceStore
+        from rea_quality_routing import register_routing_operations
+        from rea_run_coordinator import RunCoordinator
+
+        with tempfile.TemporaryDirectory(prefix="agcd-r3-eng-") as temp:
+            root = Path(temp)
+            target_file = root / "eng.bin"
+            target_file.write_bytes(b"\x7fELF" + bytes(60) + b"r3-eng\0")
+            sha = hashlib.sha256(target_file.read_bytes()).hexdigest()
+            log_p = root / "eng.log"
+            eng_json = json.dumps({
+                "diagnosis": "Verified ELF header.",
+                "critique": "No contradictions.",
+                "evidence_refs": [1],
+                "proposed_actions": [],
+                "recommended_next_steps": ["Inspect strings"],
+                "limitations": ["Static fixture only"],
+            })
+            br = self._write_bridge_script(root, "br_eng.py", f"""
+import json, sys
+from pathlib import Path
+log = Path({str(log_p)!r})
+for line in sys.stdin:
+    req = json.loads(line)
+    if req.get("method") == "initialize":
+        sys.stdout.write(json.dumps({{"jsonrpc":"2.0","id":1,"result":{{"protocolVersion":"2025-06-18","serverInfo":{{"name":"ankare-antigravity-bridge"}}}}}}) + "\\n")
+        sys.stdout.flush()
+    elif req.get("method") == "tools/call":
+        name = req["params"]["name"]
+        with log.open("a") as f: f.write(name + "\\n")
+        if name == "antigravity_models":
+            sys.stdout.write(json.dumps({{"jsonrpc":"2.0","id":2,"result":{{"content":[{{"type":"text","text":json.dumps({{"models":{{{MODEL!r}:"Sonnet"}}}})}}],"isError":False}}}}) + "\\n")
+        else:
+            sys.stdout.write(json.dumps({{"jsonrpc":"2.0","id":2,"result":{{"content":[{{"type":"text","text":json.dumps({{"requested_model":{MODEL!r},"role":"assistant-engineer","structured_output":{eng_json},"usage":{{"total_tokens":30}}}})}}],"isError":False}}}}) + "\\n")
+        sys.stdout.flush()
+""")
+            prof = enrich_profile(dict(
+                provider="antigravity", base=None, model=MODEL, context=16384,
+                bridge_path=str(DEFAULT_BRIDGE.resolve()), bridge_sha256=ag.BRIDGE_SHA256,
+            ))
+            eng_pol = default_engineer_policy(
+                sha, mode=MODE_REVIEW_ONLY, profile=prof,
+                transfer={"allow_goal": True, "allow_excerpts": False, "allow_task_scope": True},
+            )
+            eng_pol["max_invocations"] = 1
+            st = EvidenceStore(root / "eng.sqlite")
+            reg = OperationRegistry()
+            register_routing_operations(reg)
+            auth = Authority("r3", {"local": {"operations": ["routing.inference"], "privileges": ["user"]}})
+            cfg = {"goal": "Engineer R3", "engineer_policy": eng_pol}
+            real_popen = subprocess.Popen
+
+            def _redir_popen(cmd, *a, **kw):
+                if isinstance(cmd, (list, tuple)) and len(cmd) >= 2 and str(cmd[1]).endswith("ankare_antigravity_mcp_bridge_v4.py"):
+                    cmd = [cmd[0], str(br), *cmd[2:]]
+                return real_popen(cmd, *a, **kw)
+
+            c1 = RunCoordinator(target_file, st, reg, auth, configuration=cfg,
+                                window_seconds=15, budgets={"model_calls": 4, "tokens": 131072})
+            pinned = c1.run_id
+            ev1 = c1.once("seed", lambda: c1.master.record("operator", "header_observation", {"ok": True}))
+            orig_emit = ag.AntigravityMcpAdapter._emit_event
+            def _cancel_eng(self_ad, payload):
+                if isinstance(payload, dict) and payload.get("phase") == "mcp_dispatch_started":
+                    c1.master.stop.set()
+                return orig_emit(self_ad, payload)
+            try:
+                with patch.object(ag.AntigravityMcpAdapter, "_emit_event", _cancel_eng), \
+                     patch.object(ag.subprocess, "Popen", side_effect=_redir_popen):
+                    with self.assertRaises(AnalysisStopped):
+                        invoke_engineer(c1, "Check headers", focus_refs=[ev1], request_nonce="eng-n1")
+                self.assertEqual(log_p.read_text().splitlines(), ["antigravity_models"])
+                self.assertEqual(st.read(pinned, c1.master.digest, "engineer_invocation_failed"), [])
+                row1 = next(iter(c1.journal.tasks(pinned).values()))
+                self.assertEqual((row1["state"], row1["attempts"]), ("waiting", 0))
+                c1.close(completed=False)
+                self.assertEqual(c1.journal.run(pinned)["state"], "paused")
+
+                c2 = RunCoordinator(target_file, st, reg, auth, run_id=pinned, configuration=cfg,
+                                    window_seconds=15, budgets={"model_calls": 4, "tokens": 131072})
+                try:
+                    with patch.object(ag.subprocess, "Popen", side_effect=_redir_popen):
+                        res = invoke_engineer(c2, "Check headers", focus_refs=[ev1], request_nonce="eng-n1")
+                        # Replay same logical nonce must return cached proposal with 0 extra subprocesses!
+                        res2 = invoke_engineer(c2, "Check headers", focus_refs=[ev1], request_nonce="eng-n1")
+                    self.assertEqual(res["proposal"]["diagnosis"], "Verified ELF header.")
+                    self.assertEqual(res2, res)
+                    self.assertEqual(
+                        log_p.read_text().splitlines(),
+                        ["antigravity_models", "antigravity_models", "antigravity_complete"],
+                    )
+                    c2.close(completed=True)
+                    self.assertEqual(c2.journal.run(pinned)["state"], "completed")
+                finally:
+                    c2.close()
+            finally:
+                c1.close()
+                st.close()
+
+    def test_r3_prepared_proof_security_pins_and_stale_fence_crash_fail_closed(self):
+        """AGCD R3 (Attack-8 & Attack-9): prepared-proof pins, stale fence refusal, non-inference refusal, and crash fail-closed."""
+        import hashlib
+        import rea_antigravity_adapter as ag
+        from rea_inference import PreDispatchAborted
+        from rea_operations import Authority, Invocation, Operation, OperationRegistry
+        from rea_orchestrator import AnalysisStopped, EvidenceStore
+        from rea_quality_routing import MeteredAdapter, register_routing_operations
+        from rea_run_coordinator import RunCoordinator, local_discovery
+        from rea_task_store import OwnershipLost
+
+        # 1) Bridge mutation between prepare() and complete() -> InferenceNotSent, 0 mcp_call
+        a = adapter()
+        with patch.object(ag, "list_models", return_value={MODEL: "Sonnet"}):
+            a.prepare()
+        with patch.object(ag, "bridge_digest", return_value="0" * 64), \
+             patch.object(ag, "mcp_call") as mc:
+            with self.assertRaises(InferenceNotSent):
+                a.complete(envelope(), SCHEMA_ONE)
+            mc.assert_not_called()
+
+        # 2) Single-use proof + TTL expiry + failed prepare clears stale proof
+        lm_calls = []
+        a2 = adapter()
+        with patch.object(ag, "list_models", side_effect=lambda *x, **kw: (lm_calls.append(1), {MODEL: "Sonnet"})[1]), \
+             patch.object(ag, "mcp_call", return_value=scripted_result()):
+            a2.prepare()
+            a2.complete(envelope(), SCHEMA_ONE)
+            self.assertEqual(len(lm_calls), 1)
+            a2.complete(envelope(), SCHEMA_ONE)
+            self.assertEqual(len(lm_calls), 2)
+            # Expired TTL forces fresh prepare
+            a2.prepare()
+            a2._prepared_proof["verified_at"] -= (ag.PREPARED_PROOF_TTL_SECONDS + 5.0)
+            a2.complete(envelope(), SCHEMA_ONE)
+            self.assertEqual(len(lm_calls), 4)
+        # Failed prepare must clear any existing proof
+        with patch.object(ag, "list_models", return_value={MODEL: "Sonnet"}):
+            a2.prepare()
+        self.assertIsNotNone(a2._prepared_proof)
+        with patch.object(ag, "list_models", return_value={"other-model": "X"}):
+            with self.assertRaises(InferenceNotSent):
+                a2.prepare()
+        self.assertIsNone(a2._prepared_proof)
+
+        # 3) TaskStore.abort_pre_dispatch refuses non-inference ops & stale fences, and crash fails closed!
+        with tempfile.TemporaryDirectory(prefix="agcd-r3-sec-") as temp:
+            root = Path(temp)
+            target_file = root / "sec.bin"
+            target_file.write_bytes(b"sec-fixture")
+            sha = hashlib.sha256(target_file.read_bytes()).hexdigest()
+            st = EvidenceStore(root / "sec.sqlite")
+            reg = OperationRegistry()
+            register_routing_operations(reg)
+            reg.register(Operation("test.side_effect", "1", object_schema({}), lambda c, p: None,
+                                   effect="persistent", discover=local_discovery))
+            auth = Authority("r3", {"local": {"operations": ["routing.inference", "test.side_effect"], "privileges": ["user"]}})
+            c = RunCoordinator(target_file, st, reg, auth, configuration={"sec": 1},
+                               window_seconds=15, budgets={"model_calls": 2, "tokens": 65536})
+            pinned = c.run_id
+            try:
+                # Non-inference operation refused
+                c.journal.add(pinned, "se/1", c.specification(Invocation("test.side_effect")))
+                self.assertTrue(c.journal.claim(pinned, "se/1", c.owner, c.fence))
+                with self.assertRaises(RecoveryRequired):
+                    c.journal.abort_pre_dispatch(pinned, "se/1", c.owner, c.fence, {}, PreDispatchAborted(AnalysisStopped("stop")))
+                # Stale fence refused on inference operation
+                inv_inf = Invocation("routing.inference", {"request": "a" * 64, "profile": "planner"})
+                c.journal.add(pinned, "routing-call/" + "a" * 64, c.specification(inv_inf))
+                self.assertTrue(c.journal.claim(pinned, "routing-call/" + "a" * 64, c.owner, c.fence))
+                with self.assertRaises(OwnershipLost):
+                    c.journal.abort_pre_dispatch(pinned, "routing-call/" + "a" * 64, c.owner, c.fence + 99, {}, PreDispatchAborted(AnalysisStopped("stop")))
+                # Simulated crash (task left in running state, coordinator closes/releases without abort_pre_dispatch)
+                c.close(completed=False)
+                self.assertEqual(c.journal.tasks(pinned)["routing-call/" + "a" * 64]["state"], "unknown")
+                self.assertEqual(c.journal.run(pinned)["state"], "approval_required")
+                # Reopen MUST fail closed (refuse blind redispatch!)
+                c2 = RunCoordinator(target_file, st, reg, auth, run_id=pinned, configuration={"sec": 1},
+                                    window_seconds=15, budgets={"model_calls": 2, "tokens": 65536})
+                try:
+                    with self.assertRaises(RecoveryRequired):
+                        c2.execute("routing-call/" + "a" * 64, inv_inf, handler=lambda ctx, p: {"ok": True})
+                    self.assertEqual(c2.journal.tasks(pinned)["routing-call/" + "a" * 64]["state"], "approval_required")
+                finally:
+                    c2.close()
+            finally:
+                c.close()
+                st.close()
+
 
 if __name__=="__main__":
     unittest.main()

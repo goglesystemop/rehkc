@@ -22,7 +22,7 @@ from rea_narrative import build, facts_from, audit
 from rea_operations import Operation, OperationRegistry, Invocation, fingerprint
 from rea_orchestrator import EvidenceStore, AnalysisStopped
 from rea_run_coordinator import RunCoordinator, local_discovery
-from rea_task_store import TaskStore, RecoveryRequired, BudgetExhausted
+from rea_task_store import TaskStore, RecoveryRequired, BudgetExhausted, SafePauseReached
 
 SCHEMA='rea.quality-routing/1'
 TASK='bounded-static-review'
@@ -320,6 +320,7 @@ class MeteredAdapter:
         task_key='routing-call/'+request
         existing=p.journal.tasks(p.run_id).get(task_key)
         prepared_outside=False
+        prep_error=None
         if existing is None or (existing.get('state')=='waiting' and not existing.get('attempts')):
             def pre_guard():p.master.check();check()
             pre_guard()
@@ -330,44 +331,72 @@ class MeteredAdapter:
                 self.prepare(self.adapter,dict(self.profile,allow_load=False),pre_guard)
                 pre_guard()
                 prepared_outside=True
-            except (AnalysisStopped,BudgetExhausted,RecoveryRequired):
-                # Note: ProviderRejected/ModelUnavailable are RecoveryRequired subclasses;
-                # only let pure stop/cancel/deadline or pre-dispatch unavailability escape
-                # before p.execute if it is NOT an error that callers expect receipted inside p.execute.
+            except (AnalysisStopped,BudgetExhausted,SafePauseReached):
                 raise
-            except (OSError,MemoryError,ValueError):
-                # Let p.execute record the deterministic negative/not_sent receipt as before.
-                prepared_outside=False
+            except RecoveryRequired:
+                raise
+            except (OSError,MemoryError,ValueError) as exc:
+                # Capture pre-dispatch prepare error (including InferenceNotSent, which
+                # subclasses OSError) so p.execute records the deterministic receipt ONCE
+                # without re-running self.prepare().
+                pre_guard()
+                prep_error=exc
+                prepared_outside=True
         invocation=Invocation('routing.inference',dict(request=request,profile=self.profile['id']))
         def execute(ctx,params):
+            from rea_inference import InferenceUnresolved,InferenceNotSent,PreDispatchAborted
             def guard():p.master.check();check()
-            guard()
+            dispatch_entered=False
+            has_seq=isinstance(getattr(self.adapter,'_dispatch_seq',None),int)
+            seq_before=getattr(self.adapter,'_dispatch_seq',None) if has_seq else None
+            def _is_proven_pre_dispatch(exc):
+                if not isinstance(exc,(AnalysisStopped,BudgetExhausted,SafePauseReached)):
+                    return False
+                if getattr(self.adapter,'unresolved',None) is not None:
+                    return False
+                if not dispatch_entered:
+                    return True
+                return bool(has_seq and getattr(self.adapter,'_dispatch_seq',None)==seq_before)
             # Reserve the retry worst case up front: the Ollama adapter may retry
             # one dropped connection. No budget reset by switching child/model.
             try:
+                guard()
+                if prep_error is not None:
+                    raise prep_error
                 # Fresh resource discovery for NEW requests only. A completed
                 # response can be replayed without contacting a remote service.
                 if not prepared_outside:
                     self.prepare(self.adapter,dict(self.profile,allow_load=False),guard)
+                    guard()
                 observer=getattr(self.adapter,'observing',None)
                 def _observe_provider(event):
                     if isinstance(event,dict) and event.get('phase') in ('mcp_dispatch_unresolved','mcp_dispatch_rejected'):
                         _publish_stop_evidence(ctx,'model_provider_event',event)
                     else:
                         ctx.publish('model_provider_event',event)
+                dispatch_entered=True
                 with observer(_observe_provider) if observer else nullcontext():
                     response=self.adapter.complete(messages,schema,check=guard,
                         timeout=min(timeout or self.request_timeout,max(.01,p.master.deadline-time.monotonic())))
                 if response['model']!=self.model or response['transport']!=self.identity:
                     raise RecoveryRequired('Actual response model identity mismatch')
                 result=dict(ok=True,response=response)
+            except (AnalysisStopped,BudgetExhausted,SafePauseReached) as stop_exc:
+                if _is_proven_pre_dispatch(stop_exc):
+                    raise PreDispatchAborted(stop_exc,stage='routing_v1_pre_dispatch') from stop_exc
+                if isinstance(stop_exc,RecoveryRequired):
+                    _publish_stop_evidence(ctx,'model_provider_stop',dict(
+                        reason=type(stop_exc).__name__,
+                        provenance=getattr(stop_exc,'provenance',{}),
+                        **(dict(detail=str(stop_exc)[:240]) if isinstance(stop_exc,BudgetExhausted) else {}),
+                    ))
+                raise
             except ModelOutputError as exc:
                 result=dict(ok=False,error=str(exc),response=exc.response,kind='format')
             except RecoveryRequired as exc:
                 _publish_stop_evidence(ctx,'model_provider_stop',dict(reason=type(exc).__name__,provenance=getattr(exc,'provenance',{})))
                 raise
             except (OSError,MemoryError) as exc:
-                from rea_inference import InferenceUnresolved,InferenceNotSent
                 if not isinstance(exc,InferenceNotSent):
                     _publish_stop_evidence(ctx,'model_provider_stop',dict(reason='unresolved',error_type=type(exc).__name__))
                     raise InferenceUnresolved('Inference transport outcome unknown; candidate switch refused') from exc

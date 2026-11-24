@@ -188,6 +188,7 @@ class GeminiApiAdapter:
         self.output_tokens = 4096
         self.max_calls = max_calls
         self.calls = 0
+        self._dispatch_seq = 0
         self.request_timeout = 180
         self.decision_binding = copy.deepcopy(decision_binding)
         self.unresolved = None
@@ -329,10 +330,15 @@ class GeminiApiAdapter:
             watcher.start()
             sent = False
             try:
+                check()
                 conn.connect()
                 sockets.append(conn.sock)
                 conn.sock.settimeout(max(0.1, timeout - (time.monotonic() - started)))
+                check()
                 self._emit(dict(prov_base, phase='dispatch_started'))
+                check()
+                with self.lock:
+                    self._dispatch_seq += 1
                 sent = True
                 conn.request(
                     'POST',
@@ -374,6 +380,13 @@ class GeminiApiAdapter:
             except (ProviderRejected, InferenceNotSent, InferenceUnresolved):
                 raise
             except Exception as exc:
+                from rea_orchestrator import AnalysisStopped
+                from rea_task_store import BudgetExhausted, SafePauseReached
+                if not sent and isinstance(exc, (AnalysisStopped, BudgetExhausted, SafePauseReached)):
+                    with self.lock:
+                        if self.calls == ordinal:
+                            self.calls -= 1
+                    raise
                 if not sent:
                     raise InferenceNotSent('Gemini bağlantısı kurulamadı: ' + type(exc).__name__) from exc
                 prov = dict(prov_base, phase='unresolved', model=self.model)

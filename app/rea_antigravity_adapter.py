@@ -62,6 +62,8 @@ def _is_typed_terminal_bridge(path):
 
 
 _ACTIVE_CHECK = threading.local()
+_DISPATCH_HOOK = threading.local()
+PREPARED_PROOF_TTL_SECONDS = 30.0
 
 
 @contextmanager
@@ -72,6 +74,16 @@ def _binding_check(check):
         yield
     finally:
         _ACTIVE_CHECK.fn = previous
+
+
+@contextmanager
+def _binding_dispatch_hook(hook):
+    previous = getattr(_DISPATCH_HOOK, "fn", None)
+    _DISPATCH_HOOK.fn = hook
+    try:
+        yield
+    finally:
+        _DISPATCH_HOOK.fn = previous
 
 
 MAX_MCP_STDOUT_BYTES = 256 * 1024
@@ -490,6 +502,9 @@ def mcp_call(path, name, arguments=None, *, timeout=40, check=None):
         )
     if callable(eff_check):
         eff_check()
+    dispatch_hook = getattr(_DISPATCH_HOOK, "fn", None)
+    if callable(dispatch_hook) and name == "antigravity_complete":
+        dispatch_hook()
     try:
         process = subprocess.Popen([sys.executable, str(path)], **popen_kwargs)
     except OSError as exc:
@@ -600,6 +615,9 @@ def mcp_call(path, name, arguments=None, *, timeout=40, check=None):
     return decoded
 
 
+_REAL_MCP_CALL = mcp_call
+
+
 def probe_health(path=DEFAULT_BRIDGE, *, timeout=35, check=None):
     """Read-only official Antigravity CLI version, env isolation & catalogue check (0 inference)."""
     eff_check = check if check is not None else getattr(_ACTIVE_CHECK, "fn", None)
@@ -679,6 +697,8 @@ class AntigravityMcpAdapter:
         self.output_tokens = 1024
         self.max_calls = max_calls
         self.calls = 0
+        self._dispatch_seq = 0
+        self._prepared_proof = None
         self.request_timeout = 210
         self.lock = threading.Lock()
         self.gate = threading.BoundedSemaphore(1)
@@ -725,6 +745,8 @@ class AntigravityMcpAdapter:
         return value
 
     def prepare(self, *, check=None):
+        with self.lock:
+            self._prepared_proof = None
         eff_check = check if check is not None else getattr(_ACTIVE_CHECK, "fn", None)
         if callable(eff_check):
             eff_check()
@@ -746,7 +768,7 @@ class AntigravityMcpAdapter:
             eff_check()
         if self.model not in models:
             raise InferenceNotSent("Chosen Antigravity model absent from current catalogue")
-        self._emit_event({
+        confirm_event = {
             "provider": self.provider,
             "phase": "prepare_catalog_confirmed",
             "requested_model": self.model,
@@ -754,11 +776,44 @@ class AntigravityMcpAdapter:
             "actual_model_verified": False,
             "bridge_sha256": self.bridge_sha256[:12],
             "catalog_models_count": len(models),
-        })
+        }
+        observed_now = self._observer is not None
+        with self.lock:
+            self._prepared_proof = {
+                "model": self.model,
+                "bridge_path": self.bridge_path,
+                "bridge_sha256": self.bridge_sha256,
+                "target_sha256": self.consent.target_sha256,
+                "catalog_models_count": len(models),
+                "verified_at": time.monotonic(),
+                "emitted_to_observer": observed_now,
+                "event": copy.deepcopy(confirm_event),
+            }
+        self._emit_event(confirm_event)
         return dict(state="model_catalogue_confirmed", requested_model=self.model,
                     gui_required=False, cli_launch="on_demand", cli_persistent=False,
                     actual_model_verified=False, inference_verified=False,
                     decision_admission="operator_selected", reason=DECISION_READY)
+
+    def _consume_prepared_proof(self):
+        """Consume a fresh, single-use, identity-pinned preparation proof if valid."""
+        with self.lock:
+            proof = self._prepared_proof
+            self._prepared_proof = None
+        if not isinstance(proof, dict):
+            return None
+        if (proof.get("model") != self.model
+                or proof.get("bridge_path") != self.bridge_path
+                or proof.get("bridge_sha256") != self.bridge_sha256
+                or proof.get("target_sha256") != self.consent.target_sha256):
+            return None
+        age = time.monotonic() - float(proof.get("verified_at", -1e9))
+        if not 0.0 <= age <= PREPARED_PROOF_TTL_SECONDS:
+            return None
+        # Always re-verify local pinned bridge SHA-256 right before dispatch (0 subprocesses).
+        if self.bridge_sha256 != bridge_digest(self.bridge_path):
+            raise InferenceNotSent("Pinned bridge changed; no model call made")
+        return proof
 
     def complete(self, messages, schema=None, *, tools=None,
                  check=lambda: None, timeout=None):
@@ -776,8 +831,17 @@ class AntigravityMcpAdapter:
             raise ValueError("Antigravity input exceeds configured budget")
         if self.unresolved is not None:
             raise InferenceUnresolved("Previous Antigravity request unresolved", self.unresolved)
-        with _binding_check(check):
-            self.prepare(check=check)
+        proof = self._consume_prepared_proof()
+        if proof is not None:
+            check()
+            if not proof.get("emitted_to_observer") and self._observer is not None:
+                self._emit_event(copy.deepcopy(proof["event"]))
+        else:
+            with _binding_check(check):
+                self.prepare(check=check)
+            # Clear proof produced by our own internal prepare() so it cannot carry over.
+            with self.lock:
+                self._prepared_proof = None
         check()
         if not self.gate.acquire(timeout=max(1, timeout or self.request_timeout)):
             raise InferenceNotSent("Antigravity model gate unavailable")
@@ -793,6 +857,9 @@ class AntigravityMcpAdapter:
                 self.calls += 1
                 ordinal = self.calls
             mcp_returned = False
+            def _mark_dispatch():
+                with self.lock:
+                    self._dispatch_seq += 1
             try:
                 check()
                 self._emit_event({
@@ -808,9 +875,15 @@ class AntigravityMcpAdapter:
                     "bridge_sha256": self.bridge_sha256[:12],
                 })
                 check()
-                with _binding_check(check):
-                    raw = mcp_call(self.bridge_path, "antigravity_complete", args,
-                                   timeout=timeout or self.request_timeout)
+                if mcp_call is _REAL_MCP_CALL:
+                    with _binding_check(check), _binding_dispatch_hook(_mark_dispatch):
+                        raw = mcp_call(self.bridge_path, "antigravity_complete", args,
+                                       timeout=timeout or self.request_timeout)
+                else:
+                    _mark_dispatch()
+                    with _binding_check(check):
+                        raw = mcp_call(self.bridge_path, "antigravity_complete", args,
+                                       timeout=timeout or self.request_timeout)
                 mcp_returned = True
                 check()
             except InferenceNotSent:

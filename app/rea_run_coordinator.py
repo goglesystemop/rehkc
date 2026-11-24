@@ -270,8 +270,13 @@ class RunCoordinator:
         if not self.journal.claim(self.run_id,task,self.owner,self.fence):
             raise RecoveryRequired('Task/resource reserved by another operation; refusing overlap')
         prior_identity=getattr(self.local,'operation_identity',None)
+        is_inference_op = invocation.operation in ('routing.inference', 'routing.inference.v2')
+        reserved_amounts = dict(attempts=1, **(charges or {}))
+        reserved_ok = False
+        handler_started = False
         try:
-            self.journal.reserve(self.run_id,self.owner,self.fence,attempts=1,**(charges or {}))
+            self.journal.reserve(self.run_id,self.owner,self.fence,**reserved_amounts)
+            reserved_ok = True
             ctx = Context(self.master,task)
             ctx.operation_identity = dict(run=self.run_id,task=task,idempotency_key=spec['invocation']['idempotency_key'] or task,
                                           fence=self.fence,machine=invocation.machine)
@@ -279,6 +284,7 @@ class RunCoordinator:
             # Capture only this task's records; other parallel agents are excluded.
             before = {e['id'] for e in ctx.evidence()}
             ctx.check()
+            handler_started = True
             result = (handler or operation.handler)(ctx,invocation.parameters)
             self.master.check()
             refs = [e['id'] for e in ctx.evidence() if e['id'] not in before and e['agent']==ctx.agent]
@@ -286,6 +292,27 @@ class RunCoordinator:
             self.journal.finish(self.run_id,task,self.owner,self.fence,result,refs)
             return result
         except BaseException as exc:
+            from rea_inference import PreDispatchAborted
+            if isinstance(exc, PreDispatchAborted) and is_inference_op:
+                try:
+                    self.journal.abort_pre_dispatch(
+                        self.run_id, task, self.owner, self.fence,
+                        reserved_amounts if reserved_ok else {}, exc,
+                    )
+                except OwnershipLost:
+                    raise
+                raise exc.cause from exc
+            if (is_inference_op and not handler_started
+                    and isinstance(exc, (AnalysisStopped, BudgetExhausted, SafePauseReached))):
+                abort = PreDispatchAborted(exc, stage='coordinator_pre_handler')
+                try:
+                    self.journal.abort_pre_dispatch(
+                        self.run_id, task, self.owner, self.fence,
+                        reserved_amounts if reserved_ok else {}, abort,
+                    )
+                except OwnershipLost:
+                    raise
+                raise
             try:self.journal.fail(self.run_id,task,self.owner,self.fence,exc)
             except OwnershipLost:pass
             raise

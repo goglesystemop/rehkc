@@ -125,7 +125,7 @@ class ChatGPTModelAdapter:
         self.catalog=None;self.unresolved=None;self.observation=threading.local()
         self.max_calls,self.context,self.output_tokens=max_calls,context,1024
         self.request_timeout=180
-        self.calls=0;self.lock=threading.Lock();self.gate=threading.BoundedSemaphore(1)
+        self.calls=0;self._dispatch_seq=0;self.lock=threading.Lock();self.gate=threading.BoundedSemaphore(1)
 
     @property
     def identity(self):
@@ -191,10 +191,12 @@ class ChatGPTModelAdapter:
         try:
             check()
             if self.unresolved is not None:raise InferenceUnresolved('Previous inference is unresolved',self.unresolved)
-            self.prepare()
+            self.prepare(check=check)
+            check()
             with self.lock:
                 if self.calls>=self.max_calls:raise ValueError('Cloud call budget exhausted')
                 self.calls+=1
+                ordinal=self.calls
             from rea_chatgpt import ResponsesTransport
             adapter=self
             class Request(ResponsesTransport):
@@ -232,7 +234,11 @@ class ChatGPTModelAdapter:
             definitions=[{'type':'function','function':{'name':'submit_decision',
                 'description':'Submit one JSON analysis decision; this function does not execute tools.',
                 'parameters':wire}}]
+            dispatched=False
             try:
+                request.check()
+                with self.lock:self._dispatch_seq+=1
+                dispatched=True
                 _,calls=request.model_round(projected,definitions,require_tools=True)
                 request.check()
                 if (request.provenance.get('terminal_event')!='response.completed'
@@ -259,6 +265,9 @@ class ChatGPTModelAdapter:
                 self.unresolved=copy.deepcopy(exc.provenance)
                 raise
             except Exception as exc:
+                if not dispatched:
+                    with self.lock:
+                        if self.calls==ordinal:self.calls-=1
                 if failures and request.provenance.get('phase')=='prepared':raise failures[0] from exc
                 raise
             finally:

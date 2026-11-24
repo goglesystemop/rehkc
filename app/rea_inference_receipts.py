@@ -4,8 +4,9 @@ A completed OPERATION receipt settles accounting; it does not certify a decision
 Terminal and outcome witnesses are atomic local checkpoints, never network I/O.
 """
 import time
-from rea_inference import InferenceUnresolved,InferenceNotSent,ProviderRejected
-from rea_task_store import RecoveryRequired,TaskStore
+from rea_inference import InferenceUnresolved,InferenceNotSent,ProviderRejected,PreDispatchAborted
+from rea_orchestrator import AnalysisStopped
+from rea_task_store import RecoveryRequired,BudgetExhausted,SafePauseReached,TaskStore
 from rea_operations import Operation,Invocation,fingerprint
 from rea_model_adapter import object_schema
 from rea_task_contract import ContractViolation
@@ -121,8 +122,35 @@ def complete(meter,messages,schema,check,timeout,admission,admission_identity):
     if admission is not None and not admission_identity:raise ValueError('Pinned pure admission identity required')
     if admission is None and admission_identity is not None:raise ValueError('Admission callback missing')
     binding=binding_for(meter,messages,schema,admission_identity);request=binding['request']
+    task_key='routing-v2/'+request
     invocation=Invocation(OP,binding);prefix='inference-v2/'+request
     phased=getattr(meter,'assurance_models',None) is not None
+    existing_v2=p.journal.tasks(p.run_id).get(task_key)
+    prepared_outside=False
+    prep_error=None
+    if existing_v2 is None or (existing_v2.get('state')=='waiting' and not existing_v2.get('attempts')):
+        def pre_guard():p.master.check();check()
+        pre_guard()
+        # Run read-only preparation BEFORE claiming routing.inference.v2 so a
+        # pre-dispatch cancel/deadline during catalog check never leaves a false
+        # failed/unknown/approval_required lock on resume.
+        try:
+            meter.prepare(a,dict(meter.profile,allow_load=False),pre_guard)
+            pre_guard()
+            prepared_outside=True
+        except (AnalysisStopped,BudgetExhausted,SafePauseReached):
+            raise
+        except InferenceNotSent as exc:
+            pre_guard()
+            prep_error=exc
+            prepared_outside=True
+        except ProviderRejected as exc:
+            if a.identity.get('definite_provider_rejection_receipt'):
+                pre_guard()
+                prep_error=exc
+                prepared_outside=True
+            else:
+                raise
     def execute(ctx,params):
         def guard():p.master.check();check()
         def save(name,payload):
@@ -134,8 +162,23 @@ def complete(meter,messages,schema,check,timeout,admission,admission_identity):
         def phase_save(name,payload):
             return save('assurance/'+name,dict(schema='rea.assurance-phase/3',validated_at_ns=time.time_ns(),**payload))
         pre=None;handoff=None
+        dispatch_entered=False
+        has_seq=isinstance(getattr(a,'_dispatch_seq',None),int)
+        seq_before=getattr(a,'_dispatch_seq',None) if has_seq else None
+        def _is_proven_pre_dispatch(exc):
+            if not isinstance(exc,(AnalysisStopped,BudgetExhausted,SafePauseReached)):
+                return False
+            if handoff is not None or getattr(a,'unresolved',None) is not None:
+                return False
+            if not dispatch_entered:
+                return True
+            return bool(has_seq and getattr(a,'_dispatch_seq',None)==seq_before)
         def observed(event):
             nonlocal handoff
+            if isinstance(event,dict) and event.get('phase') in ('mcp_dispatch_unresolved','mcp_dispatch_rejected'):
+                from rea_quality_routing import _publish_stop_evidence
+                _publish_stop_evidence(ctx,'model_provider_event',event)
+                return
             guard()
             if event.get('phase')=='terminal_verified':
                 if phased:
@@ -150,10 +193,16 @@ def complete(meter,messages,schema,check,timeout,admission,admission_identity):
                     handoff=handoff_assurance(event,pre,phase_save)
                 ctx.publish('model_provider_event',event)
         try:
+            guard()
             if phased:
                 from rea_model_capabilities import pre_dispatch_assurance
                 pre=pre_dispatch_assurance(meter,messages,schema,binding,phase_save)
-            guard();meter.prepare(a,dict(meter.profile,allow_load=False),guard)
+            if prep_error is not None:
+                raise prep_error
+            if not prepared_outside:
+                guard();meter.prepare(a,dict(meter.profile,allow_load=False),guard)
+            guard()
+            dispatch_entered=True
             with a.observing(observed):
                 response=a.complete(messages,schema,check=guard,timeout=min(timeout or meter.request_timeout,max(.01,p.master.deadline-time.monotonic())))
             if response['model']!=meter.model or response['transport']!=meter.identity:raise RecoveryRequired('Response identity mismatch')
@@ -164,6 +213,10 @@ def complete(meter,messages,schema,check,timeout,admission,admission_identity):
             outcome=dict(schema=SCHEMA,ok=True,status='decision_accepted',decision_accepted=True,
                 acceptance_scope='caller_admission' if admission else 'schema_only',response=response,
                 terminal=response['provenance']['terminal_receipt'])
+        except (AnalysisStopped,BudgetExhausted,SafePauseReached) as stop_exc:
+            if _is_proven_pre_dispatch(stop_exc):
+                raise PreDispatchAborted(stop_exc,stage='routing_v2_pre_dispatch') from stop_exc
+            raise
         except NegativeInference as exc:
             witness=p.journal.load_checkpoint(p.run_id,prefix+'/terminal')
             if witness is None:raise InferenceUnresolved('Negative result lacks validated terminal witness') from exc
@@ -184,10 +237,7 @@ def complete(meter,messages,schema,check,timeout,admission,admission_identity):
         save('outcome',dict(outcome=outcome))
         return outcome
     charges={} if meter.reserved else dict(model_calls=1,tokens=meter.context+meter.output_tokens,cost_micros=meter.profile['cost_per_call_micros'])
-    existing_v2=p.journal.tasks(p.run_id).get('routing-v2/'+request)
-    if existing_v2 is None or (existing_v2.get('state')=='waiting' and not existing_v2.get('attempts')):
-        p.master.check();check()
-    saved=p.execute('routing-v2/'+request,invocation,handler=execute,charges=charges)
+    saved=p.execute(task_key,invocation,handler=execute,charges=charges)
     if saved.get('schema')!=SCHEMA:raise RecoveryRequired('Unexpected inference receipt version')
     if phased:
         from rea_model_capabilities import post_terminal_assurance

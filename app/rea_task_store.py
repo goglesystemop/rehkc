@@ -310,6 +310,70 @@ class TaskStore:
             if state == 'failed':self.db.execute('DELETE FROM durable_resources WHERE run=? AND task=?',(run,task))
             self._event(run,task,state,json.loads(error))
 
+    def abort_pre_dispatch(self, run, task, owner, fence, refunded_charges, abort):
+        """Atomically revert an unstarted inference claim proven aborted before spawn/send.
+
+        Strictly allowlisted to inference operations and fenced to the live owner.
+        Preserves append-only audit history in durable_events while returning
+        durable_tasks to waiting and refunding only reservations actually made
+        by this unstarted attempt.
+        """
+        with self.transaction():
+            self._owned(run, owner, fence)
+            row = self.tasks(run)[task]
+            if row['state'] != 'running' or row['receipt'] is not None:
+                raise OwnershipLost('Pre-dispatch abort refused: task not in active running state')
+            op_name = row['spec'].get('invocation', {}).get('operation')
+            if op_name not in ('routing.inference', 'routing.inference.v2'):
+                raise RecoveryRequired('Pre-dispatch abort refused for non-inference operation: ' + str(op_name))
+            attempt = row['attempts']
+            if type(attempt) is not int or attempt < 1:
+                raise OwnershipLost('Pre-dispatch abort refused: invalid attempt ordinal')
+            att_row = self.db.execute(
+                'SELECT fence,state FROM durable_attempts WHERE run=? AND task=? AND attempt=?',
+                (run, task, attempt),
+            ).fetchone()
+            if att_row != (fence, 'running'):
+                raise OwnershipLost('Pre-dispatch abort refused: attempt ownership mismatch')
+            refund = {}
+            if refunded_charges:
+                run_row = self.run(run)
+                used = run_row['consumed']
+                for key, amount in refunded_charges.items():
+                    if key not in used or type(amount) is not int or amount < 0:
+                        raise ValueError('Invalid pre-dispatch refund charge: ' + str(key))
+                    if amount == 0:
+                        continue
+                    if used[key] < amount:
+                        raise RecoveryRequired('Pre-dispatch refund exceeds consumed budget: ' + str(key))
+                    used[key] -= amount
+                    refund[key] = amount
+                if refund:
+                    self.db.execute('UPDATE durable_runs SET consumed=? WHERE id=?', (canonical(used), run))
+            self.db.execute(
+                'DELETE FROM durable_attempts WHERE run=? AND task=? AND attempt=?',
+                (run, task, attempt),
+            )
+            self.db.execute('DELETE FROM durable_resources WHERE run=? AND task=?', (run, task))
+            self.db.execute(
+                "UPDATE durable_tasks SET state='waiting',attempts=?,error=NULL WHERE run=? AND id=?",
+                (attempt - 1, run, task),
+            )
+            cause = getattr(abort, 'cause', abort)
+            self._event(
+                run,
+                task,
+                'pre_dispatch_aborted',
+                dict(
+                    attempt=attempt,
+                    fence=fence,
+                    stage=getattr(abort, 'stage', 'pre_dispatch'),
+                    cause_type=type(cause).__name__,
+                    reason=str(cause)[:2000],
+                    refunded=refund,
+                ),
+            )
+
     def transition_task(self, run, task, state, reason, owner, fence):
         if state not in ('waiting','approval_required','failed','unknown'):
             raise ValueError('Invalid recovery state')

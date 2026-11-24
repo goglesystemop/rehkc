@@ -1473,6 +1473,9 @@ def invoke_engineer(coordinator, purpose, *, focus_refs=(), request_nonce=None,
         # ZERO ambient tools: MeteredAdapter.complete never accepts or sends execution tools.
         response = meter.complete(messages, schema, check=_combined_check, timeout=timeout)
     except Exception as exc:
+        from rea_orchestrator import AnalysisStopped
+        if isinstance(exc, AnalysisStopped):
+            raise
         eligible, category = classify_fallback_eligibility(exc)
         fail_payload = {
             'schema': 'rea.engineer-invocation-failed/1',
