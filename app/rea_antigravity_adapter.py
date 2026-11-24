@@ -58,11 +58,46 @@ def _is_typed_terminal_bridge(path):
     return Path(path).resolve() in (DEFAULT_BRIDGE.resolve(), V3_BRIDGE.resolve())
 
 
-def mcp_call(path, name, arguments=None, *, timeout=40):
+_ACTIVE_CHECK = threading.local()
+
+
+@contextmanager
+def _binding_check(check):
+    previous = getattr(_ACTIVE_CHECK, "fn", None)
+    _ACTIVE_CHECK.fn = check
+    try:
+        yield
+    finally:
+        _ACTIVE_CHECK.fn = previous
+
+
+def _kill_process_group(process):
+    try:
+        if os.name == "posix":
+            os.killpg(process.pid, signal.SIGKILL)
+        else:
+            process.kill()
+    except (ProcessLookupError, OSError):
+        pass
+
+
+def _close_pipes(process):
+    for pipe in (process.stdin, process.stdout, process.stderr):
+        if pipe is not None and not getattr(pipe, "closed", True):
+            try:
+                pipe.close()
+            except OSError:
+                pass
+
+
+def mcp_call(path, name, arguments=None, *, timeout=40, check=None):
     """Short-lived MCP client; two protocol messages, no unsolicited retries."""
     if name not in ("antigravity_health", "antigravity_models", "antigravity_complete"):
         raise ValueError("Unsupported AnkaRe MCP tool")
     path = trusted_bridge(path)
+    eff_check = check if check is not None else getattr(_ACTIVE_CHECK, "fn", None)
+    if callable(eff_check) and name != "antigravity_complete":
+        eff_check()
     messages = [
         {"jsonrpc": "2.0", "id": 1, "method": "initialize",
          "params": {"protocolVersion": "2025-06-18", "capabilities": {},
@@ -79,25 +114,60 @@ def mcp_call(path, name, arguments=None, *, timeout=40):
     except OSError as exc:
         # No bridge process started on a local launcher error.
         raise InferenceNotSent("Antigravity bridge could not be started") from exc
+    done = threading.Event()
+    interrupted = []
+    watcher = None
     with process:
+        if callable(eff_check):
+            def _watch():
+                while not done.wait(0.05):
+                    try:
+                        eff_check()
+                    except Exception as stop_exc:
+                        interrupted.append(stop_exc)
+                        _kill_process_group(process)
+                        if not done.wait(2.0):
+                            _close_pipes(process)
+                        return
+            watcher = threading.Thread(target=_watch, name="ankare-mcp-cancel-watch", daemon=True)
+            watcher.start()
         try:
             stdout, _ = process.communicate(data, timeout=timeout)
         except subprocess.TimeoutExpired as exc:
-            try:
-                if os.name=='posix':os.killpg(process.pid, signal.SIGKILL)
-                else:process.kill()
-            except ProcessLookupError:
-                pass
+            done.set()
+            if not interrupted:
+                _kill_process_group(process)
             try:
                 process.communicate(timeout=2)
-            except subprocess.TimeoutExpired:
+            except (subprocess.TimeoutExpired, ValueError, OSError):
                 # A detached descendant must not keep this caller waiting on
                 # inherited pipes. The exact bridge process is still reaped.
-                for pipe in (process.stdin, process.stdout, process.stderr):
-                    if not pipe.closed:
-                        pipe.close()
-            raise InferenceUnresolved("Antigravity MCP timeout; dispatch outcome unknown",
-                                      {"transport": MCP_TRANSPORT, "mcp_tool": name}) from exc
+                _close_pipes(process)
+            if not interrupted:
+                raise InferenceUnresolved("Antigravity MCP timeout; dispatch outcome unknown",
+                                          {"transport": MCP_TRANSPORT, "mcp_tool": name}) from exc
+            stdout = ""
+        except (ValueError, OSError):
+            if not interrupted:
+                raise
+            stdout = ""
+        finally:
+            done.set()
+            if watcher is not None:
+                watcher.join(timeout=0.5)
+    if interrupted:
+        stop_exc = interrupted[0]
+        if name == "antigravity_complete":
+            raise InferenceUnresolved(
+                "Antigravity MCP interrupted after dispatch; outcome unknown",
+                {
+                    "transport": MCP_TRANSPORT,
+                    "mcp_tool": name,
+                    "interrupted_by": type(stop_exc).__name__,
+                    "reason": str(stop_exc)[:200],
+                },
+            ) from stop_exc
+        raise stop_exc
     if process.returncode:
         raise InferenceUnresolved("Antigravity MCP process failed after dispatch",
                                   {"transport": MCP_TRANSPORT, "mcp_tool": name})
@@ -313,7 +383,8 @@ class AntigravityMcpAdapter:
             raise ValueError("Antigravity input exceeds configured budget")
         if self.unresolved is not None:
             raise InferenceUnresolved("Previous Antigravity request unresolved", self.unresolved)
-        self.prepare()
+        with _binding_check(check):
+            self.prepare()
         check()
         if not self.gate.acquire(timeout=max(1, timeout or self.request_timeout)):
             raise InferenceNotSent("Antigravity model gate unavailable")
@@ -341,8 +412,9 @@ class AntigravityMcpAdapter:
                 "bridge_sha256": self.bridge_sha256[:12],
             })
             try:
-                raw = mcp_call(self.bridge_path, "antigravity_complete", args,
-                               timeout=timeout or self.request_timeout)
+                with _binding_check(check):
+                    raw = mcp_call(self.bridge_path, "antigravity_complete", args,
+                                   timeout=timeout or self.request_timeout)
                 check()
             except ProviderRejected as exc:
                 # Provider sent a definitive terminal refusal; no model result is pending.
@@ -374,6 +446,14 @@ class AntigravityMcpAdapter:
                 provenance = {"transport": MCP_TRANSPORT,
                               "requested_model": self.model, "call": ordinal}
                 self.unresolved = provenance
+                self._emit_event({
+                    "provider": self.provider,
+                    "phase": "mcp_dispatch_unresolved",
+                    "requested_model": self.model,
+                    "attested_model": None,
+                    "actual_model_verified": False,
+                    "call": ordinal,
+                })
                 raise InferenceUnresolved("Antigravity response could not be verified",
                                           provenance) from exc
             if raw.get("requested_model") != self.model or raw.get("role") != args["role"]:

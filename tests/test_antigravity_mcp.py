@@ -292,6 +292,174 @@ class AntigravityRoleTests(unittest.TestCase):
         self.assertIsNotNone(panel.windowHandle())
         print("QT_PLATFORM="+app.platformName(),flush=True)
 
+    def test_inflight_cancellation_kills_process_group_and_marks_unresolved_without_retry(self):
+        import signal
+        import threading
+        import time
+        from rea_orchestrator import AnalysisStopped
+
+        stop = threading.Event()
+        killed = threading.Event()
+        events = []
+        a = adapter()
+
+        def _check():
+            if stop.is_set():
+                raise AnalysisStopped("Analysis cancelled")
+
+        def _blocking_communicate(data, timeout=None):
+            killed.wait(timeout=min(timeout or 10.0, 5.0))
+            return ("", "")
+
+        def _on_killpg(pid, sig):
+            self.assertEqual(pid, 43210)
+            self.assertEqual(sig, signal.SIGKILL)
+            killed.set()
+
+        def _observe(ev):
+            events.append(ev)
+            if ev.get("phase") == "mcp_dispatch_started":
+                threading.Timer(0.06, stop.set).start()
+
+        with patch("rea_antigravity_adapter.list_models", return_value={MODEL: "Sonnet"}), \
+             patch("rea_antigravity_adapter.subprocess.Popen") as launch, \
+             patch("rea_antigravity_adapter.os.killpg", side_effect=_on_killpg) as kill:
+            proc = launch.return_value
+            proc.pid = 43210
+            proc.returncode = -9
+            proc.communicate.side_effect = _blocking_communicate
+            t0 = time.monotonic()
+            with a.observing(_observe):
+                with self.assertRaises(InferenceUnresolved) as cm:
+                    a.complete(envelope(), SCHEMA_ONE, check=_check, timeout=60)
+            elapsed = time.monotonic() - t0
+            self.assertLess(elapsed, 1.2)
+            self.assertEqual(launch.call_count, 1)
+            self.assertEqual(kill.call_count, 1)
+            self.assertEqual(cm.exception.provenance.get("interrupted_by"), "AnalysisStopped")
+            self.assertEqual(cm.exception.provenance.get("reason"), "Analysis cancelled")
+            self.assertIsNotNone(a.unresolved)
+            self.assertIn("mcp_dispatch_unresolved", [e.get("phase") for e in events])
+            # Blind retry on the same adapter is refused without launching any new subprocess.
+            stop.clear()
+            with self.assertRaises(InferenceUnresolved):
+                a.complete(envelope(), SCHEMA_ONE, check=_check, timeout=60)
+            self.assertEqual(launch.call_count, 1)
+
+    def test_readonly_catalog_cancellation_kills_process_group_without_false_unresolved(self):
+        import threading
+        import time
+        from rea_orchestrator import AnalysisStopped
+
+        stop = threading.Event()
+        killed = threading.Event()
+        a = adapter()
+
+        def _check():
+            if stop.is_set():
+                raise AnalysisStopped("Analysis cancelled")
+
+        def _blocking_communicate(data, timeout=None):
+            threading.Timer(0.06, stop.set).start()
+            killed.wait(timeout=min(timeout or 10.0, 5.0))
+            return ("", "")
+
+        with patch("rea_antigravity_adapter.subprocess.Popen") as launch, \
+             patch("rea_antigravity_adapter.os.killpg", side_effect=lambda pid, sig: killed.set()) as kill:
+            proc = launch.return_value
+            proc.pid = 54321
+            proc.returncode = -9
+            proc.communicate.side_effect = _blocking_communicate
+            t0 = time.monotonic()
+            with self.assertRaisesRegex(AnalysisStopped, "Analysis cancelled"):
+                a.complete(envelope(), SCHEMA_ONE, check=_check, timeout=60)
+            self.assertLess(time.monotonic() - t0, 1.2)
+            self.assertEqual(kill.call_count, 1)
+            self.assertEqual(a.calls, 0)
+            self.assertIsNone(a.unresolved)
+
+    def test_deadline_expiry_preserves_unknown_durable_state_and_deadline_reason_across_resume(self):
+        import threading
+        from rea_operations import Authority, OperationRegistry
+        from rea_orchestrator import AnalysisStopped, EvidenceStore
+        from rea_quality_routing import MeteredAdapter, register_routing_operations
+        from rea_run_coordinator import RunCoordinator
+
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            target = root / "benign"
+            target.write_text("Harmless deadline regression fixture.")
+            store = EvidenceStore(root / "state.sqlite")
+            reg = OperationRegistry()
+            register_routing_operations(reg)
+            auth = Authority("fixture", {"local": {"operations": ["routing.inference"], "privileges": ["user"]}})
+            config = dict(adapter=adapter().identity)
+            args = (target, store, reg, auth)
+            killed = threading.Event()
+
+            def _blocking_communicate(data, timeout=None):
+                killed.wait(timeout=3.0)
+                return ("", "")
+
+            coord = RunCoordinator(
+                *args, configuration=config, window_seconds=0.25,
+                budgets={"model_calls": 1, "tokens": 33792},
+            )
+            try:
+                pinned = coord.run_id
+
+                def meter(current):
+                    return MeteredAdapter(
+                        adapter(), current,
+                        dict(id="planner", provider="antigravity", cost_per_call_micros=0),
+                        pinned + "/planner", {}, lambda *m_args: None,
+                    )
+
+                with patch("rea_antigravity_adapter.list_models", return_value={MODEL: "Sonnet"}), \
+                     patch("rea_antigravity_adapter.subprocess.Popen") as launch, \
+                     patch("rea_antigravity_adapter.os.killpg", side_effect=lambda pid, sig: killed.set()) as kill:
+                    proc = launch.return_value
+                    proc.pid = 65432
+                    proc.returncode = -9
+                    proc.communicate.side_effect = _blocking_communicate
+                    with self.assertRaises(InferenceUnresolved) as cm:
+                        meter(coord).complete(envelope(), SCHEMA_ONE)
+                    self.assertEqual(launch.call_count, 1)
+                    self.assertGreaterEqual(kill.call_count, 1)
+                    self.assertEqual(cm.exception.provenance.get("reason"), "Orchestration deadline expired")
+                    # Even after _heartbeat sets master.stop on deadline expiry, check() reports deadline expiry.
+                    coord.master.stop.set()
+                    with self.assertRaisesRegex(AnalysisStopped, "Orchestration deadline expired"):
+                        coord.master.check()
+                    tasks = coord.journal.tasks(pinned)
+                    routing_keys = [k for k in tasks if k.startswith("routing-call/")]
+                    self.assertEqual(len(routing_keys), 1)
+                    self.assertEqual(tasks[routing_keys[0]]["state"], "unknown")
+                    ev_rows = store.read(pinned, coord.master.digest)
+                    phases = [
+                        e["payload"].get("phase")
+                        for e in ev_rows if e["kind"] == "model_provider_event"
+                    ]
+                    self.assertIn("mcp_dispatch_started", phases)
+                    self.assertIn("mcp_dispatch_unresolved", phases)
+                    stops = [e["payload"] for e in ev_rows if e["kind"] == "model_provider_stop"]
+                    self.assertTrue(any(s.get("reason") == "InferenceUnresolved" for s in stops))
+                    coord.close(completed=False, reason=str(cm.exception))
+                    self.assertEqual(coord.journal.run(pinned)["state"], "approval_required")
+
+                    # Resume must refuse blind redispatch and never launch a second CLI process.
+                    coord = RunCoordinator(*args, configuration=config, window_seconds=30, run_id=pinned)
+                    with self.assertRaises(RecoveryRequired):
+                        meter(coord).complete(envelope(), SCHEMA_ONE)
+                    self.assertEqual(launch.call_count, 1)
+                    self.assertEqual(
+                        coord.journal.tasks(pinned)[routing_keys[0]]["state"],
+                        "approval_required",
+                    )
+            finally:
+                coord.close()
+                store.close()
+
 
 if __name__=="__main__":
     unittest.main()

@@ -144,12 +144,12 @@ class MasterOrchestrator:
         self.check()
 
     def check(self):
-        if self.stop.is_set():
-            raise AnalysisStopped('Analysis cancelled')
-        if time.monotonic() >= self.deadline:
-            raise AnalysisStopped('Orchestration deadline expired')
         if signature(self.path) != self.before:
             raise AnalysisStopped('Target changed; all results from this run are invalid')
+        if time.monotonic() >= self.deadline:
+            raise AnalysisStopped('Orchestration deadline expired')
+        if self.stop.is_set():
+            raise AnalysisStopped('Analysis cancelled')
 
     def record(self, agent, kind, payload, parents=()):
         return self.store.append(self.run_id, self.digest, agent, kind, payload, parents)

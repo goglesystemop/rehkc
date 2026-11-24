@@ -1108,10 +1108,28 @@ class LlmAnalysis:
                             raise
                     request_id=issued['request_id']
                     response=None
+                    def _publish_stop_evidence(kind,payload,parents=()):
+                        try:
+                            return ctx.publish(kind,payload,parents)
+                        except AnalysisStopped:
+                            from rea_analysis import signature
+                            if signature(ctx.master.path)!=ctx.master.before:
+                                return None
+                            try:
+                                return ctx.master.record(ctx.agent,kind,payload,parents)
+                            except Exception:
+                                return None
+                        except Exception:
+                            return None
+                    def _observe_provider(event):
+                        if isinstance(event,dict) and event.get('phase') in ('mcp_dispatch_unresolved','mcp_dispatch_rejected'):
+                            _publish_stop_evidence('model_provider_event',event,[request_id])
+                        else:
+                            ctx.publish('model_provider_event',event,[request_id])
                     try:
                         from contextlib import nullcontext
                         observer=getattr(self.model,'observing',None) if response_call is None else None
-                        with observer(lambda event:ctx.publish('model_provider_event',event,[request_id])) if observer else nullcontext():
+                        with observer(_observe_provider) if observer else nullcontext():
                             response=(response_call or self.model.complete)(messages(),schema,check=check,
                                 timeout=min(getattr(self.model,'request_timeout',120),max(.1,self.master.deadline-time.monotonic())))
                         check()
@@ -1124,7 +1142,7 @@ class LlmAnalysis:
                         validate_decision(value,schema,required_refs,allowed_actions,self.contract,**citation_options)
                     except RecoveryRequired as exc:
                         if hasattr(exc,'provenance'):
-                            ctx.publish('model_provider_stop',dict(reason=type(exc).__name__,provenance=exc.provenance),[request_id])
+                            _publish_stop_evidence('model_provider_stop',dict(reason=type(exc).__name__,provenance=exc.provenance),[request_id])
                         raise
                     except Exception as exc:
                         check()

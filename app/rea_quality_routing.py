@@ -244,6 +244,23 @@ def register_routing_operations(registry,*,receipt_version=1):
         verification='Installed-model inspection/load only; unknown loading outcome requires reconciliation'))
 
 
+def _publish_stop_evidence(ctx, kind, payload, parents=()):
+    """Record terminal/unresolved provider stop evidence even after deadline/cancel."""
+    try:
+        return ctx.publish(kind, payload, parents)
+    except Exception as pub_exc:
+        from rea_orchestrator import AnalysisStopped
+        if not isinstance(pub_exc, AnalysisStopped):
+            return None
+        from rea_analysis import signature
+        if signature(ctx.master.path) != ctx.master.before:
+            return None
+        try:
+            return ctx.master.record(ctx.agent, kind, payload, parents)
+        except Exception:
+            return None
+
+
 class MeteredAdapter:
     """One persistent campaign ledger around existing inference, including repairs/probes."""
     def __init__(self,adapter,parent,profile,child_id,policy,prepare,*,reserved=False):
@@ -301,7 +318,12 @@ class MeteredAdapter:
                 # response can be replayed without contacting a remote service.
                 self.prepare(self.adapter,dict(self.profile,allow_load=False),guard)
                 observer=getattr(self.adapter,'observing',None)
-                with observer(lambda event:ctx.publish('model_provider_event',event)) if observer else nullcontext():
+                def _observe_provider(event):
+                    if isinstance(event,dict) and event.get('phase') in ('mcp_dispatch_unresolved','mcp_dispatch_rejected'):
+                        _publish_stop_evidence(ctx,'model_provider_event',event)
+                    else:
+                        ctx.publish('model_provider_event',event)
+                with observer(_observe_provider) if observer else nullcontext():
                     response=self.adapter.complete(messages,schema,check=guard,
                         timeout=min(timeout or self.request_timeout,max(.01,p.master.deadline-time.monotonic())))
                 if response['model']!=self.model or response['transport']!=self.identity:
@@ -310,12 +332,12 @@ class MeteredAdapter:
             except ModelOutputError as exc:
                 result=dict(ok=False,error=str(exc),response=exc.response,kind='format')
             except RecoveryRequired as exc:
-                ctx.publish('model_provider_stop',dict(reason=type(exc).__name__,provenance=getattr(exc,'provenance',{})))
+                _publish_stop_evidence(ctx,'model_provider_stop',dict(reason=type(exc).__name__,provenance=getattr(exc,'provenance',{})))
                 raise
             except (OSError,MemoryError) as exc:
                 from rea_inference import InferenceUnresolved,InferenceNotSent
                 if not isinstance(exc,InferenceNotSent):
-                    ctx.publish('model_provider_stop',dict(reason='unresolved',error_type=type(exc).__name__))
+                    _publish_stop_evidence(ctx,'model_provider_stop',dict(reason='unresolved',error_type=type(exc).__name__))
                     raise InferenceUnresolved('Inference transport outcome unknown; candidate switch refused') from exc
                 # The trusted transport explicitly proved no remote dispatch.
                 guard();result=dict(ok=False,error=type(exc).__name__,kind='transport',request_not_sent=True)
