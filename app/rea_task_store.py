@@ -310,22 +310,108 @@ class TaskStore:
             if state == 'failed':self.db.execute('DELETE FROM durable_resources WHERE run=? AND task=?',(run,task))
             self._event(run,task,state,json.loads(error))
 
-    def abort_pre_dispatch(self, run, task, owner, fence, refunded_charges, abort):
-        """Atomically revert an unstarted inference claim proven aborted before spawn/send.
+    def task_events(self, run, task):
+        """Return ordered durable_events rows for one (run, task) pair."""
+        with self.lock:
+            rows = self.db.execute(
+                'SELECT seq,event,payload FROM durable_events WHERE run=? AND task=? ORDER BY seq ASC',
+                (run, task),
+            ).fetchall()
+        out = []
+        for seq, event, payload in rows:
+            try:
+                parsed = json.loads(payload) if payload else {}
+            except ValueError:
+                parsed = {}
+            out.append((seq, event, parsed if isinstance(parsed, dict) else {}))
+        return out
 
-        Strictly allowlisted to inference operations and fenced to the live owner.
-        Preserves append-only audit history in durable_events while returning
-        durable_tasks to waiting and refunding only reservations actually made
-        by this unstarted attempt.
+    def record_pre_dispatch_abort(self, run, task, owner, fence, *, stage='pre_dispatch', cause=None, metadata=None):
+        """Record a fenced durable proof that an unstarted inference task aborted pre-claim/pre-dispatch."""
+        if not isinstance(task, str) or not task.startswith(('routing-call/', 'routing-v2/')):
+            raise RecoveryRequired('Pre-dispatch abort proof refused for non-inference task key: ' + str(task))
+        with self.transaction():
+            self._owned(run, owner, fence)
+            existing = self.tasks(run).get(task)
+            if existing is not None:
+                if existing['state'] != 'waiting' or existing['attempts'] != 0 or existing['receipt'] is not None:
+                    raise RecoveryRequired('Pre-dispatch abort proof refused: inference task already started or settled')
+            payload = dict(
+                attempt=0,
+                fence=fence,
+                stage=str(stage),
+                cause_type=type(cause).__name__ if cause is not None else 'Unknown',
+                reason=str(cause)[:2000] if cause is not None else '',
+                refunded={},
+            )
+            if isinstance(metadata, dict) and metadata:
+                payload['metadata'] = dict(metadata)
+            self._event(run, task, 'pre_claim_aborted', payload)
+
+    def abort_pre_dispatch(self, run, task, owner, fence, refunded_charges, abort):
+        """Atomically revert an unstarted inference or metered-decision claim proven aborted before spawn/send.
+
+        Strictly allowlisted to inference operations (and metered agent.decision wrappers
+        carrying a fenced, verified metered pre-dispatch proof at the same fence) and
+        fenced to the live owner. Preserves append-only audit history in durable_events
+        while returning durable_tasks to waiting and refunding only reservations actually
+        made by this unstarted attempt.
         """
         with self.transaction():
             self._owned(run, owner, fence)
-            row = self.tasks(run)[task]
+            tasks = self.tasks(run)
+            row = tasks[task]
             if row['state'] != 'running' or row['receipt'] is not None:
                 raise OwnershipLost('Pre-dispatch abort refused: task not in active running state')
             op_name = row['spec'].get('invocation', {}).get('operation')
-            if op_name not in ('routing.inference', 'routing.inference.v2'):
+            if op_name not in ('routing.inference', 'routing.inference.v2', 'agent.decision'):
                 raise RecoveryRequired('Pre-dispatch abort refused for non-inference operation: ' + str(op_name))
+            meta = getattr(abort, 'metadata', None)
+            extra_meta = {}
+            if op_name == 'agent.decision':
+                if (getattr(abort, 'pre_dispatch_proven', False) is not True
+                        or getattr(abort, 'stage', None) != 'decision_pre_dispatch'
+                        or not isinstance(meta, dict)):
+                    raise RecoveryRequired('Pre-dispatch abort refused for agent.decision without proven metered abort')
+                metered_tk = meta.get('metered_task_key')
+                issued_key = meta.get('issued_key')
+                req_id = meta.get('request_id')
+                dec_attempt = meta.get('attempt')
+                if (not isinstance(metered_tk, str)
+                        or not metered_tk.startswith(('routing-call/', 'routing-v2/'))
+                        or not isinstance(issued_key, str) or not issued_key
+                        or type(req_id) is not int or req_id < 1
+                        or dec_attempt not in (0, 1)):
+                    raise RecoveryRequired('Pre-dispatch abort refused for agent.decision: incomplete logical identity')
+                checked_keys = list(meta.get('checked_task_keys') or [metered_tk])
+                if metered_tk not in checked_keys:
+                    checked_keys.insert(0, metered_tk)
+                for tk in checked_keys:
+                    if not isinstance(tk, str) or not tk.startswith(('routing-call/', 'routing-v2/')):
+                        raise RecoveryRequired('Pre-dispatch abort refused: invalid metered task key')
+                    mt = tasks.get(tk)
+                    if mt is not None and (mt['state'] != 'waiting' or mt['attempts'] != 0 or mt['receipt'] is not None):
+                        raise RecoveryRequired('Decision pre-dispatch abort refused: metered inference task is not unstarted')
+                ev_rows = self.db.execute(
+                    'SELECT event,payload FROM durable_events WHERE run=? AND task=? ORDER BY seq ASC',
+                    (run, metered_tk),
+                ).fetchall()
+                lifecycle = [
+                    (ev, json.loads(pl) if pl else {})
+                    for ev, pl in ev_rows
+                    if ev not in ('scheduled', 'resource_discovered', 'reconciliation')
+                ]
+                if (not lifecycle or lifecycle[-1][0] not in ('pre_dispatch_aborted', 'pre_claim_aborted')
+                        or lifecycle[-1][1].get('fence') != fence):
+                    raise RecoveryRequired('Decision pre-dispatch abort refused: missing fenced metered pre-dispatch proof')
+                extra_meta = dict(
+                    decision_key=task,
+                    issued_key=issued_key,
+                    request_id=req_id,
+                    metered_task_key=metered_tk,
+                    checked_task_keys=checked_keys,
+                    attempt=dec_attempt,
+                )
             attempt = row['attempts']
             if type(attempt) is not int or attempt < 1:
                 raise OwnershipLost('Pre-dispatch abort refused: invalid attempt ordinal')
@@ -360,18 +446,21 @@ class TaskStore:
                 (attempt - 1, run, task),
             )
             cause = getattr(abort, 'cause', abort)
+            event_payload = dict(
+                attempt=attempt,
+                fence=fence,
+                stage=getattr(abort, 'stage', 'pre_dispatch'),
+                cause_type=type(cause).__name__,
+                reason=str(cause)[:2000],
+                refunded=refund,
+            )
+            if extra_meta:
+                event_payload['metadata'] = extra_meta
             self._event(
                 run,
                 task,
-                'pre_dispatch_aborted',
-                dict(
-                    attempt=attempt,
-                    fence=fence,
-                    stage=getattr(abort, 'stage', 'pre_dispatch'),
-                    cause_type=type(cause).__name__,
-                    reason=str(cause)[:2000],
-                    refunded=refund,
-                ),
+                'decision_pre_dispatch_aborted' if op_name == 'agent.decision' else 'pre_dispatch_aborted',
+                event_payload,
             )
 
     def transition_task(self, run, task, state, reason, owner, fence):

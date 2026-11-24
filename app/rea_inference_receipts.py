@@ -130,15 +130,20 @@ def complete(meter,messages,schema,check,timeout,admission,admission_identity):
     prep_error=None
     if existing_v2 is None or (existing_v2.get('state')=='waiting' and not existing_v2.get('attempts')):
         def pre_guard():p.master.check();check()
-        pre_guard()
         # Run read-only preparation BEFORE claiming routing.inference.v2 so a
         # pre-dispatch cancel/deadline during catalog check never leaves a false
         # failed/unknown/approval_required lock on resume.
         try:
+            pre_guard()
             meter.prepare(a,dict(meter.profile,allow_load=False),pre_guard)
             pre_guard()
             prepared_outside=True
-        except (AnalysisStopped,BudgetExhausted,SafePauseReached):
+        except (AnalysisStopped,BudgetExhausted,SafePauseReached) as stop_exc:
+            if p.fence is not None:
+                p.journal.record_pre_dispatch_abort(
+                    p.run_id, task_key, p.owner, p.fence,
+                    stage='routing_v2_pre_claim_prepare', cause=stop_exc,
+                )
             raise
         except InferenceNotSent as exc:
             pre_guard()

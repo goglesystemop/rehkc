@@ -37,9 +37,10 @@ class PreDispatchAborted(RuntimeError):
     """
     pre_dispatch_proven = True
 
-    def __init__(self, cause, *, stage='pre_dispatch'):
+    def __init__(self, cause, *, stage='pre_dispatch', metadata=None):
         if not isinstance(cause, Exception):
             raise TypeError('PreDispatchAborted requires an Exception cause')
         super().__init__(str(cause))
         self.cause = cause
         self.stage = str(stage)
+        self.metadata = dict(metadata) if isinstance(metadata, dict) else {}

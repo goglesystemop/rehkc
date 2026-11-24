@@ -221,56 +221,70 @@ class RunCoordinator:
         raise SafePauseReached(self._safe_pause_reason)
 
     def execute(self, task, invocation, *, dependencies=(), handler=None, charges=None):
-        self.master.check()
-        if self.settled_negative and task not in self.journal.tasks(self.run_id):
-            raise RecoveryRequired('Settled negative run is read-only; create a new authorized run')
-        if fingerprint(dict(registry=self.registry.manifest,authority=self.authority.document())) != self.manifest_digest:
-            raise RecoveryRequired('Operation registry or authority mutated after run creation')
-        operation = self.registry.resolve(invocation)
-        spec = self.specification(invocation,dependencies)
-        self.journal.add(self.run_id,task,spec)
-        visible={e['id'] for e in self.master.store.read(self.run_id,self.master.digest)}
-        if any(type(ref) is not int or ref not in visible for ref in invocation.evidence_refs):
-            raise RecoveryRequired('Operation cites missing/foreign evidence; execution refused')
-        row = self.journal.tasks(self.run_id)[task]
-        if row['state']=='completed':return self.journal.receipt(self.run_id,task)
-        if self.was_completed:raise RecoveryRequired('Completed run is sealed; create a new run')
-        self._check_safe_pause(task)
-        if not self.authority.permits(invocation,operation):
-            self.journal.transition_task(self.run_id,task,'approval_required','Outside task-scoped authority',self.owner,self.fence)
-            raise RecoveryRequired('Operation requires expanded operator authority')
-        if operation.effect=='destructive' and not self.journal.approved(self.run_id,task):
-            self.journal.transition_task(self.run_id,task,'approval_required','Destructive operation requires concrete approval',self.owner,self.fence)
-            raise RecoveryRequired('Destructive operation not approved')
-        if row['state']=='approval_required':
-            # Policy approvals never resolve uncertain completion. A trusted recovery adapter must.
-            if not row['attempts']:
-                self.journal.transition_task(self.run_id,task,'waiting','Concrete policy approval verified',self.owner,self.fence)
-        self._recover(task,invocation,operation)
-        row = self.journal.tasks(self.run_id)[task]
-        if row['state']=='completed':return self.journal.receipt(self.run_id,task)
-        if row['state'] != 'waiting':raise RecoveryRequired('Task outcome requires reconciliation: '+task)
-        # OS-FIRST enforcement at RunCoordinator dispatch boundary BEFORE discovery/claim/execution.
-        if invocation.machine != 'local' and self.guest_os_context is not None:
-            from rea_lab_os_context import adapter_kind_for_operation, require_guest_os_adapter
-            adapter_kind = adapter_kind_for_operation(invocation.operation, has_ida_sidecar=self._has_ida_sidecar)
-            if adapter_kind is not None:
-                try:
-                    require_guest_os_adapter(self.guest_os_context, adapter_kind)
-                except RecoveryRequired:
-                    self.journal.transition_task(self.run_id, task, 'approval_required', 'Guest OS adapter gate refused', self.owner, self.fence)
-                    raise
-        # Re-discover actual resources on EVERY new attempt, not just restore remembered VM/tool state.
-        discovery = operation.discover(self.master,invocation)
-        if not isinstance(discovery,dict) or discovery.get('ready') is not True:
-            self.journal.transition_task(self.run_id,task,'approval_required','Resource discovery/identity failed',self.owner,self.fence)
-            raise RecoveryRequired('Resource unavailable or identity unverified')
-        self.journal.event(self.run_id,task,'resource_discovered',discovery)
-        self.master.check()
+        is_inference_op = invocation.operation in ('routing.inference', 'routing.inference.v2')
+        def _record_pre_claim_if_unstarted(stop_exc):
+            if not is_inference_op or self.fence is None:
+                return
+            existing = self.journal.tasks(self.run_id).get(task)
+            if existing is None or (existing['state'] == 'waiting' and not existing['attempts'] and existing['receipt'] is None):
+                self.journal.record_pre_dispatch_abort(
+                    self.run_id, task, self.owner, self.fence,
+                    stage='coordinator_pre_claim', cause=stop_exc,
+                )
+        try:
+            self.master.check()
+            if self.settled_negative and task not in self.journal.tasks(self.run_id):
+                raise RecoveryRequired('Settled negative run is read-only; create a new authorized run')
+            if fingerprint(dict(registry=self.registry.manifest,authority=self.authority.document())) != self.manifest_digest:
+                raise RecoveryRequired('Operation registry or authority mutated after run creation')
+            operation = self.registry.resolve(invocation)
+            spec = self.specification(invocation,dependencies)
+            self.journal.add(self.run_id,task,spec)
+            visible={e['id'] for e in self.master.store.read(self.run_id,self.master.digest)}
+            if any(type(ref) is not int or ref not in visible for ref in invocation.evidence_refs):
+                raise RecoveryRequired('Operation cites missing/foreign evidence; execution refused')
+            row = self.journal.tasks(self.run_id)[task]
+            if row['state']=='completed':return self.journal.receipt(self.run_id,task)
+            if self.was_completed:raise RecoveryRequired('Completed run is sealed; create a new run')
+            self._check_safe_pause(task)
+            if not self.authority.permits(invocation,operation):
+                self.journal.transition_task(self.run_id,task,'approval_required','Outside task-scoped authority',self.owner,self.fence)
+                raise RecoveryRequired('Operation requires expanded operator authority')
+            if operation.effect=='destructive' and not self.journal.approved(self.run_id,task):
+                self.journal.transition_task(self.run_id,task,'approval_required','Destructive operation requires concrete approval',self.owner,self.fence)
+                raise RecoveryRequired('Destructive operation not approved')
+            if row['state']=='approval_required':
+                # Policy approvals never resolve uncertain completion. A trusted recovery adapter must.
+                if not row['attempts']:
+                    self.journal.transition_task(self.run_id,task,'waiting','Concrete policy approval verified',self.owner,self.fence)
+            self._recover(task,invocation,operation)
+            row = self.journal.tasks(self.run_id)[task]
+            if row['state']=='completed':return self.journal.receipt(self.run_id,task)
+            if row['state'] != 'waiting':raise RecoveryRequired('Task outcome requires reconciliation: '+task)
+            # OS-FIRST enforcement at RunCoordinator dispatch boundary BEFORE discovery/claim/execution.
+            if invocation.machine != 'local' and self.guest_os_context is not None:
+                from rea_lab_os_context import adapter_kind_for_operation, require_guest_os_adapter
+                adapter_kind = adapter_kind_for_operation(invocation.operation, has_ida_sidecar=self._has_ida_sidecar)
+                if adapter_kind is not None:
+                    try:
+                        require_guest_os_adapter(self.guest_os_context, adapter_kind)
+                    except RecoveryRequired:
+                        self.journal.transition_task(self.run_id, task, 'approval_required', 'Guest OS adapter gate refused', self.owner, self.fence)
+                        raise
+            # Re-discover actual resources on EVERY new attempt, not just restore remembered VM/tool state.
+            discovery = operation.discover(self.master,invocation)
+            if not isinstance(discovery,dict) or discovery.get('ready') is not True:
+                self.journal.transition_task(self.run_id,task,'approval_required','Resource discovery/identity failed',self.owner,self.fence)
+                raise RecoveryRequired('Resource unavailable or identity unverified')
+            self.journal.event(self.run_id,task,'resource_discovered',discovery)
+            self.master.check()
+        except (AnalysisStopped, BudgetExhausted, SafePauseReached) as pre_claim_stop:
+            _record_pre_claim_if_unstarted(pre_claim_stop)
+            raise
         if not self.journal.claim(self.run_id,task,self.owner,self.fence):
             raise RecoveryRequired('Task/resource reserved by another operation; refusing overlap')
         prior_identity=getattr(self.local,'operation_identity',None)
-        is_inference_op = invocation.operation in ('routing.inference', 'routing.inference.v2')
+        is_abortable_op = is_inference_op or invocation.operation == 'agent.decision'
         reserved_amounts = dict(attempts=1, **(charges or {}))
         reserved_ok = False
         handler_started = False
@@ -293,7 +307,7 @@ class RunCoordinator:
             return result
         except BaseException as exc:
             from rea_inference import PreDispatchAborted
-            if isinstance(exc, PreDispatchAborted) and is_inference_op:
+            if isinstance(exc, PreDispatchAborted) and is_abortable_op:
                 try:
                     self.journal.abort_pre_dispatch(
                         self.run_id, task, self.owner, self.fence,

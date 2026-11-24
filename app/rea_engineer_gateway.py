@@ -1206,6 +1206,43 @@ def _compact_evidence_for_engineer(entries, focus_refs, context_budget):
     return out
 
 
+ENGINEER_NONCE_EXCLUDED_KINDS = frozenset((
+    'model_provider_event',
+    'model_provider_stop',
+    'model_request',
+    'model_outcome',
+    'routing_inference_receipt',
+    'operation_receipt',
+    'inference_terminal_v2',
+    'inference_outcome_v2',
+    'inference_assurance_phase_v3',
+    'task_started',
+    'task_finished',
+    'operator_pause_requested',
+    'operator_safe_pause_reached',
+    'operator_run_cancelled',
+    'engineer_action_audit',
+    'engineer_invocation_failed',
+    'role_fallback_blocked',
+))
+
+
+def _auto_engineer_nonce(entries):
+    """Compute a deterministic default nonce anchored ONLY to analytical/operator evidence.
+
+    Transient provider telemetry and pause/lifecycle/failure rows never shift the logical
+    invocation identity across pre-dispatch cancel and resume, whereas any new real
+    analytical or operator evidence (including a completed engineer_proposal, tool_result,
+    agent_decision, header_observation, engineer_action_result, or model reassignment)
+    advances the nonce so distinct new user calls are never falsely deduplicated.
+    """
+    basis_ids = [
+        e['id'] for e in entries
+        if e.get('kind') not in ENGINEER_NONCE_EXCLUDED_KINDS
+    ]
+    return f'ev-{basis_ids[-1] if basis_ids else 0}'
+
+
 def invoke_engineer(coordinator, purpose, *, focus_refs=(), request_nonce=None,
                     check=lambda: None, timeout=None, privilege_bridge=None):
     """Invoke Yardımcı Mühendis once through RunCoordinator + MeteredAdapter (ZERO ambient tools).
@@ -1422,7 +1459,7 @@ def invoke_engineer(coordinator, purpose, *, focus_refs=(), request_nonce=None,
         ]
 
     # Deterministic idempotency scope for this invocation.
-    nonce = str(request_nonce) if request_nonce is not None else f'ev-{visible_ids[-1] if visible_ids else 0}'
+    nonce = str(request_nonce) if request_nonce is not None else _auto_engineer_nonce(entries)
     scope = (
         f"{coordinator.run_id}/{ENGINEER_ROLE}/{fingerprint(active_profile)[:12]}/"
         f"{fingerprint({'purpose': clean_purpose, 'focus': clean_focus, 'nonce': nonce})[:12]}"
@@ -1434,7 +1471,24 @@ def invoke_engineer(coordinator, purpose, *, focus_refs=(), request_nonce=None,
     if isinstance(existing_prop, dict) and existing_prop.get('result'):
         return copy.deepcopy(existing_prop['result'])
 
-    # Enforce max_invocations atomically before calling the model.
+    meter = MeteredAdapter(
+        adapter,
+        coordinator,
+        dict(id=ENGINEER_ROLE, provider=active_profile['provider'], cost_per_call_micros=0),
+        scope,
+        {},
+        prepare_fn,
+        reserved=True,
+    )
+    metered_info = meter.inspect_dispatch_state(messages, schema)
+
+    def _combined_check():
+        coordinator.master.check()
+        check()
+
+    _combined_check()
+
+    # Enforce max_invocations atomically before calling the model, bound to the same logical operation identity.
     def _reserve_invocation():
         rows = coordinator.journal.db.execute(
             "SELECT count(*) FROM durable_checkpoints WHERE run=? AND key LIKE 'engineer-invocation-admission/%'",
@@ -1451,31 +1505,36 @@ def invoke_engineer(coordinator, purpose, *, focus_refs=(), request_nonce=None,
             'provider': active_profile['provider'],
             'model': active_profile['model'],
             'mode': policy['mode'],
+            'logical_key': logical_key,
+            'scope': scope,
+            'metered_task_key': metered_info['task_key'],
         }
 
     admission = coordinator.once('engineer-invocation-admission/' + logical_key, _reserve_invocation)
-
-    meter = MeteredAdapter(
-        adapter,
-        coordinator,
-        dict(id=ENGINEER_ROLE, provider=active_profile['provider'], cost_per_call_micros=0),
-        scope,
-        {},
-        prepare_fn,
-        reserved=True,
-    )
-
-    def _combined_check():
-        coordinator.master.check()
-        check()
+    admitted_tk = admission.get('metered_task_key') if isinstance(admission, dict) else None
+    if isinstance(admitted_tk, str):
+        admitted_task = coordinator.journal.tasks(coordinator.run_id).get(admitted_tk)
+        if admitted_task is not None and admitted_task.get('state') not in ('waiting', 'completed'):
+            raise RecoveryRequired(
+                'Yardımcı Mühendis önceki mantıksal çağrısının sonucu belirsiz/uzlaştırma bekliyor; yeni gönderim engellendi'
+            )
+        if admitted_tk != metered_info['task_key'] and admitted_task is not None and admitted_task.get('state') != 'completed':
+            raise RecoveryRequired(
+                'Yardımcı Mühendis mantıksal çağrı kimliği önceki tamamlanmamış görevle uyuşmuyor; yeni gönderim engellendi'
+            )
 
     try:
         # ZERO ambient tools: MeteredAdapter.complete never accepts or sends execution tools.
         response = meter.complete(messages, schema, check=_combined_check, timeout=timeout)
     except Exception as exc:
         from rea_orchestrator import AnalysisStopped
-        if isinstance(exc, AnalysisStopped):
+        from rea_task_store import SafePauseReached
+        if isinstance(exc, (AnalysisStopped, SafePauseReached)):
             raise
+        if isinstance(exc, BudgetExhausted):
+            st = meter.inspect_dispatch_state(messages, schema, fence=coordinator.fence)
+            if st['unstarted'] and not st['any_dispatched_or_ambiguous'] and st['has_pre_dispatch_abort_event']:
+                raise
         eligible, category = classify_fallback_eligibility(exc)
         fail_payload = {
             'schema': 'rea.engineer-invocation-failed/1',
@@ -1692,7 +1751,7 @@ def invoke_engineer(coordinator, purpose, *, focus_refs=(), request_nonce=None,
     if override_ref is not None and type(result.get('proposal_ref')) is int:
         tasks = coordinator.journal.tasks(coordinator.run_id)
         for tid, t in tasks.items():
-            if (tid.startswith('routing-call/')
+            if (tid.startswith(('routing-call/', 'routing-v2/'))
                     and t['state'] in ('unknown', 'approval_required', 'failed')
                     and ((t.get('spec') or {}).get('invocation') or {}).get('parameters', {}).get('profile') == ENGINEER_ROLE):
                 coordinator.journal.reconcile_complete(

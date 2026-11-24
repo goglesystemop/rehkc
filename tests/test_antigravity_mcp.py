@@ -1599,6 +1599,1210 @@ for line in sys.stdin:
                 c.close()
                 st.close()
 
+    def test_r4_llm_analysis_decide_pre_dispatch_cancel_multi_role_repair_closing_and_tight_budget(self):
+        """AGCD R4 (R3-F01): Production LlmAnalysis.decide with make_roles across Planner/Analyst/Critic,
+        closing review, repair, tight single-call budget, multi-abort (cancel/deadline/wall_deadline/SafePauseReached),
+        and clean resume with 0 false model_response_unknown."""
+        import hashlib
+        import time
+        import rea_antigravity_adapter as ag
+        from rea_critic_closure import CLOSING_REVIEW
+        from rea_durable_analysis import configuration_for, local_authority, registry_for
+        from rea_llm_orchestration import LlmAnalysis
+        from rea_operations import fingerprint
+        from rea_orchestrator import AnalysisStopped, EvidenceStore
+        from rea_quality_routing import register_routing_operations
+        from rea_run_coordinator import RunCoordinator
+        from rea_task_store import BudgetExhausted, SafePauseReached, request_safe_pause, request_safe_pause
+
+        with tempfile.TemporaryDirectory(prefix="agcd-r4-decide-") as temp:
+            root = Path(temp)
+            target_file = root / "r4.bin"
+            target_file.write_bytes(b"\x7fELF" + bytes(60) + b"r4-decide\x00")
+            sha = hashlib.sha256(target_file.read_bytes()).hexdigest()
+            log_p = root / "bridge.log"
+            state_p = root / "bridge_mode.json"
+            valid_dec = {
+                "assessment": "insufficient",
+                "rationale": "Observed ELF header #1; need further static evidence.",
+                "hypotheses": ["Benign ELF fixture"],
+                "evidence_refs": [1],
+                "actions": [],
+                "claims": [],
+                "missing_requirements": ["Function disassembly"],
+            }
+            # Repairable bad decision: valid schema with actions=[], but missing required citation ev2_b (#2)!
+            bad_repairable = {
+                "assessment": "insufficient",
+                "rationale": "Initial draft missing required ref #2.",
+                "hypotheses": [],
+                "evidence_refs": [1],
+                "actions": [],
+                "claims": [],
+                "missing_requirements": ["Need disassembly"],
+            }
+            valid_dec_2refs = dict(valid_dec, evidence_refs=[1, 2])
+            state_p.write_text(json.dumps({"sleep_models_first": True, "repair_reject_first": False}), encoding="utf-8")
+            br = root / "r4_bridge.py"
+            br.write_text(
+                "#!/usr/bin/env python3\n"
+                "import json, sys, time\n"
+                "from pathlib import Path\n"
+                f"log = Path({str(log_p)!r})\n"
+                f"st = Path({str(state_p)!r})\n"
+                f"valid_out = {json.dumps(valid_dec)!r}\n"
+                f"valid_2_out = {json.dumps(valid_dec_2refs)!r}\n"
+                f"bad_out = {json.dumps(bad_repairable)!r}\n"
+                "for line in sys.stdin:\n"
+                "    req = json.loads(line)\n"
+                "    if req.get('method') == 'initialize':\n"
+                "        sys.stdout.write(json.dumps({'jsonrpc':'2.0','id':1,'result':{'protocolVersion':'2025-06-18','serverInfo':{'name':'ankare-antigravity-bridge'}}}) + '\\n')\n"
+                "        sys.stdout.flush()\n"
+                "    elif req.get('method') == 'tools/call':\n"
+                "        name = req['params']['name']\n"
+                "        role = req['params'].get('arguments', {}).get('role', 'planner')\n"
+                "        with log.open('a') as f: f.write(f'{name}:{role}\\n')\n"
+                "        cfg = json.loads(st.read_text())\n"
+                "        if name == 'antigravity_models':\n"
+                "            if cfg.get('sleep_models_first'):\n"
+                "                cfg['sleep_models_first'] = False\n"
+                "                st.write_text(json.dumps(cfg))\n"
+                "                time.sleep(1.5)\n"
+                f"            sys.stdout.write(json.dumps({{'jsonrpc':'2.0','id':2,'result':{{'content':[{{'type':'text','text':json.dumps({{'models':{{{MODEL!r}:'Sonnet'}}}})}}],'isError':False}}}}) + '\\n')\n"
+                "        else:\n"
+                "            chosen = valid_2_out if cfg.get('use_2refs') else valid_out\n"
+                "            if cfg.get('repair_reject_first'):\n"
+                "                cfg['repair_reject_first'] = False\n"
+                "                st.write_text(json.dumps(cfg))\n"
+                "                chosen = bad_out\n"
+                f"            sys.stdout.write(json.dumps({{'jsonrpc':'2.0','id':2,'result':{{'content':[{{'type':'text','text':json.dumps({{'requested_model':{MODEL!r},'role':role,'structured_output':json.loads(chosen),'usage':{{'total_tokens':20}}}})}}],'isError':False}}}}) + '\\n')\n"
+                "        sys.stdout.flush()\n",
+                encoding="utf-8",
+            )
+            br.chmod(0o755)
+
+            prof = enrich_profile(dict(
+                provider="antigravity", base=None, model=MODEL, context=16384,
+                bridge_path=str(DEFAULT_BRIDGE.resolve()), bridge_sha256=ag.BRIDGE_SHA256,
+            ))
+            pid_key = fingerprint(prof)
+            pol = validate_policy({
+                "schema": SCHEMA,
+                "target_sha256": sha,
+                "roles": {
+                    r: {"profile": pid_key, "mode": "manual", "locked": True,
+                        "reasoning": copy.deepcopy(LEGACY), "calls": 1 if r == "planner" else 3,
+                        "full_intervention": False, "rule": "manual-pinned"}
+                    for r in ROLES
+                },
+                "profiles": {pid_key: prof},
+                "authority": copy.deepcopy(AUTHORITY),
+                "transfer": {"allow_goal": True, "allow_excerpts": False, "allow_task_scope": True},
+            }, sha)
+
+            st = EvidenceStore(root / "state.sqlite")
+            roles0, prep0 = make_roles(pol, sha)
+            reg = registry_for(model=roles0)
+            register_routing_operations(reg)
+            cfg = configuration_for(model=roles0, goal="AGCD R4 decide test")
+            cfg["role_models"] = roles0.identity
+            cfg["role_policy"] = pol
+            auth = local_authority(reg)
+            try:
+                # 1a) Pre-claim deadline expiry during antigravity_models (Adv-R3-10 exact path)
+                c1 = RunCoordinator(target_file, st, reg, auth, configuration=cfg,
+                                    window_seconds=0.22, budgets={"model_calls": 1, "tokens": 262144})
+                run_id = c1.run_id
+                roles0.bind(c1, prep0)
+                ev1 = c1.once("seed", lambda: c1.master.record("operator", "header_observation", {"ok": True}))
+                loop1 = LlmAnalysis(c1.master, roles0, None, "AGCD R4 decide test")
+                with patch.object(ag, "trusted_bridge", return_value=br), \
+                     patch.object(ag, "bridge_digest", return_value=ag.BRIDGE_SHA256):
+                    with self.assertRaises(AnalysisStopped):
+                        loop1.decide("planner", "Plan next step", allowed_actions=[], required_refs=(ev1,))
+                c1.close(completed=False)
+                self.assertEqual(c1.journal.run(run_id)["state"], "paused")
+                self.assertEqual(c1.journal.tasks(run_id)["decision/planner/0"]["state"], "waiting")
+                self.assertEqual(c1.journal.tasks(run_id)["decision/planner/0"]["attempts"], 0)
+
+                # 1b) Post-claim pre-Popen cancel during mcp_dispatch_started
+                roles2, prep2 = make_roles(pol, sha)
+                c2 = RunCoordinator(target_file, st, reg, auth, run_id=run_id, configuration=cfg,
+                                    window_seconds=15, budgets={"model_calls": 1, "tokens": 262144})
+                roles2.bind(c2, prep2)
+                pl2 = roles2.expected("planner")
+                orig_emit2 = pl2._emit_event
+                def _cancel_dispatch2(payload):
+                    if isinstance(payload, dict) and payload.get("phase") == "mcp_dispatch_started":
+                        c2.master.stop.set()
+                    return orig_emit2(payload)
+                loop2 = LlmAnalysis(c2.master, roles2, None, "AGCD R4 decide test")
+                with patch.object(pl2, "_emit_event", side_effect=_cancel_dispatch2), \
+                     patch.object(ag, "trusted_bridge", return_value=br), \
+                     patch.object(ag, "bridge_digest", return_value=ag.BRIDGE_SHA256):
+                    with self.assertRaises(AnalysisStopped):
+                        loop2.decide("planner", "Plan next step", allowed_actions=[], required_refs=(ev1,))
+                c2.close(completed=False)
+                self.assertEqual(c2.journal.run(run_id)["state"], "paused")
+
+                # 1c) Pre-dispatch wall_deadline (BudgetExhausted) before Popen
+                roles3, prep3 = make_roles(pol, sha)
+                c3 = RunCoordinator(target_file, st, reg, auth, run_id=run_id, configuration=cfg,
+                                    window_seconds=15, budgets={"model_calls": 1, "tokens": 262144})
+                roles3.bind(c3, prep3)
+                pl3 = roles3.expected("planner")
+                orig_emit3 = pl3._emit_event
+                def _expire_wall3(payload):
+                    if isinstance(payload, dict) and payload.get("phase") == "prepare_catalog_confirmed" and pl3._observer is not None:
+                        c3.wall_deadline = time.time() - 1.0
+                    return orig_emit3(payload)
+                loop3 = LlmAnalysis(c3.master, roles3, None, "AGCD R4 decide test")
+                with patch.object(pl3, "_emit_event", side_effect=_expire_wall3), \
+                     patch.object(ag, "trusted_bridge", return_value=br), \
+                     patch.object(ag, "bridge_digest", return_value=ag.BRIDGE_SHA256):
+                    with self.assertRaises(BudgetExhausted):
+                        loop3.decide("planner", "Plan next step", allowed_actions=[], required_refs=(ev1,))
+                c3.close(completed=False)
+                self.assertEqual(c3.journal.run(run_id)["state"], "paused")
+                self.assertEqual(st.read(run_id, c3.master.digest, "model_provider_stop"), [])
+
+                # 1d) Pre-dispatch SafePauseReached before routing-call claim
+                roles4, prep4 = make_roles(pol, sha)
+                c4 = RunCoordinator(target_file, st, reg, auth, run_id=run_id, configuration=cfg,
+                                    window_seconds=15, budgets={"model_calls": 1, "tokens": 262144})
+                roles4.bind(c4, prep4)
+                orig_prep4 = prep4
+                def _trigger_safe_pause4(ad, pr, chk):
+                    res = orig_prep4(ad, pr, chk)
+                    request_safe_pause(root / "state.sqlite", run_id, reason="r4_safe_pause")
+                    return res
+                roles4.prepare = _trigger_safe_pause4
+                loop4 = LlmAnalysis(c4.master, roles4, None, "AGCD R4 decide test")
+                with patch.object(ag, "trusted_bridge", return_value=br), \
+                     patch.object(ag, "bridge_digest", return_value=ag.BRIDGE_SHA256):
+                    with self.assertRaises(SafePauseReached):
+                        loop4.decide("planner", "Plan next step", allowed_actions=[], required_refs=(ev1,))
+                c4.close(completed=False)
+                self.assertEqual(c4.journal.run(run_id)["state"], "paused")
+
+                # 1e) 5th attempt resumes cleanly under model_calls=1, calls=1 -> 1 antigravity_complete!
+                roles5, prep5 = make_roles(pol, sha)
+                c5 = RunCoordinator(target_file, st, reg, auth, run_id=run_id, configuration=cfg,
+                                    window_seconds=15, budgets={"model_calls": 1, "tokens": 262144})
+                roles5.bind(c5, prep5)
+                loop5 = LlmAnalysis(c5.master, roles5, None, "AGCD R4 decide test")
+                with patch.object(ag, "trusted_bridge", return_value=br), \
+                     patch.object(ag, "bridge_digest", return_value=ag.BRIDGE_SHA256):
+                    val, dec_id = loop5.decide("planner", "Plan next step", allowed_actions=[], required_refs=(ev1,))
+                self.assertEqual(val, valid_dec)
+                self.assertIsInstance(dec_id, int)
+                self.assertEqual(st.read(run_id, c5.master.digest, "model_failure"), [])
+                self.assertEqual(c5.journal.run(run_id)["consumed"]["model_calls"], 1)
+                self.assertEqual(roles5.remaining_calls("planner"), 0)
+                spawns = log_p.read_text().splitlines()
+                self.assertEqual([s for s in spawns if s.startswith("antigravity_complete:")], ["antigravity_complete:planner"])
+                c5.close(completed=True)
+                self.assertEqual(c5.journal.run(run_id)["state"], "completed")
+
+                # 2) Repair (attempt=1) and Closing review (CLOSING_REVIEW) pre-dispatch cancel -> clean resume!
+                st2 = EvidenceStore(root / "state2.sqlite")
+                try:
+                    roles_r1, prep_r1 = make_roles(pol, sha)
+                    cr1 = RunCoordinator(target_file, st2, reg, auth, configuration=cfg,
+                                         window_seconds=15, budgets={"model_calls": 6, "tokens": 524288})
+                    run2 = cr1.run_id
+                    roles_r1.bind(cr1, prep_r1)
+                    ev2 = cr1.once("seed", lambda: cr1.master.record("operator", "header_observation", {"ok": True}))
+                    ev2_b = cr1.once("seed2", lambda: cr1.master.record("operator", "header_observation", {"extra": 2}))
+                    # First call returns repairable bad_repairable (missing required citation ev2_b);
+                    # then repair attempt=1 gets cancelled pre-dispatch on mcp_dispatch_started!
+                    state_p.write_text(json.dumps({"sleep_models_first": False, "repair_reject_first": True, "use_2refs": True}), encoding="utf-8")
+                    an1 = roles_r1.expected("analyst")
+                    orig_an_emit = an1._emit_event
+                    dispatch_seen = [0]
+                    def _cancel_on_repair_dispatch(payload):
+                        if isinstance(payload, dict) and payload.get("phase") == "mcp_dispatch_started":
+                            dispatch_seen[0] += 1
+                            if dispatch_seen[0] == 2:
+                                cr1.master.stop.set()
+                        return orig_an_emit(payload)
+                    loop_r1 = LlmAnalysis(cr1.master, roles_r1, None, "AGCD R4 decide test")
+                    with patch.object(an1, "_emit_event", side_effect=_cancel_on_repair_dispatch), \
+                         patch.object(ag, "trusted_bridge", return_value=br), \
+                         patch.object(ag, "bridge_digest", return_value=ag.BRIDGE_SHA256):
+                        with self.assertRaises(AnalysisStopped):
+                            loop_r1.decide("analyst", "Analyze header", allowed_actions=[], required_refs=(ev2, ev2_b))
+                    cr1.close(completed=False)
+                    self.assertEqual(cr1.journal.run(run2)["state"], "paused")
+
+                    # Resume analyst repair cleanly (no repair_response_unknown!)
+                    roles_r2, prep_r2 = make_roles(pol, sha)
+                    cr2 = RunCoordinator(target_file, st2, reg, auth, run_id=run2, configuration=cfg,
+                                         window_seconds=15, budgets={"model_calls": 6, "tokens": 524288})
+                    roles_r2.bind(cr2, prep_r2)
+                    loop_r2 = LlmAnalysis(cr2.master, roles_r2, None, "AGCD R4 decide test")
+                    with patch.object(ag, "trusted_bridge", return_value=br), \
+                         patch.object(ag, "bridge_digest", return_value=ag.BRIDGE_SHA256):
+                        an_val, _ = loop_r2.decide("analyst", "Analyze header", allowed_actions=[], required_refs=(ev2, ev2_b))
+                    self.assertEqual(an_val, valid_dec_2refs)
+                    rep_outcomes = [e["payload"] for e in st2.read(run2, cr2.master.digest, "model_repair_outcome")]
+                    self.assertTrue(any(o.get("state") == "accepted" for o in rep_outcomes))
+                    self.assertFalse(any(o.get("state") == "unknown" for o in rep_outcomes))
+
+                    # Closing review pre-dispatch cancel -> clean resume (no closing_response_unknown!)
+                    state_p.write_text(json.dumps({"sleep_models_first": False, "repair_reject_first": False, "use_2refs": False}), encoding="utf-8")
+                    cr_ad = roles_r2.expected("critic")
+                    orig_cr_emit = cr_ad._emit_event
+                    def _cancel_closing(payload):
+                        if isinstance(payload, dict) and payload.get("phase") == "mcp_dispatch_started":
+                            cr2.master.stop.set()
+                        return orig_cr_emit(payload)
+                    with patch.object(cr_ad, "_emit_event", side_effect=_cancel_closing), \
+                         patch.object(ag, "trusted_bridge", return_value=br), \
+                         patch.object(ag, "bridge_digest", return_value=ag.BRIDGE_SHA256):
+                        with self.assertRaises(AnalysisStopped):
+                            loop_r2.decide("critic", CLOSING_REVIEW + "Close review", allowed_actions=[], required_refs=(ev2,))
+                    cr2.close(completed=False)
+                    self.assertEqual(cr2.journal.run(run2)["state"], "paused")
+
+                    roles_r3, prep_r3 = make_roles(pol, sha)
+                    cr3 = RunCoordinator(target_file, st2, reg, auth, run_id=run2, configuration=cfg,
+                                         window_seconds=15, budgets={"model_calls": 6, "tokens": 524288})
+                    roles_r3.bind(cr3, prep_r3)
+                    loop_r3 = LlmAnalysis(cr3.master, roles_r3, None, "AGCD R4 decide test")
+                    with patch.object(ag, "trusted_bridge", return_value=br), \
+                         patch.object(ag, "bridge_digest", return_value=ag.BRIDGE_SHA256):
+                        cr_val, _ = loop_r3.decide("critic", CLOSING_REVIEW + "Close review", allowed_actions=[], required_refs=(ev2,))
+                    self.assertEqual(cr_val, valid_dec)
+                    self.assertFalse(any(
+                        f["payload"].get("reason") == "closing_response_unknown"
+                        for f in st2.read(run2, cr3.master.digest, "model_failure")
+                    ))
+                    cr3.close(completed=True)
+                    self.assertEqual(cr3.journal.run(run2)["state"], "completed")
+                finally:
+                    st2.close()
+            finally:
+                st.close()
+
+    def test_r4_llm_analysis_decide_direct_metered_v1_and_v2_pre_dispatch_and_fail_closed(self):
+        """AGCD R4: Direct MeteredAdapter (v1 & v2 receipts) through LlmAnalysis.decide:
+        proven pre-dispatch cancel resumes cleanly; post-dispatch cancel fails closed with 0 resends."""
+        from contextlib import contextmanager
+        import hashlib
+        from rea_durable_analysis import configuration_for, local_authority, registry_for
+        from rea_inference import InferenceUnresolved
+        from rea_inference_receipts import SCHEMA as V2_SCHEMA
+        from rea_llm_orchestration import LlmAnalysis
+        from rea_orchestrator import AnalysisStopped, EvidenceStore
+        from rea_quality_routing import MeteredAdapter, register_routing_operations
+        from rea_run_coordinator import RunCoordinator
+
+        with tempfile.TemporaryDirectory(prefix="agcd-r4-v1v2-") as temp:
+            root = Path(temp)
+            target_file = root / "v1v2.bin"
+            target_file.write_bytes(b"\x7fELF" + bytes(60) + b"v1v2\x00")
+            valid_dec = {
+                "assessment": "insufficient",
+                "rationale": "Observed fixture #1.",
+                "hypotheses": [],
+                "evidence_refs": [1],
+                "actions": [],
+                "claims": [],
+            }
+
+            class _DirectAdapter:
+                def __init__(self, v2=False):
+                    self.v2 = v2
+                    self.model = "direct-v2" if v2 else "direct-v1"
+                    self.context = 8192
+                    self.output_tokens = 512
+                    self.max_calls = 4
+                    self.request_timeout = 30
+                    self.calls = 0
+                    self.unresolved = None
+                    self._dispatch_seq = 0
+                    self._obs = None
+                    self.mode = "ok"
+
+                @property
+                def identity(self):
+                    base = {"provider": "lmstudio", "model": self.model}
+                    if self.v2:
+                        base["receipt_schema"] = V2_SCHEMA
+                        base["definite_provider_rejection_receipt"] = True
+                    return base
+
+                @contextmanager
+                def observing(self, cb):
+                    prev = self._obs
+                    self._obs = cb
+                    try:
+                        yield
+                    finally:
+                        self._obs = prev
+
+                def complete(self, messages, schema=None, *, tools=None, check=lambda: None, timeout=None):
+                    check()
+                    if self.mode == "pre_dispatch_cancel":
+                        raise AnalysisStopped("cancelled before dispatch_seq")
+                    self._dispatch_seq += 1
+                    self.calls += 1
+                    if self.mode == "post_dispatch_cancel":
+                        self.unresolved = {"reason": "post_dispatch_cancel"}
+                        raise InferenceUnresolved("cancelled after dispatch_seq", self.unresolved)
+                    term = {"schema": V2_SCHEMA, "model": self.model, "usage": {"input_tokens": 10, "output_tokens": 5, "total_tokens": 15}}
+                    if self.v2 and self._obs is not None:
+                        self._obs({"phase": "terminal_verified", "terminal_receipt": term})
+                    return {
+                        "value": copy.deepcopy(valid_dec),
+                        "model": self.model,
+                        "transport": self.identity,
+                        "usage": {"total_tokens": 15},
+                        "provenance": {"terminal_receipt": term} if self.v2 else {},
+                    }
+
+            for receipt_ver in (1, 2):
+                st = EvidenceStore(root / f"v{receipt_ver}.sqlite")
+                ad = _DirectAdapter(v2=(receipt_ver == 2))
+                reg = registry_for(model=ad)
+                register_routing_operations(reg, receipt_version=receipt_ver)
+                auth = local_authority(reg)
+                cfg = configuration_for(model=ad, goal=f"R4 direct v{receipt_ver}")
+                try:
+                    # A) Pre-dispatch cancel -> clean resume
+                    c1 = RunCoordinator(target_file, st, reg, auth, configuration=cfg,
+                                        window_seconds=15, budgets={"model_calls": 4, "tokens": 262144})
+                    run_id = c1.run_id
+                    ev1 = c1.once("seed", lambda: c1.master.record("operator", "header_observation", {"ok": True}))
+                    m1 = MeteredAdapter(ad, c1, {"id": "planner", "provider": "lmstudio", "cost_per_call_micros": 0},
+                                        run_id + "/direct", {}, lambda a, p, chk: chk(), reserved=True)
+                    ad.mode = "pre_dispatch_cancel"
+                    with self.assertRaises(AnalysisStopped):
+                        LlmAnalysis(c1.master, m1, None, cfg["goal"]).decide("planner", "Plan", allowed_actions=[], required_refs=(ev1,))
+                    c1.close(completed=False)
+                    self.assertEqual(ad.calls, 0)
+                    self.assertEqual(c1.journal.run(run_id)["state"], "paused")
+
+                    c2 = RunCoordinator(target_file, st, reg, auth, run_id=run_id, configuration=cfg,
+                                        window_seconds=15, budgets={"model_calls": 4, "tokens": 262144})
+                    m2 = MeteredAdapter(ad, c2, {"id": "planner", "provider": "lmstudio", "cost_per_call_micros": 0},
+                                        run_id + "/direct", {}, lambda a, p, chk: chk(), reserved=True)
+                    ad.mode = "ok"
+                    val, _ = LlmAnalysis(c2.master, m2, None, cfg["goal"]).decide("planner", "Plan", allowed_actions=[], required_refs=(ev1,))
+                    self.assertEqual(val, valid_dec)
+                    self.assertEqual(ad.calls, 1)
+                    c2.close(completed=True)
+                    self.assertEqual(c2.journal.run(run_id)["state"], "completed")
+
+                    # B) Post-dispatch cancel -> fail closed (RecoveryRequired on resume, 0 resend)
+                    ad_post = _DirectAdapter(v2=(receipt_ver == 2))
+                    c3 = RunCoordinator(target_file, st, reg, auth, configuration=cfg,
+                                        window_seconds=15, budgets={"model_calls": 4, "tokens": 262144})
+                    run_post = c3.run_id
+                    ev3 = c3.once("seed", lambda: c3.master.record("operator", "header_observation", {"ok": True}))
+                    m3 = MeteredAdapter(ad_post, c3, {"id": "planner", "provider": "lmstudio", "cost_per_call_micros": 0},
+                                        run_post + "/direct", {}, lambda a, p, chk: chk(), reserved=True)
+                    ad_post.mode = "post_dispatch_cancel"
+                    with self.assertRaises(InferenceUnresolved):
+                        LlmAnalysis(c3.master, m3, None, cfg["goal"]).decide("planner", "Plan", allowed_actions=[], required_refs=(ev3,))
+                    c3.close(completed=False)
+                    self.assertEqual(c3.journal.run(run_post)["state"], "approval_required")
+
+                    ad_post2 = _DirectAdapter(v2=(receipt_ver == 2))
+                    c4 = RunCoordinator(target_file, st, reg, auth, run_id=run_post, configuration=cfg,
+                                        window_seconds=15, budgets={"model_calls": 4, "tokens": 262144})
+                    m4 = MeteredAdapter(ad_post2, c4, {"id": "planner", "provider": "lmstudio", "cost_per_call_micros": 0},
+                                        run_post + "/direct", {}, lambda a, p, chk: chk(), reserved=True)
+                    with self.assertRaises(RecoveryRequired):
+                        LlmAnalysis(c4.master, m4, None, cfg["goal"]).decide("planner", "Plan", allowed_actions=[], required_refs=(ev3,))
+                    self.assertEqual(ad_post2.calls, 0)
+                    c4.close(completed=False)
+                finally:
+                    st.close()
+
+    def test_r4_llm_analysis_fail_closed_on_crash_legacy_unmetered_and_forged_decision_abort(self):
+        """AGCD R4: Never treat missing/waiting task alone as universal not-sent proof!
+        Unmetered crash, legacy pre-R4 checkpoint, hard crash after issued, resume-then-crash
+        replay, and forged agent.decision abort_pre_dispatch MUST all fail closed."""
+        import hashlib
+        import rea_antigravity_adapter as ag
+        from rea_durable_analysis import configuration_for, local_authority, registry_for
+        from rea_inference import PreDispatchAborted
+        from rea_llm_orchestration import LlmAnalysis
+        from rea_model_adapter import LocalModelAdapter
+        from rea_operations import Invocation, fingerprint
+        from rea_orchestrator import AnalysisStopped, EvidenceStore
+        from rea_quality_routing import register_routing_operations
+        from rea_run_coordinator import RunCoordinator
+        from rea_task_store import OwnershipLost
+
+        with tempfile.TemporaryDirectory(prefix="agcd-r4-failclosed-") as temp:
+            root = Path(temp)
+            target_file = root / "fc.bin"
+            target_file.write_bytes(b"\x7fELF" + bytes(60) + b"fc\x00")
+            sha = hashlib.sha256(target_file.read_bytes()).hexdigest()
+
+            prof = enrich_profile(dict(
+                provider="antigravity", base=None, model=MODEL, context=16384,
+                bridge_path=str(DEFAULT_BRIDGE.resolve()), bridge_sha256=ag.BRIDGE_SHA256,
+            ))
+            pid_key = fingerprint(prof)
+            pol = validate_policy({
+                "schema": SCHEMA,
+                "target_sha256": sha,
+                "roles": {
+                    r: {"profile": pid_key, "mode": "manual", "locked": True,
+                        "reasoning": copy.deepcopy(LEGACY), "calls": 2,
+                        "full_intervention": False, "rule": "manual-pinned"}
+                    for r in ROLES
+                },
+                "profiles": {pid_key: prof},
+                "authority": copy.deepcopy(AUTHORITY),
+                "transfer": {"allow_goal": True, "allow_excerpts": False, "allow_task_scope": True},
+            }, sha)
+
+            # 1) Legacy pre-R4 issued-initial-1 (missing metered_task_key & no fenced abort event) -> fail-closed!
+            st1 = EvidenceStore(root / "legacy.sqlite")
+            roles1, prep1 = make_roles(pol, sha)
+            reg1 = registry_for(model=roles1)
+            register_routing_operations(reg1)
+            auth1 = local_authority(reg1)
+            cfg1 = configuration_for(model=roles1, goal="Legacy journal")
+            cfg1["role_models"] = roles1.identity
+            cfg1["role_policy"] = pol
+            try:
+                c1 = RunCoordinator(target_file, st1, reg1, auth1, configuration=cfg1, window_seconds=15)
+                run1 = c1.run_id
+                roles1.bind(c1, prep1)
+                ev1 = c1.once("seed", lambda: c1.master.record("operator", "header_observation", {"ok": True}))
+                req1 = c1.master.record("planner", "model_request", {"role": "planner"})
+                # Legacy checkpoint format: only request_id, NO metered_task_key and NO pre_dispatch_aborted event!
+                c1.once("decision-response/decision/planner/0/issued-initial-1", lambda: {"request_id": req1})
+                loop1 = LlmAnalysis(c1.master, roles1, None, "Legacy journal")
+                with patch.object(ag, "mcp_call", side_effect=AssertionError("Must never dispatch on legacy unknown")):
+                    val1, _ = loop1.decide("planner", "Plan", allowed_actions=[], required_refs=(ev1,))
+                self.assertIsNone(val1)
+                self.assertTrue(any(
+                    f["payload"].get("reason") == "model_response_unknown"
+                    for f in st1.read(run1, c1.master.digest, "model_failure")
+                ))
+                c1.close()
+            finally:
+                st1.close()
+
+            # 2) Unmetered model with issued-initial-1 -> fail-closed (no resend)!
+            st2 = EvidenceStore(root / "unmetered.sqlite")
+            local_m = LocalModelAdapter("lmstudio", "http://127.0.0.1:1234", "scripted")
+            reg2 = registry_for(model=local_m)
+            auth2 = local_authority(reg2)
+            cfg2 = configuration_for(model=local_m, goal="Unmetered crash")
+            try:
+                c2 = RunCoordinator(target_file, st2, reg2, auth2, configuration=cfg2, window_seconds=15)
+                run2 = c2.run_id
+                ev2 = c2.once("seed", lambda: c2.master.record("operator", "header_observation", {"ok": True}))
+                req2 = c2.master.record("planner", "model_request", {"role": "planner"})
+                c2.once("decision-response/decision/planner/0/issued-initial-1", lambda: {"request_id": req2})
+                loop2 = LlmAnalysis(c2.master, local_m, None, "Unmetered crash")
+                with patch.object(local_m, "complete", side_effect=AssertionError("Must never resend unmetered")):
+                    val2, _ = loop2.decide("planner", "Plan", allowed_actions=[], required_refs=(ev2,))
+                self.assertIsNone(val2)
+                self.assertTrue(any(
+                    f["payload"].get("reason") == "model_response_unknown"
+                    for f in st2.read(run2, c2.master.digest, "model_failure")
+                ))
+                c2.close()
+            finally:
+                st2.close()
+
+            # 3) Resume-then-crash replay attack (fence 1 aborts pre-dispatch, fence 2 crashes after claim
+            #    WITHOUT abort_pre_dispatch, fence 3 MUST fail closed as model_response_unknown!)
+            st3 = EvidenceStore(root / "replay_crash.sqlite")
+            roles3, prep3 = make_roles(pol, sha)
+            try:
+                c3a = RunCoordinator(target_file, st3, reg1, auth1, configuration=cfg1, window_seconds=15)
+                run3 = c3a.run_id
+                roles3.bind(c3a, prep3)
+                ev3 = c3a.once("seed", lambda: c3a.master.record("operator", "header_observation", {"ok": True}))
+                def _cancel_prep3(ad, pr, chk):
+                    c3a.master.stop.set()
+                    chk()
+                roles3.prepare = _cancel_prep3
+                with self.assertRaises(AnalysisStopped):
+                    LlmAnalysis(c3a.master, roles3, None, "Legacy journal").decide("planner", "Plan", allowed_actions=[], required_refs=(ev3,))
+                c3a.close(completed=False)
+
+                # Simulate crash on fence 2: claim decision/planner/0 then close without abort_pre_dispatch!
+                c3b = RunCoordinator(target_file, st3, reg1, auth1, run_id=run3, configuration=cfg1, window_seconds=15)
+                self.assertTrue(c3b.journal.claim(run3, "decision/planner/0", c3b.owner, c3b.fence))
+                c3b.close(completed=False)  # Marks decision/planner/0 unknown!
+
+                # Fence 3 resumes: decision/planner/0 recovers via local_read_recovery, but lifecycle[-1] is NOT
+                # decision_pre_dispatch_aborted (fence 2 crashed!) -> MUST fail closed as model_response_unknown!
+                roles3c, prep3c = make_roles(pol, sha)
+                c3c = RunCoordinator(target_file, st3, reg1, auth1, run_id=run3, configuration=cfg1, window_seconds=15)
+                roles3c.bind(c3c, prep3c)
+                with patch.object(ag, "mcp_call", side_effect=AssertionError("Must never resend after fence-2 crash")):
+                    val3, _ = LlmAnalysis(c3c.master, roles3c, None, "Legacy journal").decide("planner", "Plan", allowed_actions=[], required_refs=(ev3,))
+                self.assertIsNone(val3)
+                self.assertTrue(any(
+                    f["payload"].get("reason") == "model_response_unknown"
+                    for f in st3.read(run3, c3c.master.digest, "model_failure")
+                ))
+
+                # 4) Forged abort_pre_dispatch on agent.decision without fenced metered proof -> RecoveryRequired!
+                inv_dec = Invocation("agent.decision", {"role": "analyst", "instruction": "X", "required_refs": [], "constraints": "[]"})
+                c3c.journal.add(run3, "decision/analyst/0", c3c.specification(inv_dec))
+                self.assertTrue(c3c.journal.claim(run3, "decision/analyst/0", c3c.owner, c3c.fence))
+                with self.assertRaises(RecoveryRequired):
+                    c3c.journal.abort_pre_dispatch(
+                        run3, "decision/analyst/0", c3c.owner, c3c.fence, {},
+                        PreDispatchAborted(
+                            AnalysisStopped("forged"),
+                            stage="decision_pre_dispatch",
+                            metadata={"issued_key": "issued-initial-1", "request_id": 1, "metered_task_key": "routing-call/" + "c" * 64, "attempt": 0},
+                        ),
+                    )
+                with self.assertRaises(OwnershipLost):
+                    c3c.journal.abort_pre_dispatch(
+                        run3, "decision/analyst/0", c3c.owner, c3c.fence + 5, {},
+                        PreDispatchAborted(AnalysisStopped("stale"), stage="decision_pre_dispatch"),
+                    )
+                c3c.close(completed=False)
+            finally:
+                st3.close()
+
+    def test_r4_engineer_default_auto_nonce_pre_dispatch_cancel_budget_and_distinct_new_calls(self):
+        """AGCD R4 (R3-F02): invoke_engineer with production default request_nonce=None survives
+        pre-dispatch cancel/deadline/SafePauseReached without nonce drift, fake BudgetExhausted,
+        or orphan waiting tasks; distinct new calls & new analytical evidence are NOT falsely deduped."""
+        import hashlib
+        import time
+        import rea_antigravity_adapter as ag
+        from rea_engineer_gateway import MODE_REVIEW_ONLY, default_engineer_policy, invoke_engineer
+        from rea_operations import Authority, OperationRegistry
+        from rea_orchestrator import AnalysisStopped, EvidenceStore
+        from rea_quality_routing import register_routing_operations
+        from rea_run_coordinator import RunCoordinator
+        from rea_task_store import BudgetExhausted, SafePauseReached, request_safe_pause, request_safe_pause
+
+        with tempfile.TemporaryDirectory(prefix="agcd-r4-eng-") as temp:
+            root = Path(temp)
+            target_file = root / "eng_r4.bin"
+            target_file.write_bytes(b"\x7fELF" + bytes(60) + b"eng-r4\x00")
+            sha = hashlib.sha256(target_file.read_bytes()).hexdigest()
+            log_p = root / "eng_r4.log"
+            eng_out = {
+                "diagnosis": "Default nonce verified.",
+                "critique": "Clean.",
+                "evidence_refs": [1],
+                "proposed_actions": [],
+                "recommended_next_steps": ["Done"],
+                "limitations": ["Fixture"],
+            }
+            br = root / "eng_r4_bridge.py"
+            br.write_text(
+                "#!/usr/bin/env python3\n"
+                "import json, sys\n"
+                "from pathlib import Path\n"
+                f"log = Path({str(log_p)!r})\n"
+                "for line in sys.stdin:\n"
+                "    req = json.loads(line)\n"
+                "    if req.get('method') == 'initialize':\n"
+                "        sys.stdout.write(json.dumps({'jsonrpc':'2.0','id':1,'result':{'protocolVersion':'2025-06-18','serverInfo':{'name':'ankare-antigravity-bridge'}}}) + '\\n')\n"
+                "        sys.stdout.flush()\n"
+                "    elif req.get('method') == 'tools/call':\n"
+                "        name = req['params']['name']\n"
+                "        with log.open('a') as f: f.write(name + '\\n')\n"
+                "        if name == 'antigravity_models':\n"
+                f"            sys.stdout.write(json.dumps({{'jsonrpc':'2.0','id':2,'result':{{'content':[{{'type':'text','text':json.dumps({{'models':{{{MODEL!r}:'Sonnet'}}}})}}],'isError':False}}}}) + '\\n')\n"
+                "        else:\n"
+                f"            sys.stdout.write(json.dumps({{'jsonrpc':'2.0','id':2,'result':{{'content':[{{'type':'text','text':json.dumps({{'requested_model':{MODEL!r},'role':'assistant-engineer','structured_output':{json.dumps(eng_out)},'usage':{{'total_tokens':15}}}})}}],'isError':False}}}}) + '\\n')\n"
+                "        sys.stdout.flush()\n",
+                encoding="utf-8",
+            )
+            br.chmod(0o755)
+
+            prof = enrich_profile(dict(
+                provider="antigravity", base=None, model=MODEL, context=16384,
+                bridge_path=str(DEFAULT_BRIDGE.resolve()), bridge_sha256=ag.BRIDGE_SHA256,
+            ))
+            real_popen = subprocess.Popen
+            def _redir(cmd, *a, **kw):
+                if isinstance(cmd, (list, tuple)) and len(cmd) >= 2 and str(cmd[1]).endswith("ankare_antigravity_mcp_bridge_v4.py"):
+                    cmd = [cmd[0], str(br), *cmd[2:]]
+                return real_popen(cmd, *a, **kw)
+
+            for max_inv in (1, 2):
+                log_p.write_text("", encoding="utf-8")
+                eng_pol = default_engineer_policy(
+                    sha, mode=MODE_REVIEW_ONLY, profile=prof,
+                    transfer={"allow_goal": True, "allow_excerpts": False, "allow_task_scope": True},
+                )
+                eng_pol["max_invocations"] = max_inv
+                st = EvidenceStore(root / f"eng_{max_inv}.sqlite")
+                reg = OperationRegistry()
+                register_routing_operations(reg)
+                auth = Authority("r4", {"local": {"operations": ["routing.inference"], "privileges": ["user"]}})
+                cfg = {"goal": "R4 default nonce", "engineer_policy": eng_pol}
+                try:
+                    # 1) Pre-dispatch cancel on mcp_dispatch_started (appends model_provider_event telemetry!)
+                    c1 = RunCoordinator(target_file, st, reg, auth, configuration=cfg,
+                                        window_seconds=15, budgets={"model_calls": 4, "tokens": 131072})
+                    run_id = c1.run_id
+                    ev1 = c1.once("seed", lambda: c1.master.record("operator", "header_observation", {"ok": True}))
+                    orig_emit = ag.AntigravityMcpAdapter._emit_event
+                    def _cancel_eng(self_ad, payload):
+                        if isinstance(payload, dict) and payload.get("phase") == "mcp_dispatch_started":
+                            c1.master.stop.set()
+                        return orig_emit(self_ad, payload)
+                    with patch.object(ag.AntigravityMcpAdapter, "_emit_event", _cancel_eng), \
+                         patch.object(ag.subprocess, "Popen", side_effect=_redir):
+                        with self.assertRaises(AnalysisStopped):
+                            invoke_engineer(c1, "Auto nonce check", focus_refs=[ev1])
+                    self.assertEqual(st.read(run_id, c1.master.digest, "engineer_invocation_failed"), [])
+                    self.assertTrue(st.read(run_id, c1.master.digest, "model_provider_event"))
+                    c1.close(completed=False)
+                    self.assertEqual(c1.journal.run(run_id)["state"], "paused")
+
+                    # 2) Pre-dispatch wall_deadline (BudgetExhausted) & SafePauseReached also keep logical key stable!
+                    c2 = RunCoordinator(target_file, st, reg, auth, run_id=run_id, configuration=cfg,
+                                        window_seconds=15, budgets={"model_calls": 4, "tokens": 131072})
+                    def _wall_eng(self_ad, payload):
+                        if isinstance(payload, dict) and payload.get("phase") == "prepare_catalog_confirmed" and self_ad._observer is not None:
+                            c2.wall_deadline = time.time() - 1.0
+                        return orig_emit(self_ad, payload)
+                    with patch.object(ag.AntigravityMcpAdapter, "_emit_event", _wall_eng), \
+                         patch.object(ag.subprocess, "Popen", side_effect=_redir):
+                        with self.assertRaises(BudgetExhausted):
+                            invoke_engineer(c2, "Auto nonce check", focus_refs=[ev1])
+                    self.assertEqual(st.read(run_id, c2.master.digest, "engineer_invocation_failed"), [])
+                    c2.close(completed=False)
+                    self.assertEqual(c2.journal.run(run_id)["state"], "paused")
+
+                    # 2b) Pre-dispatch SafePauseReached (real request_safe_pause -> appends operator_pause_requested
+                    #     and operator_safe_pause_reached to evidence!) must ALSO keep auto-nonce stable!
+                    c2b = RunCoordinator(target_file, st, reg, auth, run_id=run_id, configuration=cfg,
+                                         window_seconds=15, budgets={"model_calls": 4, "tokens": 131072})
+                    def _safe_pause_eng(self_ad, payload):
+                        if isinstance(payload, dict) and payload.get("phase") == "prepare_catalog_confirmed":
+                            request_safe_pause(root / f"eng_{max_inv}.sqlite", run_id, reason="r4_eng_safe_pause")
+                        return orig_emit(self_ad, payload)
+                    with patch.object(ag.AntigravityMcpAdapter, "_emit_event", _safe_pause_eng), \
+                         patch.object(ag.subprocess, "Popen", side_effect=_redir):
+                        with self.assertRaises(SafePauseReached):
+                            invoke_engineer(c2b, "Auto nonce check", focus_refs=[ev1])
+                    self.assertEqual(st.read(run_id, c2b.master.digest, "engineer_invocation_failed"), [])
+                    self.assertTrue(st.read(run_id, c2b.master.digest, "operator_safe_pause_reached"))
+                    c2b.close(completed=False)
+                    self.assertEqual(c2b.journal.run(run_id)["state"], "paused")
+
+                    # 3) Resume with request_nonce=None -> reuses exact admission & routing-call task, 0 orphans!
+                    c3 = RunCoordinator(target_file, st, reg, auth, run_id=run_id, configuration=cfg,
+                                        window_seconds=15, budgets={"model_calls": 4, "tokens": 131072})
+                    with patch.object(ag.subprocess, "Popen", side_effect=_redir):
+                        res1 = invoke_engineer(c3, "Auto nonce check", focus_refs=[ev1])
+                    self.assertEqual(res1["proposal"]["diagnosis"], "Default nonce verified.")
+                    tasks_after = c3.journal.tasks(run_id)
+                    self.assertEqual(len(tasks_after), 1)
+                    self.assertEqual(next(iter(tasks_after.values()))["state"], "completed")
+                    self.assertEqual(log_p.read_text().splitlines().count("antigravity_complete"), 1)
+
+                    if max_inv == 2:
+                        # 4) After Call 1 succeeded (engineer_proposal written), a 2nd user call with
+                        #    request_nonce=None MUST NOT be falsely deduped!
+                        with patch.object(ag.subprocess, "Popen", side_effect=_redir):
+                            res2 = invoke_engineer(c3, "Auto nonce check", focus_refs=[ev1])
+                        self.assertNotEqual(res2["proposal_ref"], res1["proposal_ref"])
+                        self.assertEqual(res2["invocation_ordinal"], 2)
+                        self.assertEqual(log_p.read_text().splitlines().count("antigravity_complete"), 2)
+                    c3.close(completed=True)
+                    self.assertEqual(c3.journal.run(run_id)["state"], "completed")
+                finally:
+                    st.close()
+
+            # 5) Explicit fixed request_nonce stays strictly idempotent even after new analytical evidence!
+            eng_pol3 = default_engineer_policy(
+                sha, mode=MODE_REVIEW_ONLY, profile=prof,
+                transfer={"allow_goal": True, "allow_excerpts": False, "allow_task_scope": True},
+            )
+            eng_pol3["max_invocations"] = 3
+            st3 = EvidenceStore(root / "eng_idem.sqlite")
+            reg3 = OperationRegistry()
+            register_routing_operations(reg3)
+            auth3 = Authority("r4", {"local": {"operations": ["routing.inference"], "privileges": ["user"]}})
+            cfg3 = {"goal": "R4 idempotence vs new evidence", "engineer_policy": eng_pol3}
+            log_p.write_text("", encoding="utf-8")
+            try:
+                ci = RunCoordinator(target_file, st3, reg3, auth3, configuration=cfg3,
+                                    window_seconds=15, budgets={"model_calls": 4, "tokens": 131072})
+                ev_a = ci.once("seed", lambda: ci.master.record("operator", "header_observation", {"ok": True}))
+                with patch.object(ag.subprocess, "Popen", side_effect=_redir):
+                    r_fixed1 = invoke_engineer(ci, "Fixed nonce", focus_refs=[ev_a], request_nonce="explicit-n1")
+                    # Add new real analytical evidence
+                    ci.master.record("analyst", "tool_result", {"action": {"operation": "strings"}, "result": {"ok": True}})
+                    r_fixed2 = invoke_engineer(ci, "Fixed nonce", focus_refs=[ev_a], request_nonce="explicit-n1")
+                    # Distinct default-nonce call after new analytical evidence runs as a new call!
+                    r_auto_new = invoke_engineer(ci, "Fixed nonce", focus_refs=[ev_a], request_nonce=None)
+                self.assertEqual(r_fixed1, r_fixed2)
+                self.assertNotEqual(r_auto_new["proposal_ref"], r_fixed1["proposal_ref"])
+                self.assertEqual(log_p.read_text().splitlines().count("antigravity_complete"), 2)
+                ci.close(completed=True)
+            finally:
+                st3.close()
+
+    def test_r4_engineer_post_dispatch_fail_closed_and_concurrent_resume(self):
+        """AGCD R4: Post-Popen cancel on invoke_engineer (both request_nonce=None and fixed nonce)
+        MUST fail closed on resume even though model_provider_stop was appended; concurrent resume
+        never double-dispatches."""
+        import hashlib
+        import threading
+        import time
+        import rea_antigravity_adapter as ag
+        from rea_engineer_gateway import MODE_REVIEW_ONLY, default_engineer_policy, invoke_engineer
+        from rea_operations import Authority, OperationRegistry
+        from rea_orchestrator import EvidenceStore
+        from rea_quality_routing import register_routing_operations
+        from rea_run_coordinator import RunCoordinator
+
+        with tempfile.TemporaryDirectory(prefix="agcd-r4-eng-fc-") as temp:
+            root = Path(temp)
+            target_file = root / "eng_fc.bin"
+            target_file.write_bytes(b"\x7fELF" + bytes(60) + b"eng-fc\x00")
+            sha = hashlib.sha256(target_file.read_bytes()).hexdigest()
+            log_p = root / "eng_fc.log"
+            mode_p = root / "eng_fc_mode.txt"
+            mode_p.write_text("hang", encoding="utf-8")
+            eng_out = {
+                "diagnosis": "Concurrent verified.",
+                "critique": "Clean.",
+                "evidence_refs": [1],
+                "proposed_actions": [],
+                "recommended_next_steps": ["Done"],
+                "limitations": ["Fixture"],
+            }
+            br = root / "eng_fc_bridge.py"
+            br.write_text(
+                "#!/usr/bin/env python3\n"
+                "import json, sys, time\n"
+                "from pathlib import Path\n"
+                f"log = Path({str(log_p)!r})\n"
+                f"mode = Path({str(mode_p)!r})\n"
+                "for line in sys.stdin:\n"
+                "    req = json.loads(line)\n"
+                "    if req.get('method') == 'initialize':\n"
+                "        sys.stdout.write(json.dumps({'jsonrpc':'2.0','id':1,'result':{'protocolVersion':'2025-06-18','serverInfo':{'name':'ankare-antigravity-bridge'}}}) + '\\n')\n"
+                "        sys.stdout.flush()\n"
+                "    elif req.get('method') == 'tools/call':\n"
+                "        name = req['params']['name']\n"
+                "        with log.open('a') as f: f.write(name + '\\n')\n"
+                "        if name == 'antigravity_models':\n"
+                f"            sys.stdout.write(json.dumps({{'jsonrpc':'2.0','id':2,'result':{{'content':[{{'type':'text','text':json.dumps({{'models':{{{MODEL!r}:'Sonnet'}}}})}}],'isError':False}}}}) + '\\n')\n"
+                "        else:\n"
+                "            m = mode.read_text().strip()\n"
+                "            if m == 'hang':\n"
+                "                time.sleep(2.0)\n"
+                "            elif m == 'slow_ok':\n"
+                "                time.sleep(0.25)\n"
+                f"            sys.stdout.write(json.dumps({{'jsonrpc':'2.0','id':2,'result':{{'content':[{{'type':'text','text':json.dumps({{'requested_model':{MODEL!r},'role':'assistant-engineer','structured_output':{json.dumps(eng_out)},'usage':{{'total_tokens':15}}}})}}],'isError':False}}}}) + '\\n')\n"
+                "        sys.stdout.flush()\n",
+                encoding="utf-8",
+            )
+            br.chmod(0o755)
+
+            prof = enrich_profile(dict(
+                provider="antigravity", base=None, model=MODEL, context=16384,
+                bridge_path=str(DEFAULT_BRIDGE.resolve()), bridge_sha256=ag.BRIDGE_SHA256,
+            ))
+            real_popen = subprocess.Popen
+            def _redir(cmd, *a, **kw):
+                if isinstance(cmd, (list, tuple)) and len(cmd) >= 2 and str(cmd[1]).endswith("ankare_antigravity_mcp_bridge_v4.py"):
+                    cmd = [cmd[0], str(br), *cmd[2:]]
+                return real_popen(cmd, *a, **kw)
+
+            for nonce_val in (None, "fixed-post-1"):
+                log_p.write_text("", encoding="utf-8")
+                mode_p.write_text("hang", encoding="utf-8")
+                eng_pol = default_engineer_policy(
+                    sha, mode=MODE_REVIEW_ONLY, profile=prof,
+                    transfer={"allow_goal": True, "allow_excerpts": False, "allow_task_scope": True},
+                )
+                eng_pol["max_invocations"] = 2
+                st = EvidenceStore(root / f"post_{nonce_val}.sqlite")
+                reg = OperationRegistry()
+                register_routing_operations(reg)
+                auth = Authority("r4", {"local": {"operations": ["routing.inference"], "privileges": ["user"]}})
+                cfg = {"goal": "Post-Popen fail-closed", "engineer_policy": eng_pol}
+                try:
+                    c1 = RunCoordinator(target_file, st, reg, auth, configuration=cfg,
+                                        window_seconds=15, wall_seconds=60, budgets={"model_calls": 4, "tokens": 131072})
+                    run_id = c1.run_id
+                    ev1 = c1.once("seed", lambda: c1.master.record("operator", "header_observation", {"ok": True}))
+                    c1.wall_deadline = time.time() + 0.25
+                    with patch.object(ag.subprocess, "Popen", side_effect=_redir):
+                        with self.assertRaises(InferenceUnresolved):
+                            invoke_engineer(c1, "Post-Popen check", focus_refs=[ev1], request_nonce=nonce_val)
+                    c1.close(completed=False)
+                    self.assertEqual(c1.journal.run(run_id)["state"], "approval_required")
+                    self.assertEqual(log_p.read_text().splitlines().count("antigravity_complete"), 1)
+
+                    # Resume MUST refuse resend even though model_provider_stop & engineer_invocation_failed were written!
+                    mode_p.write_text("ok", encoding="utf-8")
+                    c2 = RunCoordinator(target_file, st, reg, auth, run_id=run_id, configuration=cfg,
+                                        window_seconds=15, wall_seconds=60, budgets={"model_calls": 4, "tokens": 131072})
+                    with patch.object(ag.subprocess, "Popen", side_effect=_redir):
+                        with self.assertRaises(RecoveryRequired):
+                            invoke_engineer(c2, "Post-Popen check", focus_refs=[ev1], request_nonce=nonce_val)
+                    self.assertEqual(log_p.read_text().splitlines().count("antigravity_complete"), 1)
+                    c2.close(completed=False)
+                finally:
+                    st.close()
+
+            # Concurrent two-thread resume on same invoke_engineer(request_nonce=None) -> at most 1 complete spawn!
+            log_p.write_text("", encoding="utf-8")
+            mode_p.write_text("slow_ok", encoding="utf-8")
+            eng_pol_c = default_engineer_policy(
+                sha, mode=MODE_REVIEW_ONLY, profile=prof,
+                transfer={"allow_goal": True, "allow_excerpts": False, "allow_task_scope": True},
+            )
+            eng_pol_c["max_invocations"] = 2
+            stc = EvidenceStore(root / "eng_conc.sqlite")
+            regc = OperationRegistry()
+            register_routing_operations(regc)
+            authc = Authority("r4", {"local": {"operations": ["routing.inference"], "privileges": ["user"]}})
+            cfgc = {"goal": "Concurrent resume", "engineer_policy": eng_pol_c}
+            try:
+                cc = RunCoordinator(target_file, stc, regc, authc, configuration=cfgc,
+                                    window_seconds=15, budgets={"model_calls": 4, "tokens": 131072})
+                evc = cc.once("seed", lambda: cc.master.record("operator", "header_observation", {"ok": True}))
+                barrier = threading.Barrier(2)
+                outcomes = []
+                def _worker():
+                    try:
+                        barrier.wait(timeout=5)
+                        r = invoke_engineer(cc, "Concurrent call", focus_refs=[evc])
+                        outcomes.append(("ok", r["proposal_ref"]))
+                    except BaseException as exc:
+                        outcomes.append(("err", type(exc).__name__))
+                with patch.object(ag.subprocess, "Popen", side_effect=_redir):
+                    t1 = threading.Thread(target=_worker)
+                    t2 = threading.Thread(target=_worker)
+                    t1.start(); t2.start()
+                    t1.join(timeout=15); t2.join(timeout=15)
+                self.assertEqual(len(outcomes), 2)
+                self.assertEqual(log_p.read_text().splitlines().count("antigravity_complete"), 1)
+                self.assertTrue(any(k == "ok" for k, _ in outcomes))
+                cc.close(completed=True)
+            finally:
+                stc.close()
+
+    def test_r4_prepared_proof_cleanup_on_all_exit_paths_and_observer_cancel(self):
+        """AGCD R4 (R3-F03): Direct adapter.complete() internal prepare() and direct adapter.prepare()
+        observer cancellation / error clean _prepared_proof on ALL exit paths."""
+        import rea_antigravity_adapter as ag
+        from rea_inference import ProviderRejected
+        from rea_orchestrator import AnalysisStopped
+
+        # 1) Direct complete() internal prepare observer cancel (Adv-R3-9 exact path)
+        a = adapter()
+        def _stop_on_confirm(ev):
+            if ev.get("phase") == "prepare_catalog_confirmed":
+                raise AnalysisStopped("Stopped on confirm")
+        with patch.object(ag, "list_models", return_value={MODEL: "Sonnet"}), \
+             patch.object(ag, "mcp_call") as mc:
+            with a.observing(_stop_on_confirm):
+                with self.assertRaises(AnalysisStopped):
+                    a.complete(envelope(), SCHEMA_ONE)
+            mc.assert_not_called()
+            self.assertIsNone(a._prepared_proof)
+            phases = []
+            with patch.object(ag, "mcp_call", return_value=scripted_result()), \
+                 a.observing(lambda ev: phases.append(ev.get("phase"))):
+                a.complete(envelope(), SCHEMA_ONE)
+            self.assertEqual(phases, ["prepare_catalog_confirmed", "mcp_dispatch_started", "mcp_dispatch_completed"])
+            self.assertIsNone(a._prepared_proof)
+
+        # 2) Direct prepare() observer cancel leaves _prepared_proof=None
+        a2 = adapter()
+        with patch.object(ag, "list_models", return_value={MODEL: "Sonnet"}):
+            with a2.observing(_stop_on_confirm):
+                with self.assertRaises(AnalysisStopped):
+                    a2.prepare()
+        self.assertIsNone(a2._prepared_proof)
+
+        # 3) All failure exit paths from internal prepare() clear _prepared_proof
+        for exc_obj in (
+            AnalysisStopped("stopped"),
+            InferenceNotSent("not sent"),
+            ProviderRejected("rejected"),
+            RuntimeError("unexpected"),
+        ):
+            a3 = adapter()
+            with patch.object(ag, "list_models", side_effect=exc_obj):
+                with self.assertRaises(type(exc_obj)):
+                    a3.complete(envelope(), SCHEMA_ONE)
+            self.assertIsNone(a3._prepared_proof)
+
+    def test_r4_real_cli_engineer_default_nonce_and_critic_followup_replan_resume(self):
+        """AGCD R4: Real rea_engineer_cli.main(['invoke', ...]) with default --nonce=None AND
+        real LlmAnalysis.complete_critic_followup() replanning survive pre-dispatch cancel & resume."""
+        import hashlib
+        import io
+        from contextlib import redirect_stdout, redirect_stderr
+        import rea_antigravity_adapter as ag
+        import rea_engineer_cli as eng_cli
+        from rea_durable_analysis import configuration_for, local_authority, registry_for
+        from rea_engineer_gateway import MODE_REVIEW_ONLY, default_engineer_policy
+        from rea_llm_orchestration import LlmAnalysis
+        from rea_operations import fingerprint
+        from rea_orchestrator import AnalysisStopped, EvidenceStore
+        from rea_quality_routing import register_routing_operations
+        from rea_run_coordinator import RunCoordinator
+
+        with tempfile.TemporaryDirectory(prefix="agcd-r4-cli-replan-") as temp:
+            root = Path(temp)
+            target_file = root / "cli_replan.bin"
+            target_file.write_bytes(b"\x7fELF" + bytes(60) + b"cli-replan\x00")
+            sha = hashlib.sha256(target_file.read_bytes()).hexdigest()
+            eng_log = root / "cli_eng.log"
+            eng_out = {
+                "diagnosis": "CLI default nonce verified.",
+                "critique": "Clean.",
+                "evidence_refs": [1],
+                "proposed_actions": [],
+                "recommended_next_steps": ["Done"],
+                "limitations": ["Fixture"],
+            }
+            br_eng = root / "br_cli_eng.py"
+            br_eng.write_text(
+                "#!/usr/bin/env python3\n"
+                "import json, sys\n"
+                "from pathlib import Path\n"
+                f"log = Path({str(eng_log)!r})\n"
+                "for line in sys.stdin:\n"
+                "    req = json.loads(line)\n"
+                "    if req.get('method') == 'initialize':\n"
+                "        sys.stdout.write(json.dumps({'jsonrpc':'2.0','id':1,'result':{'protocolVersion':'2025-06-18','serverInfo':{'name':'ankare-antigravity-bridge'}}}) + '\\n')\n"
+                "        sys.stdout.flush()\n"
+                "    elif req.get('method') == 'tools/call':\n"
+                "        name = req['params']['name']\n"
+                "        with log.open('a') as f: f.write(name + '\\n')\n"
+                "        if name == 'antigravity_models':\n"
+                f"            sys.stdout.write(json.dumps({{'jsonrpc':'2.0','id':2,'result':{{'content':[{{'type':'text','text':json.dumps({{'models':{{{MODEL!r}:'Sonnet'}}}})}}],'isError':False}}}}) + '\\n')\n"
+                "        else:\n"
+                f"            sys.stdout.write(json.dumps({{'jsonrpc':'2.0','id':2,'result':{{'content':[{{'type':'text','text':json.dumps({{'requested_model':{MODEL!r},'role':'assistant-engineer','structured_output':{json.dumps(eng_out)},'usage':{{'total_tokens':14}}}})}}],'isError':False}}}}) + '\\n')\n"
+                "        sys.stdout.flush()\n",
+                encoding="utf-8",
+            )
+            br_eng.chmod(0o755)
+
+            prof = enrich_profile(dict(
+                provider="antigravity", base=None, model=MODEL, context=16384,
+                bridge_path=str(DEFAULT_BRIDGE.resolve()), bridge_sha256=ag.BRIDGE_SHA256,
+            ))
+            pid_key = fingerprint(prof)
+            pol = validate_policy({
+                "schema": SCHEMA,
+                "target_sha256": sha,
+                "roles": {
+                    r: {"profile": pid_key, "mode": "manual", "locked": True,
+                        "reasoning": copy.deepcopy(LEGACY), "calls": 3,
+                        "full_intervention": False, "rule": "manual-pinned"}
+                    for r in ROLES
+                },
+                "profiles": {pid_key: prof},
+                "authority": copy.deepcopy(AUTHORITY),
+                "transfer": {"allow_goal": True, "allow_excerpts": False, "allow_task_scope": True},
+            }, sha)
+            eng_pol = default_engineer_policy(
+                sha, mode=MODE_REVIEW_ONLY, profile=prof,
+                transfer={"allow_goal": True, "allow_excerpts": False, "allow_task_scope": True},
+            )
+            eng_pol["max_invocations"] = 1
+
+            # 1) Real rea_engineer_cli.main(['invoke', '--job-dir', ..., '--purpose', ...]) (default --nonce=None)
+            job_dir = root / "job"
+            job_dir.mkdir(mode=0o700)
+            fake_engine = root / "fake_engine"
+            fake_engine.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+            fake_engine.chmod(0o755)
+            state_path = job_dir / "state.sqlite"
+            from rea_agent_tools import AgentTools
+            from rea_role_policy import NATIVE_DISPATCH_LIMIT
+            roles_cli, _ = make_roles(pol, sha)
+            tools_cli = AgentTools(fake_engine)
+            reg_cli = registry_for(tools_cli, roles_cli)
+            register_routing_operations(reg_cli)
+            cfg_cli = configuration_for(tools_cli, roles_cli, "CLI default nonce R4", rounds=2)
+            cfg_cli.update(
+                role_policy=pol,
+                role_models=roles_cli.identity,
+                review_order="analysis_before_critic",
+                native_dispatch_limit=NATIVE_DISPATCH_LIMIT,
+                engineer_policy=eng_pol,
+                workflow="rea.goal-static/1",
+            )
+            st_cli = EvidenceStore(state_path)
+            c_cli = RunCoordinator(target_file, st_cli, reg_cli, local_authority(reg_cli),
+                                   configuration=cfg_cli, window_seconds=15, budgets={"model_calls": 4, "tokens": 262144})
+            run_cli = c_cli.run_id
+            ev_cli = c_cli.once("seed", lambda: c_cli.master.record("operator", "header_observation", {"ok": True}))
+            c_cli.close(completed=False)
+            tools_cli.close()
+            st_cli.close()
+
+            (job_dir / "role-policy.json").write_text(json.dumps(pol), encoding="utf-8")
+            (job_dir / "role-policy.json").chmod(0o600)
+            (job_dir / "engineer-policy.json").write_text(json.dumps(eng_pol), encoding="utf-8")
+            (job_dir / "engineer-policy.json").chmod(0o600)
+            run_json = {
+                "run_id": run_cli,
+                "target": str(target_file),
+                "engine": str(fake_engine),
+                "goal": "CLI default nonce R4",
+                "provider": "lmstudio",
+                "base": "http://127.0.0.1:1234",
+                "model": "fixture-local",
+                "role_policy": pol,
+                "role_policy_sha256": fingerprint(pol),
+                "engineer_policy": eng_pol,
+                "engineer_policy_sha256": fingerprint(eng_pol),
+                "native_dispatch_limit": NATIVE_DISPATCH_LIMIT,
+            }
+            (job_dir / "run.json").write_text(json.dumps(run_json), encoding="utf-8")
+            (job_dir / "run.json").chmod(0o600)
+
+            real_popen = subprocess.Popen
+            def _redir_eng(cmd, *a, **kw):
+                if isinstance(cmd, (list, tuple)) and len(cmd) >= 2 and str(cmd[1]).endswith("ankare_antigravity_mcp_bridge_v4.py"):
+                    cmd = [cmd[0], str(br_eng), *cmd[2:]]
+                return real_popen(cmd, *a, **kw)
+
+            # Attempt 1 via real CLI with --nonce omitted (default None): pre-dispatch cancel on mcp_dispatch_started
+            orig_emit = ag.AntigravityMcpAdapter._emit_event
+            def _cancel_cli_once(self_ad, payload):
+                if isinstance(payload, dict) and payload.get("phase") == "mcp_dispatch_started":
+                    raise AnalysisStopped("CLI pre-dispatch cancel")
+                return orig_emit(self_ad, payload)
+            out1, err1 = io.StringIO(), io.StringIO()
+            with patch.object(ag.AntigravityMcpAdapter, "_emit_event", _cancel_cli_once), \
+                 patch.object(ag.subprocess, "Popen", side_effect=_redir_eng), \
+                 redirect_stdout(out1), redirect_stderr(err1):
+                with self.assertRaises(SystemExit) as sx:
+                    eng_cli.main(["invoke", "--job-dir", str(job_dir), "--purpose", "CLI check", "--focus-refs", str(ev_cli)])
+            self.assertEqual(sx.exception.code, 1)
+            self.assertIn("AnalysisStopped", err1.getvalue())
+            self.assertEqual(eng_log.read_text().splitlines(), ["antigravity_models"])
+
+            # Attempt 2 via real CLI with --nonce omitted (default None): resumes cleanly under max_invocations=1!
+            out2, err2 = io.StringIO(), io.StringIO()
+            with patch.object(ag.subprocess, "Popen", side_effect=_redir_eng), \
+                 redirect_stdout(out2), redirect_stderr(err2):
+                eng_cli.main(["invoke", "--job-dir", str(job_dir), "--purpose", "CLI check", "--focus-refs", str(ev_cli)])
+            cli_res = json.loads(out2.getvalue())
+            self.assertEqual(cli_res["proposal"]["diagnosis"], "CLI default nonce verified.")
+            self.assertEqual(eng_log.read_text().splitlines().count("antigravity_complete"), 1)
+            st_chk = EvidenceStore(state_path)
+            try:
+                from rea_task_store import TaskStore
+                ts_chk = TaskStore(st_chk)
+                tasks_cli = ts_chk.tasks(run_cli)
+                self.assertEqual(len(tasks_cli), 1)
+                self.assertEqual(next(iter(tasks_cli.values()))["state"], "completed")
+            finally:
+                st_chk.close()
+
+            # 2) Real LlmAnalysis.complete_critic_followup() replanning pre-dispatch cancel -> clean resume!
+            replan_log = root / "replan.log"
+            replan_dec = {
+                "assessment": "insufficient",
+                "rationale": "Decline further actions after inspecting critic #2.",
+                "hypotheses": [],
+                "evidence_refs": [1, 2],
+                "actions": [],
+                "claims": [],
+                "missing_requirements": ["Done"],
+            }
+            br_rep = root / "br_replan.py"
+            br_rep.write_text(
+                "#!/usr/bin/env python3\n"
+                "import json, sys\n"
+                "from pathlib import Path\n"
+                f"log = Path({str(replan_log)!r})\n"
+                "for line in sys.stdin:\n"
+                "    req = json.loads(line)\n"
+                "    if req.get('method') == 'initialize':\n"
+                "        sys.stdout.write(json.dumps({'jsonrpc':'2.0','id':1,'result':{'protocolVersion':'2025-06-18','serverInfo':{'name':'ankare-antigravity-bridge'}}}) + '\\n')\n"
+                "        sys.stdout.flush()\n"
+                "    elif req.get('method') == 'tools/call':\n"
+                "        name = req['params']['name']\n"
+                "        with log.open('a') as f: f.write(name + '\\n')\n"
+                "        if name == 'antigravity_models':\n"
+                f"            sys.stdout.write(json.dumps({{'jsonrpc':'2.0','id':2,'result':{{'content':[{{'type':'text','text':json.dumps({{'models':{{{MODEL!r}:'Sonnet'}}}})}}],'isError':False}}}}) + '\\n')\n"
+                "        else:\n"
+                f"            sys.stdout.write(json.dumps({{'jsonrpc':'2.0','id':2,'result':{{'content':[{{'type':'text','text':json.dumps({{'requested_model':{MODEL!r},'role':'planner','structured_output':{json.dumps(replan_dec)},'usage':{{'total_tokens':16}}}})}}],'isError':False}}}}) + '\\n')\n"
+                "        sys.stdout.flush()\n",
+                encoding="utf-8",
+            )
+            br_rep.chmod(0o755)
+            st_rep = EvidenceStore(root / "replan.sqlite")
+            roles_rp1, prep_rp1 = make_roles(pol, sha)
+            reg_rp = registry_for(model=roles_rp1)
+            register_routing_operations(reg_rp)
+            cfg_rp = configuration_for(model=roles_rp1, goal="Replan R4")
+            cfg_rp["role_models"] = roles_rp1.identity
+            cfg_rp["role_policy"] = pol
+            try:
+                crp1 = RunCoordinator(target_file, st_rep, reg_rp, local_authority(reg_rp),
+                                      configuration=cfg_rp, window_seconds=15, budgets={"model_calls": 6, "tokens": 524288})
+                run_rp = crp1.run_id
+                roles_rp1.bind(crp1, prep_rp1)
+                tr_id = crp1.once("tr", lambda: crp1.master.record("analyst", "tool_result", {
+                    "action": {"operation": "headers", "procedure": ""}, "result": {"engine": "readelf"},
+                    "status": "observed", "limitations": [],
+                }))
+                critique = {
+                    "assessment": "insufficient",
+                    "rationale": "Observed headers #1; suggest functions.",
+                    "hypotheses": [],
+                    "evidence_refs": [tr_id],
+                    "actions": [{"operation": "functions", "procedure": ""}],
+                    "claims": [],
+                }
+                cr_id = crp1.once("cr", lambda: crp1.master.record("critic", "agent_decision", {
+                    "role": "critic", "decision": critique, "model": MODEL, "transport": {}, "usage": {},
+                }, [tr_id]))
+                loop_rp1 = LlmAnalysis(crp1.master, roles_rp1, None, "Replan R4")
+                pl_rp = roles_rp1.expected("planner")
+                orig_rp_emit = pl_rp._emit_event
+                def _cancel_replan(payload):
+                    if isinstance(payload, dict) and payload.get("phase") == "mcp_dispatch_started":
+                        crp1.master.stop.set()
+                    return orig_rp_emit(payload)
+                with patch.object(pl_rp, "_emit_event", side_effect=_cancel_replan), \
+                     patch.object(ag, "trusted_bridge", return_value=br_rep), \
+                     patch.object(ag, "bridge_digest", return_value=ag.BRIDGE_SHA256):
+                    with self.assertRaises(AnalysisStopped):
+                        loop_rp1.complete_critic_followup(critique, cr_id)
+                crp1.close(completed=False)
+                self.assertEqual(crp1.journal.run(run_rp)["state"], "paused")
+
+                roles_rp2, prep_rp2 = make_roles(pol, sha)
+                crp2 = RunCoordinator(target_file, st_rep, reg_rp, local_authority(reg_rp), run_id=run_rp,
+                                      configuration=cfg_rp, window_seconds=15, budgets={"model_calls": 6, "tokens": 524288})
+                roles_rp2.bind(crp2, prep_rp2)
+                loop_rp2 = LlmAnalysis(crp2.master, roles_rp2, None, "Replan R4")
+                with patch.object(ag, "trusted_bridge", return_value=br_rep), \
+                     patch.object(ag, "bridge_digest", return_value=ag.BRIDGE_SHA256):
+                    loop_rp2.complete_critic_followup(critique, cr_id)
+                self.assertEqual(loop_rp2.followup_state, "planner_declined_or_failed")
+                self.assertEqual(st_rep.read(run_rp, crp2.master.digest, "model_failure"), [])
+                self.assertEqual(replan_log.read_text().splitlines().count("antigravity_complete"), 1)
+                crp2.close(completed=True)
+                self.assertEqual(crp2.journal.run(run_rp)["state"], "completed")
+            finally:
+                st_rep.close()
+
 
 if __name__=="__main__":
     unittest.main()

@@ -778,6 +778,7 @@ class AntigravityMcpAdapter:
             "catalog_models_count": len(models),
         }
         observed_now = self._observer is not None
+        self._emit_event(confirm_event)
         with self.lock:
             self._prepared_proof = {
                 "model": self.model,
@@ -789,7 +790,6 @@ class AntigravityMcpAdapter:
                 "emitted_to_observer": observed_now,
                 "event": copy.deepcopy(confirm_event),
             }
-        self._emit_event(confirm_event)
         return dict(state="model_catalogue_confirmed", requested_model=self.model,
                     gui_required=False, cli_launch="on_demand", cli_persistent=False,
                     actual_model_verified=False, inference_verified=False,
@@ -837,11 +837,13 @@ class AntigravityMcpAdapter:
             if not proof.get("emitted_to_observer") and self._observer is not None:
                 self._emit_event(copy.deepcopy(proof["event"]))
         else:
-            with _binding_check(check):
-                self.prepare(check=check)
-            # Clear proof produced by our own internal prepare() so it cannot carry over.
-            with self.lock:
-                self._prepared_proof = None
+            try:
+                with _binding_check(check):
+                    self.prepare(check=check)
+            finally:
+                # Clear proof produced by our own internal prepare() on ALL exit paths so it cannot carry over.
+                with self.lock:
+                    self._prepared_proof = None
         check()
         if not self.gate.acquire(timeout=max(1, timeout or self.request_timeout)):
             raise InferenceNotSent("Antigravity model gate unavailable")

@@ -406,6 +406,42 @@ class RoleModels:
         if self.assured:scope+='/assurance-v3/'+fingerprint(self.assured_policy['guarantees']['roles'][role])
         return scope
 
+    def inspect_dispatch_state(self,messages,schema,*,fence=None):
+        """Read-only inspection across primary and all fallback bench tasks for this logical call."""
+        role,_,meter=self.selected(messages)
+        options=self.admission_options(role,meter,messages,schema)
+        primary=meter.inspect_dispatch_state(messages,schema,admission_identity=options.get('admission_identity'),fence=fence)
+        task_keys=list(primary['task_keys'])
+        completed=bool(primary['completed'])
+        unstarted=bool(primary['unstarted'])
+        any_ambiguous=bool(primary['any_dispatched_or_ambiguous'])
+        _,bench=self._fallback_bench_for(role)
+        if bench and self.coordinator is not None:
+            for idx,fb_adapter in enumerate(bench,start=1):
+                fb_meter=MeteredAdapter(
+                    fb_adapter,self.coordinator,
+                    dict(id=f'{role}-fallback-{idx}',provider=fb_adapter.identity['provider'],cost_per_call_micros=0),
+                    self.scope(role,fb_adapter)+f'/fallback-{idx}',{},self.prepare,reserved=not self.assured)
+                fb_state=fb_meter.inspect_dispatch_state(
+                    messages,schema,admission_identity=options.get('admission_identity'),fence=fence)
+                task_keys.append(fb_state['task_key'])
+                if fb_state['any_dispatched_or_ambiguous']:
+                    any_ambiguous=True
+                    unstarted=False
+                elif fb_state['completed']:
+                    unstarted=False
+                    # Check whether fallback committed an accepted response
+                    if self._completed_fallback_receipt(role,messages,schema) is not None:
+                        completed=True
+        return dict(
+            primary,
+            task_keys=task_keys,
+            completed=completed,
+            unstarted=unstarted,
+            any_dispatched_or_ambiguous=any_ambiguous,
+            has_pre_dispatch_abort_event=bool(unstarted and not any_ambiguous and primary['has_pre_dispatch_abort_event']),
+        )
+
     def has_response(self,messages,schema):
         role,_,meter=self.selected(messages)
         options=self.admission_options(role,meter,messages,schema)
@@ -435,17 +471,37 @@ class RoleModels:
         if prior_fb is not None:
             return prior_fb
         key=inference_key(self.scope(role,self.expected(role)),messages,schema)
+        primary_state=meter.inspect_dispatch_state(messages,schema,admission_identity=options.get('admission_identity'))
+        primary_task_key=primary_state['task_key']
+        def _record_pre_meter_abort(stop_exc):
+            if c is not None and c.fence is not None and primary_state['unstarted']:
+                c.journal.record_pre_dispatch_abort(
+                    c.run_id, primary_task_key, c.owner, c.fence,
+                    stage='role_models_pre_meter_check', cause=stop_exc,
+                )
         if not self.has_response(messages,schema):
-            c.master.check()
-            check()
+            from rea_orchestrator import AnalysisStopped
+            from rea_task_store import SafePauseReached
+            try:
+                c.master.check()
+                check()
+            except (AnalysisStopped,BudgetExhausted,SafePauseReached) as stop_exc:
+                _record_pre_meter_abort(stop_exc)
+                raise
             def reserve():
                 # once holds BEGIN IMMEDIATE: parallel roles cannot overbook a group.
                 rows=c.journal.db.execute("SELECT payload FROM durable_checkpoints WHERE run=? AND key LIKE 'role-model-admission/%'",(c.run_id,)).fetchall()
                 count=sum(json.loads(row[0])['state']['result']['group']==group for row in rows)
                 if count>=self.limits[group]:raise BudgetExhausted('Role model group budget exhausted: '+group)
-                return dict(role=role,group=group,ordinal=count+1,identity=meter.identity)
+                return dict(role=role,group=group,ordinal=count+1,identity=meter.identity,task_key=primary_task_key)
             c.once('role-model-admission/'+key,reserve)
-        check()
+        from rea_orchestrator import AnalysisStopped
+        from rea_task_store import SafePauseReached
+        try:
+            check()
+        except (AnalysisStopped,BudgetExhausted,SafePauseReached) as stop_exc:
+            _record_pre_meter_abort(stop_exc)
+            raise
         try:
             res=meter.complete(messages,schema,check=check,timeout=timeout,**options)
             cp=c.journal.load_checkpoint(c.run_id,'role-overrides')

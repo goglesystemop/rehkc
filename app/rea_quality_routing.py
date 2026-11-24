@@ -283,6 +283,53 @@ class MeteredAdapter:
     def identity(self):return self.adapter.identity
     @property
     def calls(self):return self.adapter.calls
+    def inspect_dispatch_state(self,messages,schema,*,admission_identity=None,fence=None):
+        """Read-only inspection of the durable ledger state for this exact logical inference."""
+        from rea_inference_receipts import enabled,binding_for
+        if enabled(self.adapter):
+            binding=binding_for(self,messages,schema,admission_identity)
+            request=binding['request']
+            task_key='routing-v2/'+request
+            version=2
+        else:
+            if admission_identity is not None:raise ValueError('Version2 receipt required')
+            request=inference_key(self.child_id,messages,schema)
+            task_key='routing-call/'+request
+            version=1
+        task=self.parent.journal.tasks(self.parent.run_id).get(task_key)
+        task_state=task.get('state') if isinstance(task,dict) else None
+        task_attempts=task.get('attempts',0) if isinstance(task,dict) else 0
+        completed=bool(task_state=='completed')
+        unstarted=bool(task is None or (task_state=='waiting' and not task_attempts and task.get('receipt') is None))
+        any_dispatched_or_ambiguous=bool(task is not None and not completed and not unstarted)
+        events=self.parent.journal.task_events(self.parent.run_id,task_key)
+        lifecycle=[
+            (seq,ev,pl) for seq,ev,pl in events
+            if ev not in ('scheduled','resource_discovered','reconciliation')
+        ]
+        latest_abort=lifecycle[-1] if (lifecycle and lifecycle[-1][1] in ('pre_dispatch_aborted','pre_claim_aborted')) else None
+        abort_fence=latest_abort[2].get('fence') if latest_abort is not None else None
+        abort_seq=latest_abort[0] if latest_abort is not None else None
+        has_abort=bool(
+            latest_abort is not None
+            and unstarted
+            and (fence is None or abort_fence==fence)
+        )
+        return dict(
+            version=version,
+            task_key=task_key,
+            request=request,
+            task_keys=[task_key],
+            task_state=task_state,
+            task_attempts=task_attempts,
+            completed=completed,
+            unstarted=unstarted,
+            any_dispatched_or_ambiguous=any_dispatched_or_ambiguous,
+            has_pre_dispatch_abort_event=has_abort,
+            abort_fence=abort_fence,
+            abort_seq=abort_seq,
+        )
+
     def has_response(self,messages,schema,*,admission_identity=None):
         from rea_inference_receipts import enabled,binding_for,OP
         if enabled(self.adapter):
@@ -323,15 +370,20 @@ class MeteredAdapter:
         prep_error=None
         if existing is None or (existing.get('state')=='waiting' and not existing.get('attempts')):
             def pre_guard():p.master.check();check()
-            pre_guard()
             # Run read-only model preparation BEFORE claiming routing.inference so a
             # pre-dispatch cancel/deadline during catalog check never creates a false
             # failed/unknown durable inference attempt.
             try:
+                pre_guard()
                 self.prepare(self.adapter,dict(self.profile,allow_load=False),pre_guard)
                 pre_guard()
                 prepared_outside=True
-            except (AnalysisStopped,BudgetExhausted,SafePauseReached):
+            except (AnalysisStopped,BudgetExhausted,SafePauseReached) as stop_exc:
+                if p.fence is not None:
+                    p.journal.record_pre_dispatch_abort(
+                        p.run_id, task_key, p.owner, p.fence,
+                        stage='routing_v1_pre_claim_prepare', cause=stop_exc,
+                    )
                 raise
             except RecoveryRequired:
                 raise

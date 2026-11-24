@@ -14,7 +14,7 @@ from rea_orchestrator import Context, EvidenceStore, MasterOrchestrator, Task, A
 from rea_orchestration import header_agent, minimal_header_agent, strings_agent, validation_agent
 from rea_ida import IDA_OPERATIONS, PROCEDURE, compare_static_findings
 from rea_operations import Invocation
-from rea_task_store import RecoveryRequired, SafePauseReached
+from rea_task_store import BudgetExhausted, RecoveryRequired, SafePauseReached
 from rea_decision_repair import DecisionRejected, validate_decision, output_rejection, constrain_citations as cite_schema
 from rea_task_contract import bound_contract, OPERATION_ENGINES
 from rea_claims import CLAIM, collect as collect_claims
@@ -992,6 +992,63 @@ class LlmAnalysis:
             verify_handoff(self,role,frozen)
         if contract_input and inputs.get('task_contract')!=contract_input:
             raise RecoveryRequired('Frozen task contract changed')
+        def _get_metered_inspector():
+            if c is None:
+                return None
+            if response_ready is not None:
+                owner_obj = getattr(response_ready, '__self__', None)
+                owner_coord = getattr(owner_obj, 'parent', getattr(owner_obj, 'coordinator', None))
+                fn = getattr(owner_obj, 'inspect_dispatch_state', None)
+                if callable(fn) and owner_coord is c:
+                    return fn
+            owner_coord = getattr(self.model, 'parent', getattr(self.model, 'coordinator', None))
+            fn = getattr(self.model, 'inspect_dispatch_state', None)
+            if callable(fn) and owner_coord is c:
+                return fn
+            return None
+        metered_inspect = _get_metered_inspector()
+        def _is_proven_pre_dispatch_resume(issued_key_name, issued_record, attempt_idx, msgs, sch):
+            """Return True ONLY when fenced durable journal proofs confirm that this exact
+            (decision_key, issued_key, request_id, metered_task_key) aborted synchronously
+            before any subprocess spawn or remote network dispatch, with no unverified
+            execution or crash afterwards."""
+            if c is None or decision_key is None or metered_inspect is None or not isinstance(issued_record, dict):
+                return False
+            expected_task_key = issued_record.get('metered_task_key')
+            req_id = issued_record.get('request_id')
+            if (not isinstance(expected_task_key, str)
+                    or not expected_task_key.startswith(('routing-call/', 'routing-v2/'))
+                    or type(req_id) is not int):
+                return False
+            state = metered_inspect(msgs, sch)
+            if (state['task_key'] != expected_task_key
+                    or not state['unstarted']
+                    or state['any_dispatched_or_ambiguous']
+                    or state['completed']
+                    or not state['has_pre_dispatch_abort_event']):
+                return False
+            dec_events = c.journal.task_events(self.master.run_id, decision_key)
+            lifecycle = [
+                (seq, ev, pl) for seq, ev, pl in dec_events
+                if ev not in ('scheduled', 'resource_discovered', 'reconciliation')
+            ]
+            if lifecycle and lifecycle[-1][1] == 'running' and lifecycle[-1][2].get('fence') == c.fence:
+                lifecycle = lifecycle[:-1]
+            if not lifecycle:
+                return False
+            _last_seq, last_ev, last_pl = lifecycle[-1]
+            if last_ev != 'decision_pre_dispatch_aborted' or last_pl.get('stage') != 'decision_pre_dispatch':
+                return False
+            meta = last_pl.get('metadata') if isinstance(last_pl.get('metadata'), dict) else {}
+            if (meta.get('issued_key') != issued_key_name
+                    or meta.get('request_id') != req_id
+                    or meta.get('metered_task_key') != expected_task_key
+                    or meta.get('attempt') != attempt_idx):
+                return False
+            abort_fence = last_pl.get('fence')
+            if type(abort_fence) is not int or abort_fence != state.get('abort_fence'):
+                return False
+            return True
         generation=c.journal.tasks(self.master.run_id)[decision_key]['attempts'] if c else 1
         first = None
         for attempt in range(2):
@@ -1024,17 +1081,26 @@ class LlmAnalysis:
                 if once('context-request-'+str(attempt),lambda:envelope)!=envelope:
                     raise RecoveryRequired('Persisted context request changed')
             outcome=saved('outcome-'+str(attempt))
+            issued_key=None
+            pre_dispatch_resumable=False
             if outcome is None:
                 # Shared initial-response recovery. Unmetered Planner/Analysis
                 # (and ordinary Critic) used per-attempt issuance keys: a new
                 # local compute attempt must not hide an older lost inference.
                 # Routed calls retain their stronger MeteredAdapter ledger.
                 closing=instruction.startswith(CLOSING_REVIEW)
-                issued=saved('issued-closure') if closing else None
+                if closing:
+                    issued_key='issued-closure'
+                    issued=saved(issued_key)
+                else:
+                    issued=None
                 if not attempt and not closing and response_call is None:
                     for previous in range(generation,0,-1):
-                        issued=saved('issued-initial-'+str(previous))
-                        if issued is not None:break
+                        cand_key='issued-initial-'+str(previous)
+                        issued=saved(cand_key)
+                        if issued is not None:
+                            issued_key=cand_key
+                            break
                 # Persisted transport failure reports keep the existing
                 # bounded outage recovery. Absence of a response/failure record
                 # after process death is a different, ambiguous situation.
@@ -1045,37 +1111,52 @@ class LlmAnalysis:
                     for r in ctx.evidence('role_model_reassignment')))
                 if reassigned:
                     issued=None
+                    issued_key=None
                 recorded_failure=bool(issued and not closing and any(
                     issued['request_id'] in e['parents'] and e['payload'].get('retryable_transport_failure') is True
                     for e in ctx.evidence('model_failure')))
                 if (not attempt and issued is not None and not recorded_failure
                         and not (response_ready is not None and response_ready(messages(),schema))):
-                    def unknown_initial():
-                        reason='closing_response_unknown' if closing else 'model_response_unknown'
-                        ident=ctx.publish('model_failure',dict(role=role,reason=reason,
-                            retryable_transport_failure=False,repairable=False),[issued['request_id']])
-                        return dict(value=None,id=issued['request_id'],terminal_evidence=ident,
-                                    repairable=False,reason=reason)
-                    outcome=once('outcome-0',unknown_initial)
+                    if _is_proven_pre_dispatch_resume(issued_key, issued, 0, messages(), schema):
+                        pre_dispatch_resumable=True
+                    else:
+                        def unknown_initial():
+                            reason='closing_response_unknown' if closing else 'model_response_unknown'
+                            ident=ctx.publish('model_failure',dict(role=role,reason=reason,
+                                retryable_transport_failure=False,repairable=False),[issued['request_id']])
+                            return dict(value=None,id=issued['request_id'],terminal_evidence=ident,
+                                        repairable=False,reason=reason)
+                        outcome=once('outcome-0',unknown_initial)
             if outcome is None:
                 # A repair with a lost response is ambiguous. Never dispatch it again,
                 # even if the parent compute task is safely retried after a crash.
                 # A metered receipt can survive its parent decision. Reuse that
                 # parent's issued reservation rather than charging inference twice.
-                issued=saved('issued-repair') if attempt else issued if response_ready is not None else None
-                if issued is not None and not (response_ready is not None and response_ready(messages(),schema)):
-                    def uncertain():
-                        ident=ctx.publish('model_repair_outcome',dict(role=role,state='unknown',
-                            reason='Repair response lost; second repair refused'),[issued['request_id']])
-                        return dict(value=None,id=issued['request_id'],terminal_evidence=ident,
-                            repairable=False,reason='repair_response_unknown')
-                    outcome=once('outcome-1',uncertain)
+                if attempt:
+                    issued_key='issued-repair'
+                    issued=saved('issued-repair')
+                elif pre_dispatch_resumable:
+                    pass
                 else:
+                    issued=issued if response_ready is not None else None
+                if issued is not None and not pre_dispatch_resumable and not (response_ready is not None and response_ready(messages(),schema)):
+                    if attempt and _is_proven_pre_dispatch_resume('issued-repair', issued, 1, messages(), schema):
+                        pre_dispatch_resumable=True
+                    else:
+                        def uncertain():
+                            ident=ctx.publish('model_repair_outcome',dict(role=role,state='unknown',
+                                reason='Repair response lost; second repair refused'),[issued['request_id']])
+                            return dict(value=None,id=issued['request_id'],terminal_evidence=ident,
+                                repairable=False,reason='repair_response_unknown')
+                        outcome=once('outcome-1',uncertain)
+                if outcome is None:
                     if issued is None:
+                        initial=('issued-closure' if instruction.startswith(CLOSING_REVIEW) else
+                                 'issued-initial' if response_call is not None else 'issued-initial-'+str(generation))
+                        issued_key='issued-repair' if attempt else initial
                         def issue():
                             check()
                             if c:
-                                from rea_task_store import BudgetExhausted
                                 used=c.journal.run(self.master.run_id)['consumed']['model_calls']
                                 limit=getattr(self.model,'max_calls',getattr(getattr(self.model,'local',None),'max_calls',12))
                                 if used>limit:raise BudgetExhausted('Persistent adapter call budget exhausted')
@@ -1089,15 +1170,21 @@ class LlmAnalysis:
                             if attempt:
                                 ctx.publish('model_repair_attempt',dict(role=role,attempt=1,
                                     rejected_request=first['id'],feedback=feedback),[first['id'],request_id])
-                            return dict(request_id=request_id)
+                            rec=dict(request_id=request_id)
+                            if metered_inspect is not None:
+                                mstate=metered_inspect(messages(),schema)
+                                rec.update(
+                                    metered_task_key=mstate['task_key'],
+                                    metered_version=mstate['version'],
+                                    metered_request=mstate['request'],
+                                )
+                            return rec
                         # Initial transport recovery retains its existing two-parent-attempt
                         # limit. Repair issuance is one immutable checkpoint across resumes.
                         try:
                             factor=4 if getattr(self.model,'cloud',None) is not None else 2
-                            initial=('issued-closure' if instruction.startswith(CLOSING_REVIEW) else
-                                     'issued-initial' if response_call is not None else 'issued-initial-'+str(generation))
                             call_factor=2 if response_call is not None and getattr(self.model,'provider',None)=='ollama' else 1
-                            issued=once('issued-repair' if attempt else initial,issue,
+                            issued=once(issued_key,issue,
                                 charges=dict(model_calls=call_factor,tokens=factor*(
                                     frozen['context_manifest']['budget']['client_context']+frozen['context_manifest']['budget']['output_reservation']
                                     if self.context_policy else self.model.context+self.model.output_tokens)))
@@ -1112,7 +1199,6 @@ class LlmAnalysis:
                         try:
                             return ctx.publish(kind,payload,parents)
                         except Exception as pub_exc:
-                            from rea_task_store import BudgetExhausted
                             if not isinstance(pub_exc,(AnalysisStopped,BudgetExhausted)):
                                 return None
                             from rea_analysis import signature
@@ -1141,8 +1227,56 @@ class LlmAnalysis:
                             h=inputs['phase_handoff'];citation_options['claim_evidence_refs']=[
                                 *[r['evidence_ref'] for r in h['analytical_evidence']],*h['validation_refs']]
                         validate_decision(value,schema,required_refs,allowed_actions,self.contract,**citation_options)
+                    except (AnalysisStopped,BudgetExhausted,SafePauseReached) as stop_exc:
+                        if c is not None and decision_key is not None and metered_inspect is not None and isinstance(issued,dict):
+                            expected_tk=issued.get('metered_task_key')
+                            if isinstance(expected_tk,str) and issued_key:
+                                st=metered_inspect(messages(),schema,fence=c.fence)
+                                if (st['task_key']==expected_tk
+                                        and st['unstarted']
+                                        and not st['any_dispatched_or_ambiguous']
+                                        and not st['completed']
+                                        and st['has_pre_dispatch_abort_event']):
+                                    from rea_inference import PreDispatchAborted
+                                    raise PreDispatchAborted(
+                                        stop_exc,
+                                        stage='decision_pre_dispatch',
+                                        metadata=dict(
+                                            decision_key=decision_key,
+                                            issued_key=issued_key,
+                                            request_id=request_id,
+                                            metered_task_key=expected_tk,
+                                            checked_task_keys=list(st.get('task_keys') or [expected_tk]),
+                                            attempt=attempt,
+                                        ),
+                                    ) from stop_exc
+                        if isinstance(stop_exc,RecoveryRequired):
+                            if hasattr(stop_exc,'provenance') or isinstance(stop_exc,BudgetExhausted):
+                                _publish_stop_evidence('model_provider_stop',dict(
+                                    reason=type(stop_exc).__name__,
+                                    provenance=getattr(stop_exc,'provenance',{}),
+                                    **(dict(detail=str(stop_exc)[:240]) if isinstance(stop_exc,BudgetExhausted) else {}),
+                                ),[request_id])
+                            raise
+                        # Non-proven AnalysisStopped falls through to standard post-call handling:
+                        # if master.stop/deadline is active, check() re-raises AnalysisStopped;
+                        # otherwise deterministic fixture cancellation is recorded as non-switchable model_failure.
+                        check()
+                        rejected=output_rejection(stop_exc,schema,required_refs,allowed_actions,self.contract)
+                        reason=rejected.code if rejected else str(stop_exc)[:2000]
+                        def stop_failure():
+                            ident=ctx.publish('model_failure',dict(role=role,reason=reason,
+                                error_type=type(stop_exc).__name__,retryable_transport_failure=False,
+                                repairable=False,repair_attempt=attempt,
+                                policy='retain deterministic evidence; at most one validated regeneration',
+                                rejected_response=response or getattr(stop_exc,'response',None)),[request_id])
+                            if attempt:
+                                ctx.publish('model_repair_outcome',dict(role=role,state='rejected',reason=reason),[ident,request_id])
+                            return dict(value=None,id=request_id,rejection_evidence=ident,
+                                repairable=False,reason=reason)
+                        outcome=once('outcome-'+str(attempt),stop_failure)
+                        with self.lock:self.failures+=1
                     except RecoveryRequired as exc:
-                        from rea_task_store import BudgetExhausted
                         if hasattr(exc,'provenance') or isinstance(exc,BudgetExhausted):
                             _publish_stop_evidence('model_provider_stop',dict(
                                 reason=type(exc).__name__,
