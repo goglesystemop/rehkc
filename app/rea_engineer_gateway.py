@@ -1060,11 +1060,20 @@ def _build_engineer_prepare(profile, transfer):
                 )
             if prov == 'chatgpt' and hasattr(adapter, 'store') and hasattr(adapter, 'account_binding'):
                 adapter.store.assert_binding(adapter.account_binding)
-            if prov == 'antigravity' and hasattr(adapter, 'bridge_path') and hasattr(adapter, 'bridge_sha256'):
-                from rea_antigravity_adapter import bridge_digest
-                if bridge_digest(adapter.bridge_path) != adapter.bridge_sha256:
-                    raise RecoveryRequired('Sabitlenmiş Antigravity MCP köprüsü değişmiş')
-            return adapter.prepare()
+            if prov == 'antigravity':
+                import inspect
+                from rea_antigravity_adapter import _binding_check, bridge_digest
+                if hasattr(adapter, 'bridge_path') and hasattr(adapter, 'bridge_sha256'):
+                    if bridge_digest(adapter.bridge_path) != adapter.bridge_sha256:
+                        raise RecoveryRequired('Sabitlenmiş Antigravity MCP köprüsü değişmiş')
+                with _binding_check(check):
+                    res = adapter.prepare(check=check) if 'check' in inspect.signature(adapter.prepare).parameters else adapter.prepare()
+                check()
+                return res
+            import inspect
+            res = adapter.prepare(check=check) if 'check' in inspect.signature(adapter.prepare).parameters else adapter.prepare()
+            check()
+            return res
         if prov == 'ollama':
             tags = adapter.request('/api/tags', None, check, 10)['models']
             if not any(x.get('name') == profile['model'] or x.get('model') == profile['model'] for x in tags):

@@ -155,8 +155,18 @@ def make_adapter(profile,policy):
 
 def prepare_local(adapter,profile,check):
     """Only installed models; NEVER unload, download, update, or start a server."""
+    import inspect
     check()
-    if profile['provider']=='chatgpt':return adapter.prepare()
+    if profile['provider']=='antigravity':
+        from rea_antigravity_adapter import _binding_check
+        with _binding_check(check):
+            res=adapter.prepare(check=check) if 'check' in inspect.signature(adapter.prepare).parameters else adapter.prepare()
+        check()
+        return res
+    if profile['provider'] in ('chatgpt','gemini'):
+        res=adapter.prepare(check=check) if 'check' in inspect.signature(adapter.prepare).parameters else adapter.prepare()
+        check()
+        return res
     if profile['provider']=='ollama':
         catalog=adapter.request('/api/tags',None,check)['models']
         match=[x for x in catalog if x.get('name')==profile['model'] or x.get('model')==profile['model']]
@@ -250,7 +260,7 @@ def _publish_stop_evidence(ctx, kind, payload, parents=()):
         return ctx.publish(kind, payload, parents)
     except Exception as pub_exc:
         from rea_orchestrator import AnalysisStopped
-        if not isinstance(pub_exc, AnalysisStopped):
+        if not isinstance(pub_exc, (AnalysisStopped, BudgetExhausted)):
             return None
         from rea_analysis import signature
         if signature(ctx.master.path) != ctx.master.before:
@@ -307,6 +317,27 @@ class MeteredAdapter:
         # Checkpoint JSON uses canonical object order. Hash JSON content as a
         # value, not an order-sensitive serialized string, across worker restarts.
         p=self.parent;request=inference_key(self.child_id,messages,schema)
+        task_key='routing-call/'+request
+        existing=p.journal.tasks(p.run_id).get(task_key)
+        prepared_outside=False
+        if existing is None or (existing.get('state')=='waiting' and not existing.get('attempts')):
+            def pre_guard():p.master.check();check()
+            pre_guard()
+            # Run read-only model preparation BEFORE claiming routing.inference so a
+            # pre-dispatch cancel/deadline during catalog check never creates a false
+            # failed/unknown durable inference attempt.
+            try:
+                self.prepare(self.adapter,dict(self.profile,allow_load=False),pre_guard)
+                pre_guard()
+                prepared_outside=True
+            except (AnalysisStopped,BudgetExhausted,RecoveryRequired):
+                # Note: ProviderRejected/ModelUnavailable are RecoveryRequired subclasses;
+                # only let pure stop/cancel/deadline or pre-dispatch unavailability escape
+                # before p.execute if it is NOT an error that callers expect receipted inside p.execute.
+                raise
+            except (OSError,MemoryError,ValueError):
+                # Let p.execute record the deterministic negative/not_sent receipt as before.
+                prepared_outside=False
         invocation=Invocation('routing.inference',dict(request=request,profile=self.profile['id']))
         def execute(ctx,params):
             def guard():p.master.check();check()
@@ -316,7 +347,8 @@ class MeteredAdapter:
             try:
                 # Fresh resource discovery for NEW requests only. A completed
                 # response can be replayed without contacting a remote service.
-                self.prepare(self.adapter,dict(self.profile,allow_load=False),guard)
+                if not prepared_outside:
+                    self.prepare(self.adapter,dict(self.profile,allow_load=False),guard)
                 observer=getattr(self.adapter,'observing',None)
                 def _observe_provider(event):
                     if isinstance(event,dict) and event.get('phase') in ('mcp_dispatch_unresolved','mcp_dispatch_rejected'):

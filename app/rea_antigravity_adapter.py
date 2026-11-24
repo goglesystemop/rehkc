@@ -3,13 +3,15 @@
 Only uses an installed authenticated CLI; never extracts OAuth material or
 speaks private endpoints. Remote transport outcomes are never auto-retried.
 """
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 import copy
+import errno
 import hashlib
 import json
 import os
 from pathlib import Path
 import re
+import selectors
 import signal
 import subprocess
 import sys
@@ -18,7 +20,8 @@ import time
 
 from rea_inference import InferenceNotSent, InferenceUnresolved, ProviderRejected
 from rea_model_adapter import validate, ModelOutputError
-from rea_task_store import RecoveryRequired
+from rea_orchestrator import AnalysisStopped
+from rea_task_store import BudgetExhausted, RecoveryRequired, SafePauseReached
 
 
 MCP_TRANSPORT = "mcp-stdio:official-antigravity-cli"
@@ -71,23 +74,388 @@ def _binding_check(check):
         _ACTIVE_CHECK.fn = previous
 
 
+MAX_MCP_STDOUT_BYTES = 256 * 1024
+MAX_MCP_STDERR_BYTES = 16 * 1024
+_REAL_POPEN = subprocess.Popen
+
+
 def _kill_process_group(process):
+    """Terminate owned bridge process tree. Caller ensures process has not yet been reaped."""
     try:
         if os.name == "posix":
             os.killpg(process.pid, signal.SIGKILL)
+        elif os.name == "nt":
+            try:
+                subprocess.run(
+                    ["taskkill.exe", "/PID", str(process.pid), "/T", "/F"],
+                    stdin=subprocess.DEVNULL,
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    timeout=3,
+                    check=False,
+                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+                )
+            except (OSError, subprocess.SubprocessError):
+                pass
+            if process.poll() is None:
+                process.kill()
         else:
             process.kill()
-    except (ProcessLookupError, OSError):
+    except (ProcessLookupError, PermissionError, OSError):
         pass
 
 
-def _close_pipes(process):
-    for pipe in (process.stdin, process.stdout, process.stderr):
-        if pipe is not None and not getattr(pipe, "closed", True):
+def _has_real_stdio_fds(process):
+    if not isinstance(process, _REAL_POPEN):
+        return False
+    try:
+        for stream in (process.stdin, process.stdout, process.stderr):
+            if stream is None:
+                return False
+            fd = stream.fileno()
+            if type(fd) is not int or fd < 0:
+                return False
+        return True
+    except (OSError, ValueError, TypeError, AttributeError):
+        return False
+
+
+def _communicate_posix_nonblocking(process, data_bytes, *, timeout, eff_check):
+    """Single-threaded non-blocking stdio loop on POSIX.
+
+    Eliminates cross-thread pipe.close() data races, poll(2) hangs when detached
+    grandchildren inherit stdout/stderr, stdout/stderr pipe backpressure deadlocks,
+    and post-waitpid os.killpg PID-reuse races.
+    """
+    stdout_buf = bytearray()
+    stderr_buf = bytearray()
+    data_view = memoryview(data_bytes)
+    write_off = 0
+    reaped = False
+    exited_at = None
+    interrupted_exc = None
+    timed_out = False
+    deadline = time.monotonic() + max(0.01, float(timeout))
+
+    stdin_stream = process.stdin
+    stdout_stream = process.stdout
+    stderr_stream = process.stderr
+    stdin_fd = stdin_stream.fileno()
+    stdout_fd = stdout_stream.fileno()
+    stderr_fd = stderr_stream.fileno()
+
+    os.set_blocking(stdin_fd, False)
+    os.set_blocking(stdout_fd, False)
+    os.set_blocking(stderr_fd, False)
+
+    sel = selectors.DefaultSelector()
+    open_streams = {
+        "stdin": (stdin_stream, stdin_fd),
+        "stdout": (stdout_stream, stdout_fd),
+        "stderr": (stderr_stream, stderr_fd),
+    }
+
+    def _close_stream(tag):
+        entry = open_streams.pop(tag, None)
+        if entry is None:
+            return
+        stream, fd = entry
+        try:
+            sel.unregister(fd)
+        except (KeyError, ValueError, OSError):
+            pass
+        try:
+            stream.close()
+        except OSError:
+            pass
+
+    def _reap_after_kill():
+        nonlocal reaped
+        if not reaped:
+            _kill_process_group(process)
             try:
-                pipe.close()
+                process.wait(timeout=2.0)
+                reaped = True
+            except subprocess.TimeoutExpired:
+                try:
+                    process.kill()
+                    process.wait(timeout=0.5)
+                    reaped = True
+                except (subprocess.TimeoutExpired, OSError):
+                    pass
+
+    def _drain_fd(tag, target_buf, cap):
+        entry = open_streams.get(tag)
+        if entry is None:
+            return
+        _, fd = entry
+        while True:
+            try:
+                chunk = os.read(fd, 65536)
+            except InterruptedError:
+                continue
+            except BlockingIOError:
+                return
+            except OSError as exc:
+                if exc.errno in (errno.EAGAIN, errno.EWOULDBLOCK):
+                    return
+                _close_stream(tag)
+                return
+            if not chunk:
+                _close_stream(tag)
+                return
+            if len(target_buf) < cap:
+                keep = cap - len(target_buf)
+                target_buf.extend(chunk[:keep])
+
+    try:
+        if len(data_view) > 0:
+            sel.register(stdin_fd, selectors.EVENT_WRITE, "stdin")
+        else:
+            _close_stream("stdin")
+        sel.register(stdout_fd, selectors.EVENT_READ, "stdout")
+        sel.register(stderr_fd, selectors.EVENT_READ, "stderr")
+
+        while True:
+            if callable(eff_check):
+                try:
+                    eff_check()
+                except BaseException as stop_exc:
+                    interrupted_exc = stop_exc
+                    _reap_after_kill()
+                    break
+
+            now = time.monotonic()
+            remaining = deadline - now
+            if remaining <= 0:
+                timed_out = True
+                _reap_after_kill()
+                break
+
+            if "stdout" not in open_streams and "stderr" not in open_streams:
+                break
+
+            if not reaped and process.poll() is not None:
+                reaped = True
+                exited_at = now
+
+            if reaped:
+                _drain_fd("stdout", stdout_buf, MAX_MCP_STDOUT_BYTES + 1)
+                _drain_fd("stderr", stderr_buf, MAX_MCP_STDERR_BYTES)
+                if "stdout" not in open_streams and "stderr" not in open_streams:
+                    break
+                if exited_at is not None and (time.monotonic() - exited_at) >= 0.05:
+                    # Direct bridge exited and buffered output was drained; do not
+                    # block on a detached grandchild holding inherited pipe FDs.
+                    break
+
+            wait_slice = min(0.05, max(0.001, remaining))
+            if exited_at is not None:
+                wait_slice = min(wait_slice, 0.02)
+            events = sel.select(timeout=wait_slice)
+
+            for key, _ in events:
+                tag = key.data
+                if tag == "stdin" and "stdin" in open_streams:
+                    while write_off < len(data_view):
+                        try:
+                            written = os.write(stdin_fd, data_view[write_off:write_off + 65536])
+                        except InterruptedError:
+                            continue
+                        except BlockingIOError:
+                            break
+                        except (BrokenPipeError, OSError) as exc:
+                            if getattr(exc, "errno", None) in (errno.EAGAIN, errno.EWOULDBLOCK):
+                                break
+                            _close_stream("stdin")
+                            break
+                        if written <= 0:
+                            break
+                        write_off += written
+                    if write_off >= len(data_view):
+                        _close_stream("stdin")
+                elif tag == "stdout":
+                    _drain_fd("stdout", stdout_buf, MAX_MCP_STDOUT_BYTES + 1)
+                elif tag == "stderr":
+                    _drain_fd("stderr", stderr_buf, MAX_MCP_STDERR_BYTES)
+    finally:
+        for tag in ("stdin", "stdout", "stderr"):
+            _close_stream(tag)
+        try:
+            sel.close()
+        except OSError:
+            pass
+        if not reaped:
+            try:
+                process.wait(timeout=2.0)
+                reaped = True
+            except subprocess.TimeoutExpired:
+                _reap_after_kill()
+
+    return bytes(stdout_buf).decode("utf-8", "replace"), interrupted_exc, timed_out
+
+
+def _communicate_windows_bounded(process, data_bytes, *, timeout, eff_check):
+    """Bounded Windows pipe runner with process-tree kill and zero cross-thread close() races."""
+    stdout_chunks = []
+    stdout_len = [0]
+    eof_out = threading.Event()
+    eof_err = threading.Event()
+    reaped = False
+    exited_at = None
+    interrupted_exc = None
+    timed_out = False
+    deadline = time.monotonic() + max(0.01, float(timeout))
+
+    def _write_stdin():
+        stream = process.stdin
+        if stream is None:
+            return
+        try:
+            if data_bytes:
+                stream.write(data_bytes)
+                stream.flush()
+        except OSError:
+            pass
+        finally:
+            try:
+                stream.close()
             except OSError:
                 pass
+
+    def _drain_stdout():
+        stream = process.stdout
+        if stream is None:
+            eof_out.set()
+            return
+        try:
+            while True:
+                blk = stream.read(16384)
+                if not blk:
+                    break
+                if stdout_len[0] < MAX_MCP_STDOUT_BYTES + 1:
+                    keep = (MAX_MCP_STDOUT_BYTES + 1) - stdout_len[0]
+                    stdout_chunks.append(blk[:keep])
+                    stdout_len[0] += min(len(blk), keep)
+        except OSError:
+            pass
+        finally:
+            eof_out.set()
+            try:
+                stream.close()
+            except OSError:
+                pass
+
+    def _drain_stderr():
+        stream = process.stderr
+        if stream is None:
+            eof_err.set()
+            return
+        try:
+            while True:
+                blk = stream.read(16384)
+                if not blk:
+                    break
+        except OSError:
+            pass
+        finally:
+            eof_err.set()
+            try:
+                stream.close()
+            except OSError:
+                pass
+
+    def _reap_after_kill():
+        nonlocal reaped
+        if not reaped:
+            _kill_process_group(process)
+            try:
+                process.wait(timeout=2.0)
+                reaped = True
+            except subprocess.TimeoutExpired:
+                pass
+
+    t_in = threading.Thread(target=_write_stdin, name="ankare-mcp-stdin", daemon=True)
+    t_out = threading.Thread(target=_drain_stdout, name="ankare-mcp-stdout", daemon=True)
+    t_err = threading.Thread(target=_drain_stderr, name="ankare-mcp-stderr", daemon=True)
+    t_in.start()
+    t_out.start()
+    t_err.start()
+
+    try:
+        while True:
+            if callable(eff_check):
+                try:
+                    eff_check()
+                except BaseException as stop_exc:
+                    interrupted_exc = stop_exc
+                    _reap_after_kill()
+                    break
+            now = time.monotonic()
+            if now >= deadline:
+                timed_out = True
+                _reap_after_kill()
+                break
+            if eof_out.is_set() and eof_err.is_set():
+                break
+            if not reaped and process.poll() is not None:
+                reaped = True
+                exited_at = now
+            if reaped and exited_at is not None and (time.monotonic() - exited_at) >= 0.1:
+                break
+            eof_out.wait(timeout=0.05)
+    finally:
+        if not reaped:
+            try:
+                process.wait(timeout=2.0)
+                reaped = True
+            except subprocess.TimeoutExpired:
+                _reap_after_kill()
+        t_out.join(timeout=0.1)
+        t_err.join(timeout=0.1)
+
+    raw_bytes = b"".join(
+        c if isinstance(c, (bytes, bytearray)) else str(c).encode("utf-8", "replace")
+        for c in stdout_chunks
+    )
+    return raw_bytes.decode("utf-8", "replace"), interrupted_exc, timed_out
+
+
+def _communicate_mock_popen(process, data_text, *, timeout, eff_check):
+    """Fallback strictly for unit tests that patch subprocess.Popen with a Mock."""
+    done = threading.Event()
+    interrupted = []
+    watcher = None
+    with process:
+        if callable(eff_check):
+            def _watch():
+                while not done.wait(0.05):
+                    try:
+                        eff_check()
+                    except BaseException as stop_exc:
+                        interrupted.append(stop_exc)
+                        _kill_process_group(process)
+                        return
+            watcher = threading.Thread(target=_watch, name="ankare-mcp-mock-watch", daemon=True)
+            watcher.start()
+        try:
+            out, _ = process.communicate(data_text, timeout=timeout)
+            if isinstance(out, (bytes, bytearray)):
+                out = bytes(out).decode("utf-8", "replace")
+            return out or "", (interrupted[0] if interrupted else None), False
+        except subprocess.TimeoutExpired:
+            done.set()
+            if not interrupted:
+                _kill_process_group(process)
+            try:
+                process.communicate(timeout=2)
+            except (subprocess.TimeoutExpired, ValueError, OSError):
+                pass
+            return "", (interrupted[0] if interrupted else None), not bool(interrupted)
+        finally:
+            done.set()
+            if watcher is not None:
+                watcher.join(timeout=0.5)
 
 
 def mcp_call(path, name, arguments=None, *, timeout=40, check=None):
@@ -96,7 +464,7 @@ def mcp_call(path, name, arguments=None, *, timeout=40, check=None):
         raise ValueError("Unsupported AnkaRe MCP tool")
     path = trusted_bridge(path)
     eff_check = check if check is not None else getattr(_ACTIVE_CHECK, "fn", None)
-    if callable(eff_check) and name != "antigravity_complete":
+    if callable(eff_check):
         eff_check()
     messages = [
         {"jsonrpc": "2.0", "id": 1, "method": "initialize",
@@ -108,66 +476,56 @@ def mcp_call(path, name, arguments=None, *, timeout=40, check=None):
     ]
     data = "".join(json.dumps(msg, ensure_ascii=False, separators=(",", ":")) + "\n"
                    for msg in messages)
+    popen_kwargs = dict(
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        bufsize=0,
+        start_new_session=(os.name == "posix"),
+    )
+    if os.name == "nt":
+        popen_kwargs["creationflags"] = (
+            getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+            | getattr(subprocess, "CREATE_NO_WINDOW", 0)
+        )
+    if callable(eff_check):
+        eff_check()
     try:
-        process = subprocess.Popen([sys.executable, str(path)], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                                   stderr=subprocess.PIPE, text=True, start_new_session=os.name=='posix')
+        process = subprocess.Popen([sys.executable, str(path)], **popen_kwargs)
     except OSError as exc:
         # No bridge process started on a local launcher error.
         raise InferenceNotSent("Antigravity bridge could not be started") from exc
-    done = threading.Event()
-    interrupted = []
-    watcher = None
-    with process:
-        if callable(eff_check):
-            def _watch():
-                while not done.wait(0.05):
-                    try:
-                        eff_check()
-                    except Exception as stop_exc:
-                        interrupted.append(stop_exc)
-                        _kill_process_group(process)
-                        if not done.wait(2.0):
-                            _close_pipes(process)
-                        return
-            watcher = threading.Thread(target=_watch, name="ankare-mcp-cancel-watch", daemon=True)
-            watcher.start()
-        try:
-            stdout, _ = process.communicate(data, timeout=timeout)
-        except subprocess.TimeoutExpired as exc:
-            done.set()
-            if not interrupted:
-                _kill_process_group(process)
-            try:
-                process.communicate(timeout=2)
-            except (subprocess.TimeoutExpired, ValueError, OSError):
-                # A detached descendant must not keep this caller waiting on
-                # inherited pipes. The exact bridge process is still reaped.
-                _close_pipes(process)
-            if not interrupted:
-                raise InferenceUnresolved("Antigravity MCP timeout; dispatch outcome unknown",
-                                          {"transport": MCP_TRANSPORT, "mcp_tool": name}) from exc
-            stdout = ""
-        except (ValueError, OSError):
-            if not interrupted:
-                raise
-            stdout = ""
-        finally:
-            done.set()
-            if watcher is not None:
-                watcher.join(timeout=0.5)
-    if interrupted:
-        stop_exc = interrupted[0]
+
+    if _has_real_stdio_fds(process):
+        data_bytes = data.encode("utf-8")
+        if os.name == "posix":
+            stdout, interrupted_exc, timed_out = _communicate_posix_nonblocking(
+                process, data_bytes, timeout=timeout, eff_check=eff_check,
+            )
+        else:
+            stdout, interrupted_exc, timed_out = _communicate_windows_bounded(
+                process, data_bytes, timeout=timeout, eff_check=eff_check,
+            )
+    else:
+        stdout, interrupted_exc, timed_out = _communicate_mock_popen(
+            process, data, timeout=timeout, eff_check=eff_check,
+        )
+
+    if interrupted_exc is not None:
         if name == "antigravity_complete":
             raise InferenceUnresolved(
                 "Antigravity MCP interrupted after dispatch; outcome unknown",
                 {
                     "transport": MCP_TRANSPORT,
                     "mcp_tool": name,
-                    "interrupted_by": type(stop_exc).__name__,
-                    "reason": str(stop_exc)[:200],
+                    "interrupted_by": type(interrupted_exc).__name__,
+                    "reason": str(interrupted_exc)[:200],
                 },
-            ) from stop_exc
-        raise stop_exc
+            ) from interrupted_exc
+        raise interrupted_exc
+    if timed_out:
+        raise InferenceUnresolved("Antigravity MCP timeout; dispatch outcome unknown",
+                                  {"transport": MCP_TRANSPORT, "mcp_tool": name})
     if process.returncode:
         raise InferenceUnresolved("Antigravity MCP process failed after dispatch",
                                   {"transport": MCP_TRANSPORT, "mcp_tool": name})
@@ -242,18 +600,30 @@ def mcp_call(path, name, arguments=None, *, timeout=40, check=None):
     return decoded
 
 
-def probe_health(path=DEFAULT_BRIDGE, *, timeout=35):
+def probe_health(path=DEFAULT_BRIDGE, *, timeout=35, check=None):
     """Read-only official Antigravity CLI version, env isolation & catalogue check (0 inference)."""
+    eff_check = check if check is not None else getattr(_ACTIVE_CHECK, "fn", None)
+    if callable(eff_check):
+        eff_check()
     path = trusted_bridge(path)
-    value = mcp_call(path, "antigravity_health", timeout=timeout)
+    with _binding_check(eff_check) if callable(eff_check) else nullcontext():
+        value = mcp_call(path, "antigravity_health", timeout=timeout)
+    if callable(eff_check):
+        eff_check()
     if value.get("schema") != "ankare.antigravity-health/1":
         raise ValueError("Invalid Antigravity health payload")
     return value
 
 
-def list_models_detailed(path=DEFAULT_BRIDGE):
+def list_models_detailed(path=DEFAULT_BRIDGE, *, check=None):
     """Return validated (models, model_details, meta) from official Antigravity CLI (no inference)."""
-    value = mcp_call(path, "antigravity_models", timeout=40)
+    eff_check = check if check is not None else getattr(_ACTIVE_CHECK, "fn", None)
+    if callable(eff_check):
+        eff_check()
+    with _binding_check(eff_check) if callable(eff_check) else nullcontext():
+        value = mcp_call(path, "antigravity_models", timeout=40)
+    if callable(eff_check):
+        eff_check()
     models = value.get("models")
     if (not isinstance(models, dict) or not 1 <= len(models) <= 256
             or any(not isinstance(key, str) or not re.fullmatch(r'[a-z0-9][a-z0-9.-]{0,119}', key)
@@ -269,8 +639,10 @@ def list_models_detailed(path=DEFAULT_BRIDGE):
     return models, details, meta
 
 
-def list_models(path=DEFAULT_BRIDGE):
-    models, _, _ = list_models_detailed(path)
+def list_models(path=DEFAULT_BRIDGE, *, check=None):
+    eff_check = check if check is not None else getattr(_ACTIVE_CHECK, "fn", None)
+    with _binding_check(eff_check) if callable(eff_check) else nullcontext():
+        models, _, _ = list_models_detailed(path)
     return models
 
 
@@ -326,8 +698,13 @@ class AntigravityMcpAdapter:
     def _emit_event(self, payload):
         cb = self._observer
         if cb is not None:
+            phase = payload.get("phase") if isinstance(payload, dict) else None
             try:
                 cb(payload)
+            except (AnalysisStopped, RecoveryRequired):
+                # Pre-dispatch stop/ownership signals from ctx.publish must abort before Popen.
+                if phase in ("prepare_catalog_confirmed", "mcp_dispatch_started"):
+                    raise
             except Exception:
                 pass
 
@@ -347,10 +724,26 @@ class AntigravityMcpAdapter:
             value["decision_binding"] = copy.deepcopy(self.decision_binding)
         return value
 
-    def prepare(self):
+    def prepare(self, *, check=None):
+        eff_check = check if check is not None else getattr(_ACTIVE_CHECK, "fn", None)
+        if callable(eff_check):
+            eff_check()
         if self.bridge_sha256 != bridge_digest(self.bridge_path):
             raise InferenceNotSent("Pinned bridge changed; no model call made")
-        models = list_models(self.bridge_path)
+        try:
+            with _binding_check(eff_check) if callable(eff_check) else nullcontext():
+                models = list_models(self.bridge_path)
+        except ProviderRejected:
+            raise
+        except InferenceNotSent:
+            raise
+        except InferenceUnresolved as exc:
+            # Read-only catalogue query never dispatches model inference; do not mark inference unresolved.
+            raise InferenceNotSent("Antigravity model catalogue unavailable before dispatch: " + str(exc)) from exc
+        except ValueError as exc:
+            raise InferenceNotSent("Antigravity model catalogue invalid before dispatch: " + str(exc)) from exc
+        if callable(eff_check):
+            eff_check()
         if self.model not in models:
             raise InferenceNotSent("Chosen Antigravity model absent from current catalogue")
         self._emit_event({
@@ -384,38 +777,47 @@ class AntigravityMcpAdapter:
         if self.unresolved is not None:
             raise InferenceUnresolved("Previous Antigravity request unresolved", self.unresolved)
         with _binding_check(check):
-            self.prepare()
+            self.prepare(check=check)
         check()
         if not self.gate.acquire(timeout=max(1, timeout or self.request_timeout)):
             raise InferenceNotSent("Antigravity model gate unavailable")
         try:
             check()
+            transfer_sha256 = hashlib.sha256(input_doc.encode("utf-8")).hexdigest()
+            role_name = json.loads(projected[1]["content"])["role"]
+            args = {"model": self.model, "role": role_name,
+                    "input": input_doc, "schema": schema}
             with self.lock:
                 if self.calls >= self.max_calls:
                     raise InferenceNotSent("Antigravity model call budget exhausted")
                 self.calls += 1
                 ordinal = self.calls
-            transfer_sha256 = hashlib.sha256(input_doc.encode("utf-8")).hexdigest()
-            role_name = json.loads(projected[1]["content"])["role"]
-            args = {"model": self.model, "role": role_name,
-                    "input": input_doc, "schema": schema}
-            self._emit_event({
-                "provider": self.provider,
-                "phase": "mcp_dispatch_started",
-                "requested_model": self.model,
-                "attested_model": None,
-                "actual_model_verified": False,
-                "role": role_name,
-                "call": ordinal,
-                "transfer_sha256": transfer_sha256,
-                "input_bytes": len(input_doc.encode("utf-8")),
-                "bridge_sha256": self.bridge_sha256[:12],
-            })
+            mcp_returned = False
             try:
+                check()
+                self._emit_event({
+                    "provider": self.provider,
+                    "phase": "mcp_dispatch_started",
+                    "requested_model": self.model,
+                    "attested_model": None,
+                    "actual_model_verified": False,
+                    "role": role_name,
+                    "call": ordinal,
+                    "transfer_sha256": transfer_sha256,
+                    "input_bytes": len(input_doc.encode("utf-8")),
+                    "bridge_sha256": self.bridge_sha256[:12],
+                })
+                check()
                 with _binding_check(check):
                     raw = mcp_call(self.bridge_path, "antigravity_complete", args,
                                    timeout=timeout or self.request_timeout)
+                mcp_returned = True
                 check()
+            except InferenceNotSent:
+                with self.lock:
+                    if self.calls == ordinal:
+                        self.calls -= 1
+                raise
             except ProviderRejected as exc:
                 # Provider sent a definitive terminal refusal; no model result is pending.
                 # RoleModels may use only the operator's pre-authorized fallback bench.
@@ -442,6 +844,34 @@ class AntigravityMcpAdapter:
                     "call": ordinal,
                 })
                 raise
+            except (AnalysisStopped, BudgetExhausted, SafePauseReached, RecoveryRequired) as stop_exc:
+                if not mcp_returned:
+                    # Raised before subprocess.Popen started (pre-dispatch cancel/deadline/bridge guard).
+                    with self.lock:
+                        if self.calls == ordinal:
+                            self.calls -= 1
+                    raise
+                provenance = {
+                    "transport": MCP_TRANSPORT,
+                    "mcp_tool": "antigravity_complete",
+                    "requested_model": self.model,
+                    "call": ordinal,
+                    "interrupted_by": type(stop_exc).__name__,
+                    "reason": str(stop_exc)[:200],
+                }
+                self.unresolved = copy.deepcopy(provenance)
+                self._emit_event({
+                    "provider": self.provider,
+                    "phase": "mcp_dispatch_unresolved",
+                    "requested_model": self.model,
+                    "attested_model": None,
+                    "actual_model_verified": False,
+                    "call": ordinal,
+                })
+                raise InferenceUnresolved(
+                    "Antigravity MCP interrupted after dispatch; outcome unknown",
+                    provenance,
+                ) from stop_exc
             except Exception as exc:
                 provenance = {"transport": MCP_TRANSPORT,
                               "requested_model": self.model, "call": ordinal}

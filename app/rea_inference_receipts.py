@@ -184,6 +184,9 @@ def complete(meter,messages,schema,check,timeout,admission,admission_identity):
         save('outcome',dict(outcome=outcome))
         return outcome
     charges={} if meter.reserved else dict(model_calls=1,tokens=meter.context+meter.output_tokens,cost_micros=meter.profile['cost_per_call_micros'])
+    existing_v2=p.journal.tasks(p.run_id).get('routing-v2/'+request)
+    if existing_v2 is None or (existing_v2.get('state')=='waiting' and not existing_v2.get('attempts')):
+        p.master.check();check()
     saved=p.execute('routing-v2/'+request,invocation,handler=execute,charges=charges)
     if saved.get('schema')!=SCHEMA:raise RecoveryRequired('Unexpected inference receipt version')
     if phased:

@@ -780,6 +780,7 @@ def make_roles(document,target):
                                             per_role_profiles=per_role_profiles,
                                             per_role_preferences=per_role_preferences))
     def prepare(adapter,profile,check):
+        import inspect
         from rea_inference import ModelUnavailable
         check()
         selected=next((p['profiles'][row['profile']] for role,row in p['roles'].items() if assignments[role][1] is adapter),None)
@@ -788,7 +789,16 @@ def make_roles(document,target):
             selected=roles.profile_for(adapter)
         if selected is None:
             raise RecoveryRequired('Active adapter has no verified operator profile')
-        if selected['provider'] in ('chatgpt','antigravity','gemini'):return adapter.prepare()
+        if selected['provider']=='antigravity':
+            from rea_antigravity_adapter import _binding_check
+            with _binding_check(check):
+                res=adapter.prepare(check=check) if 'check' in inspect.signature(adapter.prepare).parameters else adapter.prepare()
+            check()
+            return res
+        if selected['provider'] in ('chatgpt','gemini'):
+            res=adapter.prepare(check=check) if 'check' in inspect.signature(adapter.prepare).parameters else adapter.prepare()
+            check()
+            return res
         if selected['provider']=='ollama':
             tags=adapter.request('/api/tags',None,check,10)['models']
             if not any(x.get('name')==selected['model'] or x.get('model')==selected['model'] for x in tags):

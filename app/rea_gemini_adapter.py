@@ -231,7 +231,9 @@ class GeminiApiAdapter:
             value['decision_binding'] = copy.deepcopy(self.decision_binding)
         return value
 
-    def prepare(self):
+    def prepare(self, *, check=None):
+        if callable(check):
+            check()
         try:
             models = gemini_catalog(self.api_key_env, timeout=15)
         except ProviderRejected as exc:

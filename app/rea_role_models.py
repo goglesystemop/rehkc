@@ -436,6 +436,8 @@ class RoleModels:
             return prior_fb
         key=inference_key(self.scope(role,self.expected(role)),messages,schema)
         if not self.has_response(messages,schema):
+            c.master.check()
+            check()
             def reserve():
                 # once holds BEGIN IMMEDIATE: parallel roles cannot overbook a group.
                 rows=c.journal.db.execute("SELECT payload FROM durable_checkpoints WHERE run=? AND key LIKE 'role-model-admission/%'",(c.run_id,)).fetchall()

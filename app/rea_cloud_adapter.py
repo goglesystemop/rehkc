@@ -144,7 +144,9 @@ class ChatGPTModelAdapter:
         try:yield
         finally:self.observation.callback=prior
 
-    def prepare(self):
+    def prepare(self, *, check=None):
+        if callable(check):
+            check()
         self.store.assert_binding(self.account_binding)
         if self.catalog is None:
             try:

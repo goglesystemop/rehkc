@@ -1111,7 +1111,10 @@ class LlmAnalysis:
                     def _publish_stop_evidence(kind,payload,parents=()):
                         try:
                             return ctx.publish(kind,payload,parents)
-                        except AnalysisStopped:
+                        except Exception as pub_exc:
+                            from rea_task_store import BudgetExhausted
+                            if not isinstance(pub_exc,(AnalysisStopped,BudgetExhausted)):
+                                return None
                             from rea_analysis import signature
                             if signature(ctx.master.path)!=ctx.master.before:
                                 return None
@@ -1119,8 +1122,6 @@ class LlmAnalysis:
                                 return ctx.master.record(ctx.agent,kind,payload,parents)
                             except Exception:
                                 return None
-                        except Exception:
-                            return None
                     def _observe_provider(event):
                         if isinstance(event,dict) and event.get('phase') in ('mcp_dispatch_unresolved','mcp_dispatch_rejected'):
                             _publish_stop_evidence('model_provider_event',event,[request_id])
@@ -1141,8 +1142,13 @@ class LlmAnalysis:
                                 *[r['evidence_ref'] for r in h['analytical_evidence']],*h['validation_refs']]
                         validate_decision(value,schema,required_refs,allowed_actions,self.contract,**citation_options)
                     except RecoveryRequired as exc:
-                        if hasattr(exc,'provenance'):
-                            _publish_stop_evidence('model_provider_stop',dict(reason=type(exc).__name__,provenance=exc.provenance),[request_id])
+                        from rea_task_store import BudgetExhausted
+                        if hasattr(exc,'provenance') or isinstance(exc,BudgetExhausted):
+                            _publish_stop_evidence('model_provider_stop',dict(
+                                reason=type(exc).__name__,
+                                provenance=getattr(exc,'provenance',{}),
+                                **(dict(detail=str(exc)[:240]) if isinstance(exc,BudgetExhausted) else {}),
+                            ),[request_id])
                         raise
                     except Exception as exc:
                         check()
