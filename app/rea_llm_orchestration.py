@@ -1180,12 +1180,15 @@ class LlmAnalysis:
                         carried_charges=dict(issued['reserved_charges']) if isinstance(issued.get('reserved_charges'),dict) else 'legacy_match'
                         old_tk=issued.get('metered_task_key')
                         if c is not None and isinstance(old_tk,str):
-                            c.journal.supersede_pre_dispatch_task(
-                                self.master.run_id,old_tk,c.owner,c.fence,
-                                dict(superseded_by_evidence=latest_reassign_id,role=role),
-                                [latest_reassign_id],
-                                'Superseded pre-dispatch-aborted decision task by operator-authorized role_model_reassignment',
-                            )
+                            rseq=c.journal.latest_reassignment_seq(self.master.run_id,'role_model_reassigned',role=role,evidence_ref=latest_reassign_id)
+                            oinfo=c.journal.proven_pre_dispatch_abort_info(self.master.run_id,old_tk)
+                            if oinfo is not None and type(rseq) is int and oinfo['abort_seq']<rseq:
+                                c.journal.supersede_pre_dispatch_task(
+                                    self.master.run_id,old_tk,c.owner,c.fence,
+                                    dict(superseded_by_evidence=latest_reassign_id,role=role),
+                                    [latest_reassign_id],
+                                    'Superseded pre-dispatch-aborted decision task by operator-authorized role_model_reassignment',
+                                )
                     issued=None
                     issued_key=None
                 recorded_failure=bool(issued and not closing and any(
@@ -1218,12 +1221,15 @@ class LlmAnalysis:
                         carried_charges=dict(issued['reserved_charges']) if isinstance(issued.get('reserved_charges'),dict) else 'legacy_match'
                         old_tk=issued.get('metered_task_key')
                         if c is not None and isinstance(old_tk,str):
-                            c.journal.supersede_pre_dispatch_task(
-                                self.master.run_id,old_tk,c.owner,c.fence,
-                                dict(superseded_by_evidence=latest_reassign_id,role=role),
-                                [latest_reassign_id],
-                                'Superseded pre-dispatch-aborted repair task by operator-authorized role_model_reassignment',
-                            )
+                            rseq=c.journal.latest_reassignment_seq(self.master.run_id,'role_model_reassigned',role=role,evidence_ref=latest_reassign_id)
+                            oinfo=c.journal.proven_pre_dispatch_abort_info(self.master.run_id,old_tk)
+                            if oinfo is not None and type(rseq) is int and oinfo['abort_seq']<rseq:
+                                c.journal.supersede_pre_dispatch_task(
+                                    self.master.run_id,old_tk,c.owner,c.fence,
+                                    dict(superseded_by_evidence=latest_reassign_id,role=role),
+                                    [latest_reassign_id],
+                                    'Superseded pre-dispatch-aborted repair task by operator-authorized role_model_reassignment',
+                                )
                         issued=None
                         issued_key=None
                 elif pre_dispatch_resumable:
@@ -1711,6 +1717,19 @@ class LlmAnalysis:
             if not candidates:return [],'native_dispatch_budget'
         if self.tool_calls>=(16 if (self.x64dbg_gui_enabled or self.trusted_lab_guest_enabled) else 12 if self.lab_tools_enabled else 2*self.rounds+1):return [],'tool_budget'
         calls=self.coordinator.journal.run(self.master.run_id)['consumed']['model_calls'] if self.coordinator is not None else getattr(self.model,'calls',0)
+        if self.coordinator is not None:
+            # A pending decision task with a proven pre-dispatch abort already reserved its model_calls slot
+            # and will reuse it on resume without double-charging.
+            pre_reserved=0
+            for tid,t in self.coordinator.journal.tasks(self.master.run_id).items():
+                if tid.startswith('decision/') and t.get('state')=='waiting' and t.get('attempts')==0:
+                    evs=[e for e in self.coordinator.journal.task_events(self.master.run_id,tid)
+                         if e[1] not in ('scheduled','resource_discovered','reconciliation')]
+                    if evs and evs[-1][1]=='decision_pre_dispatch_aborted':
+                        mtk=(evs[-1][2].get('metadata') or {}).get('metered_task_key')
+                        if isinstance(mtk,str) and self.coordinator.journal.proven_pre_dispatch_abort_info(self.master.run_id,mtk) is not None:
+                            pre_reserved+=1
+            calls=max(0,calls-pre_reserved)
         if calls+3>getattr(self.model,'max_calls',12):return [],'model_call_budget'
         if hasattr(self.model, 'remaining_calls'):
             if any(self.model.remaining_calls(r) < 1 for r in ('planner', 'analyst', 'critic')):

@@ -195,14 +195,19 @@ class RoleModels:
     def profile_for(self,adapter):
         return self._adapter_profiles.get(id(adapter))
 
-    def _active_group_admission_count(self,group):
-        """Count non-superseded durable admissions for a role group.
+    def _active_group_admission_count(self,group,*,exclude_task_key=None):
+        """Count active/consumed durable admissions for a role group.
 
-        Proven pre-dispatch-aborted admissions (0 requests sent, fenced abort proof)
-        that were superseded by a later operator-authorized role_model_reassignment
-        or formally transitioned to superseded_pre_dispatch are excluded so manual
-        reassignment never causes false BudgetExhausted, while ALL dispatched,
-        completed, failed, unknown, running, or unproven admissions remain counted.
+        Any admission whose task_key is durably proven not-sent (either formally
+        superseded_pre_dispatch OR currently proven_pre_dispatch_abort_info with
+        attempts==0, 0 durable_attempts, and latest fenced pre_dispatch_aborted/
+        pre_claim_aborted event) does NOT consume a call slot. As soon as an
+        admission is reclaimed/claimed for execution inside BEGIN IMMEDIATE,
+        proven_pre_dispatch_abort_info becomes None and it is immediately counted,
+        preventing concurrent double-spend while keeping remaining_calls() accurate
+        across both same-model resume (e.g. complete_critic_followup) and manual
+        reassignment. ALL dispatched, completed, failed, unknown, running, or
+        unproven admissions remain strictly counted.
         """
         c=self.coordinator
         if c is None:
@@ -215,30 +220,19 @@ class RoleModels:
         latest_by_key={}
         for cp_key,payload in rows:
             latest_by_key[cp_key]=json.loads(payload)
-        reassign_seq_cache={}
-        def _role_reassign_seq(rname):
-            if rname not in reassign_seq_cache:
-                ev_ref=self.active_override_ref(rname) if rname in self.assignments else None
-                reassign_seq_cache[rname]=(
-                    c.journal.latest_reassignment_seq(c.run_id,'role_model_reassigned',role=rname,evidence_ref=ev_ref)
-                    if type(ev_ref) is int else None
-                )
-            return reassign_seq_cache[rname]
         used=0
         for env in latest_by_key.values():
             res=((env.get('state') or {}).get('result')) if isinstance(env,dict) else None
             if not isinstance(res,dict) or res.get('group')!=group:
                 continue
             adm_tk=res.get('task_key')
-            adm_role=res.get('role')
             if isinstance(adm_tk,str):
+                if exclude_task_key is not None and adm_tk==exclude_task_key:
+                    continue
                 if c.journal.superseded_pre_dispatch_info(c.run_id,adm_tk) is not None:
                     continue
-                abort_info=c.journal.proven_pre_dispatch_abort_info(c.run_id,adm_tk)
-                if abort_info is not None:
-                    rseq=_role_reassign_seq(adm_role)
-                    if type(rseq) is int and abort_info['abort_seq']<rseq:
-                        continue
+                if c.journal.proven_pre_dispatch_abort_info(c.run_id,adm_tk) is not None:
+                    continue
             used+=1
         return used
 
@@ -428,7 +422,7 @@ class RoleModels:
                 [ev_id],reason,
             )
 
-    def _reconcile_role_tasks(self,role,ev_id,reason,*,include_fallbacks=False,exclude_task_key=None):
+    def _reconcile_role_tasks(self,role,ev_id,reason,*,include_fallbacks=False,before_seq=None,exclude_task_key=None,allowed_task_keys=None):
         c=self.coordinator
         if c is None or type(ev_id) is not int:return
         tasks=c.journal.tasks(c.run_id)
@@ -436,32 +430,55 @@ class RoleModels:
             if prof==role:return True
             if include_fallbacks and isinstance(prof,str) and prof.startswith(role+'-fallback'):return True
             return False
-        completed_new=[
-            tid for tid,t in tasks.items()
-            if tid.startswith(('routing-call/','routing-v2/')) and t['state']=='completed'
-            and matches(t['spec']['invocation']['parameters'].get('profile'))
-            and t['receipt'] and t['receipt']>ev_id
-            and c.journal.superseded_pre_dispatch_info(c.run_id,tid) is None
-        ]
+        completed_new=[]
+        for tid,t in tasks.items():
+            if not (tid.startswith(('routing-call/','routing-v2/')) and t['state']=='completed'
+                    and matches(t['spec']['invocation']['parameters'].get('profile'))
+                    and t['receipt'] and t['receipt']>ev_id):
+                continue
+            if c.journal.superseded_pre_dispatch_info(c.run_id,tid) is not None:
+                continue
+            try:
+                rcpt=c.journal.receipt(c.run_id,tid)
+            except RecoveryRequired:
+                continue
+            if not (isinstance(rcpt,dict) and rcpt.get('ok') is True):
+                continue
+            if before_seq is not None:
+                c_seq=c.journal.task_last_event_seq(c.run_id,tid)
+                if not (type(c_seq) is int and c_seq>before_seq):
+                    continue
+            completed_new.append(tid)
         if not completed_new:return
+        allowed_set=frozenset(allowed_task_keys) if allowed_task_keys is not None else None
         for tid,t in tasks.items():
             if tid==exclude_task_key or tid in completed_new:
+                continue
+            if allowed_set is not None and tid not in allowed_set:
                 continue
             if not tid.startswith(('routing-call/','routing-v2/')):
                 continue
             if not matches(t['spec']['invocation']['parameters'].get('profile')):
                 continue
             if t['state'] in ('unknown','approval_required','failed'):
+                if before_seq is not None:
+                    last_seq=c.journal.task_last_event_seq(c.run_id,tid)
+                    if not (type(last_seq) is int and last_seq<before_seq):
+                        continue
                 c.journal.reconcile_complete(
                     c.run_id,tid,c.owner,c.fence,
                     dict(ok=False,superseded_by_evidence=ev_id,role=role),
                     [ev_id],reason)
             elif t['state']=='waiting' and t['attempts']==0 and t['receipt'] is None:
-                if c.journal.proven_pre_dispatch_abort_info(c.run_id,tid) is not None:
-                    c.journal.supersede_pre_dispatch_task(
-                        c.run_id,tid,c.owner,c.fence,
-                        dict(superseded_by_evidence=ev_id,role=role),
-                        [ev_id],reason)
+                abort_info=c.journal.proven_pre_dispatch_abort_info(c.run_id,tid)
+                if abort_info is None:
+                    continue
+                if before_seq is not None and abort_info['abort_seq']>=before_seq:
+                    continue
+                c.journal.supersede_pre_dispatch_task(
+                    c.run_id,tid,c.owner,c.fence,
+                    dict(superseded_by_evidence=ev_id,role=role),
+                    [ev_id],reason)
 
     def _reconcile_superseded(self,role,entry):
         c=self.coordinator
@@ -472,12 +489,16 @@ class RoleModels:
         if not role_rows or role_rows[-1]['id']!=ev_id:
             return
         rseq=c.journal.latest_reassignment_seq(c.run_id,'role_model_reassigned',role=role,evidence_ref=ev_id)
-        if type(rseq) is int:
-            self._supersede_pre_dispatch_role_tasks(
-                role,ev_id,'Superseded pre-dispatch-aborted task by operator-authorized role_model_reassignment',
-                include_fallbacks=True,before_seq=rseq,
-            )
-        self._reconcile_role_tasks(role,ev_id,'Superseded by operator-authorized role_model_reassignment',include_fallbacks=True)
+        if type(rseq) is not int:
+            return
+        self._supersede_pre_dispatch_role_tasks(
+            role,ev_id,'Superseded pre-dispatch-aborted task by operator-authorized role_model_reassignment',
+            include_fallbacks=True,before_seq=rseq,
+        )
+        self._reconcile_role_tasks(
+            role,ev_id,'Superseded by operator-authorized role_model_reassignment',
+            include_fallbacks=True,before_seq=rseq,
+        )
 
     def expected(self,role):
         if self.identity!=self.pin:raise RecoveryRequired('Role/provider binding changed')
@@ -586,6 +607,8 @@ class RoleModels:
                     c.run_id, primary_task_key, c.owner, c.fence,
                     stage='role_models_pre_meter_check', cause=stop_exc,
                 )
+        if primary_state.get('superseded'):
+            raise RecoveryRequired('Superseded pre-dispatch role task cannot be re-executed: '+primary_task_key)
         if not self.has_response(messages,schema):
             from rea_orchestrator import AnalysisStopped
             from rea_task_store import SafePauseReached
@@ -595,13 +618,28 @@ class RoleModels:
             except (AnalysisStopped,BudgetExhausted,SafePauseReached) as stop_exc:
                 _record_pre_meter_abort(stop_exc)
                 raise
-            def reserve():
-                # once holds BEGIN IMMEDIATE: parallel roles cannot overbook a group.
-                count=self._active_group_admission_count(group)
-                if count>=self.limits[group]:raise BudgetExhausted('Role model group budget exhausted: '+group)
-                return dict(role=role,group=group,ordinal=count+1,identity=meter.identity,
-                            task_key=primary_task_key,override_ref=override_ref)
-            c.once('role-model-admission/'+key,reserve)
+            adm_cp_key='role-model-admission/'+key
+            with c.journal.transaction():
+                c.journal._owned(c.run_id,c.owner,c.fence)
+                existing_adm=c.journal.load_checkpoint(c.run_id,adm_cp_key)
+                if existing_adm is None:
+                    count=self._active_group_admission_count(group)
+                    if count>=self.limits[group]:
+                        raise BudgetExhausted('Role model group budget exhausted: '+group)
+                    adm_val=dict(role=role,group=group,ordinal=count+1,identity=meter.identity,
+                                 task_key=primary_task_key,override_ref=override_ref)
+                    c.journal._checkpoint(c.run_id,adm_cp_key,dict(result=adm_val),c.owner,c.fence)
+                else:
+                    if c.journal.superseded_pre_dispatch_info(c.run_id,primary_task_key) is not None:
+                        raise RecoveryRequired('Superseded pre-dispatch role task cannot be re-executed: '+primary_task_key)
+                    if c.journal.proven_pre_dispatch_abort_info(c.run_id,primary_task_key) is not None:
+                        count=self._active_group_admission_count(group,exclude_task_key=primary_task_key)
+                        if count>=self.limits[group]:
+                            raise BudgetExhausted('Role model group budget exhausted: '+group)
+                        c.journal._event(
+                            c.run_id,primary_task_key,'admission_reclaimed',
+                            dict(fence=c.fence,role=role,group=group),
+                        )
         from rea_orchestrator import AnalysisStopped
         from rea_task_store import SafePauseReached
         try:
@@ -669,6 +707,7 @@ class RoleModels:
             last_exc=exc
             current_from=meter.adapter.identity
             attempted_slots=[]
+            attempted_request_task_keys={primary_task_key}
             transfer_grants=copy.deepcopy((self.policy or {}).get('transfer') or {})
             for bench_index,fb_adapter in enumerate(bench,start=1):
                 check()
@@ -730,11 +769,17 @@ class RoleModels:
                     fb_adapter,c,
                     dict(id=f'{role}-fallback-{bench_index}',provider=fb_adapter.identity['provider'],cost_per_call_micros=0),
                     self.scope(role,fb_adapter)+f'/fallback-{bench_index}',{},self.prepare,reserved=not self.assured)
+                fb_task_key=fb_meter.inspect_dispatch_state(messages,schema,admission_identity=options.get('admission_identity'))['task_key']
                 try:
                     res=fb_meter.complete(messages,schema,check=check,timeout=timeout,**options)
-                    self._reconcile_role_tasks(role,fb_ev_id,'Superseded by pre-authorized ordered fallback bench',include_fallbacks=True)
+                    self._reconcile_role_tasks(
+                        role,fb_ev_id,'Superseded by pre-authorized ordered fallback bench',
+                        include_fallbacks=True,exclude_task_key=fb_task_key,
+                        allowed_task_keys=attempted_request_task_keys,
+                    )
                     return res
                 except Exception as fb_exc:
+                    attempted_request_task_keys.add(fb_task_key)
                     fb_eligible,fb_category=classify_fallback_eligibility(fb_exc)
                     fb_req=inference_key(self.scope(role,fb_adapter)+f'/fallback-{bench_index}',messages,schema)
                     fb_task=c.journal.tasks(c.run_id).get('routing-call/'+fb_req)

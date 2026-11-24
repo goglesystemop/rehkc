@@ -299,9 +299,17 @@ class MeteredAdapter:
         task=self.parent.journal.tasks(self.parent.run_id).get(task_key)
         task_state=task.get('state') if isinstance(task,dict) else None
         task_attempts=task.get('attempts',0) if isinstance(task,dict) else 0
-        completed=bool(task_state=='completed')
-        unstarted=bool(task is None or (task_state=='waiting' and not task_attempts and task.get('receipt') is None))
-        any_dispatched_or_ambiguous=bool(task is not None and not completed and not unstarted)
+        superseded=bool(self.parent.journal.superseded_pre_dispatch_info(self.parent.run_id,task_key) is not None)
+        if not superseded and task_state=='completed':
+            try:
+                rcpt=self.parent.journal.receipt(self.parent.run_id,task_key)
+                if isinstance(rcpt,dict) and rcpt.get('superseded_pre_dispatch') is True:
+                    superseded=True
+            except RecoveryRequired:
+                pass
+        completed=bool(task_state=='completed' and not superseded)
+        unstarted=bool(not superseded and (task is None or (task_state=='waiting' and not task_attempts and task.get('receipt') is None)))
+        any_dispatched_or_ambiguous=bool(task is not None and not completed and not unstarted and not superseded)
         events=self.parent.journal.task_events(self.parent.run_id,task_key)
         lifecycle=[
             (seq,ev,pl) for seq,ev,pl in events
@@ -323,12 +331,21 @@ class MeteredAdapter:
             task_state=task_state,
             task_attempts=task_attempts,
             completed=completed,
+            superseded=superseded,
             unstarted=unstarted,
             any_dispatched_or_ambiguous=any_dispatched_or_ambiguous,
             has_pre_dispatch_abort_event=has_abort,
             abort_fence=abort_fence,
             abort_seq=abort_seq,
         )
+
+    def _is_non_superseded_completed(self,key):
+        if self.parent.journal.superseded_pre_dispatch_info(self.parent.run_id,key) is not None:
+            return False
+        rcpt=self.parent.journal.receipt(self.parent.run_id,key)
+        if isinstance(rcpt,dict) and rcpt.get('superseded_pre_dispatch') is True:
+            return False
+        return True
 
     def has_response(self,messages,schema,*,admission_identity=None):
         from rea_inference_receipts import enabled,binding_for,OP
@@ -340,7 +357,7 @@ class MeteredAdapter:
                 def no_dispatch(ctx,params):raise RecoveryRequired('No redispatch allowed')
                 self.parent.execute(key,Invocation(OP,binding),handler=no_dispatch)
                 state=self.parent.journal.tasks(self.parent.run_id)[key]['state']
-            return state=='completed'
+            return state=='completed' and self._is_non_superseded_completed(key)
         if admission_identity is not None:raise ValueError('Version2 receipt required')
         request=inference_key(self.child_id,messages,schema)
         key='routing-call/'+request
@@ -352,8 +369,8 @@ class MeteredAdapter:
             def no_dispatch(ctx,params):
                 raise RecoveryRequired('Persisted inference requires reconciliation; no new request')
             self.parent.execute(key,invocation,handler=no_dispatch)
-            return self.parent.journal.tasks(self.parent.run_id)[key]['state']=='completed'
-        return state=='completed'
+            state=self.parent.journal.tasks(self.parent.run_id)[key]['state']
+        return state=='completed' and self._is_non_superseded_completed(key)
     def complete(self,messages,schema=None,*,tools=None,check=lambda:None,timeout=None,admission=None,admission_identity=None):
         from rea_inference_receipts import enabled,complete
         if enabled(self.adapter):
@@ -366,6 +383,8 @@ class MeteredAdapter:
         p=self.parent;request=inference_key(self.child_id,messages,schema)
         task_key='routing-call/'+request
         existing=p.journal.tasks(p.run_id).get(task_key)
+        if p.journal.superseded_pre_dispatch_info(p.run_id,task_key) is not None:
+            raise RecoveryRequired('Superseded pre-dispatch inference task is terminal and cannot be re-executed: '+task_key)
         prepared_outside=False
         prep_error=None
         if existing is None or (existing.get('state')=='waiting' and not existing.get('attempts')):
@@ -464,8 +483,16 @@ class MeteredAdapter:
             model_calls=factor,tokens=factor*(self.context+self.output_tokens),
             cost_micros=self.profile['cost_per_call_micros'])
         saved=p.execute('routing-call/'+request,invocation,handler=execute,charges=charges)
-        if saved['ok']:return saved['response']
-        if saved['kind']=='format':raise ModelOutputError(saved['error'],saved['response'])
+        if not isinstance(saved,dict):
+            raise RecoveryRequired('Malformed durable inference receipt')
+        if saved.get('ok') is True:
+            if 'response' not in saved:
+                raise RecoveryRequired('Malformed durable inference receipt: missing response')
+            return saved['response']
+        if saved.get('superseded_pre_dispatch') is True:
+            raise RecoveryRequired('Superseded pre-dispatch inference receipt is terminal and not a model response')
+        if saved.get('kind')=='format':
+            raise ModelOutputError(saved.get('error','Model output format error'),saved.get('response'))
         # Only the durable receipt's attested pre-dispatch failure permits a fallback.
         # Generic socket errors can occur after the request was transmitted.
         from rea_inference import InferenceNotSent,InferenceUnresolved

@@ -840,6 +840,7 @@ sys.stdout.flush()
     def test_wall_deadline_budget_exhausted_preserves_stop_evidence_and_blocks_duplicate_resume(self):
         """AGCD-F05: BudgetExhausted (wall_deadline) records stop evidence in MeteredAdapter & LlmAnalysis."""
         import hashlib
+        import sys
         import time
         import rea_antigravity_adapter as ag
         from rea_durable_analysis import configuration_for, local_authority, registry_for
@@ -1134,6 +1135,7 @@ sys.exit(1)
     def test_r3_pre_dispatch_cancel_and_wall_deadline_revert_routing_v1_and_allow_clean_resume(self):
         """AGCD-F01/F03 R3 (Attack-2 & Attack-5): post-claim/pre-Popen cancel or wall_deadline reverts task & refunds budget."""
         import hashlib
+        import sys
         import time
         import rea_antigravity_adapter as ag
         from rea_operations import Authority, OperationRegistry, fingerprint
@@ -1604,6 +1606,7 @@ for line in sys.stdin:
         closing review, repair, tight single-call budget, multi-abort (cancel/deadline/wall_deadline/SafePauseReached),
         and clean resume with 0 false model_response_unknown."""
         import hashlib
+        import sys
         import time
         import rea_antigravity_adapter as ag
         from rea_critic_closure import CLOSING_REVIEW
@@ -2177,6 +2180,7 @@ for line in sys.stdin:
         pre-dispatch cancel/deadline/SafePauseReached without nonce drift, fake BudgetExhausted,
         or orphan waiting tasks; distinct new calls & new analytical evidence are NOT falsely deduped."""
         import hashlib
+        import sys
         import time
         import rea_antigravity_adapter as ag
         from rea_engineer_gateway import MODE_REVIEW_ONLY, default_engineer_policy, invoke_engineer
@@ -3685,6 +3689,7 @@ for line in sys.stdin:
         gets superseded pre-dispatch; engineer unknown stays blocked even if other roles write
         role_fallback_blocked/tool_result; unproven waiting/0 and stale fence are strictly refused."""
         import hashlib
+        import sys
         import time
         import rea_antigravity_adapter as ag
         from rea_durable_analysis import configuration_for, local_authority, registry_for
@@ -4155,6 +4160,748 @@ for line in sys.stdin:
             finally:
                 srv1.shutdown(); srv1.server_close()
                 srv2.shutdown(); srv2.server_close()
+
+    def test_r6_temporal_fencing_round_repair_and_later_unknown_preservation(self):
+        """AGCD R6 (AGCD-R5-F01a/b): Verify temporal reassignment fencing (before_seq < rseq).
+        1) Round 0 A->B completes; Round 1 pre-dispatch cancel on B -> resume on B completes cleanly
+           (never prematurely superseded, never KeyError: 'kind').
+        2) Critic A->B completes attempt=0 with repairable output; attempt=1 repair aborts pre-dispatch
+           -> resume on B accepts repair cleanly.
+        3) Round 0 A->B completes; Round 1 times out post-dispatch (unknown) on B -> reopen + roles.bind()
+           MUST preserve unknown (no silent wipe!). Then explicit NEW B->C reassignment succeeds and
+           ONLY THEN reconciles Round 1's unknown citing the new reassignment evidence id.
+        """
+        import hashlib
+        import sys
+        import time
+        import rea_antigravity_adapter as ag
+        from rea_durable_analysis import configuration_for, local_authority, registry_for
+        from rea_inference import InferenceUnresolved
+        from rea_llm_orchestration import LlmAnalysis
+        from rea_model_capabilities import LEGACY, enrich_profile
+        from rea_orchestrator import AnalysisStopped, EvidenceStore
+        from rea_quality_routing import register_routing_operations
+        from rea_role_policy import AUTHORITY, ROLES, SCHEMA, make_roles, reassign_role_model, validate_policy
+        from rea_run_coordinator import RunCoordinator
+
+        MODEL_A = "claude-sonnet-4-6"
+        MODEL_B = "gemini-4-neon-high"
+        MODEL_C = "gemini-4-carbon-low"
+
+        with tempfile.TemporaryDirectory(prefix="agcd-r6-f01ab-") as temp:
+            root = Path(temp)
+            target = root / "r6_f01ab.bin"
+            target.write_bytes(b"\x7fELF" + bytes(60) + b"r6-f01ab\x00")
+            sha = hashlib.sha256(target.read_bytes()).hexdigest()
+            log_p = root / "bridge.log"
+            mode_p = root / "mode.txt"
+            dec_ok = {
+                "assessment": "insufficient",
+                "rationale": "Checked header #1.",
+                "hypotheses": [],
+                "evidence_refs": [1],
+                "actions": [],
+                "claims": [],
+                "missing_requirements": ["Done"],
+            }
+            dec_bad = {
+                "assessment": "sufficient",
+                "rationale": "Missing required citation.",
+                "hypotheses": [],
+                "evidence_refs": [],
+                "actions": [],
+                "claims": [],
+                "missing_requirements": [],
+            }
+            br = root / "r6_bridge.py"
+            br.write_text(
+                "#!/usr/bin/env python3\n"
+                "import json, sys, time\n"
+                "from pathlib import Path\n"
+                f"log = Path({str(log_p)!r})\n"
+                f"mode_p = Path({str(mode_p)!r})\n"
+                "for line in sys.stdin:\n"
+                "    req = json.loads(line)\n"
+                "    if req.get('method') == 'initialize':\n"
+                "        sys.stdout.write(json.dumps({'jsonrpc':'2.0','id':1,'result':{'protocolVersion':'2025-06-18','serverInfo':{'name':'ankare-antigravity-bridge'}}}) + '\\n')\n"
+                "        sys.stdout.flush()\n"
+                "    elif req.get('method') == 'tools/call':\n"
+                "        name = req['params']['name']\n"
+                "        args = req['params'].get('arguments') or {}\n"
+                "        with log.open('a') as f: f.write(f\"{name}:{args.get('model','')}\\n\")\n"
+                "        if name == 'antigravity_models':\n"
+                f"            sys.stdout.write(json.dumps({{'jsonrpc':'2.0','id':2,'result':{{'content':[{{'type':'text','text':json.dumps({{'models':{{{MODEL_A!r}:'A',{MODEL_B!r}:'B',{MODEL_C!r}:'C'}}}})}}],'isError':False}}}}) + '\\n')\n"
+                "        else:\n"
+                "            md = mode_p.read_text().strip() if mode_p.exists() else 'ok'\n"
+                "            if md == 'hang':\n"
+                "                time.sleep(2.0)\n"
+                f"            m = args.get('model') or {MODEL_A!r}\n"
+                "            role = args.get('role') or 'planner'\n"
+                f"            out = {json.dumps(dec_bad)} if md == 'bad' else {json.dumps(dec_ok)}\n"
+                "            sys.stdout.write(json.dumps({'jsonrpc':'2.0','id':2,'result':{'content':[{'type':'text','text':json.dumps({'requested_model':m,'role':role,'structured_output':out,'usage':{'total_tokens':12}})}],'isError':False}}) + '\\n')\n"
+                "        sys.stdout.flush()\n",
+                encoding="utf-8",
+            )
+            br.chmod(0o755)
+            orig_popen = ag.subprocess.Popen
+            def _redir(cmd, *a, **kw):
+                if isinstance(cmd, list) and any("antigravity_mcp_bridge" in str(x) for x in cmd):
+                    return orig_popen([sys.executable, str(br)], *a, **kw)
+                return orig_popen(cmd, *a, **kw)
+            def _prof(m):
+                return enrich_profile(dict(
+                    provider="antigravity", base=None, model=m, context=16384,
+                    bridge_path=str(ag.DEFAULT_BRIDGE.resolve()), bridge_sha256=ag.BRIDGE_SHA256,
+                ))
+            p_a, p_b, p_c = _prof(MODEL_A), _prof(MODEL_B), _prof(MODEL_C)
+            pol = validate_policy({
+                "schema": SCHEMA, "target_sha256": sha,
+                "roles": {
+                    r: {"profile": "p_a", "mode": "manual", "locked": True,
+                        "reasoning": copy.deepcopy(LEGACY), "calls": 3,
+                        "full_intervention": False, "rule": "manual-pinned"}
+                    for r in ROLES
+                },
+                "profiles": {"p_a": p_a},
+                "authority": copy.deepcopy(AUTHORITY),
+                "transfer": {"allow_goal": True, "allow_excerpts": False, "allow_task_scope": True},
+            }, sha)
+            orig_emit = ag.AntigravityMcpAdapter._emit_event
+
+            # 1) Round 0 A->B succeeds -> Round 1 pre-dispatch cancel on B -> resume on B
+            db1 = root / "r6_1a.sqlite"
+            st1 = EvidenceStore(db1)
+            try:
+                r0, pr0 = make_roles(pol, sha)
+                reg1 = registry_for(model=r0); register_routing_operations(reg1)
+                cfg1 = configuration_for(model=r0, goal="R6 1a")
+                cfg1["role_models"] = r0.identity; cfg1["role_policy"] = pol
+                c1 = RunCoordinator(target, st1, reg1, local_authority(reg1), configuration=cfg1, window_seconds=15, budgets={"model_calls": 6, "tokens": 262144})
+                rid1 = c1.run_id; r0.bind(c1, pr0)
+                ev1 = c1.once("seed", lambda: c1.master.record("operator", "header_observation", {"ok": True}))
+                c1.close(completed=False)
+                reassign_role_model(db1, rid1, "planner", p_b, reason="r6_round0_a_to_b")
+                r1, pr1 = make_roles(pol, sha)
+                c2 = RunCoordinator(target, st1, reg1, local_authority(reg1), run_id=rid1, configuration=cfg1, window_seconds=15, budgets={"model_calls": 6, "tokens": 262144})
+                r1.bind(c2, pr1)
+                loop2 = LlmAnalysis(c2.master, r1, None, "R6 1a")
+                mode_p.write_text("ok", encoding="utf-8")
+                with patch.object(ag.subprocess, "Popen", side_effect=_redir):
+                    v0, _ = loop2.decide("planner", "Round 0", allowed_actions=[], required_refs=[ev1])
+                self.assertIsNotNone(v0)
+                def _stop_r1(self_ad, payload):
+                    if isinstance(payload, dict) and payload.get("phase") == "mcp_dispatch_started":
+                        c2.master.stop.set()
+                    return orig_emit(self_ad, payload)
+                with patch.object(ag.AntigravityMcpAdapter, "_emit_event", _stop_r1), \
+                     patch.object(ag.subprocess, "Popen", side_effect=_redir):
+                    with self.assertRaises(AnalysisStopped):
+                        loop2.decide("planner", "Round 1", allowed_actions=[], required_refs=[ev1])
+                c2.close(completed=False)
+                r2, pr2 = make_roles(pol, sha)
+                c3 = RunCoordinator(target, st1, reg1, local_authority(reg1), run_id=rid1, configuration=cfg1, window_seconds=15, budgets={"model_calls": 6, "tokens": 262144})
+                r2.bind(c3, pr2)
+                loop3 = LlmAnalysis(c3.master, r2, None, "R6 1a")
+                with patch.object(ag.subprocess, "Popen", side_effect=_redir):
+                    loop3.decide("planner", "Round 0", allowed_actions=[], required_refs=[ev1])
+                    v1, _ = loop3.decide("planner", "Round 1", allowed_actions=[], required_refs=[ev1])
+                self.assertIsNotNone(v1)
+                self.assertEqual(st1.read(rid1, sha, "model_failure"), [])
+                c3.close(completed=True)
+                self.assertEqual(c3.journal.run(rid1)["state"], "completed")
+            finally:
+                st1.close()
+
+            # 2) Critic A->B attempt=0 bad output -> attempt=1 repair pre-dispatch cancel -> resume on B
+            db2 = root / "r6_1b.sqlite"
+            st2 = EvidenceStore(db2)
+            try:
+                r0, pr0 = make_roles(pol, sha)
+                reg2 = registry_for(model=r0); register_routing_operations(reg2)
+                cfg2 = configuration_for(model=r0, goal="R6 1b")
+                cfg2["role_models"] = r0.identity; cfg2["role_policy"] = pol
+                c1 = RunCoordinator(target, st2, reg2, local_authority(reg2), configuration=cfg2, window_seconds=15, budgets={"model_calls": 6, "tokens": 262144})
+                rid2 = c1.run_id; r0.bind(c1, pr0)
+                ev1 = c1.once("seed", lambda: c1.master.record("operator", "header_observation", {"ok": True}))
+                c1.close(completed=False)
+                reassign_role_model(db2, rid2, "critic", p_b, reason="r6_critic_a_to_b")
+                r1, pr1 = make_roles(pol, sha)
+                c2 = RunCoordinator(target, st2, reg2, local_authority(reg2), run_id=rid2, configuration=cfg2, window_seconds=15, budgets={"model_calls": 6, "tokens": 262144})
+                r1.bind(c2, pr1)
+                loop2 = LlmAnalysis(c2.master, r1, None, "R6 1b")
+                mode_p.write_text("bad", encoding="utf-8")
+                seen_disp = {"n": 0}
+                def _stop_repair(self_ad, payload):
+                    if isinstance(payload, dict) and payload.get("phase") == "mcp_dispatch_started":
+                        seen_disp["n"] += 1
+                        if seen_disp["n"] == 2:
+                            c2.master.stop.set()
+                    return orig_emit(self_ad, payload)
+                with patch.object(ag.AntigravityMcpAdapter, "_emit_event", _stop_repair), \
+                     patch.object(ag.subprocess, "Popen", side_effect=_redir):
+                    with self.assertRaises(AnalysisStopped):
+                        loop2.decide("critic", "Review", allowed_actions=[], required_refs=[ev1])
+                c2.close(completed=False)
+                mode_p.write_text("ok", encoding="utf-8")
+                r2, pr2 = make_roles(pol, sha)
+                c3 = RunCoordinator(target, st2, reg2, local_authority(reg2), run_id=rid2, configuration=cfg2, window_seconds=15, budgets={"model_calls": 6, "tokens": 262144})
+                r2.bind(c3, pr2)
+                loop3 = LlmAnalysis(c3.master, r2, None, "R6 1b")
+                with patch.object(ag.subprocess, "Popen", side_effect=_redir):
+                    vrep, _ = loop3.decide("critic", "Review", allowed_actions=[], required_refs=[ev1])
+                self.assertIsNotNone(vrep)
+                outcomes = [e["payload"] for e in st2.read(rid2, sha, "model_repair_outcome")]
+                self.assertTrue(any(o.get("state") == "accepted" for o in outcomes))
+                c3.close(completed=True)
+                self.assertEqual(c3.journal.run(rid2)["state"], "completed")
+            finally:
+                st2.close()
+
+            # 3) Round 0 A->B completes -> Round 1 post-dispatch unknown on B -> roles.bind() keeps unknown
+            #    -> explicit NEW B->C reassignment reconciles Round 1's unknown ONLY after C succeeds!
+            db3 = root / "r6_1c.sqlite"
+            st3 = EvidenceStore(db3)
+            try:
+                r0, pr0 = make_roles(pol, sha)
+                reg3 = registry_for(model=r0); register_routing_operations(reg3)
+                cfg3 = configuration_for(model=r0, goal="R6 1c")
+                cfg3["role_models"] = r0.identity; cfg3["role_policy"] = pol
+                c1 = RunCoordinator(target, st3, reg3, local_authority(reg3), configuration=cfg3, window_seconds=15, wall_seconds=60, budgets={"model_calls": 6, "tokens": 262144})
+                rid3 = c1.run_id; r0.bind(c1, pr0)
+                ev1 = c1.once("seed", lambda: c1.master.record("operator", "header_observation", {"ok": True}))
+                c1.close(completed=False)
+                reassign_role_model(db3, rid3, "planner", p_b, reason="r6_1c_a_to_b")
+                r1, pr1 = make_roles(pol, sha)
+                c2 = RunCoordinator(target, st3, reg3, local_authority(reg3), run_id=rid3, configuration=cfg3, window_seconds=15, wall_seconds=60, budgets={"model_calls": 6, "tokens": 262144})
+                r1.bind(c2, pr1)
+                loop2 = LlmAnalysis(c2.master, r1, None, "R6 1c")
+                mode_p.write_text("ok", encoding="utf-8")
+                with patch.object(ag.subprocess, "Popen", side_effect=_redir):
+                    loop2.decide("planner", "Round 0", allowed_actions=[], required_refs=[ev1])
+                mode_p.write_text("hang", encoding="utf-8")
+                # Trigger deterministic post-Popen wall-clock timeout on the 2nd Popen (antigravity_complete, after antigravity_models)
+                popen_cnt = {"n": 0}
+                def _expire_after_popen(cmd, *a, **kw):
+                    proc = _redir(cmd, *a, **kw)
+                    if isinstance(cmd, list) and any("antigravity_mcp_bridge" in str(x) for x in cmd):
+                        popen_cnt["n"] += 1
+                        if mode_p.read_text().strip() == "hang" and popen_cnt["n"] >= 2:
+                            c2.wall_deadline = time.time() + 0.08
+                    return proc
+                with patch.object(ag.subprocess, "Popen", side_effect=_expire_after_popen):
+                    with self.assertRaises(InferenceUnresolved):
+                        loop2.decide("planner", "Round 1", allowed_actions=[], required_refs=[ev1])
+                c2.close(completed=False)
+                unk_keys = [k for k, v in c2.journal.tasks(rid3).items() if k.startswith("routing-call/") and v["state"] == "unknown"]
+                self.assertEqual(len(unk_keys), 1)
+                unk_tk = unk_keys[0]
+                with st3.condition:
+                    st3.db.execute("UPDATE durable_runs SET deadline=? WHERE id=?", (time.time() + 60, rid3))
+                    st3.db.commit()
+                # Reopen + bind WITHOUT new reassignment -> MUST keep unknown!
+                r2, pr2 = make_roles(pol, sha)
+                c3 = RunCoordinator(target, st3, reg3, local_authority(reg3), run_id=rid3, configuration=cfg3, window_seconds=15, wall_seconds=60, budgets={"model_calls": 6, "tokens": 262144})
+                r2.bind(c3, pr2)
+                self.assertEqual(c3.journal.tasks(rid3)[unk_tk]["state"], "unknown")
+                c3.close(completed=False)
+                # Explicit NEW reassignment B -> C -> after C succeeds, Round 1's unknown is reconciled citing new ev_id!
+                re_bc = reassign_role_model(db3, rid3, "planner", p_c, reason="r6_1c_b_to_c")
+                mode_p.write_text("ok", encoding="utf-8")
+                r3, pr3 = make_roles(pol, sha)
+                c4 = RunCoordinator(target, st3, reg3, local_authority(reg3), run_id=rid3, configuration=cfg3, window_seconds=15, wall_seconds=60, budgets={"model_calls": 6, "tokens": 262144})
+                r3.bind(c4, pr3)
+                # Still unknown before C completes!
+                self.assertEqual(c4.journal.tasks(rid3)[unk_tk]["state"], "unknown")
+                loop4 = LlmAnalysis(c4.master, r3, None, "R6 1c")
+                with patch.object(ag.subprocess, "Popen", side_effect=_redir):
+                    loop4.decide("planner", "Round 0", allowed_actions=[], required_refs=[ev1])
+                    vc, _ = loop4.decide("planner", "Round 1", allowed_actions=[], required_refs=[ev1])
+                self.assertIsNotNone(vc)
+                self.assertEqual(c4.journal.tasks(rid3)[unk_tk]["state"], "completed")
+                rcpt_unk = c4.journal.receipt(rid3, unk_tk)
+                self.assertEqual(rcpt_unk.get("superseded_by_evidence"), re_bc["evidence_ref"])
+                c4.close(completed=True)
+                self.assertEqual(c4.journal.run(rid3)["state"], "completed")
+            finally:
+                st3.close()
+
+    def test_r6_same_model_budget_reclaim_concurrency_and_v1_v2_superseded_receipts(self):
+        """AGCD R6 (AGCD-R5-F01c + Invariants 3 & 4):
+        1) Same-model complete_critic_followup() repeated pre-dispatch cancel under tight calls=2 &
+           tight budgets={'model_calls': 3} resumes cleanly & closes 'completed'.
+        2) Shared group limit=1 atomic admission reclaim prevents double-spend across competing tasks.
+        3) v1 & v2 superseded_pre_dispatch receipts: has_response is False, direct re-execute raises
+           RecoveryRequired, malformed receipt without 'kind' never raises KeyError, v2 usage_summary
+           classifies as not_sent and negative_tasks is False.
+        """
+        import hashlib
+        import sys
+        import rea_antigravity_adapter as ag
+        from rea_durable_analysis import configuration_for, local_authority, registry_for
+        from rea_inference_receipts import negative_tasks, usage_summary
+        from rea_llm_orchestration import LlmAnalysis
+        from rea_model_capabilities import LEGACY, enrich_profile
+        from rea_operations import Invocation
+        from rea_orchestrator import AnalysisStopped, EvidenceStore
+        from rea_quality_routing import MeteredAdapter, register_routing_operations
+        from rea_role_policy import AUTHORITY, ROLES, SCHEMA, make_roles, validate_policy
+        from rea_run_coordinator import RunCoordinator
+        from rea_task_store import BudgetExhausted, RecoveryRequired
+
+        MODEL_A = "claude-sonnet-4-6"
+        with tempfile.TemporaryDirectory(prefix="agcd-r6-f01c-") as temp:
+            root = Path(temp)
+            target = root / "r6_f01c.bin"
+            target.write_bytes(b"\x7fELF" + bytes(60) + b"r6-f01c\x00")
+            sha = hashlib.sha256(target.read_bytes()).hexdigest()
+            log_p = root / "bridge.log"
+            dec_fu = {
+                "assessment": "insufficient",
+                "rationale": "Checked #1 and #2.",
+                "hypotheses": ["Check strings"],
+                "evidence_refs": [1, 2],
+                "actions": [{"operation": "strings", "procedure": ""}],
+                "claims": [],
+                "missing_requirements": ["Strings"],
+            }
+            br = root / "r6_fu_bridge.py"
+            br.write_text(
+                "#!/usr/bin/env python3\n"
+                "import json, sys\n"
+                "from pathlib import Path\n"
+                f"log = Path({str(log_p)!r})\n"
+                "for line in sys.stdin:\n"
+                "    req = json.loads(line)\n"
+                "    if req.get('method') == 'initialize':\n"
+                "        sys.stdout.write(json.dumps({'jsonrpc':'2.0','id':1,'result':{'protocolVersion':'2025-06-18','serverInfo':{'name':'ankare-antigravity-bridge'}}}) + '\\n')\n"
+                "        sys.stdout.flush()\n"
+                "    elif req.get('method') == 'tools/call':\n"
+                "        name = req['params']['name']\n"
+                "        args = req['params'].get('arguments') or {}\n"
+                "        with log.open('a') as f: f.write(f\"{name}:{args.get('model','')}\\n\")\n"
+                "        if name == 'antigravity_models':\n"
+                f"            sys.stdout.write(json.dumps({{'jsonrpc':'2.0','id':2,'result':{{'content':[{{'type':'text','text':json.dumps({{'models':{{{MODEL_A!r}:'A'}}}})}}],'isError':False}}}}) + '\\n')\n"
+                "        else:\n"
+                f"            m = args.get('model') or {MODEL_A!r}\n"
+                "            role = args.get('role') or 'planner'\n"
+                f"            sys.stdout.write(json.dumps({{'jsonrpc':'2.0','id':2,'result':{{'content':[{{'type':'text','text':json.dumps({{'requested_model':m,'role':role,'structured_output':{json.dumps(dec_fu)},'usage':{{'total_tokens':14}}}})}}],'isError':False}}}}) + '\\n')\n"
+                "        sys.stdout.flush()\n",
+                encoding="utf-8",
+            )
+            br.chmod(0o755)
+            orig_popen = ag.subprocess.Popen
+            def _redir(cmd, *a, **kw):
+                if isinstance(cmd, list) and any("antigravity_mcp_bridge" in str(x) for x in cmd):
+                    return orig_popen([sys.executable, str(br)], *a, **kw)
+                return orig_popen(cmd, *a, **kw)
+            p_a = enrich_profile(dict(
+                provider="antigravity", base=None, model=MODEL_A, context=16384,
+                bridge_path=str(ag.DEFAULT_BRIDGE.resolve()), bridge_sha256=ag.BRIDGE_SHA256,
+            ))
+            pol = validate_policy({
+                "schema": SCHEMA, "target_sha256": sha,
+                "roles": {
+                    r: {"profile": "p_a", "mode": "manual", "locked": True,
+                        "reasoning": copy.deepcopy(LEGACY), "calls": 2,
+                        "full_intervention": False, "rule": "manual-pinned"}
+                    for r in ROLES
+                },
+                "profiles": {"p_a": p_a},
+                "authority": copy.deepcopy(AUTHORITY),
+                "transfer": {"allow_goal": True, "allow_excerpts": False, "allow_task_scope": True},
+            }, sha)
+            orig_emit = ag.AntigravityMcpAdapter._emit_event
+
+            # 1) Repeated same-model complete_critic_followup pre-dispatch cancel -> clean resume!
+            db1 = root / "r6_fu.sqlite"
+            st1 = EvidenceStore(db1)
+            try:
+                r1, pr1 = make_roles(pol, sha)
+                reg1 = registry_for(model=r1); register_routing_operations(reg1)
+                cfg1 = configuration_for(model=r1, goal="R6 followup")
+                cfg1["role_models"] = r1.identity; cfg1["role_policy"] = pol
+                c1 = RunCoordinator(target, st1, reg1, local_authority(reg1), configuration=cfg1, window_seconds=15, budgets={"model_calls": 8, "tokens": 524288})
+                rid1 = c1.run_id; r1.bind(c1, pr1)
+                ev1 = c1.once("seed1", lambda: c1.master.record("analyst", "tool_result", {"action": {"operation": "headers", "procedure": ""}, "result": {"ok": True}, "limitations": ["static"]}))
+                crit_dec = {
+                    "assessment": "insufficient",
+                    "rationale": "Checked #1.",
+                    "hypotheses": ["Check strings"],
+                    "evidence_refs": [ev1],
+                    "actions": [{"operation": "strings", "procedure": ""}],
+                    "claims": [],
+                    "missing_requirements": ["Strings"],
+                }
+                ev2 = c1.once("seed2", lambda: c1.master.record("critic", "agent_decision", {"role": "critic", "model": MODEL_A, "decision": crit_dec}, [ev1]))
+                loop1 = LlmAnalysis(c1.master, r1, None, "R6 followup")
+                with patch.object(ag.subprocess, "Popen", side_effect=_redir):
+                    loop1.decide("planner", "Initial plan", allowed_actions=[{"operation": "strings", "procedure": ""}], required_refs=[ev1, ev2])
+                for _attempt in range(2):
+                    def _stop_fu(self_ad, payload, stop=c1.master.stop):
+                        if isinstance(payload, dict) and payload.get("phase") == "mcp_dispatch_started":
+                            stop.set()
+                        return orig_emit(self_ad, payload)
+                    with patch.object(ag.AntigravityMcpAdapter, "_emit_event", _stop_fu), \
+                         patch.object(ag.subprocess, "Popen", side_effect=_redir):
+                        with self.assertRaises(AnalysisStopped):
+                            loop1.complete_critic_followup(crit_dec, ev2, previous_critic_id=0)
+                    c1.close(completed=False)
+                    r1, pr1 = make_roles(pol, sha)
+                    c1 = RunCoordinator(target, st1, reg1, local_authority(reg1), run_id=rid1, configuration=cfg1, window_seconds=15, budgets={"model_calls": 8, "tokens": 524288})
+                    r1.bind(c1, pr1)
+                    self.assertEqual(r1.remaining_calls("planner"), 1)
+                    loop1 = LlmAnalysis(c1.master, r1, None, "R6 followup")
+                    with patch.object(ag.subprocess, "Popen", side_effect=_redir):
+                        loop1.decide("planner", "Initial plan", allowed_actions=[{"operation": "strings", "procedure": ""}], required_refs=[ev1, ev2])
+                with patch.object(ag.subprocess, "Popen", side_effect=_redir):
+                    loop1.complete_critic_followup(crit_dec, ev2, previous_critic_id=0)
+                self.assertNotEqual(loop1.followup_state, "role_model_call_budget")
+                self.assertNotEqual(loop1.followup_state, "model_call_budget")
+                c1.close(completed=True)
+                self.assertEqual(c1.journal.run(rid1)["state"], "completed")
+            finally:
+                st1.close()
+
+            # 2) Shared group limit=1: reclaimed pre-dispatch slot cannot be double-spent by competing prompt!
+            pol_lim1 = validate_policy({
+                "schema": SCHEMA, "target_sha256": sha,
+                "roles": {
+                    r: {"profile": "p_a", "mode": "manual", "locked": True,
+                        "reasoning": copy.deepcopy(LEGACY), "calls": 1,
+                        "full_intervention": False, "rule": "manual-pinned"}
+                    for r in ROLES
+                },
+                "profiles": {"p_a": p_a},
+                "authority": copy.deepcopy(AUTHORITY),
+                "transfer": {"allow_goal": True, "allow_excerpts": False, "allow_task_scope": True},
+            }, sha)
+            db2 = root / "r6_reclaim.sqlite"
+            st2 = EvidenceStore(db2)
+            try:
+                rr1, prr1 = make_roles(pol_lim1, sha)
+                reg2 = registry_for(model=rr1); register_routing_operations(reg2)
+                cfg2 = configuration_for(model=rr1, goal="R6 reclaim")
+                cfg2["role_models"] = rr1.identity; cfg2["role_policy"] = pol_lim1
+                c2 = RunCoordinator(target, st2, reg2, local_authority(reg2), configuration=cfg2, window_seconds=15, budgets={"model_calls": 4, "tokens": 262144})
+                rid2 = c2.run_id; rr1.bind(c2, prr1)
+                ev1 = c2.once("seed", lambda: c2.master.record("operator", "header_observation", {"ok": True}))
+                ev2 = c2.once("seed2", lambda: c2.master.record("analyst", "tool_result", {"action": {"operation": "headers", "procedure": ""}, "result": {"ok": True}, "limitations": ["static"]}, [ev1]))
+                l2 = LlmAnalysis(c2.master, rr1, None, "R6 reclaim")
+                def _stop_first(self_ad, payload):
+                    if isinstance(payload, dict) and payload.get("phase") == "mcp_dispatch_started":
+                        c2.master.stop.set()
+                    return orig_emit(self_ad, payload)
+                with patch.object(ag.AntigravityMcpAdapter, "_emit_event", _stop_first), \
+                     patch.object(ag.subprocess, "Popen", side_effect=_redir):
+                    with self.assertRaises(AnalysisStopped):
+                        l2.decide("planner", "Task A", allowed_actions=[{"operation": "strings", "procedure": ""}], required_refs=[ev1, ev2])
+                c2.close(completed=False)
+                # Reopen: Task A's pre-dispatch abort allows remaining_calls == 1; Task B uses the 1 slot,
+                # so resuming Task A MUST now raise BudgetExhausted (no double-spend)!
+                rr2, prr2 = make_roles(pol_lim1, sha)
+                c2b = RunCoordinator(target, st2, reg2, local_authority(reg2), run_id=rid2, configuration=cfg2, window_seconds=15, budgets={"model_calls": 4, "tokens": 262144})
+                rr2.bind(c2b, prr2)
+                self.assertEqual(rr2.remaining_calls("planner"), 1)
+                l2b = LlmAnalysis(c2b.master, rr2, None, "R6 reclaim")
+                l2b.decision_positions["planner"] = 1
+                with patch.object(ag.subprocess, "Popen", side_effect=_redir):
+                    vb, _ = l2b.decide("planner", "Task B", allowed_actions=[{"operation": "strings", "procedure": ""}], required_refs=[ev1, ev2])
+                self.assertIsNotNone(vb)
+                self.assertEqual(rr2.remaining_calls("planner"), 0)
+                l2b_a = LlmAnalysis(c2b.master, rr2, None, "R6 reclaim")
+                with patch.object(ag.subprocess, "Popen", side_effect=_redir):
+                    with self.assertRaises(BudgetExhausted):
+                        l2b_a.decide("planner", "Task A", allowed_actions=[{"operation": "strings", "procedure": ""}], required_refs=[ev1, ev2])
+                c2b.close(completed=False)
+            finally:
+                st2.close()
+
+            # 3) v1 & v2 superseded_pre_dispatch receipts: has_response False, re-execute RecoveryRequired,
+            #    legacy/malformed receipt without 'kind' never raises KeyError, v2 usage_summary & negative_tasks
+            db3 = root / "r6_receipts.sqlite"
+            st3 = EvidenceStore(db3)
+            try:
+                from rea_inference_receipts import register as register_v2
+                from rea_run_coordinator import local_discovery
+                rv, prv = make_roles(pol, sha)
+                reg3 = registry_for(model=rv); register_routing_operations(reg3); register_v2(reg3, local_discovery)
+                cfg3 = configuration_for(model=rv, goal="R6 receipts")
+                cfg3["role_models"] = rv.identity; cfg3["role_policy"] = pol
+                c3 = RunCoordinator(target, st3, reg3, local_authority(reg3), configuration=cfg3, window_seconds=15, budgets={"model_calls": 4, "tokens": 262144})
+                rid3 = c3.run_id; rv.bind(c3, prv)
+                ev1 = c3.once("seed", lambda: c3.master.record("operator", "header_observation", {"ok": True}))
+                _, _, meter = rv.selected([{"role": "system", "content": "s"}, {"role": "user", "content": json.dumps({"role": "planner"})}])
+                msg = [{"role": "system", "content": "s"}, {"role": "user", "content": json.dumps({"role": "planner", "x": 1})}]
+                sch = {"type": "object"}
+                st_info = meter.inspect_dispatch_state(msg, sch)
+                tk_v1 = st_info["task_key"]
+                req_v1 = tk_v1.split("/", 1)[1]
+                c3.journal.add(rid3, tk_v1, c3.specification(Invocation("routing.inference", {"request": req_v1, "profile": "planner"}), ()))
+                c3.journal.record_pre_dispatch_abort(rid3, tk_v1, c3.owner, c3.fence, stage="test_v1")
+                c3.journal.supersede_pre_dispatch_task(rid3, tk_v1, c3.owner, c3.fence, {"role": "planner"}, [ev1], "test_v1_sup")
+                self.assertEqual(c3.journal.receipt(rid3, tk_v1)["kind"], "superseded_pre_dispatch")
+                self.assertFalse(meter.has_response(msg, sch))
+                with self.assertRaises(RecoveryRequired):
+                    meter.complete(msg, sch)
+                # v2 superseded receipt
+                tk_v2 = "routing-v2/" + "a" * 64
+                c3.journal.add(rid3, tk_v2, c3.specification(Invocation("routing.inference.v2", {"request": "a" * 64, "profile": "planner", "model_identity": "c" * 64, "admission": "d" * 64}), ()))
+                c3.journal.record_pre_dispatch_abort(rid3, tk_v2, c3.owner, c3.fence, stage="test_v2")
+                c3.journal.supersede_pre_dispatch_task(rid3, tk_v2, c3.owner, c3.fence, {"role": "planner"}, [ev1], "test_v2_sup")
+                rcpt_v2 = c3.journal.receipt(rid3, tk_v2)
+                self.assertEqual(rcpt_v2["status"], "not_sent")
+                self.assertEqual(rcpt_v2["kind"], "superseded_pre_dispatch")
+                self.assertFalse(negative_tasks(c3.journal, rid3))
+                us = usage_summary(c3.journal, rid3)
+                self.assertIn("a" * 64, us["not_sent"])
+                self.assertEqual(us["verified_terminal_count"], 0)
+                self.assertEqual(us["unknown"], [])
+                # Legacy/malformed v1 receipt without 'kind' must NOT raise KeyError
+                msg_mal = [{"role": "system", "content": "s"}, {"role": "user", "content": json.dumps({"role": "planner", "x": 2})}]
+                tk_mal = meter.inspect_dispatch_state(msg_mal, sch)["task_key"]
+                req_mal = tk_mal.split("/", 1)[1]
+                c3.journal.add(rid3, tk_mal, c3.specification(Invocation("routing.inference", {"request": req_mal, "profile": "planner"}), ()))
+                self.assertTrue(c3.journal.claim(rid3, tk_mal, c3.owner, c3.fence))
+                c3.journal.finish(rid3, tk_mal, c3.owner, c3.fence, {"ok": False, "request_not_sent": True}, [ev1])
+                from rea_inference import InferenceNotSent
+                with self.assertRaises(InferenceNotSent):
+                    meter.complete(msg_mal, sch)
+                c3.close(completed=False)
+            finally:
+                st3.close()
+
+    def test_r6_engineer_pre_claim_rebind_explicit_nonce_gate_and_hard_crash_boundary(self):
+        """AGCD R6 (AGCD-R5-F02a/b + Invariant 5):
+        1) Pre-claim abort (admitted_task is None) -> new evidence -> rebind atomically -> post-dispatch
+           unknown -> resume (same model & reassign_engineer_model under max_invocations=1) MUST fail
+           closed (0 refund, 0 bypass, 1 complete spawn total).
+        2) Early reassign -> later post-dispatch unknown on explicit nonce 'n1' -> different explicit
+           nonce 'n2' MUST fail closed (0 bypass, 0 false reconciliation).
+        3) Hard-crash boundary: admission checkpoint exists with admitted_task is None and NO
+           pre_claim_aborted event -> intervening evidence rebind MUST fail closed with RecoveryRequired.
+        """
+        import hashlib
+        import sys
+        import time
+        import rea_antigravity_adapter as ag
+        from rea_durable_analysis import configuration_for, local_authority, registry_for
+        from rea_engineer_gateway import (
+            MODE_REVIEW_ONLY,
+            default_engineer_policy,
+            invoke_engineer,
+            reassign_engineer_model,
+        )
+        from rea_inference import InferenceUnresolved
+        from rea_model_capabilities import enrich_profile
+        from rea_orchestrator import AnalysisStopped, EvidenceStore
+        from rea_quality_routing import register_routing_operations
+        from rea_run_coordinator import RunCoordinator
+        from rea_task_store import BudgetExhausted, RecoveryRequired
+
+        MODEL_A = "claude-sonnet-4-6"
+        MODEL_B = "gemini-4-neon-high"
+
+        with tempfile.TemporaryDirectory(prefix="agcd-r6-f02-") as temp:
+            root = Path(temp)
+            target = root / "r6_f02.bin"
+            target.write_bytes(b"\x7fELF" + bytes(60) + b"r6-f02\x00")
+            sha = hashlib.sha256(target.read_bytes()).hexdigest()
+            log_p = root / "eng.log"
+            mode_p = root / "eng_mode.txt"
+            eng_ok = {
+                "diagnosis": "Engineer R6 verified.",
+                "critique": "Clean.",
+                "evidence_refs": [1],
+                "proposed_actions": [],
+                "recommended_next_steps": ["Done"],
+                "limitations": ["Fixture"],
+            }
+            br = root / "r6_eng_bridge.py"
+            br.write_text(
+                "#!/usr/bin/env python3\n"
+                "import json, sys, time\n"
+                "from pathlib import Path\n"
+                f"log = Path({str(log_p)!r})\n"
+                f"mode_p = Path({str(mode_p)!r})\n"
+                "for line in sys.stdin:\n"
+                "    req = json.loads(line)\n"
+                "    if req.get('method') == 'initialize':\n"
+                "        sys.stdout.write(json.dumps({'jsonrpc':'2.0','id':1,'result':{'protocolVersion':'2025-06-18','serverInfo':{'name':'ankare-antigravity-bridge'}}}) + '\\n')\n"
+                "        sys.stdout.flush()\n"
+                "    elif req.get('method') == 'tools/call':\n"
+                "        name = req['params']['name']\n"
+                "        args = req['params'].get('arguments') or {}\n"
+                "        with log.open('a') as f: f.write(f\"{name}:{args.get('model','')}\\n\")\n"
+                "        if name == 'antigravity_models':\n"
+                f"            sys.stdout.write(json.dumps({{'jsonrpc':'2.0','id':2,'result':{{'content':[{{'type':'text','text':json.dumps({{'models':{{{MODEL_A!r}:'A',{MODEL_B!r}:'B'}}}})}}],'isError':False}}}}) + '\\n')\n"
+                "        else:\n"
+                "            md = mode_p.read_text().strip() if mode_p.exists() else 'ok'\n"
+                "            if md == 'hang':\n"
+                "                time.sleep(2.0)\n"
+                f"            m = args.get('model') or {MODEL_A!r}\n"
+                f"            sys.stdout.write(json.dumps({{'jsonrpc':'2.0','id':2,'result':{{'content':[{{'type':'text','text':json.dumps({{'requested_model':m,'role':'assistant-engineer','structured_output':{json.dumps(eng_ok)},'usage':{{'total_tokens':16}}}})}}],'isError':False}}}}) + '\\n')\n"
+                "        sys.stdout.flush()\n",
+                encoding="utf-8",
+            )
+            br.chmod(0o755)
+            orig_popen = ag.subprocess.Popen
+            def _redir(cmd, *a, **kw):
+                if isinstance(cmd, list) and any("antigravity_mcp_bridge" in str(x) for x in cmd):
+                    return orig_popen([sys.executable, str(br)], *a, **kw)
+                return orig_popen(cmd, *a, **kw)
+            def _prof(m):
+                return enrich_profile(dict(
+                    provider="antigravity", base=None, model=m, context=16384,
+                    bridge_path=str(ag.DEFAULT_BRIDGE.resolve()), bridge_sha256=ag.BRIDGE_SHA256,
+                ))
+            p_a, p_b = _prof(MODEL_A), _prof(MODEL_B)
+
+            # 1) Pre-claim abort (admitted_task is None) -> new evidence -> rebind -> post-dispatch unknown
+            #    -> BOTH reassign (max_invocations=1) AND same-model retry MUST fail closed!
+            for mode_variant in ("reassign", "same_model"):
+                log_p.write_text("", encoding="utf-8")
+                db = root / f"r6_3_{mode_variant}.sqlite"
+                st = EvidenceStore(db)
+                try:
+                    reg = registry_for(); register_routing_operations(reg)
+                    eng_pol = default_engineer_policy(
+                        sha, mode=MODE_REVIEW_ONLY, profile=p_a,
+                        transfer={"allow_goal": True, "allow_excerpts": False, "allow_task_scope": True},
+                    )
+                    eng_pol["max_invocations"] = 1
+                    cfg = configuration_for(goal=f"R6 3 {mode_variant}")
+                    cfg["engineer_policy"] = eng_pol
+                    c1 = RunCoordinator(target, st, reg, local_authority(reg), configuration=cfg, window_seconds=15, wall_seconds=60, budgets={"model_calls": 4, "tokens": 262144})
+                    rid = c1.run_id
+                    ev1 = c1.once("seed", lambda: c1.master.record("operator", "header_observation", {"ok": True}))
+                    # Abort pre-claim during prepare() -> admitted_task is None in durable_tasks!
+                    def _abort_prep(self_ad, check=lambda: None):
+                        raise AnalysisStopped("pre_claim_prepare_abort")
+                    with patch.object(ag.AntigravityMcpAdapter, "prepare", _abort_prep):
+                        with self.assertRaises(AnalysisStopped):
+                            invoke_engineer(c1, "Diagnose", focus_refs=[ev1], request_nonce="n1")
+                    self.assertEqual([k for k in c1.journal.tasks(rid) if k.startswith("routing-call/")], [])
+                    c1.close(completed=False)
+
+                    # Append intervening evidence -> Call 2 rebinds admission atomically and times out post-Popen!
+                    c2 = RunCoordinator(target, st, reg, local_authority(reg), run_id=rid, configuration=cfg, window_seconds=15, wall_seconds=60, budgets={"model_calls": 4, "tokens": 262144})
+                    c2.master.record("analyst", "tool_result", {"note": "e2"}, [ev1])
+                    mode_p.write_text("hang", encoding="utf-8")
+                    pc2 = {"n": 0}
+                    def _exp_popen(cmd, *a, **kw):
+                        proc = _redir(cmd, *a, **kw)
+                        if isinstance(cmd, list) and any("antigravity_mcp_bridge" in str(x) for x in cmd):
+                            pc2["n"] += 1
+                            if mode_p.read_text().strip() == "hang" and pc2["n"] >= 2:
+                                c2.wall_deadline = time.time() + 0.08
+                        return proc
+                    with patch.object(ag.subprocess, "Popen", side_effect=_exp_popen):
+                        with self.assertRaises(InferenceUnresolved):
+                            invoke_engineer(c2, "Diagnose", focus_refs=[ev1], request_nonce="n1")
+                    c2.close(completed=False)
+                    with st.condition:
+                        st.db.execute("UPDATE durable_runs SET deadline=? WHERE id=?", (time.time() + 60, rid))
+                        st.db.commit()
+                    mode_p.write_text("ok", encoding="utf-8")
+                    if mode_variant == "reassign":
+                        reassign_engineer_model(db, rid, p_b, reason="r6_test_no_refund")
+                        c3 = RunCoordinator(target, st, reg, local_authority(reg), run_id=rid, configuration=cfg, window_seconds=15, wall_seconds=60, budgets={"model_calls": 4, "tokens": 262144})
+                        with patch.object(ag.subprocess, "Popen", side_effect=_redir):
+                            with self.assertRaises(BudgetExhausted):
+                                invoke_engineer(c3, "Diagnose", focus_refs=[ev1], request_nonce="n1")
+                    else:
+                        c3 = RunCoordinator(target, st, reg, local_authority(reg), run_id=rid, configuration=cfg, window_seconds=15, wall_seconds=60, budgets={"model_calls": 4, "tokens": 262144})
+                        c3.master.record("analyst", "tool_result", {"note": "e3"}, [ev1])
+                        with patch.object(ag.subprocess, "Popen", side_effect=_redir):
+                            with self.assertRaises(RecoveryRequired):
+                                invoke_engineer(c3, "Diagnose", focus_refs=[ev1], request_nonce="n1")
+                    c3.close(completed=True)
+                    self.assertEqual(c3.journal.run(rid)["state"], "approval_required")
+                    spawns = [ln for ln in log_p.read_text().splitlines() if ln.startswith("antigravity_complete:")]
+                    self.assertEqual(len(spawns), 1)
+                finally:
+                    st.close()
+
+            # 2) Early reassign -> later unknown on explicit nonce 'n1' -> different explicit nonce 'n2' MUST fail closed!
+            log_p.write_text("", encoding="utf-8")
+            db4 = root / "r6_4_explicit_nonce.sqlite"
+            st4 = EvidenceStore(db4)
+            try:
+                reg4 = registry_for(); register_routing_operations(reg4)
+                eng_pol4 = default_engineer_policy(
+                    sha, mode=MODE_REVIEW_ONLY, profile=p_a,
+                    transfer={"allow_goal": True, "allow_excerpts": False, "allow_task_scope": True},
+                )
+                eng_pol4["max_invocations"] = 3
+                cfg4 = configuration_for(goal="R6 4 explicit nonce")
+                cfg4["engineer_policy"] = eng_pol4
+                c1 = RunCoordinator(target, st4, reg4, local_authority(reg4), configuration=cfg4, window_seconds=15, wall_seconds=60, budgets={"model_calls": 4, "tokens": 262144})
+                rid4 = c1.run_id
+                ev1 = c1.once("seed", lambda: c1.master.record("operator", "header_observation", {"ok": True}))
+                c1.close(completed=False)
+                reassign_engineer_model(db4, rid4, p_b, reason="r6_early_eng_a_to_b")
+                c2 = RunCoordinator(target, st4, reg4, local_authority(reg4), run_id=rid4, configuration=cfg4, window_seconds=15, wall_seconds=60, budgets={"model_calls": 4, "tokens": 262144})
+                mode_p.write_text("hang", encoding="utf-8")
+                pc4 = {"n": 0}
+                def _exp_popen4(cmd, *a, **kw):
+                    proc = _redir(cmd, *a, **kw)
+                    if isinstance(cmd, list) and any("antigravity_mcp_bridge" in str(x) for x in cmd):
+                        pc4["n"] += 1
+                        if mode_p.read_text().strip() == "hang" and pc4["n"] >= 2:
+                            c2.wall_deadline = time.time() + 0.08
+                    return proc
+                with patch.object(ag.subprocess, "Popen", side_effect=_exp_popen4):
+                    with self.assertRaises(InferenceUnresolved):
+                        invoke_engineer(c2, "Diagnose", focus_refs=[ev1], request_nonce="n1")
+                c2.close(completed=False)
+                with st4.condition:
+                    st4.db.execute("UPDATE durable_runs SET deadline=? WHERE id=?", (time.time() + 60, rid4))
+                    st4.db.commit()
+                mode_p.write_text("ok", encoding="utf-8")
+                c3 = RunCoordinator(target, st4, reg4, local_authority(reg4), run_id=rid4, configuration=cfg4, window_seconds=15, wall_seconds=60, budgets={"model_calls": 4, "tokens": 262144})
+                with patch.object(ag.subprocess, "Popen", side_effect=_redir):
+                    with self.assertRaises(RecoveryRequired):
+                        invoke_engineer(c3, "Diagnose", focus_refs=[ev1], request_nonce="n2")
+                tasks4 = {k: v["state"] for k, v in c3.journal.tasks(rid4).items() if k.startswith("routing-call/")}
+                self.assertEqual(list(tasks4.values()), ["unknown"])
+                c3.close(completed=True)
+                self.assertEqual(c3.journal.run(rid4)["state"], "approval_required")
+            finally:
+                st4.close()
+
+            # 3) Hard-crash boundary: admission checkpoint exists with admitted_task=None and NO pre_claim_aborted event
+            #    -> intervening evidence rebind MUST fail closed with RecoveryRequired!
+            db5 = root / "r6_5_hard_crash.sqlite"
+            st5 = EvidenceStore(db5)
+            try:
+                reg5 = registry_for(); register_routing_operations(reg5)
+                eng_pol5 = default_engineer_policy(
+                    sha, mode=MODE_REVIEW_ONLY, profile=p_a,
+                    transfer={"allow_goal": True, "allow_excerpts": False, "allow_task_scope": True},
+                )
+                eng_pol5["max_invocations"] = 2
+                cfg5 = configuration_for(goal="R6 5 hard crash")
+                cfg5["engineer_policy"] = eng_pol5
+                c1 = RunCoordinator(target, st5, reg5, local_authority(reg5), configuration=cfg5, window_seconds=15, wall_seconds=60, budgets={"model_calls": 4, "tokens": 262144})
+                rid5 = c1.run_id
+                ev1 = c1.once("seed", lambda: c1.master.record("operator", "header_observation", {"ok": True}))
+                # Simulate hard crash right after admission write by raising BaseException/RuntimeError in prepare()
+                # without recording pre_claim_aborted!
+                def _hard_crash_prep(self_ad, check=lambda: None):
+                    raise RuntimeError("simulated_hard_crash_no_pre_claim_proof")
+                with patch.object(ag.AntigravityMcpAdapter, "prepare", _hard_crash_prep):
+                    with self.assertRaises(RecoveryRequired):
+                        invoke_engineer(c1, "Diagnose", focus_refs=[ev1], request_nonce="hc1")
+                c1.close(completed=False)
+                c2 = RunCoordinator(target, st5, reg5, local_authority(reg5), run_id=rid5, configuration=cfg5, window_seconds=15, wall_seconds=60, budgets={"model_calls": 4, "tokens": 262144})
+                c2.master.record("analyst", "tool_result", {"note": "new_ev"}, [ev1])
+                mode_p.write_text("ok", encoding="utf-8")
+                with patch.object(ag.subprocess, "Popen", side_effect=_redir):
+                    with self.assertRaises(RecoveryRequired):
+                        invoke_engineer(c2, "Diagnose", focus_refs=[ev1], request_nonce="hc1")
+                c2.close(completed=False)
+            finally:
+                st5.close()
 
 
 if __name__=="__main__":

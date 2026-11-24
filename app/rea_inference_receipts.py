@@ -131,6 +131,8 @@ def complete(meter,messages,schema,check,timeout,admission,admission_identity):
     if admission is None and admission_identity is not None:raise ValueError('Admission callback missing')
     binding=binding_for(meter,messages,schema,admission_identity);request=binding['request']
     task_key='routing-v2/'+request
+    if p.journal.superseded_pre_dispatch_info(p.run_id,task_key) is not None:
+        raise RecoveryRequired('Superseded pre-dispatch v2 inference task is terminal and cannot be re-executed: '+task_key)
     invocation=Invocation(OP,binding);prefix='inference-v2/'+request
     phased=getattr(meter,'assurance_models',None) is not None
     existing_v2=p.journal.tasks(p.run_id).get(task_key)
@@ -251,9 +253,14 @@ def complete(meter,messages,schema,check,timeout,admission,admission_identity):
         return outcome
     charges={} if meter.reserved else dict(model_calls=1,tokens=meter.context+meter.output_tokens,cost_micros=meter.profile['cost_per_call_micros'])
     saved=p.execute(task_key,invocation,handler=execute,charges=charges)
-    if saved.get('schema')!=SCHEMA:raise RecoveryRequired('Unexpected inference receipt version')
+    if not isinstance(saved,dict) or saved.get('schema')!=SCHEMA:raise RecoveryRequired('Unexpected inference receipt version')
+    if saved.get('superseded_pre_dispatch') is True:
+        raise RecoveryRequired('Superseded pre-dispatch v2 inference receipt is terminal and not a model response')
     if phased:
         from rea_model_capabilities import post_terminal_assurance
         post_terminal_assurance(meter,binding,saved)
-    if saved['ok']:return saved['response']
-    raise NegativeInference(saved['error'],dict(outcome=saved,provenance=dict(terminal_receipt=saved.get('terminal'))))
+    if saved.get('ok') is True:
+        if 'response' not in saved:
+            raise RecoveryRequired('Malformed v2 inference receipt: missing response')
+        return saved['response']
+    raise NegativeInference(saved.get('error','negative_inference'),dict(outcome=saved,provenance=dict(terminal_receipt=saved.get('terminal'))))
