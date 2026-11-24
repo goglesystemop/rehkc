@@ -1049,6 +1049,77 @@ class LlmAnalysis:
             if type(abort_fence) is not int or abort_fence != state.get('abort_fence'):
                 return False
             return True
+        def _is_prior_issued_proven_pre_dispatch_aborted(issued_key_name, issued_rec, attempt_idx):
+            if (c is None or decision_key is None or metered_inspect is None
+                    or not isinstance(issued_rec, dict) or not issued_key_name):
+                return False
+            old_tk = issued_rec.get('metered_task_key')
+            req_id = issued_rec.get('request_id')
+            if (not isinstance(old_tk, str)
+                    or not old_tk.startswith(('routing-call/', 'routing-v2/'))
+                    or type(req_id) is not int):
+                return False
+            abort_info = c.journal.proven_pre_dispatch_abort_info(self.master.run_id, old_tk)
+            if abort_info is None:
+                abort_info = c.journal.superseded_pre_dispatch_info(self.master.run_id, old_tk)
+            if abort_info is None:
+                return False
+            dec_events = c.journal.task_events(self.master.run_id, decision_key)
+            lifecycle = [
+                (seq, ev, pl) for seq, ev, pl in dec_events
+                if ev not in ('scheduled', 'resource_discovered', 'reconciliation')
+            ]
+            if lifecycle and lifecycle[-1][1] == 'running' and lifecycle[-1][2].get('fence') == c.fence:
+                lifecycle = lifecycle[:-1]
+            if not lifecycle:
+                return False
+            _last_seq, last_ev, last_pl = lifecycle[-1]
+            if last_ev != 'decision_pre_dispatch_aborted' or last_pl.get('stage') != 'decision_pre_dispatch':
+                return False
+            meta = last_pl.get('metadata') if isinstance(last_pl.get('metadata'), dict) else {}
+            if (meta.get('issued_key') != issued_key_name
+                    or meta.get('request_id') != req_id
+                    or meta.get('metered_task_key') != old_tk
+                    or meta.get('attempt') != attempt_idx):
+                return False
+            abort_fence = last_pl.get('fence')
+            if type(abort_fence) is not int or abort_fence != abort_info.get('abort_fence'):
+                return False
+            return True
+        role_reassign_rows = [
+            r for r in ctx.evidence('role_model_reassignment')
+            if r.get('agent') == 'operator'
+            and r['payload'].get('role') == role
+            and r['payload'].get('operator_authorized') is True
+        ]
+        reassign_ids = [r['id'] for r in role_reassign_rows if type(r.get('id')) is int]
+        latest_reassign_id = reassign_ids[-1] if reassign_ids else None
+        def _find_latest_issued(attempt_idx, is_closing):
+            cand_keys = []
+            if attempt_idx:
+                cand_keys.extend(f'issued-repair-r{rid}' for rid in reversed(reassign_ids))
+                cand_keys.append('issued-repair')
+            elif is_closing:
+                cand_keys.extend(f'issued-closure-r{rid}' for rid in reversed(reassign_ids))
+                cand_keys.append('issued-closure')
+            elif response_call is None:
+                for previous in range(generation, 0, -1):
+                    cand_keys.extend(f'issued-initial-{previous}-r{rid}' for rid in reversed(reassign_ids))
+                    cand_keys.append('issued-initial-' + str(previous))
+            best_key = None
+            best_rec = None
+            best_req = -1
+            for ck in cand_keys:
+                rec = saved(ck)
+                if isinstance(rec, dict) and type(rec.get('request_id')) is int:
+                    if rec['request_id'] > best_req:
+                        best_req = rec['request_id']
+                        best_key = ck
+                        best_rec = rec
+                elif rec is not None and best_rec is None:
+                    best_key = ck
+                    best_rec = rec
+            return best_key, best_rec
         generation=c.journal.tasks(self.master.run_id)[decision_key]['attempts'] if c else 1
         first = None
         for attempt in range(2):
@@ -1083,33 +1154,38 @@ class LlmAnalysis:
             outcome=saved('outcome-'+str(attempt))
             issued_key=None
             pre_dispatch_resumable=False
+            carried_charges=None
+            closing=instruction.startswith(CLOSING_REVIEW)
             if outcome is None:
                 # Shared initial-response recovery. Unmetered Planner/Analysis
                 # (and ordinary Critic) used per-attempt issuance keys: a new
                 # local compute attempt must not hide an older lost inference.
                 # Routed calls retain their stronger MeteredAdapter ledger.
-                closing=instruction.startswith(CLOSING_REVIEW)
-                if closing:
-                    issued_key='issued-closure'
-                    issued=saved(issued_key)
+                if not attempt:
+                    issued_key,issued=_find_latest_issued(0,closing)
                 else:
                     issued=None
-                if not attempt and not closing and response_call is None:
-                    for previous in range(generation,0,-1):
-                        cand_key='issued-initial-'+str(previous)
-                        issued=saved(cand_key)
-                        if issued is not None:
-                            issued_key=cand_key
-                            break
                 # Persisted transport failure reports keep the existing
                 # bounded outage recovery. Absence of a response/failure record
                 # after process death is a different, ambiguous situation.
-                reassigned=bool(issued and not closing and any(
-                    r['id']>issued['request_id'] and r.get('agent')=='operator'
-                    and r['payload'].get('role')==role
-                    and r['payload'].get('operator_authorized') is True
-                    for r in ctx.evidence('role_model_reassignment')))
+                reassigned=bool(
+                    issued is not None
+                    and latest_reassign_id is not None
+                    and type(issued.get('request_id')) is int
+                    and latest_reassign_id > issued['request_id']
+                    and (not closing or _is_prior_issued_proven_pre_dispatch_aborted(issued_key, issued, 0))
+                )
                 if reassigned:
+                    if _is_prior_issued_proven_pre_dispatch_aborted(issued_key, issued, 0):
+                        carried_charges=dict(issued['reserved_charges']) if isinstance(issued.get('reserved_charges'),dict) else 'legacy_match'
+                        old_tk=issued.get('metered_task_key')
+                        if c is not None and isinstance(old_tk,str):
+                            c.journal.supersede_pre_dispatch_task(
+                                self.master.run_id,old_tk,c.owner,c.fence,
+                                dict(superseded_by_evidence=latest_reassign_id,role=role),
+                                [latest_reassign_id],
+                                'Superseded pre-dispatch-aborted decision task by operator-authorized role_model_reassignment',
+                            )
                     issued=None
                     issued_key=None
                 recorded_failure=bool(issued and not closing and any(
@@ -1133,14 +1209,29 @@ class LlmAnalysis:
                 # A metered receipt can survive its parent decision. Reuse that
                 # parent's issued reservation rather than charging inference twice.
                 if attempt:
-                    issued_key='issued-repair'
-                    issued=saved('issued-repair')
+                    issued_key,issued=_find_latest_issued(1,False)
+                    if (issued is not None
+                            and latest_reassign_id is not None
+                            and type(issued.get('request_id')) is int
+                            and latest_reassign_id > issued['request_id']
+                            and _is_prior_issued_proven_pre_dispatch_aborted(issued_key, issued, 1)):
+                        carried_charges=dict(issued['reserved_charges']) if isinstance(issued.get('reserved_charges'),dict) else 'legacy_match'
+                        old_tk=issued.get('metered_task_key')
+                        if c is not None and isinstance(old_tk,str):
+                            c.journal.supersede_pre_dispatch_task(
+                                self.master.run_id,old_tk,c.owner,c.fence,
+                                dict(superseded_by_evidence=latest_reassign_id,role=role),
+                                [latest_reassign_id],
+                                'Superseded pre-dispatch-aborted repair task by operator-authorized role_model_reassignment',
+                            )
+                        issued=None
+                        issued_key=None
                 elif pre_dispatch_resumable:
                     pass
                 else:
                     issued=issued if response_ready is not None else None
                 if issued is not None and not pre_dispatch_resumable and not (response_ready is not None and response_ready(messages(),schema)):
-                    if attempt and _is_proven_pre_dispatch_resume('issued-repair', issued, 1, messages(), schema):
+                    if attempt and _is_proven_pre_dispatch_resume(issued_key, issued, 1, messages(), schema):
                         pre_dispatch_resumable=True
                     else:
                         def uncertain():
@@ -1151,9 +1242,30 @@ class LlmAnalysis:
                         outcome=once('outcome-1',uncertain)
                 if outcome is None:
                     if issued is None:
-                        initial=('issued-closure' if instruction.startswith(CLOSING_REVIEW) else
-                                 'issued-initial' if response_call is not None else 'issued-initial-'+str(generation))
-                        issued_key='issued-repair' if attempt else initial
+                        rev_suffix=f'-r{latest_reassign_id}' if latest_reassign_id is not None else ''
+                        initial=(('issued-closure' if closing else
+                                  'issued-initial' if response_call is not None else 'issued-initial-'+str(generation))+rev_suffix)
+                        issued_key=('issued-repair'+rev_suffix) if attempt else initial
+                        factor=4 if getattr(self.model,'cloud',None) is not None else 2
+                        call_factor=2 if response_call is not None and getattr(self.model,'provider',None)=='ollama' else 1
+                        token_charge=factor*(
+                            frozen['context_manifest']['budget']['client_context']+frozen['context_manifest']['budget']['output_reservation']
+                            if self.context_policy else self.model.context+self.model.output_tokens)
+                        if carried_charges == 'legacy_match':
+                            effective_charges={}
+                            tracked_charges=dict(model_calls=call_factor,tokens=token_charge)
+                        elif isinstance(carried_charges,dict):
+                            prev_calls=int(carried_charges.get('model_calls',0))
+                            prev_tokens=int(carried_charges.get('tokens',0))
+                            delta_calls=max(0,call_factor-prev_calls)
+                            delta_tokens=max(0,token_charge-prev_tokens)
+                            effective_charges={}
+                            if delta_calls:effective_charges['model_calls']=delta_calls
+                            if delta_tokens:effective_charges['tokens']=delta_tokens
+                            tracked_charges=dict(model_calls=max(prev_calls,call_factor),tokens=max(prev_tokens,token_charge))
+                        else:
+                            effective_charges=dict(model_calls=call_factor,tokens=token_charge)
+                            tracked_charges=dict(model_calls=call_factor,tokens=token_charge)
                         def issue():
                             check()
                             if c:
@@ -1170,7 +1282,9 @@ class LlmAnalysis:
                             if attempt:
                                 ctx.publish('model_repair_attempt',dict(role=role,attempt=1,
                                     rejected_request=first['id'],feedback=feedback),[first['id'],request_id])
-                            rec=dict(request_id=request_id)
+                            rec=dict(request_id=request_id,reserved_charges=tracked_charges)
+                            if latest_reassign_id is not None:
+                                rec['override_ref']=latest_reassign_id
                             if metered_inspect is not None:
                                 mstate=metered_inspect(messages(),schema)
                                 rec.update(
@@ -1182,12 +1296,7 @@ class LlmAnalysis:
                         # Initial transport recovery retains its existing two-parent-attempt
                         # limit. Repair issuance is one immutable checkpoint across resumes.
                         try:
-                            factor=4 if getattr(self.model,'cloud',None) is not None else 2
-                            call_factor=2 if response_call is not None and getattr(self.model,'provider',None)=='ollama' else 1
-                            issued=once(issued_key,issue,
-                                charges=dict(model_calls=call_factor,tokens=factor*(
-                                    frozen['context_manifest']['budget']['client_context']+frozen['context_manifest']['budget']['output_reservation']
-                                    if self.context_policy else self.model.context+self.model.output_tokens)))
+                            issued=once(issued_key,issue,charges=effective_charges or None)
                         except RecoveryRequired as exc:
                             if attempt:
                                 once('repair-budget-stop',lambda:ctx.publish('model_repair_outcome',

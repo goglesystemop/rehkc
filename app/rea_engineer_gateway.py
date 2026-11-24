@@ -1131,7 +1131,7 @@ def resolve_active_engineer_profile(coordinator, policy):
     return copy.deepcopy(profile), latest['id']
 
 
-def _compact_evidence_for_engineer(entries, focus_refs, context_budget):
+def _compact_evidence_for_engineer(entries, focus_refs, context_budget, *, excluded_stop_agents=()):
     """Build bounded, secret-free evidence excerpts for Yardımcı Mühendis input."""
     interesting = {
         'header_observation', 'validation', 'tool_result', 'tool_failure',
@@ -1141,8 +1141,13 @@ def _compact_evidence_for_engineer(entries, focus_refs, context_budget):
         'engineer_proposal', 'engineer_action_decision', 'engineer_action_result',
         'lab_static_scope', 'lab_guest_os_context', 'lab_tool_observation',
     }
+    excluded_stops = frozenset(excluded_stop_agents)
     by_id = {e['id']: e for e in entries}
-    selected = [e for e in entries if e['kind'] in interesting][-12:]
+    selected = [
+        e for e in entries
+        if e['kind'] in interesting
+        and not (e['kind'] == 'model_provider_stop' and e.get('agent') in excluded_stops)
+    ][-12:]
     for ref in focus_refs:
         if ref in by_id and all(x['id'] != ref for x in selected):
             selected.append(by_id[ref])
@@ -1208,7 +1213,6 @@ def _compact_evidence_for_engineer(entries, focus_refs, context_budget):
 
 ENGINEER_NONCE_EXCLUDED_KINDS = frozenset((
     'model_provider_event',
-    'model_provider_stop',
     'model_request',
     'model_outcome',
     'routing_inference_receipt',
@@ -1223,23 +1227,29 @@ ENGINEER_NONCE_EXCLUDED_KINDS = frozenset((
     'operator_run_cancelled',
     'engineer_action_audit',
     'engineer_invocation_failed',
-    'role_fallback_blocked',
 ))
 
 
-def _auto_engineer_nonce(entries):
-    """Compute a deterministic default nonce anchored ONLY to analytical/operator evidence.
-
-    Transient provider telemetry and pause/lifecycle/failure rows never shift the logical
-    invocation identity across pre-dispatch cancel and resume, whereas any new real
-    analytical or operator evidence (including a completed engineer_proposal, tool_result,
-    agent_decision, header_observation, engineer_action_result, or model reassignment)
-    advances the nonce so distinct new user calls are never falsely deduplicated.
-    """
-    basis_ids = [
+def _engineer_basis_ids(entries, *, excluded_stop_agents=()):
+    excluded_stops = frozenset(excluded_stop_agents)
+    return [
         e['id'] for e in entries
         if e.get('kind') not in ENGINEER_NONCE_EXCLUDED_KINDS
+        and not (e.get('kind') == 'model_provider_stop' and e.get('agent') in excluded_stops)
     ]
+
+
+def _auto_engineer_nonce(entries, *, excluded_stop_agents=()):
+    """Compute a deterministic default nonce aligned with _compact_evidence_for_engineer.
+
+    Transient provider telemetry, pause/lifecycle noise, and an uncompleted engineer
+    task's own model_provider_stop never shift the logical invocation identity across
+    pre-dispatch cancel/resume or post-dispatch unknown fail-closed checks, whereas any
+    real analytical/diagnostic/operator evidence (including role_fallback_blocked,
+    another role's model_provider_stop, tool_result, agent_decision, engineer_proposal,
+    or model reassignment) advances the nonce consistently with the prompt snapshot.
+    """
+    basis_ids = _engineer_basis_ids(entries, excluded_stop_agents=excluded_stop_agents)
     return f'ev-{basis_ids[-1] if basis_ids else 0}'
 
 
@@ -1316,7 +1326,17 @@ def invoke_engineer(coordinator, purpose, *, focus_refs=(), request_nonce=None,
     adapter = build_role_adapter(active_profile, coordinator.master.digest, transfer, modern=True)
     prepare_fn = _build_engineer_prepare(active_profile, transfer)
 
-    evidence_snapshot = _compact_evidence_for_engineer(entries, clean_focus, active_profile['context'])
+    current_tasks = coordinator.journal.tasks(coordinator.run_id)
+    uncompleted_eng_task_ids = frozenset(
+        tid for tid, t in current_tasks.items()
+        if tid.startswith(('routing-call/', 'routing-v2/'))
+        and t.get('state') != 'completed'
+        and ((t.get('spec') or {}).get('invocation') or {}).get('parameters', {}).get('profile') == ENGINEER_ROLE
+    )
+
+    evidence_snapshot = _compact_evidence_for_engineer(
+        entries, clean_focus, active_profile['context'], excluded_stop_agents=uncompleted_eng_task_ids,
+    )
     snapshot_ids = [item['id'] for item in evidence_snapshot]
 
     already_attempted = []
@@ -1459,9 +1479,16 @@ def invoke_engineer(coordinator, purpose, *, focus_refs=(), request_nonce=None,
         ]
 
     # Deterministic idempotency scope for this invocation.
-    nonce = str(request_nonce) if request_nonce is not None else _auto_engineer_nonce(entries)
+    basis_ids = _engineer_basis_ids(entries, excluded_stop_agents=uncompleted_eng_task_ids)
+    latest_basis_id = basis_ids[-1] if basis_ids else None
+    nonce = (
+        str(request_nonce)
+        if request_nonce is not None
+        else _auto_engineer_nonce(entries, excluded_stop_agents=uncompleted_eng_task_ids)
+    )
+    override_part = f"/override-{override_ref}" if type(override_ref) is int else ""
     scope = (
-        f"{coordinator.run_id}/{ENGINEER_ROLE}/{fingerprint(active_profile)[:12]}/"
+        f"{coordinator.run_id}/{ENGINEER_ROLE}/{fingerprint(active_profile)[:12]}{override_part}/"
         f"{fingerprint({'purpose': clean_purpose, 'focus': clean_focus, 'nonce': nonce})[:12]}"
     )
     logical_key = fingerprint({'scope': scope})
@@ -1488,18 +1515,119 @@ def invoke_engineer(coordinator, purpose, *, focus_refs=(), request_nonce=None,
 
     _combined_check()
 
+    latest_eng_reassign_seq = (
+        coordinator.journal.latest_reassignment_seq(
+            coordinator.run_id, 'engineer_model_reassigned', evidence_ref=override_ref,
+        )
+        if type(override_ref) is int else None
+    )
+
+    # For implicit (auto-nonce) invocations, NEVER bypass an un-reconciled ambiguous/running
+    # engineer task when other roles append new evidence unless operator explicitly reassigned
+    # the engineer model after that task stopped.
+    if request_nonce is None:
+        for tid, t in coordinator.journal.tasks(coordinator.run_id).items():
+            if (tid.startswith(('routing-call/', 'routing-v2/'))
+                    and t.get('state') in ('unknown', 'running', 'approval_required')
+                    and ((t.get('spec') or {}).get('invocation') or {}).get('parameters', {}).get('profile') == ENGINEER_ROLE):
+                ev_rows = coordinator.journal.task_events(coordinator.run_id, tid)
+                last_task_seq = ev_rows[-1][0] if ev_rows else 0
+                if not (type(latest_eng_reassign_seq) is int and last_task_seq < latest_eng_reassign_seq):
+                    raise RecoveryRequired(
+                        'Yardımcı Mühendis önceki çağrısının sonucu belirsiz/uzlaştırma bekliyor; yeni gönderim engellendi'
+                    )
+
+    def _load_latest_engineer_admissions():
+        with coordinator.journal.lock:
+            rows = coordinator.journal.db.execute(
+                "SELECT key, payload FROM durable_checkpoints WHERE run=? AND key LIKE 'engineer-invocation-admission/%' ORDER BY key, revision ASC",
+                (coordinator.run_id,),
+            ).fetchall()
+        latest = {}
+        for cp_key, payload in rows:
+            env = json.loads(payload)
+            res = (env.get('state') or {}).get('result') if isinstance(env, dict) else None
+            if isinstance(res, dict):
+                latest[cp_key] = res
+        return latest
+
+    def _supersede_info_for_admission(adm_res):
+        adm_tk = adm_res.get('metered_task_key')
+        if not isinstance(adm_tk, str) or adm_tk == metered_info['task_key']:
+            return None, None, None
+        if coordinator.journal.superseded_pre_dispatch_info(coordinator.run_id, adm_tk) is not None:
+            return 'already_superseded', None, None
+        abort_info = coordinator.journal.proven_pre_dispatch_abort_info(coordinator.run_id, adm_tk)
+        if abort_info is None:
+            return None, None, None
+        if type(latest_eng_reassign_seq) is int and abort_info['abort_seq'] < latest_eng_reassign_seq:
+            return (
+                'reassigned',
+                override_ref,
+                'Superseded pre-dispatch-aborted engineer task by operator-authorized engineer_model_reassignment',
+            )
+        if (adm_res.get('auto_nonce', True) is True
+                and adm_res.get('purpose', clean_purpose) == clean_purpose
+                and type(latest_basis_id) is int
+                and (adm_res.get('basis_ev_id') is None or latest_basis_id > adm_res['basis_ev_id'])):
+            return (
+                'newer_evidence',
+                latest_basis_id,
+                'Superseded pre-dispatch-aborted engineer task by newer analytical/diagnostic run evidence',
+            )
+        return None, None, None
+
+    # Cleanly supersede prior proven pre-dispatch-aborted engineer tasks superseded by
+    # operator reassignment or newer evidence before reserving the replacement slot.
+    for adm_res in _load_latest_engineer_admissions().values():
+        sup_kind, sup_ref, sup_reason = _supersede_info_for_admission(adm_res)
+        if sup_kind in ('reassigned', 'newer_evidence') and type(sup_ref) is int:
+            coordinator.journal.supersede_pre_dispatch_task(
+                coordinator.run_id,
+                adm_res['metered_task_key'],
+                coordinator.owner,
+                coordinator.fence,
+                {
+                    'superseded_by_evidence': sup_ref,
+                    'role': ENGINEER_ROLE,
+                    'superseded_by_logical_key': logical_key,
+                },
+                [sup_ref],
+                sup_reason,
+            )
+    if type(latest_eng_reassign_seq) is int and type(override_ref) is int:
+        for tid, t in coordinator.journal.tasks(coordinator.run_id).items():
+            if (tid != metered_info['task_key']
+                    and tid.startswith(('routing-call/', 'routing-v2/'))
+                    and t.get('state') == 'waiting' and t.get('attempts') == 0 and t.get('receipt') is None
+                    and ((t.get('spec') or {}).get('invocation') or {}).get('parameters', {}).get('profile') == ENGINEER_ROLE):
+                abort_info = coordinator.journal.proven_pre_dispatch_abort_info(coordinator.run_id, tid)
+                if abort_info is not None and abort_info['abort_seq'] < latest_eng_reassign_seq:
+                    coordinator.journal.supersede_pre_dispatch_task(
+                        coordinator.run_id,
+                        tid,
+                        coordinator.owner,
+                        coordinator.fence,
+                        {'superseded_by_evidence': override_ref, 'role': ENGINEER_ROLE},
+                        [override_ref],
+                        'Superseded pre-dispatch-aborted engineer task by operator-authorized engineer_model_reassignment',
+                    )
+
     # Enforce max_invocations atomically before calling the model, bound to the same logical operation identity.
     def _reserve_invocation():
-        rows = coordinator.journal.db.execute(
-            "SELECT count(*) FROM durable_checkpoints WHERE run=? AND key LIKE 'engineer-invocation-admission/%'",
-            (coordinator.run_id,),
-        ).fetchone()[0]
-        if rows >= policy['max_invocations']:
+        latest_adms = _load_latest_engineer_admissions()
+        active_count = 0
+        for adm_res in latest_adms.values():
+            sup_kind, _sup_ref, _sup_reason = _supersede_info_for_admission(adm_res)
+            if sup_kind is not None:
+                continue
+            active_count += 1
+        if active_count >= policy['max_invocations']:
             raise BudgetExhausted(
-                f"Yardımcı Mühendis çağrı bütçesi tükendi ({rows}/{policy['max_invocations']})"
+                f"Yardımcı Mühendis çağrı bütçesi tükendi ({active_count}/{policy['max_invocations']})"
             )
         return {
-            'ordinal': rows + 1,
+            'ordinal': active_count + 1,
             'limit': policy['max_invocations'],
             'profile_sha256': fingerprint(active_profile),
             'provider': active_profile['provider'],
@@ -1508,6 +1636,10 @@ def invoke_engineer(coordinator, purpose, *, focus_refs=(), request_nonce=None,
             'logical_key': logical_key,
             'scope': scope,
             'metered_task_key': metered_info['task_key'],
+            'purpose': clean_purpose,
+            'override_ref': override_ref,
+            'auto_nonce': request_nonce is None,
+            'basis_ev_id': latest_basis_id,
         }
 
     admission = coordinator.once('engineer-invocation-admission/' + logical_key, _reserve_invocation)
@@ -1519,9 +1651,45 @@ def invoke_engineer(coordinator, purpose, *, focus_refs=(), request_nonce=None,
                 'Yardımcı Mühendis önceki mantıksal çağrısının sonucu belirsiz/uzlaştırma bekliyor; yeni gönderim engellendi'
             )
         if admitted_tk != metered_info['task_key'] and admitted_task is not None and admitted_task.get('state') != 'completed':
-            raise RecoveryRequired(
-                'Yardımcı Mühendis mantıksal çağrı kimliği önceki tamamlanmamış görevle uyuşmuyor; yeni gönderim engellendi'
+            abort_info = coordinator.journal.proven_pre_dispatch_abort_info(coordinator.run_id, admitted_tk)
+            sup_ref = (
+                override_ref if type(override_ref) is int else
+                latest_basis_id if type(latest_basis_id) is int else
+                (entries[-1]['id'] if entries and type(entries[-1].get('id')) is int else None)
             )
+            if abort_info is not None and type(sup_ref) is int:
+                coordinator.journal.supersede_pre_dispatch_task(
+                    coordinator.run_id,
+                    admitted_tk,
+                    coordinator.owner,
+                    coordinator.fence,
+                    {
+                        'superseded_by_evidence': sup_ref,
+                        'role': ENGINEER_ROLE,
+                        'superseded_by_task': metered_info['task_key'],
+                    },
+                    [sup_ref],
+                    'Superseded pre-dispatch-aborted engineer task after prompt evidence update',
+                )
+                updated_adm = dict(admission)
+                sup_list = list(updated_adm.get('superseded_task_keys') or ())
+                if admitted_tk not in sup_list:
+                    sup_list.append(admitted_tk)
+                updated_adm['superseded_task_keys'] = sup_list
+                updated_adm['metered_task_key'] = metered_info['task_key']
+                updated_adm['basis_ev_id'] = latest_basis_id
+                coordinator.journal.checkpoint(
+                    coordinator.run_id,
+                    'engineer-invocation-admission/' + logical_key,
+                    {'result': updated_adm},
+                    coordinator.owner,
+                    coordinator.fence,
+                )
+                admission = updated_adm
+            else:
+                raise RecoveryRequired(
+                    'Yardımcı Mühendis mantıksal çağrı kimliği önceki tamamlanmamış görevle uyuşmuyor; yeni gönderim engellendi'
+                )
 
     try:
         # ZERO ambient tools: MeteredAdapter.complete never accepts or sends execution tools.
@@ -1747,13 +1915,17 @@ def invoke_engineer(coordinator, purpose, *, focus_refs=(), request_nonce=None,
 
     result = coordinator.once('engineer-proposal/' + logical_key, _commit_proposal)
     # If operator reassigned the Yardımcı Mühendis model after a prior failed/quota call,
-    # cleanly reconcile superseded assistant-engineer routing-call tasks citing the operator override.
-    if override_ref is not None and type(result.get('proposal_ref')) is int:
+    # cleanly reconcile superseded assistant-engineer routing-call/routing-v2 tasks citing the operator override,
+    # and supersede any remaining proven pre-dispatch-aborted unstarted engineer tasks.
+    if type(result.get('proposal_ref')) is int:
         tasks = coordinator.journal.tasks(coordinator.run_id)
         for tid, t in tasks.items():
-            if (tid.startswith(('routing-call/', 'routing-v2/'))
-                    and t['state'] in ('unknown', 'approval_required', 'failed')
+            if tid == metered_info['task_key']:
+                continue
+            if not (tid.startswith(('routing-call/', 'routing-v2/'))
                     and ((t.get('spec') or {}).get('invocation') or {}).get('parameters', {}).get('profile') == ENGINEER_ROLE):
+                continue
+            if override_ref is not None and t['state'] in ('unknown', 'approval_required', 'failed'):
                 coordinator.journal.reconcile_complete(
                     coordinator.run_id,
                     tid,
@@ -1763,6 +1935,18 @@ def invoke_engineer(coordinator, purpose, *, focus_refs=(), request_nonce=None,
                     [override_ref, result['proposal_ref']],
                     'Superseded by operator-authorized engineer_model_reassignment',
                 )
+            elif t['state'] == 'waiting' and t['attempts'] == 0 and t['receipt'] is None:
+                if coordinator.journal.proven_pre_dispatch_abort_info(coordinator.run_id, tid) is not None:
+                    refs = [override_ref, result['proposal_ref']] if type(override_ref) is int else [result['proposal_ref']]
+                    coordinator.journal.supersede_pre_dispatch_task(
+                        coordinator.run_id,
+                        tid,
+                        coordinator.owner,
+                        coordinator.fence,
+                        {'superseded_by_evidence': override_ref or result['proposal_ref'], 'role': ENGINEER_ROLE},
+                        refs,
+                        'Superseded pre-dispatch-aborted engineer task after completed proposal',
+                    )
     return result
 
 

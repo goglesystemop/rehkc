@@ -26,8 +26,16 @@ def enabled(adapter):return adapter.identity.get('receipt_schema')==SCHEMA
 
 def negative_tasks(journal,run):
     tasks=journal.tasks(run)
-    return any(t['state']=='completed' and t['spec'].get('invocation',{}).get('operation')==OP and
-        not journal.receipt(run,key)['ok'] for key,t in tasks.items())
+    for key,t in tasks.items():
+        if t['state']=='completed' and t['spec'].get('invocation',{}).get('operation')==OP:
+            rcpt=journal.receipt(run,key)
+            if not rcpt.get('ok'):
+                if (t['attempts']==0
+                        and rcpt.get('superseded_pre_dispatch') is True
+                        and rcpt.get('request_not_sent') is True):
+                    continue
+                return True
+    return False
 
 
 def usage_summary(journal,run):

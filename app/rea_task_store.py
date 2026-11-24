@@ -326,6 +326,190 @@ class TaskStore:
             out.append((seq, event, parsed if isinstance(parsed, dict) else {}))
         return out
 
+    def latest_reassignment_seq(self, run, event_name, *, role=None, evidence_ref=None):
+        """Return the latest durable_events seq for an operator reassignment event, or None."""
+        with self.lock:
+            rows = self.db.execute(
+                'SELECT seq,payload FROM durable_events WHERE run=? AND task IS NULL AND event=? ORDER BY seq DESC',
+                (run, event_name),
+            ).fetchall()
+        for seq, payload in rows:
+            try:
+                parsed = json.loads(payload) if payload else {}
+            except ValueError:
+                continue
+            if not isinstance(parsed, dict):
+                continue
+            if role is not None and parsed.get('role') != role:
+                continue
+            if evidence_ref is not None and parsed.get('evidence_ref') != evidence_ref:
+                continue
+            return seq
+        return None
+
+    def proven_pre_dispatch_abort_info(self, run, task, *, fence=None):
+        """Return proof metadata ONLY when an inference task is durably proven pre-dispatch aborted.
+
+        Requires:
+        - task key starts with 'routing-call/' or 'routing-v2/'
+        - task row is absent OR (state == 'waiting' and attempts == 0 and receipt is None)
+        - zero rows in durable_attempts for (run, task)
+        - durable_events lifecycle has NO completed/unknown/failed/reconciled_complete/superseded_pre_dispatch
+          and its latest lifecycle event is 'pre_dispatch_aborted' or 'pre_claim_aborted' with a valid int fence
+        """
+        if not isinstance(task, str) or not task.startswith(('routing-call/', 'routing-v2/')):
+            return None
+        with self.lock:
+            row = self.tasks(run).get(task)
+            if row is not None:
+                if row['state'] != 'waiting' or row['attempts'] != 0 or row['receipt'] is not None:
+                    return None
+            att_cnt = self.db.execute(
+                'SELECT count(*) FROM durable_attempts WHERE run=? AND task=?',
+                (run, task),
+            ).fetchone()[0]
+            if att_cnt != 0:
+                return None
+            events = self.task_events(run, task)
+        lifecycle = [
+            (seq, ev, pl) for seq, ev, pl in events
+            if ev not in ('scheduled', 'resource_discovered', 'reconciliation')
+        ]
+        if not lifecycle:
+            return None
+        disallowed = frozenset(('completed', 'unknown', 'failed', 'reconciled_complete', 'superseded_pre_dispatch'))
+        if any(ev in disallowed for _seq, ev, _pl in lifecycle):
+            return None
+        last_seq, last_ev, last_pl = lifecycle[-1]
+        if last_ev not in ('pre_dispatch_aborted', 'pre_claim_aborted'):
+            return None
+        abort_fence = last_pl.get('fence')
+        if type(abort_fence) is not int or abort_fence < 1:
+            return None
+        if fence is not None and abort_fence != fence:
+            return None
+        return dict(
+            proven=True,
+            event=last_ev,
+            abort_seq=last_seq,
+            abort_fence=abort_fence,
+            stage=last_pl.get('stage'),
+        )
+
+    def superseded_pre_dispatch_info(self, run, task):
+        """Return metadata ONLY when an inference task was formally superseded after proven pre-dispatch abort."""
+        if not isinstance(task, str) or not task.startswith(('routing-call/', 'routing-v2/')):
+            return None
+        with self.lock:
+            row = self.tasks(run).get(task)
+            if row is None or row['state'] != 'completed' or row['attempts'] != 0 or row['receipt'] is None:
+                return None
+            att_cnt = self.db.execute(
+                'SELECT count(*) FROM durable_attempts WHERE run=? AND task=?',
+                (run, task),
+            ).fetchone()[0]
+            if att_cnt != 0:
+                return None
+            try:
+                rcpt = self.receipt(run, task)
+            except RecoveryRequired:
+                return None
+            if (not isinstance(rcpt, dict)
+                    or rcpt.get('ok') is not False
+                    or rcpt.get('request_not_sent') is not True
+                    or rcpt.get('superseded_pre_dispatch') is not True):
+                return None
+            events = self.task_events(run, task)
+        lifecycle = [
+            (seq, ev, pl) for seq, ev, pl in events
+            if ev not in ('scheduled', 'resource_discovered', 'reconciliation')
+        ]
+        if len(lifecycle) < 2 or lifecycle[-1][1] != 'superseded_pre_dispatch':
+            return None
+        disallowed = frozenset(('completed', 'unknown', 'failed', 'reconciled_complete'))
+        if any(ev in disallowed for _seq, ev, _pl in lifecycle[:-1]):
+            return None
+        prev_seq, prev_ev, prev_pl = lifecycle[-2]
+        if prev_ev not in ('pre_dispatch_aborted', 'pre_claim_aborted'):
+            return None
+        abort_fence = prev_pl.get('fence')
+        if type(abort_fence) is not int or abort_fence < 1:
+            return None
+        return dict(
+            superseded=True,
+            receipt=row['receipt'],
+            abort_seq=prev_seq,
+            abort_fence=abort_fence,
+            superseded_seq=lifecycle[-1][0],
+            result=rcpt,
+        )
+
+    def supersede_pre_dispatch_task(self, run, task, owner, fence, result, refs, reason):
+        """Atomically retire a proven pre-dispatch-aborted unstarted inference task without fabricating success.
+
+        Strictly fenced to the live owner. Refuses any task with attempts > 0, state != 'waiting',
+        existing durable_attempts, or missing fenced pre_dispatch_aborted/pre_claim_aborted proof.
+        """
+        if not isinstance(task, str) or not task.startswith(('routing-call/', 'routing-v2/')):
+            raise RecoveryRequired('Pre-dispatch supersession refused for non-inference task: ' + str(task))
+        if not refs or not reason:
+            raise RecoveryRequired('Independent supersession evidence required')
+        clean_refs = list(dict.fromkeys(refs))
+        with self.transaction():
+            self._owned(run, owner, fence)
+            row = self.tasks(run).get(task)
+            if row is None:
+                return None
+            if row['state'] == 'completed':
+                if self.superseded_pre_dispatch_info(run, task) is not None:
+                    return row['receipt']
+                raise RecoveryRequired('Task already completed; cannot supersede pre-dispatch: ' + task)
+            info = self.proven_pre_dispatch_abort_info(run, task)
+            if info is None:
+                raise RecoveryRequired('Pre-dispatch supersession refused: task lacks fenced pre-dispatch abort proof: ' + task)
+            final_result = dict(result or {})
+            final_result.update(
+                ok=False,
+                request_not_sent=True,
+                superseded_pre_dispatch=True,
+            )
+            op_name = row['spec'].get('invocation', {}).get('operation')
+            if op_name == 'routing.inference.v2':
+                final_result.setdefault('schema', 'rea.inference-outcome/2')
+                final_result['status'] = 'not_sent'
+                final_result['kind'] = 'superseded_pre_dispatch'
+                final_result['decision_accepted'] = False
+                final_result['terminal'] = None
+            payload = dict(
+                task=task,
+                spec_digest=row['digest'],
+                result=final_result,
+                evidence_refs=clean_refs,
+                attempt=0,
+                fence=fence,
+                reconciliation=reason,
+            )
+            receipt = self.evidence.append(run, self.run(run)['target'], 'coordinator', 'operation_receipt', payload, clean_refs)
+            self.db.execute(
+                "UPDATE durable_tasks SET state='completed',receipt=?,error=NULL WHERE run=? AND id=?",
+                (receipt, run, task),
+            )
+            self.db.execute('DELETE FROM durable_resources WHERE run=? AND task=?', (run, task))
+            self._event(
+                run,
+                task,
+                'superseded_pre_dispatch',
+                dict(
+                    receipt=receipt,
+                    fence=fence,
+                    reason=reason,
+                    evidence_refs=clean_refs,
+                    prior_abort_seq=info['abort_seq'],
+                    prior_abort_fence=info['abort_fence'],
+                ),
+            )
+            return receipt
+
     def record_pre_dispatch_abort(self, run, task, owner, fence, *, stage='pre_dispatch', cause=None, metadata=None):
         """Record a fenced durable proof that an unstarted inference task aborted pre-claim/pre-dispatch."""
         if not isinstance(task, str) or not task.startswith(('routing-call/', 'routing-v2/')):

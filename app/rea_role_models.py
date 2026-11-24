@@ -162,6 +162,7 @@ class RoleModels:
             per_role_preferences=per_role_preferences,
         )
         self._override_cache={}
+        self._override_ev_refs={}
         self._adapter_profiles={}
         if not assignments or any(group not in limits for group,_ in assignments.values()):raise ValueError('Invalid role/group bindings')
         if any(type(n) is not int or n<1 for n in limits.values()):raise ValueError('Invalid role budgets')
@@ -194,22 +195,62 @@ class RoleModels:
     def profile_for(self,adapter):
         return self._adapter_profiles.get(id(adapter))
 
+    def _active_group_admission_count(self,group):
+        """Count non-superseded durable admissions for a role group.
+
+        Proven pre-dispatch-aborted admissions (0 requests sent, fenced abort proof)
+        that were superseded by a later operator-authorized role_model_reassignment
+        or formally transitioned to superseded_pre_dispatch are excluded so manual
+        reassignment never causes false BudgetExhausted, while ALL dispatched,
+        completed, failed, unknown, running, or unproven admissions remain counted.
+        """
+        c=self.coordinator
+        if c is None:
+            return 0
+        with c.journal.lock:
+            rows=c.journal.db.execute(
+                "SELECT key,payload FROM durable_checkpoints WHERE run=? AND key LIKE 'role-model-admission/%' ORDER BY key, revision ASC",
+                (c.run_id,),
+            ).fetchall()
+        latest_by_key={}
+        for cp_key,payload in rows:
+            latest_by_key[cp_key]=json.loads(payload)
+        reassign_seq_cache={}
+        def _role_reassign_seq(rname):
+            if rname not in reassign_seq_cache:
+                ev_ref=self.active_override_ref(rname) if rname in self.assignments else None
+                reassign_seq_cache[rname]=(
+                    c.journal.latest_reassignment_seq(c.run_id,'role_model_reassigned',role=rname,evidence_ref=ev_ref)
+                    if type(ev_ref) is int else None
+                )
+            return reassign_seq_cache[rname]
+        used=0
+        for env in latest_by_key.values():
+            res=((env.get('state') or {}).get('result')) if isinstance(env,dict) else None
+            if not isinstance(res,dict) or res.get('group')!=group:
+                continue
+            adm_tk=res.get('task_key')
+            adm_role=res.get('role')
+            if isinstance(adm_tk,str):
+                if c.journal.superseded_pre_dispatch_info(c.run_id,adm_tk) is not None:
+                    continue
+                abort_info=c.journal.proven_pre_dispatch_abort_info(c.run_id,adm_tk)
+                if abort_info is not None:
+                    rseq=_role_reassign_seq(adm_role)
+                    if type(rseq) is int and abort_info['abort_seq']<rseq:
+                        continue
+            used+=1
+        return used
+
     def remaining_calls(self,role):
         """Return remaining persistent call budget for role's group without mutating state."""
         if role not in self.assignments:
             return 0
         group=self.assignments[role][0]
         limit=self.limits[group]
-        c=self.coordinator
-        if c is None:
+        if self.coordinator is None:
             return limit
-        with c.journal.lock:
-            rows=c.journal.db.execute(
-                "SELECT payload FROM durable_checkpoints WHERE run=? AND key LIKE 'role-model-admission/%'",
-                (c.run_id,),
-            ).fetchall()
-        used=sum(json.loads(row[0])['state']['result']['group']==group for row in rows)
-        return max(0,limit-used)
+        return max(0,limit-self._active_group_admission_count(group))
 
     @property
     def identity(self):
@@ -295,8 +336,8 @@ class RoleModels:
                 if bridge_digest(fb_adapter.bridge_path)!=fb_adapter.bridge_sha256:
                     raise RecoveryRequired('Pinned Antigravity bridge changed before fallback')
 
-    def _override_adapter(self,role):
-        if self.coordinator is None or self.policy is None:return None
+    def _override_info(self,role):
+        if self.coordinator is None or self.policy is None:return None,None
         rows=self.coordinator.master.store.read(self.coordinator.run_id,self.coordinator.master.digest,'role_model_reassignment')
         role_rows=[
             r for r in rows
@@ -310,7 +351,7 @@ class RoleModels:
         if not entry:
             if role_rows:
                 raise RecoveryRequired('Missing role model override checkpoint for reassigned role')
-            return None
+            return None,None
         profile=entry.get('profile')
         if not isinstance(profile,dict) or not role_rows:
             raise RecoveryRequired('Unverified role model override refused')
@@ -327,14 +368,22 @@ class RoleModels:
                 or (nm.get('capability_sha256') is not None and nm.get('capability_sha256')!=profile.get('capability_sha256'))
                 or (nm.get('profile_sha256') is not None and nm.get('profile_sha256')!=fingerprint(profile))):
             raise RecoveryRequired('Unverified role model override refused')
-        cache_key=(role,fingerprint(profile))
+        ev_id=latest['id']
+        cache_key=(role,ev_id,fingerprint(profile))
         if cache_key not in self._override_cache:
             from rea_role_policy import build_role_adapter,SCHEMA
             adapter=build_role_adapter(profile,self.coordinator.master.digest,self.policy['transfer'],
                                        modern=self.policy.get('schema')==SCHEMA)
             self._override_cache[cache_key]=adapter
+            self._override_ev_refs[id(adapter)]=ev_id
             self._adapter_profiles[id(adapter)]=profile
-        return self._override_cache[cache_key]
+        return self._override_cache[cache_key],ev_id
+
+    def _override_adapter(self,role):
+        return self._override_info(role)[0]
+
+    def active_override_ref(self,role):
+        return self._override_info(role)[1]
 
     def bind(self,coordinator,prepare,*,assured=False):
         pinned=coordinator.journal.run(coordinator.run_id)['document']['configuration']['configuration']
@@ -351,7 +400,35 @@ class RoleModels:
             for role,entry in cp['result'].items():
                 self._reconcile_superseded(role,entry)
 
-    def _reconcile_role_tasks(self,role,ev_id,reason,*,include_fallbacks=False):
+    def _supersede_pre_dispatch_role_tasks(self,role,ev_id,reason,*,include_fallbacks=True,before_seq=None,exclude_task_key=None):
+        c=self.coordinator
+        if c is None or c.fence is None or type(ev_id) is not int:return
+        tasks=c.journal.tasks(c.run_id)
+        def matches(prof):
+            if prof==role:return True
+            if include_fallbacks and isinstance(prof,str) and prof.startswith(role+'-fallback'):return True
+            return False
+        for tid,t in tasks.items():
+            if tid==exclude_task_key:
+                continue
+            if not tid.startswith(('routing-call/','routing-v2/')):
+                continue
+            if t['state']!='waiting' or t['attempts']!=0 or t['receipt'] is not None:
+                continue
+            if not matches(((t.get('spec') or {}).get('invocation') or {}).get('parameters',{}).get('profile')):
+                continue
+            info=c.journal.proven_pre_dispatch_abort_info(c.run_id,tid)
+            if info is None:
+                continue
+            if before_seq is not None and info['abort_seq']>=before_seq:
+                continue
+            c.journal.supersede_pre_dispatch_task(
+                c.run_id,tid,c.owner,c.fence,
+                dict(superseded_by_evidence=ev_id,role=role),
+                [ev_id],reason,
+            )
+
+    def _reconcile_role_tasks(self,role,ev_id,reason,*,include_fallbacks=False,exclude_task_key=None):
         c=self.coordinator
         if c is None or type(ev_id) is not int:return
         tasks=c.journal.tasks(c.run_id)
@@ -359,19 +436,32 @@ class RoleModels:
             if prof==role:return True
             if include_fallbacks and isinstance(prof,str) and prof.startswith(role+'-fallback'):return True
             return False
-        has_completed_new=any(
-            tid.startswith('routing-call/') and t['state']=='completed'
+        completed_new=[
+            tid for tid,t in tasks.items()
+            if tid.startswith(('routing-call/','routing-v2/')) and t['state']=='completed'
             and matches(t['spec']['invocation']['parameters'].get('profile'))
             and t['receipt'] and t['receipt']>ev_id
-            for tid,t in tasks.items())
-        if not has_completed_new:return
+            and c.journal.superseded_pre_dispatch_info(c.run_id,tid) is None
+        ]
+        if not completed_new:return
         for tid,t in tasks.items():
-            if (tid.startswith('routing-call/') and t['state'] in ('unknown','approval_required','failed')
-                    and matches(t['spec']['invocation']['parameters'].get('profile'))):
+            if tid==exclude_task_key or tid in completed_new:
+                continue
+            if not tid.startswith(('routing-call/','routing-v2/')):
+                continue
+            if not matches(t['spec']['invocation']['parameters'].get('profile')):
+                continue
+            if t['state'] in ('unknown','approval_required','failed'):
                 c.journal.reconcile_complete(
                     c.run_id,tid,c.owner,c.fence,
                     dict(ok=False,superseded_by_evidence=ev_id,role=role),
                     [ev_id],reason)
+            elif t['state']=='waiting' and t['attempts']==0 and t['receipt'] is None:
+                if c.journal.proven_pre_dispatch_abort_info(c.run_id,tid) is not None:
+                    c.journal.supersede_pre_dispatch_task(
+                        c.run_id,tid,c.owner,c.fence,
+                        dict(superseded_by_evidence=ev_id,role=role),
+                        [ev_id],reason)
 
     def _reconcile_superseded(self,role,entry):
         c=self.coordinator
@@ -381,6 +471,12 @@ class RoleModels:
         role_rows=[r for r in rows if r.get('agent')=='operator' and r['payload'].get('role')==role and r['payload'].get('operator_authorized') is True]
         if not role_rows or role_rows[-1]['id']!=ev_id:
             return
+        rseq=c.journal.latest_reassignment_seq(c.run_id,'role_model_reassigned',role=role,evidence_ref=ev_id)
+        if type(rseq) is int:
+            self._supersede_pre_dispatch_role_tasks(
+                role,ev_id,'Superseded pre-dispatch-aborted task by operator-authorized role_model_reassignment',
+                include_fallbacks=True,before_seq=rseq,
+            )
         self._reconcile_role_tasks(role,ev_id,'Superseded by operator-authorized role_model_reassignment',include_fallbacks=True)
 
     def expected(self,role):
@@ -403,6 +499,9 @@ class RoleModels:
         scope=self.coordinator.run_id+'/'+role
         if 'decision_binding' in adapter.identity:
             scope+='/binding-v2/'+fingerprint(adapter.identity)
+        ev_id=self._override_ev_refs.get(id(adapter))
+        if type(ev_id) is int:
+            scope+='/override-'+str(ev_id)
         if self.assured:scope+='/assurance-v3/'+fingerprint(self.assured_policy['guarantees']['roles'][role])
         return scope
 
@@ -471,8 +570,16 @@ class RoleModels:
         if prior_fb is not None:
             return prior_fb
         key=inference_key(self.scope(role,self.expected(role)),messages,schema)
+        override_ref=self.active_override_ref(role)
         primary_state=meter.inspect_dispatch_state(messages,schema,admission_identity=options.get('admission_identity'))
         primary_task_key=primary_state['task_key']
+        if type(override_ref) is int:
+            rseq=c.journal.latest_reassignment_seq(c.run_id,'role_model_reassigned',role=role,evidence_ref=override_ref)
+            if type(rseq) is int:
+                self._supersede_pre_dispatch_role_tasks(
+                    role,override_ref,'Superseded pre-dispatch-aborted task by operator-authorized role_model_reassignment',
+                    include_fallbacks=True,before_seq=rseq,exclude_task_key=primary_task_key,
+                )
         def _record_pre_meter_abort(stop_exc):
             if c is not None and c.fence is not None and primary_state['unstarted']:
                 c.journal.record_pre_dispatch_abort(
@@ -490,10 +597,10 @@ class RoleModels:
                 raise
             def reserve():
                 # once holds BEGIN IMMEDIATE: parallel roles cannot overbook a group.
-                rows=c.journal.db.execute("SELECT payload FROM durable_checkpoints WHERE run=? AND key LIKE 'role-model-admission/%'",(c.run_id,)).fetchall()
-                count=sum(json.loads(row[0])['state']['result']['group']==group for row in rows)
+                count=self._active_group_admission_count(group)
                 if count>=self.limits[group]:raise BudgetExhausted('Role model group budget exhausted: '+group)
-                return dict(role=role,group=group,ordinal=count+1,identity=meter.identity,task_key=primary_task_key)
+                return dict(role=role,group=group,ordinal=count+1,identity=meter.identity,
+                            task_key=primary_task_key,override_ref=override_ref)
             c.once('role-model-admission/'+key,reserve)
         from rea_orchestrator import AnalysisStopped
         from rea_task_store import SafePauseReached
@@ -518,14 +625,14 @@ class RoleModels:
             # or if the failure category is not a proven zero-side-effect unavailability
             # (including prior 'unknown' task requiring reconciliation or post-dispatch timeout),
             # NEVER switch — fail closed and ask for operator.
-            primary_task=c.journal.tasks(c.run_id).get('routing-call/'+key) if c is not None else None
+            primary_task=c.journal.tasks(c.run_id).get(primary_task_key) if c is not None else None
             primary_state=primary_task.get('state') if isinstance(primary_task,dict) else None
             committed_unknown=(not eligible and primary_state=='unknown')
             committed_response=bool(
                 isinstance(primary_task,dict)
                 and primary_state=='completed'
                 and primary_task.get('receipt') is not None
-                and (c.journal.receipt(c.run_id,'routing-call/'+key) or {}).get('ok') is True
+                and (c.journal.receipt(c.run_id,primary_task_key) or {}).get('ok') is True
             )
             if (not auto_on or not bench or not eligible or committed_unknown or committed_response):
                 if not isinstance(exc,ModelOutputError) and (alternatives or auto_on):

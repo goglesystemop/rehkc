@@ -2803,6 +2803,1359 @@ for line in sys.stdin:
             finally:
                 st_rep.close()
 
+    def test_r5_role_reassignment_chains_a_b_c_a_and_tight_budgets(self):
+        """AGCD R5 (AGCD-R4-F01): Pre-dispatch abort + manual reassign_role_model across A->B->C->A
+        at limit=1 (with budgets model_calls=1) and limit=2 cleanly supersedes prior proven-unstarted
+        tasks without fake success, uses monotonic issued revision keys, and completes the run."""
+        import hashlib
+        import rea_antigravity_adapter as ag
+        from rea_durable_analysis import configuration_for, local_authority, registry_for
+        from rea_llm_orchestration import LlmAnalysis
+        from rea_model_capabilities import LEGACY, enrich_profile
+        from rea_orchestrator import AnalysisStopped, EvidenceStore
+        from rea_quality_routing import register_routing_operations
+        from rea_role_policy import AUTHORITY, ROLES, SCHEMA, make_roles, reassign_role_model, validate_policy
+        from rea_run_coordinator import RunCoordinator
+
+        MODEL_A = "claude-sonnet-4-6"
+        MODEL_B = "gemini-4-neon-high"
+        MODEL_C = "gemini-4-carbon-low"
+
+        with tempfile.TemporaryDirectory(prefix="agcd-r5-role-chain-") as temp:
+            root = Path(temp)
+            target_file = root / "chain.bin"
+            target_file.write_bytes(b"\x7fELF" + bytes(60) + b"r5-role-chain\x00")
+            sha = hashlib.sha256(target_file.read_bytes()).hexdigest()
+            log_p = root / "chain_bridge.log"
+            decision_obj = {
+                "assessment": "insufficient",
+                "rationale": "Checked header evidence #1.",
+                "hypotheses": [],
+                "evidence_refs": [1],
+                "actions": [],
+                "claims": [],
+                "missing_requirements": ["Done"],
+            }
+            br = root / "chain_bridge.py"
+            br.write_text(
+                "#!/usr/bin/env python3\n"
+                "import json, sys\n"
+                "from pathlib import Path\n"
+                f"log = Path({str(log_p)!r})\n"
+                "for line in sys.stdin:\n"
+                "    req = json.loads(line)\n"
+                "    if req.get('method') == 'initialize':\n"
+                "        sys.stdout.write(json.dumps({'jsonrpc':'2.0','id':1,'result':{'protocolVersion':'2025-06-18','serverInfo':{'name':'ankare-antigravity-bridge'}}}) + '\\n')\n"
+                "        sys.stdout.flush()\n"
+                "    elif req.get('method') == 'tools/call':\n"
+                "        name = req['params']['name']\n"
+                "        args = req['params'].get('arguments') or {}\n"
+                "        with log.open('a') as f: f.write(f\"{name}:{args.get('model','')}\\n\")\n"
+                "        if name == 'antigravity_models':\n"
+                f"            sys.stdout.write(json.dumps({{'jsonrpc':'2.0','id':2,'result':{{'content':[{{'type':'text','text':json.dumps({{'models':{{{MODEL_A!r}:'A',{MODEL_B!r}:'B',{MODEL_C!r}:'C'}}}})}}],'isError':False}}}}) + '\\n')\n"
+                "        else:\n"
+                f"            m = args.get('model') or {MODEL_A!r}\n"
+                f"            sys.stdout.write(json.dumps({{'jsonrpc':'2.0','id':2,'result':{{'content':[{{'type':'text','text':json.dumps({{'requested_model':m,'role':'planner','structured_output':{json.dumps(decision_obj)},'usage':{{'total_tokens':20}}}})}}],'isError':False}}}}) + '\\n')\n"
+                "        sys.stdout.flush()\n",
+                encoding="utf-8",
+            )
+            br.chmod(0o755)
+
+            def _prof(m):
+                return enrich_profile(dict(
+                    provider="antigravity", base=None, model=m, context=16384,
+                    bridge_path=str(DEFAULT_BRIDGE.resolve()), bridge_sha256=ag.BRIDGE_SHA256,
+                ))
+            real_popen_ch = subprocess.Popen
+            def _redir_ch(cmd, *a, **kw):
+                if isinstance(cmd, (list, tuple)) and len(cmd) >= 2 and str(cmd[1]).endswith("ankare_antigravity_mcp_bridge_v4.py"):
+                    cmd = [cmd[0], str(br), *cmd[2:]]
+                return real_popen_ch(cmd, *a, **kw)
+
+            for planner_limit in (1, 2):
+                log_p.write_text("", encoding="utf-8")
+                db_path = root / f"chain_lim{planner_limit}.sqlite"
+                p_a, p_b, p_c = _prof(MODEL_A), _prof(MODEL_B), _prof(MODEL_C)
+                pol = validate_policy(dict(
+                    schema=SCHEMA, target_sha256=sha,
+                    transfer=dict(allow_goal=True, allow_excerpts=False, allow_task_scope=True),
+                    profiles={"a": p_a},
+                    roles={
+                        r: dict(profile="a", mode="manual", locked=True,
+                                reasoning=copy.deepcopy(LEGACY),
+                                calls=planner_limit if r == "planner" else 1,
+                                full_intervention=False, rule="manual-pinned")
+                        for r in ROLES
+                    },
+                    authority=copy.deepcopy(AUTHORITY),
+                ), sha)
+                st = EvidenceStore(db_path)
+                try:
+                    roles0, prep0 = make_roles(pol, sha)
+                    reg = registry_for(model=roles0)
+                    register_routing_operations(reg)
+                    cfg = configuration_for(model=roles0, goal="R5 role chain")
+                    cfg["role_models"] = roles0.identity
+                    cfg["role_policy"] = pol
+                    # Tight model_calls=1 budget when planner_limit==1 to prove unused pre-dispatch reservation carries over!
+                    budgets = {"model_calls": planner_limit, "tokens": 131072}
+
+                    # Step 1: Model A pre-dispatch cancel
+                    c1 = RunCoordinator(target_file, st, reg, local_authority(reg), configuration=cfg, window_seconds=15, budgets=budgets)
+                    run_id = c1.run_id
+                    roles0.bind(c1, prep0)
+                    ev1 = c1.once("seed", lambda: c1.master.record("operator", "header_observation", {"ok": True}))
+                    loop1 = LlmAnalysis(c1.master, roles0, None, "R5 role chain")
+                    orig_emit = roles0.expected("planner")._emit_event
+                    def _cancel_at_start(payload, stop=c1.master.stop, orig=orig_emit):
+                        if isinstance(payload, dict) and payload.get("phase") == "mcp_dispatch_started":
+                            stop.set()
+                        return orig(payload)
+                    with patch.object(roles0.expected("planner"), "_emit_event", side_effect=_cancel_at_start), \
+                         patch.object(ag.subprocess, "Popen", side_effect=_redir_ch):
+                        with self.assertRaises(AnalysisStopped):
+                            loop1.decide("planner", "Plan step", allowed_actions=[], required_refs=[ev1])
+                    c1.close(completed=False)
+                    self.assertEqual(c1.journal.run(run_id)["state"], "paused")
+
+                    # Step 2: Reassign A -> B, pre-dispatch cancel on B
+                    re_b = reassign_role_model(db_path, run_id, "planner", p_b, reason="r5_a_to_b")
+                    roles_b, prep_b = make_roles(pol, sha)
+                    c2 = RunCoordinator(target_file, st, reg, local_authority(reg), run_id=run_id, configuration=cfg, window_seconds=15, budgets=budgets)
+                    roles_b.bind(c2, prep_b)
+                    self.assertEqual(roles_b.remaining_calls("planner"), planner_limit)
+                    loop2 = LlmAnalysis(c2.master, roles_b, None, "R5 role chain")
+                    orig_b = roles_b.expected("planner")._emit_event
+                    def _cancel_b(payload, stop=c2.master.stop, orig=orig_b):
+                        if isinstance(payload, dict) and payload.get("phase") == "mcp_dispatch_started":
+                            stop.set()
+                        return orig(payload)
+                    with patch.object(roles_b.expected("planner"), "_emit_event", side_effect=_cancel_b), \
+                         patch.object(ag.subprocess, "Popen", side_effect=_redir_ch):
+                        with self.assertRaises(AnalysisStopped):
+                            loop2.decide("planner", "Plan step", allowed_actions=[], required_refs=[ev1])
+                    c2.close(completed=False)
+                    self.assertEqual(c2.journal.run(run_id)["state"], "paused")
+                    self.assertEqual(c2.journal.tasks(run_id)["decision/planner/0"]["state"], "waiting")
+                    self.assertEqual(c2.journal.tasks(run_id)["decision/planner/0"]["attempts"], 0)
+
+                    # Step 3: Reassign B -> C, pre-dispatch cancel on C
+                    re_c = reassign_role_model(db_path, run_id, "planner", p_c, reason="r5_b_to_c")
+                    roles_c, prep_c = make_roles(pol, sha)
+                    c3 = RunCoordinator(target_file, st, reg, local_authority(reg), run_id=run_id, configuration=cfg, window_seconds=15, budgets=budgets)
+                    roles_c.bind(c3, prep_c)
+                    self.assertEqual(roles_c.remaining_calls("planner"), planner_limit)
+                    loop3 = LlmAnalysis(c3.master, roles_c, None, "R5 role chain")
+                    orig_c = roles_c.expected("planner")._emit_event
+                    def _cancel_c(payload, stop=c3.master.stop, orig=orig_c):
+                        if isinstance(payload, dict) and payload.get("phase") == "mcp_dispatch_started":
+                            stop.set()
+                        return orig(payload)
+                    with patch.object(roles_c.expected("planner"), "_emit_event", side_effect=_cancel_c), \
+                         patch.object(ag.subprocess, "Popen", side_effect=_redir_ch):
+                        with self.assertRaises(AnalysisStopped):
+                            loop3.decide("planner", "Plan step", allowed_actions=[], required_refs=[ev1])
+                    c3.close(completed=False)
+                    self.assertEqual(c3.journal.run(run_id)["state"], "paused")
+
+                    # Step 4: Reassign C -> A (back to original Model A!), resume and succeed!
+                    re_a2 = reassign_role_model(db_path, run_id, "planner", p_a, reason="r5_c_back_to_a")
+                    roles_a2, prep_a2 = make_roles(pol, sha)
+                    c4 = RunCoordinator(target_file, st, reg, local_authority(reg), run_id=run_id, configuration=cfg, window_seconds=15, budgets=budgets)
+                    roles_a2.bind(c4, prep_a2)
+                    self.assertEqual(roles_a2.remaining_calls("planner"), planner_limit)
+                    loop4 = LlmAnalysis(c4.master, roles_a2, None, "R5 role chain")
+                    with patch.object(ag.subprocess, "Popen", side_effect=_redir_ch):
+                        val, dec_id = loop4.decide("planner", "Plan step", allowed_actions=[], required_refs=[ev1])
+                    self.assertIsInstance(val, dict)
+                    self.assertIsInstance(dec_id, int)
+                    self.assertEqual(c4.journal.run(run_id)["consumed"]["model_calls"], 1)
+                    # Exactly 1 actual antigravity_complete spawn (on final Model A)!
+                    spawns = [ln for ln in log_p.read_text().splitlines() if ln.startswith("antigravity_complete:")]
+                    self.assertEqual(spawns, [f"antigravity_complete:{MODEL_A}"])
+                    # Verify all 3 superseded tasks have audit-preserving ok=False, request_not_sent=True receipts (0 fake successes)
+                    tasks = c4.journal.tasks(run_id)
+                    routing_tasks = [(k, t) for k, t in tasks.items() if k.startswith("routing-call/")]
+                    self.assertEqual(len(routing_tasks), 4)
+                    sup_count = 0
+                    ok_count = 0
+                    for rk, rt in routing_tasks:
+                        self.assertEqual(rt["state"], "completed")
+                        rcpt = c4.journal.receipt(run_id, rk)
+                        if rcpt.get("ok") is True:
+                            ok_count += 1
+                            self.assertEqual(rt["attempts"], 1)
+                        else:
+                            sup_count += 1
+                            self.assertEqual(rt["attempts"], 0)
+                            self.assertTrue(rcpt.get("request_not_sent"))
+                            self.assertTrue(rcpt.get("superseded_pre_dispatch"))
+                    self.assertEqual((sup_count, ok_count), (3, 1))
+                    # Verify monotonic issued checkpoints
+                    cp_keys = [
+                        r[0] for r in c4.journal.db.execute(
+                            "SELECT key FROM durable_checkpoints WHERE run=? AND key LIKE 'decision-response/decision/planner/0/issued-initial-%'",
+                            (run_id,),
+                        ).fetchall()
+                    ]
+                    self.assertIn("decision-response/decision/planner/0/issued-initial-1", cp_keys)
+                    self.assertIn(f"decision-response/decision/planner/0/issued-initial-1-r{re_b['evidence_ref']}", cp_keys)
+                    self.assertIn(f"decision-response/decision/planner/0/issued-initial-1-r{re_c['evidence_ref']}", cp_keys)
+                    self.assertIn(f"decision-response/decision/planner/0/issued-initial-1-r{re_a2['evidence_ref']}", cp_keys)
+                    c4.close(completed=True)
+                    self.assertEqual(c4.journal.run(run_id)["state"], "completed")
+                finally:
+                    st.close()
+
+    def test_r5_role_reassignment_v2_repair_closing_and_cross_provider(self):
+        """AGCD R5: Verify v2 receipts (routing-v2 + negative_tasks/usage_summary), repair & closing
+        pre-dispatch abort + manual reassignment, cross-provider offline reassignment (antigravity->lmstudio),
+        and post-dispatch closing ambiguity staying fail-closed even after reassignment."""
+        import hashlib
+        from http.server import BaseHTTPRequestHandler, HTTPServer
+        import threading
+        import rea_antigravity_adapter as ag
+        from rea_durable_analysis import configuration_for, local_authority, registry_for
+        from rea_inference_receipts import SCHEMA as V2_SCHEMA, negative_tasks, usage_summary
+        from rea_llm_orchestration import CLOSING_REVIEW, LlmAnalysis
+        from rea_model_capabilities import LEGACY, enrich_profile, local_snapshot
+        from rea_operations import fingerprint
+        from rea_orchestrator import AnalysisStopped, EvidenceStore
+        from rea_quality_routing import register_routing_operations
+        from rea_role_policy import AUTHORITY, ROLES, SCHEMA, make_roles, reassign_role_model, validate_policy
+        from rea_run_coordinator import RunCoordinator
+
+        MODEL_A = "claude-sonnet-4-6"
+        MODEL_B = "gemini-4-neon-high"
+
+        with tempfile.TemporaryDirectory(prefix="agcd-r5-v2-rc-") as temp:
+            root = Path(temp)
+            target_file = root / "v2rc.bin"
+            target_file.write_bytes(b"\x7fELF" + bytes(60) + b"r5-v2rc\x00")
+            sha = hashlib.sha256(target_file.read_bytes()).hexdigest()
+            mode_p = root / "v2rc_mode.txt"
+            mode_p.write_text("bad_then_ok", encoding="utf-8")
+            good_dec = {
+                "assessment": "insufficient",
+                "rationale": "Verified evidence #1.",
+                "hypotheses": [],
+                "evidence_refs": [1],
+                "actions": [],
+                "claims": [],
+                "missing_requirements": ["Done"],
+            }
+            bad_dec = {
+                "assessment": "sufficient",
+                "rationale": "Missing required citation.",
+                "hypotheses": [],
+                "evidence_refs": [],
+                "actions": [],
+                "claims": [],
+                "missing_requirements": [],
+            }
+            br = root / "v2rc_bridge.py"
+            br.write_text(
+                "#!/usr/bin/env python3\n"
+                "import json, sys\n"
+                "from pathlib import Path\n"
+                f"mode_p = Path({str(mode_p)!r})\n"
+                "for line in sys.stdin:\n"
+                "    req = json.loads(line)\n"
+                "    if req.get('method') == 'initialize':\n"
+                "        sys.stdout.write(json.dumps({'jsonrpc':'2.0','id':1,'result':{'protocolVersion':'2025-06-18','serverInfo':{'name':'ankare-antigravity-bridge'}}}) + '\\n')\n"
+                "        sys.stdout.flush()\n"
+                "    elif req.get('method') == 'tools/call':\n"
+                "        name = req['params']['name']\n"
+                "        args = req['params'].get('arguments') or {}\n"
+                "        if name == 'antigravity_models':\n"
+                f"            sys.stdout.write(json.dumps({{'jsonrpc':'2.0','id':2,'result':{{'content':[{{'type':'text','text':json.dumps({{'models':{{{MODEL_A!r}:'A',{MODEL_B!r}:'B'}}}})}}],'isError':False}}}}) + '\\n')\n"
+                "        else:\n"
+                f"            m = args.get('model') or {MODEL_A!r}\n"
+                "            md = mode_p.read_text().strip()\n"
+                f"            out = {json.dumps(bad_dec)} if md == 'bad' else {json.dumps(good_dec)}\n"
+                "            sys.stdout.write(json.dumps({'jsonrpc':'2.0','id':2,'result':{'content':[{'type':'text','text':json.dumps({'requested_model':m,'role':'critic','structured_output':out,'usage':{'total_tokens':18}})}],'isError':False}}) + '\\n')\n"
+                "        sys.stdout.flush()\n",
+                encoding="utf-8",
+            )
+            br.chmod(0o755)
+
+            # Local offline LM Studio fixture HTTP server for cross-provider Antigravity -> LM Studio reassignment!
+            lm_calls = []
+            class _LMHandler(BaseHTTPRequestHandler):
+                def log_message(self, fmt, *a):
+                    pass
+                def do_GET(self):
+                    if self.path == "/api/v1/models":
+                        body = json.dumps({"models": [{
+                            "type": "llm",
+                            "key": "local/r5-lm",
+                            "size_bytes": 1000000,
+                            "max_context_length": 131072,
+                            "quantization": {"name": "Q4_K_M", "bits_per_weight": 4},
+                            "loaded_instances": [{"id": "local/r5-lm", "config": {"context_length": 16384}}],
+                        }]}).encode()
+                        self.send_response(200)
+                        self.send_header("Content-Type", "application/json")
+                        self.send_header("Content-Length", str(len(body)))
+                        self.end_headers()
+                        self.wfile.write(body)
+                def do_POST(self):
+                    ln = int(self.headers.get("Content-Length", "0"))
+                    _ = self.rfile.read(ln)
+                    lm_calls.append(self.path)
+                    body = json.dumps({
+                        "model": "local/r5-lm",
+                        "choices": [{"message": {"content": json.dumps(good_dec)}}],
+                        "usage": {"prompt_tokens": 10, "completion_tokens": 10, "total_tokens": 20},
+                    }).encode()
+                    self.send_response(200)
+                    self.send_header("Content-Type", "application/json")
+                    self.send_header("Content-Length", str(len(body)))
+                    self.end_headers()
+                    self.wfile.write(body)
+
+            srv = HTTPServer(("127.0.0.1", 0), _LMHandler)
+            srv_thread = threading.Thread(target=srv.serve_forever, daemon=True)
+            srv_thread.start()
+            lm_base = f"http://127.0.0.1:{srv.server_address[1]}"
+            try:
+                p_a = enrich_profile(dict(
+                    provider="antigravity", base=None, model=MODEL_A, context=16384,
+                    bridge_path=str(DEFAULT_BRIDGE.resolve()), bridge_sha256=ag.BRIDGE_SHA256,
+                ))
+                p_b = enrich_profile(dict(
+                    provider="antigravity", base=None, model=MODEL_B, context=16384,
+                    bridge_path=str(DEFAULT_BRIDGE.resolve()), bridge_sha256=ag.BRIDGE_SHA256,
+                ))
+                from rea_role_policy import local_catalog
+                p_lm = enrich_profile(local_catalog(lm_base)[0]["profile"])
+                real_popen_v2 = subprocess.Popen
+                def _redir_v2(cmd, *a, **kw):
+                    if isinstance(cmd, (list, tuple)) and len(cmd) >= 2 and str(cmd[1]).endswith("ankare_antigravity_mcp_bridge_v4.py"):
+                        cmd = [cmd[0], str(br), *cmd[2:]]
+                    return real_popen_v2(cmd, *a, **kw)
+
+                # 1) Cross-provider Antigravity -> LM Studio after pre-dispatch abort at limit=1!
+                pol_xp = validate_policy(dict(
+                    schema=SCHEMA, target_sha256=sha,
+                    transfer=dict(allow_goal=True, allow_excerpts=False, allow_task_scope=True),
+                    profiles={"a": p_a},
+                    roles={
+                        r: dict(profile="a", mode="manual", locked=True,
+                                reasoning=copy.deepcopy(LEGACY), calls=1,
+                                full_intervention=False, rule="manual-pinned")
+                        for r in ROLES
+                    },
+                    authority=copy.deepcopy(AUTHORITY),
+                ), sha)
+                db_xp = root / "xp.sqlite"
+                st_xp = EvidenceStore(db_xp)
+                try:
+                    rx1, px1 = make_roles(pol_xp, sha)
+                    reg_xp = registry_for(model=rx1)
+                    register_routing_operations(reg_xp)
+                    cfg_xp = configuration_for(model=rx1, goal="Cross-provider R5")
+                    cfg_xp["role_models"] = rx1.identity
+                    cfg_xp["role_policy"] = pol_xp
+                    cx1 = RunCoordinator(target_file, st_xp, reg_xp, local_authority(reg_xp),
+                                         configuration=cfg_xp, window_seconds=15, budgets={"model_calls": 1, "tokens": 131072})
+                    run_xp = cx1.run_id
+                    rx1.bind(cx1, px1)
+                    ev_xp = cx1.once("seed", lambda: cx1.master.record("operator", "header_observation", {"ok": True}))
+                    lx1 = LlmAnalysis(cx1.master, rx1, None, "Cross-provider R5")
+                    orig_xp = rx1.expected("planner")._emit_event
+                    def _cancel_xp(payload):
+                        if isinstance(payload, dict) and payload.get("phase") == "mcp_dispatch_started":
+                            cx1.master.stop.set()
+                        return orig_xp(payload)
+                    with patch.object(rx1.expected("planner"), "_emit_event", side_effect=_cancel_xp), \
+                         patch.object(ag.subprocess, "Popen", side_effect=_redir_v2):
+                        with self.assertRaises(AnalysisStopped):
+                            lx1.decide("planner", "Plan step", allowed_actions=[], required_refs=[ev_xp])
+                    cx1.close(completed=False)
+                    reassign_role_model(db_xp, run_xp, "planner", p_lm, reason="switch_ag_to_lmstudio")
+                    rx2, px2 = make_roles(pol_xp, sha)
+                    cx2 = RunCoordinator(target_file, st_xp, reg_xp, local_authority(reg_xp), run_id=run_xp,
+                                         configuration=cfg_xp, window_seconds=15, budgets={"model_calls": 1, "tokens": 131072})
+                    rx2.bind(cx2, px2)
+                    lx2 = LlmAnalysis(cx2.master, rx2, None, "Cross-provider R5")
+                    val_xp, _ = lx2.decide("planner", "Plan step", allowed_actions=[], required_refs=[ev_xp])
+                    self.assertIsInstance(val_xp, dict)
+                    self.assertEqual(len(lm_calls), 1)
+                    cx2.close(completed=True)
+                    self.assertEqual(cx2.journal.run(run_xp)["state"], "completed")
+                finally:
+                    st_xp.close()
+
+                # 2) Repair + Closing pre-dispatch abort + manual reassignment (A->B) cleanly completes!
+                pol_rc = validate_policy(dict(
+                    schema=SCHEMA, target_sha256=sha,
+                    transfer=dict(allow_goal=True, allow_excerpts=False, allow_task_scope=True),
+                    profiles={"a": p_a},
+                    roles={
+                        r: dict(profile="a", mode="manual", locked=True,
+                                reasoning=copy.deepcopy(LEGACY),
+                                calls=2 if r in ("planner", "critic") else 1,
+                                full_intervention=False, rule="manual-pinned")
+                        for r in ROLES
+                    },
+                    authority=copy.deepcopy(AUTHORITY),
+                ), sha)
+                db_rc = root / "rc.sqlite"
+                st_rc = EvidenceStore(db_rc)
+                try:
+                    # 2a) Repair pre-dispatch abort on Model A -> reassign A->B -> completes!
+                    rr1, pr1 = make_roles(pol_rc, sha)
+                    reg_rc = registry_for(model=rr1)
+                    register_routing_operations(reg_rc)
+                    cfg_rc = configuration_for(model=rr1, goal="Repair+Closing R5")
+                    cfg_rc["role_models"] = rr1.identity
+                    cfg_rc["role_policy"] = pol_rc
+                    cr1 = RunCoordinator(target_file, st_rc, reg_rc, local_authority(reg_rc),
+                                         configuration=cfg_rc, window_seconds=15, budgets={"model_calls": 4, "tokens": 524288})
+                    run_rc = cr1.run_id
+                    rr1.bind(cr1, pr1)
+                    ev_rc = cr1.once("seed", lambda: cr1.master.record("operator", "header_observation", {"ok": True}))
+                    lr1 = LlmAnalysis(cr1.master, rr1, None, "Repair+Closing R5")
+                    mode_p.write_text("bad", encoding="utf-8")
+                    call_num = [0]
+                    orig_rc_emit = rr1.expected("critic")._emit_event
+                    def _cancel_on_repair(payload):
+                        if isinstance(payload, dict) and payload.get("phase") == "mcp_dispatch_started":
+                            call_num[0] += 1
+                            if call_num[0] == 2:
+                                cr1.master.stop.set()
+                        return orig_rc_emit(payload)
+                    with patch.object(rr1.expected("critic"), "_emit_event", side_effect=_cancel_on_repair), \
+                         patch.object(ag.subprocess, "Popen", side_effect=_redir_v2):
+                        with self.assertRaises(AnalysisStopped):
+                            lr1.decide("critic", "Review evidence", allowed_actions=[], required_refs=[ev_rc])
+                    cr1.close(completed=False)
+                    self.assertEqual(cr1.journal.run(run_rc)["state"], "paused")
+                    mode_p.write_text("ok", encoding="utf-8")
+                    reassign_role_model(db_rc, run_rc, "critic", p_b, reason="repair_a_to_b")
+                    rr2, pr2 = make_roles(pol_rc, sha)
+                    cr2 = RunCoordinator(target_file, st_rc, reg_rc, local_authority(reg_rc), run_id=run_rc,
+                                         configuration=cfg_rc, window_seconds=15, budgets={"model_calls": 4, "tokens": 524288})
+                    rr2.bind(cr2, pr2)
+                    lr2 = LlmAnalysis(cr2.master, rr2, None, "Repair+Closing R5")
+                    with patch.object(ag.subprocess, "Popen", side_effect=_redir_v2):
+                        val_rep, _ = lr2.decide("critic", "Review evidence", allowed_actions=[], required_refs=[ev_rc])
+                    self.assertIsInstance(val_rep, dict)
+                    self.assertEqual(
+                        [e for e in st_rc.read(run_rc, sha, "model_repair_outcome") if e["payload"].get("state") == "unknown"],
+                        [],
+                    )
+                    cr2.close(completed=True)
+                    self.assertEqual(cr2.journal.run(run_rc)["state"], "completed")
+
+                    # 2b) Closing review pre-dispatch abort on A -> reassign A->B -> succeeds!
+                    db_cl = root / "closing_ok.sqlite"
+                    st_cl = EvidenceStore(db_cl)
+                    try:
+                        rc1, pc1 = make_roles(pol_rc, sha)
+                        cc1 = RunCoordinator(target_file, st_cl, reg_rc, local_authority(reg_rc),
+                                             configuration=cfg_rc, window_seconds=15, budgets={"model_calls": 2, "tokens": 524288})
+                        run_cl = cc1.run_id
+                        rc1.bind(cc1, pc1)
+                        ev_cl = cc1.once("seed", lambda: cc1.master.record("operator", "header_observation", {"ok": True}))
+                        lc1 = LlmAnalysis(cc1.master, rc1, None, "Closing R5")
+                        orig_cl = rc1.expected("critic")._emit_event
+                        def _cancel_cl(payload):
+                            if isinstance(payload, dict) and payload.get("phase") == "mcp_dispatch_started":
+                                cc1.master.stop.set()
+                            return orig_cl(payload)
+                        with patch.object(rc1.expected("critic"), "_emit_event", side_effect=_cancel_cl), \
+                             patch.object(ag.subprocess, "Popen", side_effect=_redir_v2):
+                            with self.assertRaises(AnalysisStopped):
+                                lc1.decide("critic", CLOSING_REVIEW + " Final check", allowed_actions=[], required_refs=[ev_cl])
+                        cc1.close(completed=False)
+                        reassign_role_model(db_cl, run_cl, "critic", p_b, reason="closing_a_to_b")
+                        rc2, pc2 = make_roles(pol_rc, sha)
+                        cc2 = RunCoordinator(target_file, st_cl, reg_rc, local_authority(reg_rc), run_id=run_cl,
+                                             configuration=cfg_rc, window_seconds=15, budgets={"model_calls": 2, "tokens": 524288})
+                        rc2.bind(cc2, pc2)
+                        lc2 = LlmAnalysis(cc2.master, rc2, None, "Closing R5")
+                        with patch.object(ag.subprocess, "Popen", side_effect=_redir_v2):
+                            val_cl, _ = lc2.decide("critic", CLOSING_REVIEW + " Final check", allowed_actions=[], required_refs=[ev_cl])
+                        self.assertIsInstance(val_cl, dict)
+                        cc2.close(completed=True)
+                        self.assertEqual(cc2.journal.run(run_cl)["state"], "completed")
+                    finally:
+                        st_cl.close()
+
+                    # 2c) Post-dispatch closing ambiguity (NO pre-dispatch proof) + reassign_role_model MUST STILL fail closed!
+                    db_cl_fc = root / "closing_fc.sqlite"
+                    st_cl_fc = EvidenceStore(db_cl_fc)
+                    try:
+                        rf1, pf1 = make_roles(pol_rc, sha)
+                        cf1 = RunCoordinator(target_file, st_cl_fc, reg_rc, local_authority(reg_rc),
+                                             configuration=cfg_rc, window_seconds=15, budgets={"model_calls": 4, "tokens": 524288})
+                        run_fc = cf1.run_id
+                        rf1.bind(cf1, pf1)
+                        ev_fc = cf1.once("seed", lambda: cf1.master.record("operator", "header_observation", {"ok": True}))
+                        req_fc = cf1.master.record("critic", "model_request", {"role": "critic"})
+                        cf1.once("decision-response/decision/critic/0/issued-closure", lambda: {"request_id": req_fc})
+                        cf1.close(completed=False)
+                        reassign_role_model(db_cl_fc, run_fc, "critic", p_b, reason="cannot_bypass_closing_unknown")
+                        rf2, pf2 = make_roles(pol_rc, sha)
+                        cf2 = RunCoordinator(target_file, st_cl_fc, reg_rc, local_authority(reg_rc), run_id=run_fc,
+                                             configuration=cfg_rc, window_seconds=15, budgets={"model_calls": 4, "tokens": 524288})
+                        rf2.bind(cf2, pf2)
+                        lf2 = LlmAnalysis(cf2.master, rf2, None, "Closing FC")
+                        val_fc, _ = lf2.decide("critic", CLOSING_REVIEW + " Final check", allowed_actions=[], required_refs=[ev_fc])
+                        self.assertIsNone(val_fc)
+                        fails_fc = st_cl_fc.read(run_fc, sha, "model_failure")
+                        self.assertTrue(any(f["payload"].get("reason") == "closing_response_unknown" for f in fails_fc))
+                        cf2.close(completed=False)
+                    finally:
+                        st_cl_fc.close()
+                finally:
+                    st_rc.close()
+
+                # 3) v2 receipt (routing-v2/) pre-dispatch abort -> supersede_pre_dispatch -> negative_tasks()==False & usage_summary()
+                class _V2FakeAdapter:
+                    def __init__(self, model_name):
+                        self.model = model_name
+                        self.provider = "antigravity"
+                        self.context = 16384
+                        self.output_tokens = 1024
+                        self.max_calls = 4
+                        self.request_timeout = 30
+                        self.calls = 0
+                        self._dispatch_seq = 0
+                        self.unresolved = None
+                        self._obs = []
+                    @property
+                    def identity(self):
+                        return {"provider": "antigravity", "model": self.model, "receipt_schema": V2_SCHEMA, "decision_binding": "v2"}
+                    def observing(self, fn):
+                        from contextlib import contextmanager
+                        @contextmanager
+                        def _cm():
+                            self._obs.append(fn)
+                            try:
+                                yield
+                            finally:
+                                self._obs.pop()
+                        return _cm()
+                    def prepare(self, check=lambda: None):
+                        check()
+                        return {"ready": True}
+                    def complete(self, messages, schema=None, *, check=lambda: None, timeout=None):
+                        check()
+                        self._dispatch_seq += 1
+                        self.calls += 1
+                        term = {"schema": V2_SCHEMA, "model": self.model, "usage": {"input_tokens": 5, "output_tokens": 7, "total_tokens": 12, "output_tokens_details": {"reasoning_tokens": 0}}}
+                        for obs in list(self._obs):
+                            obs({"phase": "terminal_verified", "terminal_receipt": term})
+                        return {"value": good_dec, "model": self.model, "transport": self.identity, "provenance": {"terminal_receipt": term}}
+
+                db_v2 = root / "v2_sup.sqlite"
+                st_v2 = EvidenceStore(db_v2)
+                try:
+                    from rea_role_models import RoleModels
+                    from rea_operations import Authority, OperationRegistry
+                    va = _V2FakeAdapter("v2-model-a")
+                    vb = _V2FakeAdapter("v2-model-b")
+                    rm_v2 = RoleModels({"planner": ("planner", va)}, {"planner": 1})
+                    reg_v2 = OperationRegistry()
+                    register_routing_operations(reg_v2, receipt_version=2)
+                    auth_v2 = Authority("r5v2", {"local": {"operations": ["routing.inference", "routing.inference.v2"], "privileges": ["user"]}})
+                    cfg_v2 = {"role_models": rm_v2.identity}
+                    cv2 = RunCoordinator(target_file, st_v2, reg_v2, auth_v2, configuration=cfg_v2, window_seconds=15, budgets={"model_calls": 4, "tokens": 131072})
+                    run_v2 = cv2.run_id
+                    rm_v2.bind(cv2, lambda a, p, chk: a.prepare(check=chk))
+                    ev_v2 = cv2.once("seed", lambda: cv2.master.record("operator", "header_observation", {"ok": True}))
+                    msgs_v2 = [
+                        {"role": "system", "content": "planner"},
+                        {"role": "user", "content": json.dumps({"role": "planner", "instruction": "Plan"})},
+                    ]
+                    sch_v2 = {"type": "object"}
+                    def _abort_v2():
+                        raise AnalysisStopped("pre_dispatch_cancel_v2")
+                    with self.assertRaises(AnalysisStopped):
+                        rm_v2.complete(msgs_v2, sch_v2, check=_abort_v2)
+                    # Find v2 task key (it recorded pre_claim_aborted; schedule/supersede via explicit TaskStore API!)
+                    from rea_quality_routing import MeteredAdapter
+                    ma = MeteredAdapter(va, cv2, {"id": "planner", "provider": "antigravity", "cost_per_call_micros": 0}, rm_v2.scope("planner", va), {}, lambda a, p, chk: a.prepare(check=chk), reserved=True)
+                    tk_v2a = ma.inspect_dispatch_state(msgs_v2, sch_v2)["task_key"]
+                    self.assertTrue(tk_v2a.startswith("routing-v2/"))
+                    # Force add() + claim + pre_dispatch_aborted path to test routing-v2 waiting/0 supersession too:
+                    from rea_inference_receipts import OP as V2_OP, binding_for
+                    from rea_operations import Invocation
+                    cv2.journal.add(run_v2, tk_v2a, cv2.specification(Invocation(V2_OP, binding_for(ma, msgs_v2, sch_v2)), ()))
+                    self.assertIsNotNone(cv2.journal.proven_pre_dispatch_abort_info(run_v2, tk_v2a))
+                    cv2.journal.supersede_pre_dispatch_task(run_v2, tk_v2a, cv2.owner, cv2.fence, {"role": "planner"}, [ev_v2], "Superseded v2 pre-dispatch")
+                    self.assertFalse(negative_tasks(cv2.journal, run_v2))
+                    # Now run vb on a separate v2 task and verify usage_summary + close(completed=True) -> completed!
+                    mb = MeteredAdapter(vb, cv2, {"id": "planner", "provider": "antigravity", "cost_per_call_micros": 0}, rm_v2.scope("planner", vb) + "/override-2", {}, lambda a, p, chk: a.prepare(check=chk), reserved=True)
+                    resp_vb = mb.complete(msgs_v2, sch_v2)
+                    self.assertEqual(resp_vb["model"], "v2-model-b")
+                    us = usage_summary(cv2.journal, run_v2)
+                    self.assertEqual(us["verified_terminal_count"], 1)
+                    self.assertEqual(len(us["not_sent"]), 1)
+                    self.assertEqual(us["unknown"], [])
+                    self.assertFalse(negative_tasks(cv2.journal, run_v2))
+                    cv2.close(completed=True)
+                    self.assertEqual(cv2.journal.run(run_v2)["state"], "completed")
+                finally:
+                    st_v2.close()
+            finally:
+                srv.shutdown()
+                srv.server_close()
+
+    def test_r5_engineer_reassignment_chains_evidence_symmetry_and_cli_default_nonce(self):
+        """AGCD R5 (AGCD-R4-F02): Verify engineer pre-dispatch cancel + intervening role_fallback_blocked /
+        other-role model_provider_stop (request_nonce=None AND explicit nonce), engineer A->B->C->A chain
+        at max_invocations=1 & 2, and real rea_engineer_cli default None reassignment resume."""
+        import hashlib
+        import io
+        import sys
+        import rea_antigravity_adapter as ag
+        import rea_engineer_cli as eng_cli
+        from rea_engineer_gateway import (
+            MODE_REVIEW_ONLY,
+            default_engineer_policy,
+            invoke_engineer,
+            reassign_engineer_model,
+        )
+        from rea_model_capabilities import enrich_profile
+        from rea_operations import Authority, OperationRegistry
+        from rea_orchestrator import AnalysisStopped, EvidenceStore
+        from rea_quality_routing import register_routing_operations
+        from rea_run_coordinator import RunCoordinator
+        from rea_task_store import BudgetExhausted
+
+        MODEL_A = "claude-sonnet-4-6"
+        MODEL_B = "gemini-4-neon-high"
+        MODEL_C = "gemini-4-carbon-low"
+
+        with tempfile.TemporaryDirectory(prefix="agcd-r5-eng-") as temp:
+            root = Path(temp)
+            target_file = root / "eng_r5.bin"
+            target_file.write_bytes(b"\x7fELF" + bytes(60) + b"r5-eng\x00")
+            sha = hashlib.sha256(target_file.read_bytes()).hexdigest()
+            log_p = root / "eng_r5.log"
+            eng_out = {
+                "diagnosis": "R5 engineer verified.",
+                "critique": "Clean.",
+                "evidence_refs": [1],
+                "proposed_actions": [],
+                "recommended_next_steps": ["Done"],
+                "limitations": ["Fixture"],
+            }
+            br = root / "eng_r5_bridge.py"
+            br.write_text(
+                "#!/usr/bin/env python3\n"
+                "import json, sys\n"
+                "from pathlib import Path\n"
+                f"log = Path({str(log_p)!r})\n"
+                "for line in sys.stdin:\n"
+                "    req = json.loads(line)\n"
+                "    if req.get('method') == 'initialize':\n"
+                "        sys.stdout.write(json.dumps({'jsonrpc':'2.0','id':1,'result':{'protocolVersion':'2025-06-18','serverInfo':{'name':'ankare-antigravity-bridge'}}}) + '\\n')\n"
+                "        sys.stdout.flush()\n"
+                "    elif req.get('method') == 'tools/call':\n"
+                "        name = req['params']['name']\n"
+                "        args = req['params'].get('arguments') or {}\n"
+                "        with log.open('a') as f: f.write(f\"{name}:{args.get('model','')}\\n\")\n"
+                "        if name == 'antigravity_models':\n"
+                f"            sys.stdout.write(json.dumps({{'jsonrpc':'2.0','id':2,'result':{{'content':[{{'type':'text','text':json.dumps({{'models':{{{MODEL_A!r}:'A',{MODEL_B!r}:'B',{MODEL_C!r}:'C'}}}})}}],'isError':False}}}}) + '\\n')\n"
+                "        else:\n"
+                f"            m = args.get('model') or {MODEL_A!r}\n"
+                f"            sys.stdout.write(json.dumps({{'jsonrpc':'2.0','id':2,'result':{{'content':[{{'type':'text','text':json.dumps({{'requested_model':m,'role':'assistant-engineer','structured_output':{json.dumps(eng_out)},'usage':{{'total_tokens':16}}}})}}],'isError':False}}}}) + '\\n')\n"
+                "        sys.stdout.flush()\n",
+                encoding="utf-8",
+            )
+            br.chmod(0o755)
+
+            def _prof(m):
+                return enrich_profile(dict(
+                    provider="antigravity", base=None, model=m, context=16384,
+                    bridge_path=str(DEFAULT_BRIDGE.resolve()), bridge_sha256=ag.BRIDGE_SHA256,
+                ))
+            p_a, p_b, p_c = _prof(MODEL_A), _prof(MODEL_B), _prof(MODEL_C)
+            real_popen = subprocess.Popen
+            def _redir(cmd, *a, **kw):
+                if isinstance(cmd, (list, tuple)) and len(cmd) >= 2 and str(cmd[1]).endswith("ankare_antigravity_mcp_bridge_v4.py"):
+                    cmd = [cmd[0], str(br), *cmd[2:]]
+                return real_popen(cmd, *a, **kw)
+
+            # 1) Intervening role_fallback_blocked + other-role model_provider_stop after pre-dispatch cancel
+            #    works for BOTH request_nonce=None AND explicit request_nonce='fixed-1' at max_invocations=1!
+            for nonce_val in (None, "fixed-1"):
+                log_p.write_text("", encoding="utf-8")
+                eng_pol = default_engineer_policy(
+                    sha, mode=MODE_REVIEW_ONLY, profile=p_a,
+                    transfer={"allow_goal": True, "allow_excerpts": False, "allow_task_scope": True},
+                )
+                eng_pol["max_invocations"] = 1
+                db_p = root / f"ev_sym_{nonce_val}.sqlite"
+                st = EvidenceStore(db_p)
+                reg = OperationRegistry()
+                register_routing_operations(reg)
+                auth = Authority("r5e", {"local": {"operations": ["routing.inference"], "privileges": ["user"]}})
+                cfg = {"goal": "Evidence symmetry R5", "engineer_policy": eng_pol}
+                try:
+                    c1 = RunCoordinator(target_file, st, reg, auth, configuration=cfg, window_seconds=15, budgets={"model_calls": 4, "tokens": 131072})
+                    run_id = c1.run_id
+                    ev1 = c1.once("seed", lambda: c1.master.record("operator", "header_observation", {"ok": True}))
+                    orig_emit = ag.AntigravityMcpAdapter._emit_event
+                    def _cancel_eng(self_ad, payload):
+                        if isinstance(payload, dict) and payload.get("phase") == "mcp_dispatch_started":
+                            c1.master.stop.set()
+                        return orig_emit(self_ad, payload)
+                    with patch.object(ag.AntigravityMcpAdapter, "_emit_event", _cancel_eng), \
+                         patch.object(ag.subprocess, "Popen", side_effect=_redir):
+                        with self.assertRaises(AnalysisStopped):
+                            invoke_engineer(c1, "Diagnose stall", focus_refs=[ev1], request_nonce=nonce_val)
+                    c1.close(completed=False)
+
+                    c2 = RunCoordinator(target_file, st, reg, auth, run_id=run_id, configuration=cfg, window_seconds=15, budgets={"model_calls": 4, "tokens": 131072})
+                    c2.master.record("model-router", "role_fallback_blocked", {"role": "critic", "block_reason": "auto_fallback_disabled"})
+                    c2.master.record("routing-call/" + "9" * 64, "model_provider_stop", {"reason": "ProviderRejected", "role": "critic"})
+                    with patch.object(ag.subprocess, "Popen", side_effect=_redir):
+                        res = invoke_engineer(c2, "Diagnose stall", focus_refs=[ev1], request_nonce=nonce_val)
+                    self.assertEqual(res["proposal"]["diagnosis"], "R5 engineer verified.")
+                    self.assertEqual(log_p.read_text().splitlines().count(f"antigravity_complete:{MODEL_A}"), 1)
+                    # A subsequent distinct call at max_invocations=1 MUST hit BudgetExhausted!
+                    with patch.object(ag.subprocess, "Popen", side_effect=_redir):
+                        with self.assertRaises(BudgetExhausted):
+                            invoke_engineer(c2, "Second distinct call", focus_refs=[ev1], request_nonce="distinct-2")
+                    c2.close(completed=True)
+                    self.assertEqual(c2.journal.run(run_id)["state"], "completed")
+                finally:
+                    st.close()
+
+            # 2) Full Engineer A -> B -> C -> A chain at max_invocations=1 (both request_nonce=None and fixed 'n1')!
+            for nonce_val in (None, "n1"):
+                log_p.write_text("", encoding="utf-8")
+                eng_pol = default_engineer_policy(
+                    sha, mode=MODE_REVIEW_ONLY, profile=p_a,
+                    transfer={"allow_goal": True, "allow_excerpts": False, "allow_task_scope": True},
+                )
+                eng_pol["max_invocations"] = 1
+                db_p = root / f"eng_chain_{nonce_val}.sqlite"
+                st = EvidenceStore(db_p)
+                reg = OperationRegistry()
+                register_routing_operations(reg)
+                auth = Authority("r5ec", {"local": {"operations": ["routing.inference"], "privileges": ["user"]}})
+                cfg = {"goal": "Engineer chain R5", "engineer_policy": eng_pol}
+                try:
+                    c1 = RunCoordinator(target_file, st, reg, auth, configuration=cfg, window_seconds=15, budgets={"model_calls": 4, "tokens": 131072})
+                    run_id = c1.run_id
+                    ev1 = c1.once("seed", lambda: c1.master.record("operator", "header_observation", {"ok": True}))
+                    orig_emit = ag.AntigravityMcpAdapter._emit_event
+                    for step_prof in (None, p_b, p_c):
+                        if step_prof is not None:
+                            reassign_engineer_model(db_p, run_id, step_prof, reason="eng_chain_swap")
+                            c_step = RunCoordinator(target_file, st, reg, auth, run_id=run_id, configuration=cfg, window_seconds=15, budgets={"model_calls": 4, "tokens": 131072})
+                        else:
+                            c_step = c1
+                        def _cancel_step(self_ad, payload, stop=c_step.master.stop):
+                            if isinstance(payload, dict) and payload.get("phase") == "mcp_dispatch_started":
+                                stop.set()
+                            return orig_emit(self_ad, payload)
+                        with patch.object(ag.AntigravityMcpAdapter, "_emit_event", _cancel_step), \
+                             patch.object(ag.subprocess, "Popen", side_effect=_redir):
+                            with self.assertRaises(AnalysisStopped):
+                                invoke_engineer(c_step, "Chain review", focus_refs=[ev1], request_nonce=nonce_val)
+                        c_step.close(completed=False)
+                    # Back to A!
+                    reassign_engineer_model(db_p, run_id, p_a, reason="eng_back_to_a")
+                    c_fin = RunCoordinator(target_file, st, reg, auth, run_id=run_id, configuration=cfg, window_seconds=15, budgets={"model_calls": 4, "tokens": 131072})
+                    with patch.object(ag.subprocess, "Popen", side_effect=_redir):
+                        res_fin = invoke_engineer(c_fin, "Chain review", focus_refs=[ev1], request_nonce=nonce_val)
+                    self.assertEqual(res_fin["model"], MODEL_A)
+                    self.assertEqual(res_fin["invocation_ordinal"], 1)
+                    spawns = [ln for ln in log_p.read_text().splitlines() if ln.startswith("antigravity_complete:")]
+                    self.assertEqual(spawns, [f"antigravity_complete:{MODEL_A}"])
+                    c_fin.close(completed=True)
+                    self.assertEqual(c_fin.journal.run(run_id)["state"], "completed")
+                finally:
+                    st.close()
+
+            # 3) Real rea_engineer_cli default request_nonce=None pre-dispatch cancel -> reassign -> CLI resume!
+            from contextlib import redirect_stderr, redirect_stdout
+            from rea_agent_tools import AgentTools
+            from rea_durable_analysis import configuration_for as _cfg_for, local_authority as _loc_auth, registry_for as _reg_for
+            from rea_operations import fingerprint as _fp
+            from rea_role_policy import (
+                AUTHORITY as _AUTH,
+                NATIVE_DISPATCH_LIMIT as _NDL,
+                ROLES as _ROLES,
+                SCHEMA as _RSCH,
+                make_roles as _mk_roles,
+                validate_policy as _vpol,
+            )
+            from rea_model_capabilities import LEGACY as _LEG
+
+            log_p.write_text("", encoding="utf-8")
+            job_dir = root / "cli_job_r5"
+            job_dir.mkdir()
+            db_cli = job_dir / "state.sqlite"
+            fake_eng_r5 = root / "fake_eng_r5"
+            fake_eng_r5.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+            fake_eng_r5.chmod(0o755)
+            eng_pol_cli = default_engineer_policy(
+                sha, mode=MODE_REVIEW_ONLY, profile=p_a,
+                transfer={"allow_goal": True, "allow_excerpts": False, "allow_task_scope": True},
+            )
+            eng_pol_cli["max_invocations"] = 1
+            pol_cli = _vpol({
+                "schema": _RSCH, "target_sha256": sha,
+                "roles": {
+                    r: {"profile": "p_a", "mode": "manual", "locked": True,
+                        "reasoning": copy.deepcopy(_LEG), "calls": 1,
+                        "full_intervention": False, "rule": "manual-pinned"}
+                    for r in _ROLES
+                },
+                "profiles": {"p_a": p_a},
+                "authority": copy.deepcopy(_AUTH),
+                "transfer": {"allow_goal": True, "allow_excerpts": False, "allow_task_scope": True},
+            }, sha)
+            roles_cli, _ = _mk_roles(pol_cli, sha)
+            tools_cli = AgentTools(fake_eng_r5)
+            reg_cli = _reg_for(tools_cli, roles_cli)
+            register_routing_operations(reg_cli)
+            cfg_cli = _cfg_for(tools_cli, roles_cli, "CLI R5 reassign", rounds=2)
+            cfg_cli.update(
+                role_policy=pol_cli,
+                role_models=roles_cli.identity,
+                review_order="analysis_before_critic",
+                native_dispatch_limit=_NDL,
+                engineer_policy=eng_pol_cli,
+                workflow="rea.goal-static/1",
+            )
+            st_cli = EvidenceStore(db_cli)
+            try:
+                cc1 = RunCoordinator(target_file, st_cli, reg_cli, _loc_auth(reg_cli), configuration=cfg_cli, window_seconds=15, budgets={"model_calls": 4, "tokens": 262144})
+                run_cli = cc1.run_id
+                ev_cli = cc1.once("seed", lambda: cc1.master.record("operator", "header_observation", {"ok": True}))
+                cc1.close(completed=False)
+            finally:
+                tools_cli.close()
+                st_cli.close()
+            (job_dir / "engineer-policy.json").write_text(json.dumps(eng_pol_cli), encoding="utf-8")
+            (job_dir / "engineer-policy.json").chmod(0o600)
+            (job_dir / "role-policy.json").write_text(json.dumps(pol_cli), encoding="utf-8")
+            (job_dir / "role-policy.json").chmod(0o600)
+            (job_dir / "run.json").write_text(json.dumps({
+                "run_id": run_cli, "target": str(target_file),
+                "engine": str(fake_eng_r5), "goal": "CLI R5 reassign",
+                "provider": "lmstudio", "base": "http://127.0.0.1:1234", "model": "fixture-local",
+                "role_policy": pol_cli, "role_policy_sha256": _fp(pol_cli),
+                "engineer_policy": eng_pol_cli, "engineer_policy_sha256": _fp(eng_pol_cli),
+                "native_dispatch_limit": _NDL,
+            }), encoding="utf-8")
+            (job_dir / "run.json").chmod(0o600)
+
+            orig_cli_emit = ag.AntigravityMcpAdapter._emit_event
+            def _cancel_cli(self_ad, payload):
+                if isinstance(payload, dict) and payload.get("phase") == "mcp_dispatch_started":
+                    raise AnalysisStopped("cli_pre_dispatch_cancel")
+                return orig_cli_emit(self_ad, payload)
+            out_buf = io.StringIO()
+            err_buf = io.StringIO()
+            with patch.object(ag.AntigravityMcpAdapter, "_emit_event", _cancel_cli), \
+                 patch.object(ag.subprocess, "Popen", side_effect=_redir), \
+                 redirect_stdout(out_buf), redirect_stderr(err_buf):
+                with self.assertRaises(SystemExit) as sx_r5:
+                    eng_cli.main([
+                        "invoke", "--job-dir", str(job_dir),
+                        "--purpose", "CLI R5 review", "--focus-refs", str(ev_cli),
+                    ])
+            self.assertEqual(sx_r5.exception.code, 1)
+            reassign_engineer_model(db_cli, run_cli, p_b, reason="cli_reassign_a_to_b")
+            out_buf2 = io.StringIO()
+            err_buf2 = io.StringIO()
+            with patch.object(ag.subprocess, "Popen", side_effect=_redir), \
+                 redirect_stdout(out_buf2), redirect_stderr(err_buf2):
+                eng_cli.main([
+                    "invoke", "--job-dir", str(job_dir),
+                    "--purpose", "CLI R5 review", "--focus-refs", str(ev_cli),
+                ])
+            cli_payload = json.loads(out_buf2.getvalue())
+            self.assertEqual(cli_payload["model"], MODEL_B)
+            self.assertEqual(cli_payload["invocation_ordinal"], 1)
+
+    def test_r5_fail_closed_post_dispatch_ambiguity_stale_fence_and_unproven_waiting(self):
+        """AGCD R5: Strict fail-closed verification — post-dispatch unknown NEVER refunds budget or
+        gets superseded pre-dispatch; engineer unknown stays blocked even if other roles write
+        role_fallback_blocked/tool_result; unproven waiting/0 and stale fence are strictly refused."""
+        import hashlib
+        import time
+        import rea_antigravity_adapter as ag
+        from rea_durable_analysis import configuration_for, local_authority, registry_for
+        from rea_engineer_gateway import (
+            MODE_REVIEW_ONLY,
+            default_engineer_policy,
+            invoke_engineer,
+            reassign_engineer_model,
+        )
+        from rea_inference import InferenceUnresolved
+        from rea_llm_orchestration import LlmAnalysis
+        from rea_model_capabilities import LEGACY, enrich_profile
+        from rea_operations import Authority, Invocation, OperationRegistry
+        from rea_orchestrator import EvidenceStore
+        from rea_quality_routing import register_routing_operations
+        from rea_role_policy import AUTHORITY, ROLES, SCHEMA, make_roles, reassign_role_model, validate_policy
+        from rea_run_coordinator import RunCoordinator
+        from rea_task_store import BudgetExhausted, OwnershipLost, RecoveryRequired
+
+        MODEL_A = "claude-sonnet-4-6"
+        MODEL_B = "gemini-4-neon-high"
+
+        with tempfile.TemporaryDirectory(prefix="agcd-r5-fc-") as temp:
+            root = Path(temp)
+            target_file = root / "fc_r5.bin"
+            target_file.write_bytes(b"\x7fELF" + bytes(60) + b"r5-fc\x00")
+            sha = hashlib.sha256(target_file.read_bytes()).hexdigest()
+            mode_p = root / "fc_mode.txt"
+            mode_p.write_text("hang", encoding="utf-8")
+            log_p = root / "fc.log"
+            dec_ok = {
+                "assessment": "insufficient",
+                "rationale": "Checked #1.",
+                "hypotheses": [],
+                "evidence_refs": [1],
+                "actions": [],
+                "claims": [],
+                "missing_requirements": ["Done"],
+            }
+            eng_ok = {
+                "diagnosis": "OK",
+                "critique": "Clean",
+                "evidence_refs": [1],
+                "proposed_actions": [],
+                "recommended_next_steps": ["Done"],
+                "limitations": ["Fixture"],
+            }
+            br = root / "fc_bridge.py"
+            br.write_text(
+                "#!/usr/bin/env python3\n"
+                "import json, sys, time\n"
+                "from pathlib import Path\n"
+                f"log = Path({str(log_p)!r})\n"
+                f"mode_p = Path({str(mode_p)!r})\n"
+                "for line in sys.stdin:\n"
+                "    req = json.loads(line)\n"
+                "    if req.get('method') == 'initialize':\n"
+                "        sys.stdout.write(json.dumps({'jsonrpc':'2.0','id':1,'result':{'protocolVersion':'2025-06-18','serverInfo':{'name':'ankare-antigravity-bridge'}}}) + '\\n')\n"
+                "        sys.stdout.flush()\n"
+                "    elif req.get('method') == 'tools/call':\n"
+                "        name = req['params']['name']\n"
+                "        args = req['params'].get('arguments') or {}\n"
+                "        with log.open('a') as f: f.write(f\"{name}:{args.get('model','')}\\n\")\n"
+                "        if name == 'antigravity_models':\n"
+                f"            sys.stdout.write(json.dumps({{'jsonrpc':'2.0','id':2,'result':{{'content':[{{'type':'text','text':json.dumps({{'models':{{{MODEL_A!r}:'A',{MODEL_B!r}:'B'}}}})}}],'isError':False}}}}) + '\\n')\n"
+                "        else:\n"
+                "            if mode_p.read_text().strip() == 'hang':\n"
+                "                time.sleep(2.0)\n"
+                f"            m = args.get('model') or {MODEL_A!r}\n"
+                "            role = args.get('role') or 'planner'\n"
+                f"            out = {json.dumps(eng_ok)} if role == 'assistant-engineer' else {json.dumps(dec_ok)}\n"
+                "            sys.stdout.write(json.dumps({'jsonrpc':'2.0','id':2,'result':{'content':[{'type':'text','text':json.dumps({'requested_model':m,'role':role,'structured_output':out,'usage':{'total_tokens':15}})}],'isError':False}}) + '\\n')\n"
+                "        sys.stdout.flush()\n",
+                encoding="utf-8",
+            )
+            br.chmod(0o755)
+
+            def _prof(m):
+                return enrich_profile(dict(
+                    provider="antigravity", base=None, model=m, context=16384,
+                    bridge_path=str(DEFAULT_BRIDGE.resolve()), bridge_sha256=ag.BRIDGE_SHA256,
+                ))
+            p_a, p_b = _prof(MODEL_A), _prof(MODEL_B)
+            real_popen_fc = subprocess.Popen
+            def _redir_fc(cmd, *a, **kw):
+                if isinstance(cmd, (list, tuple)) and len(cmd) >= 2 and str(cmd[1]).endswith("ankare_antigravity_mcp_bridge_v4.py"):
+                    cmd = [cmd[0], str(br), *cmd[2:]]
+                return real_popen_fc(cmd, *a, **kw)
+
+            # 1) RoleModels post-Popen unknown MUST NOT refund limit=1 after reassign_role_model!
+            pol = validate_policy(dict(
+                schema=SCHEMA, target_sha256=sha,
+                transfer=dict(allow_goal=True, allow_excerpts=False, allow_task_scope=True),
+                profiles={"a": p_a},
+                roles={
+                    r: dict(profile="a", mode="manual", locked=True,
+                            reasoning=copy.deepcopy(LEGACY), calls=1,
+                            full_intervention=False, rule="manual-pinned")
+                    for r in ROLES
+                },
+                authority=copy.deepcopy(AUTHORITY),
+            ), sha)
+            db_r = root / "role_unk.sqlite"
+            st_r = EvidenceStore(db_r)
+            try:
+                r1, pr1 = make_roles(pol, sha)
+                reg_r = registry_for(model=r1)
+                register_routing_operations(reg_r)
+                cfg_r = configuration_for(model=r1, goal="Role unknown FC")
+                cfg_r["role_models"] = r1.identity
+                cfg_r["role_policy"] = pol
+                c1 = RunCoordinator(target_file, st_r, reg_r, local_authority(reg_r), configuration=cfg_r,
+                                    window_seconds=15, wall_seconds=60, budgets={"model_calls": 4, "tokens": 262144})
+                run_r = c1.run_id
+                r1.bind(c1, pr1)
+                ev_r = c1.once("seed", lambda: c1.master.record("operator", "header_observation", {"ok": True}))
+                c1.wall_deadline = time.time() + 0.25
+                loop_r = LlmAnalysis(c1.master, r1, None, "Role unknown FC")
+                with patch.object(ag.subprocess, "Popen", side_effect=_redir_fc):
+                    with self.assertRaises(InferenceUnresolved):
+                        loop_r.decide("planner", "Plan step", allowed_actions=[], required_refs=[ev_r])
+                c1.close(completed=False)
+                self.assertEqual(c1.journal.run(run_r)["state"], "approval_required")
+
+                reassign_role_model(db_r, run_r, "planner", p_b, reason="cannot_refund_unknown")
+                mode_p.write_text("ok", encoding="utf-8")
+                r2, pr2 = make_roles(pol, sha)
+                c2 = RunCoordinator(target_file, st_r, reg_r, local_authority(reg_r), run_id=run_r, configuration=cfg_r,
+                                    window_seconds=15, wall_seconds=60, budgets={"model_calls": 4, "tokens": 262144})
+                r2.bind(c2, pr2)
+                # Unknown task MUST STILL consume the 1 planner call slot!
+                self.assertEqual(r2.remaining_calls("planner"), 0)
+                unk_tids = [k for k, t in c2.journal.tasks(run_r).items() if k.startswith("routing-call/") and t["state"] == "unknown"]
+                self.assertEqual(len(unk_tids), 1)
+                # supersede_pre_dispatch_task MUST refuse unknown task!
+                with self.assertRaises(RecoveryRequired):
+                    c2.journal.supersede_pre_dispatch_task(run_r, unk_tids[0], c2.owner, c2.fence, {}, [ev_r], "forged")
+                # And stale fence MUST raise OwnershipLost!
+                with self.assertRaises(OwnershipLost):
+                    c2.journal.supersede_pre_dispatch_task(run_r, unk_tids[0], c2.owner, c2.fence - 1, {}, [ev_r], "stale")
+                # Attempting planner on Model B at limit=1 MUST raise BudgetExhausted!
+                loop_r2 = LlmAnalysis(c2.master, r2, None, "Role unknown FC")
+                with patch.object(ag.subprocess, "Popen", side_effect=_redir_fc):
+                    with self.assertRaises(BudgetExhausted):
+                        loop_r2.decide("planner", "Plan step", allowed_actions=[], required_refs=[ev_r])
+                c2.close(completed=False)
+            finally:
+                st_r.close()
+
+            # 2) Engineer post-Popen unknown MUST stay blocked even when another role writes role_fallback_blocked/tool_result,
+            #    AND MUST NOT refund max_invocations=1 after reassign_engineer_model!
+            mode_p.write_text("hang", encoding="utf-8")
+            log_p.write_text("", encoding="utf-8")
+            eng_pol = default_engineer_policy(
+                sha, mode=MODE_REVIEW_ONLY, profile=p_a,
+                transfer={"allow_goal": True, "allow_excerpts": False, "allow_task_scope": True},
+            )
+            eng_pol["max_invocations"] = 1
+            db_e = root / "eng_unk.sqlite"
+            st_e = EvidenceStore(db_e)
+            reg_e = OperationRegistry()
+            register_routing_operations(reg_e)
+            auth_e = Authority("r5eu", {"local": {"operations": ["routing.inference"], "privileges": ["user"]}})
+            cfg_e = {"goal": "Engineer unknown FC", "engineer_policy": eng_pol}
+            try:
+                ce1 = RunCoordinator(target_file, st_e, reg_e, auth_e, configuration=cfg_e,
+                                     window_seconds=15, wall_seconds=60, budgets={"model_calls": 4, "tokens": 131072})
+                run_e = ce1.run_id
+                ev_e = ce1.once("seed", lambda: ce1.master.record("operator", "header_observation", {"ok": True}))
+                ce1.wall_deadline = time.time() + 0.25
+                with patch.object(ag.subprocess, "Popen", side_effect=_redir_fc):
+                    with self.assertRaises(InferenceUnresolved):
+                        invoke_engineer(ce1, "Check unknown", focus_refs=[ev_e])
+                ce1.close(completed=False)
+                self.assertEqual(log_p.read_text().splitlines().count(f"antigravity_complete:{MODEL_A}"), 1)
+
+                # Even after another role appends role_fallback_blocked AND tool_result, default-nonce resume MUST fail closed!
+                mode_p.write_text("ok", encoding="utf-8")
+                ce2 = RunCoordinator(target_file, st_e, reg_e, auth_e, run_id=run_e, configuration=cfg_e,
+                                     window_seconds=15, wall_seconds=60, budgets={"model_calls": 4, "tokens": 131072})
+                ce2.master.record("model-router", "role_fallback_blocked", {"role": "critic", "block_reason": "auto_fallback_disabled"})
+                ce2.master.record("analyst", "tool_result", {"action": {"operation": "headers"}, "result": {"ok": True}})
+                with patch.object(ag.subprocess, "Popen", side_effect=_redir_fc):
+                    with self.assertRaises(RecoveryRequired):
+                        invoke_engineer(ce2, "Check unknown", focus_refs=[ev_e])
+                self.assertEqual(log_p.read_text().splitlines().count(f"antigravity_complete:{MODEL_A}"), 1)
+                ce2.close(completed=False)
+
+                # After reassign_engineer_model at max_invocations=1, MUST hit BudgetExhausted (0 refund of unknown)!
+                reassign_engineer_model(db_e, run_e, p_b, reason="cannot_refund_eng_unknown")
+                ce3 = RunCoordinator(target_file, st_e, reg_e, auth_e, run_id=run_e, configuration=cfg_e,
+                                     window_seconds=15, wall_seconds=60, budgets={"model_calls": 4, "tokens": 131072})
+                with patch.object(ag.subprocess, "Popen", side_effect=_redir_fc):
+                    with self.assertRaises(BudgetExhausted):
+                        invoke_engineer(ce3, "Check unknown", focus_refs=[ev_e])
+                ce3.close(completed=False)
+            finally:
+                st_e.close()
+
+            # 3) Unproven waiting/0 task (no fenced pre_dispatch_aborted/pre_claim_aborted event) MUST be refused!
+            db_u = root / "unproven.sqlite"
+            st_u = EvidenceStore(db_u)
+            try:
+                cu = RunCoordinator(target_file, st_u, reg_e, auth_e, configuration={"goal": "Unproven waiting"},
+                                    window_seconds=15, budgets={"model_calls": 2, "tokens": 131072})
+                ev_u = cu.once("seed", lambda: cu.master.record("operator", "header_observation", {"ok": True}))
+                unproven_tk = "routing-call/" + "e" * 64
+                cu.journal.add(cu.run_id, unproven_tk, cu.specification(
+                    Invocation("routing.inference", {"request": "e" * 64, "profile": "planner"}), (),
+                ))
+                self.assertIsNone(cu.journal.proven_pre_dispatch_abort_info(cu.run_id, unproven_tk))
+                with self.assertRaises(RecoveryRequired):
+                    cu.journal.supersede_pre_dispatch_task(cu.run_id, unproven_tk, cu.owner, cu.fence, {}, [ev_u], "no_proof")
+                cu.close(completed=False)
+            finally:
+                st_u.close()
+
+    def test_r5_legacy_r4_checkpoint_same_model_diff_endpoint_429_401_and_live_refusal(self):
+        """AGCD R5: Verify legacy R4 checkpoint carry-over (no reserved_charges/override_ref) when fenced
+        pre-dispatch abort is proven, same-model different-endpoint reassignment, 429/401 non-refund,
+        and strict refusal of reassign_role_model / reassign_engineer_model during active running state."""
+        import hashlib
+        from http.server import BaseHTTPRequestHandler, HTTPServer
+        import io
+        import os
+        import threading
+        import rea_antigravity_adapter as ag
+        from rea_durable_analysis import configuration_for, local_authority, registry_for
+        from rea_engineer_gateway import (
+            MODE_REVIEW_ONLY,
+            default_engineer_policy,
+            reassign_engineer_model,
+        )
+        from rea_llm_orchestration import LlmAnalysis
+        from rea_model_capabilities import LEGACY, enrich_profile, local_snapshot
+        from rea_operations import Authority, OperationRegistry, fingerprint
+        from rea_orchestrator import AnalysisStopped, EvidenceStore
+        from rea_quality_routing import register_routing_operations
+        from rea_role_policy import AUTHORITY, ROLES, SCHEMA, make_roles, reassign_role_model, validate_policy
+        from rea_run_coordinator import RunCoordinator
+        from rea_task_store import BudgetExhausted, RecoveryRequired
+
+        MODEL_A = "claude-sonnet-4-6"
+        MODEL_B = "gemini-4-neon-high"
+        dec_ok = {
+            "assessment": "insufficient",
+            "rationale": "Verified header #1.",
+            "hypotheses": [],
+            "evidence_refs": [1],
+            "actions": [],
+            "claims": [],
+            "missing_requirements": ["Done"],
+        }
+
+        def _make_lm_server(hit_list, model_name="local/same-model"):
+            class _H(BaseHTTPRequestHandler):
+                def log_message(self, fmt, *a):
+                    pass
+                def do_GET(self):
+                    body = json.dumps({"models": [{
+                        "type": "llm",
+                        "key": model_name, "size_bytes": 1000000, "max_context_length": 131072,
+                        "quantization": {"name": "Q4_K_M", "bits_per_weight": 4},
+                        "loaded_instances": [{"id": model_name, "config": {"context_length": 16384}}],
+                    }]}).encode()
+                    self.send_response(200)
+                    self.send_header("Content-Type", "application/json")
+                    self.send_header("Content-Length", str(len(body)))
+                    self.end_headers()
+                    self.wfile.write(body)
+                def do_POST(self):
+                    _ = self.rfile.read(int(self.headers.get("Content-Length", "0")))
+                    hit_list.append(self.path)
+                    body = json.dumps({
+                        "model": model_name,
+                        "choices": [{"message": {"content": json.dumps(dec_ok)}}],
+                        "usage": {"total_tokens": 20},
+                    }).encode()
+                    self.send_response(200)
+                    self.send_header("Content-Type", "application/json")
+                    self.send_header("Content-Length", str(len(body)))
+                    self.end_headers()
+                    self.wfile.write(body)
+            srv = HTTPServer(("127.0.0.1", 0), _H)
+            threading.Thread(target=srv.serve_forever, daemon=True).start()
+            return srv, f"http://127.0.0.1:{srv.server_address[1]}"
+
+        with tempfile.TemporaryDirectory(prefix="agcd-r5-extra-") as temp:
+            root = Path(temp)
+            target = root / "ex.bin"
+            target.write_bytes(b"\x7fELF" + bytes(60) + b"r5-extra\x00")
+            sha = hashlib.sha256(target.read_bytes()).hexdigest()
+
+            hits1, hits2 = [], []
+            srv1, base1 = _make_lm_server(hits1)
+            srv2, base2 = _make_lm_server(hits2)
+            try:
+                from rea_role_policy import local_catalog
+                p_ep1 = enrich_profile(local_catalog(base1)[0]["profile"])
+                p_ep2 = enrich_profile(local_catalog(base2)[0]["profile"])
+
+                # 1) Same model name on DIFFERENT endpoint/account after pre-dispatch abort at limit=1!
+                pol_ep = validate_policy(dict(
+                    schema=SCHEMA, target_sha256=sha,
+                    transfer=dict(allow_goal=False, allow_excerpts=False, allow_task_scope=False),
+                    profiles={"ep1": p_ep1},
+                    roles={
+                        r: dict(profile="ep1", mode="manual", locked=True,
+                                reasoning=copy.deepcopy(LEGACY), calls=1,
+                                full_intervention=False, rule="manual-pinned")
+                        for r in ROLES
+                    },
+                    authority=copy.deepcopy(AUTHORITY),
+                ), sha)
+                db_ep = root / "same_model_diff_ep.sqlite"
+                st_ep = EvidenceStore(db_ep)
+                try:
+                    re1, pe1 = make_roles(pol_ep, sha)
+                    reg_ep = registry_for(model=re1)
+                    register_routing_operations(reg_ep)
+                    cfg_ep = configuration_for(model=re1, goal="Same model diff endpoint")
+                    cfg_ep["role_models"] = re1.identity
+                    cfg_ep["role_policy"] = pol_ep
+                    # Tight token budget (exact 1 call: 2 * (16384 + 1024) = 34816) to also prove zero double token charge!
+                    tight_budgets = {"model_calls": 1, "tokens": 2 * (16384 + 1024)}
+                    ce1 = RunCoordinator(target, st_ep, reg_ep, local_authority(reg_ep),
+                                         configuration=cfg_ep, window_seconds=15, budgets=tight_budgets)
+                    run_ep = ce1.run_id
+                    re1.bind(ce1, pe1)
+                    ev_ep = ce1.once("seed", lambda: ce1.master.record("operator", "header_observation", {"ok": True}))
+                    le1 = LlmAnalysis(ce1.master, re1, None, "Same model diff endpoint")
+                    # Abort pre-dispatch during read-only prepare() (catalog check before dispatch_entered=True)
+                    def _pre_cancel_prep(ad, prof, chk):
+                        ce1.master.stop.set()
+                        chk()
+                        return pe1(ad, prof, chk)
+                    re1.prepare = _pre_cancel_prep
+                    with self.assertRaises(AnalysisStopped):
+                        le1.decide("planner", "Plan step", allowed_actions=[], required_refs=[ev_ep])
+                    ce1.close(completed=False)
+                    self.assertEqual(hits1, [])
+
+                    # Simulate legacy R4 checkpoint shape: strip 'reserved_charges' from issued-initial-1
+                    # and verify legacy_match carry-over STILL succeeds within tight token & call budget!
+                    row_cp = ce1.journal.db.execute(
+                        "SELECT payload FROM durable_checkpoints WHERE run=? AND key='decision-response/decision/planner/0/issued-initial-1'",
+                        (run_ep,),
+                    ).fetchone()
+                    self.assertIsNotNone(row_cp)
+                    from rea_operations import canonical, fingerprint
+                    env = json.loads(row_cp[0])
+                    env["state"]["result"].pop("reserved_charges", None)
+                    ce1.journal.db.execute(
+                        "UPDATE durable_checkpoints SET payload=?, digest=? WHERE run=? AND key='decision-response/decision/planner/0/issued-initial-1'",
+                        (canonical(env), fingerprint(env), run_ep),
+                    )
+                    ce1.journal.db.commit()
+
+                    reassign_role_model(db_ep, run_ep, "planner", p_ep2, reason="switch_endpoint")
+                    re2, pe2 = make_roles(pol_ep, sha)
+                    ce2 = RunCoordinator(target, st_ep, reg_ep, local_authority(reg_ep), run_id=run_ep,
+                                         configuration=cfg_ep, window_seconds=15, budgets=tight_budgets)
+                    re2.bind(ce2, pe2)
+                    le2 = LlmAnalysis(ce2.master, re2, None, "Same model diff endpoint")
+                    val_ep, _ = le2.decide("planner", "Plan step", allowed_actions=[], required_refs=[ev_ep])
+                    self.assertIsInstance(val_ep, dict)
+                    self.assertEqual(hits1, [])
+                    self.assertEqual(len(hits2), 1)
+                    ce2.close(completed=True)
+                    self.assertEqual(ce2.journal.run(run_ep)["state"], "completed")
+                finally:
+                    st_ep.close()
+
+                # 2) Provider rejection (429 / 401 offline Gemini mock) MUST NOT refund limit=1 after reassignment!
+                for http_code in (429, 401):
+                    p_gem = enrich_profile(dict(provider="gemini", base=None, model="gemini-2.5-pro", context=16384, api_key_env="GEMINI_API_KEY"))
+                    pol_g = validate_policy(dict(
+                        schema=SCHEMA, target_sha256=sha,
+                        transfer=dict(allow_goal=True, allow_excerpts=False, allow_task_scope=True),
+                        profiles={"g": p_gem},
+                        roles={
+                            r: dict(profile="g", mode="manual", locked=True,
+                                    reasoning=copy.deepcopy(LEGACY), calls=1,
+                                    full_intervention=False, rule="manual-pinned")
+                            for r in ROLES
+                        },
+                        authority=copy.deepcopy(AUTHORITY),
+                    ), sha)
+                    db_g = root / f"gem_{http_code}.sqlite"
+                    st_g = EvidenceStore(db_g)
+                    class _FakeResp:
+                        def __init__(self, status, body):
+                            self.status = status
+                            self._b = body
+                        def read(self):
+                            return self._b
+                    class _FakeConn:
+                        def __init__(self, *a, **kw):
+                            self.sock = None
+                        def request(self, *a, **kw):
+                            pass
+                        def getresponse(self):
+                            err_code = "RESOURCE_EXHAUSTED" if http_code == 429 else "UNAUTHENTICATED"
+                            return _FakeResp(http_code, json.dumps({"error": {"code": http_code, "status": err_code, "message": "mock"}}).encode())
+                        def close(self):
+                            pass
+                    try:
+                        with patch.dict(os.environ, {"GEMINI_API_KEY": "synthetic-r5-offline-test-key"}, clear=False):
+                            rg1, pg1 = make_roles(pol_g, sha)
+                            reg_g = registry_for(model=rg1)
+                            register_routing_operations(reg_g)
+                            cfg_g = configuration_for(model=rg1, goal=f"Gemini {http_code} R5")
+                            cfg_g["role_models"] = rg1.identity
+                            cfg_g["role_policy"] = pol_g
+                            cg1 = RunCoordinator(target, st_g, reg_g, local_authority(reg_g),
+                                                 configuration=cfg_g, window_seconds=15, budgets={"model_calls": 4, "tokens": 262144})
+                            run_g = cg1.run_id
+                            rg1.bind(cg1, pg1)
+                            ev_g = cg1.once("seed", lambda: cg1.master.record("operator", "header_observation", {"ok": True}))
+                            lg1 = LlmAnalysis(cg1.master, rg1, None, f"Gemini {http_code} R5")
+                            with patch("rea_gemini_adapter.http.client.HTTPSConnection", side_effect=_FakeConn):
+                                with self.assertRaises(RecoveryRequired):
+                                    lg1.decide("planner", "Plan", allowed_actions=[], required_refs=[ev_g])
+                            cg1.close(completed=False)
+                            reassign_role_model(db_g, run_g, "planner", p_ep2, reason=f"after_{http_code}")
+                            rg2, pg2 = make_roles(pol_g, sha)
+                            cg2 = RunCoordinator(target, st_g, reg_g, local_authority(reg_g), run_id=run_g,
+                                                 configuration=cfg_g, window_seconds=15, budgets={"model_calls": 4, "tokens": 262144})
+                            rg2.bind(cg2, pg2)
+                            self.assertEqual(rg2.remaining_calls("planner"), 0)
+                            lg2 = LlmAnalysis(cg2.master, rg2, None, f"Gemini {http_code} R5")
+                            with self.assertRaises(BudgetExhausted):
+                                lg2.decide("planner", "Plan", allowed_actions=[], required_refs=[ev_g])
+                            cg2.close(completed=False)
+                    finally:
+                        st_g.close()
+
+                # 3) Active live owner / running task MUST still refuse reassign_role_model and reassign_engineer_model!
+                eng_pol_live = default_engineer_policy(
+                    sha, mode=MODE_REVIEW_ONLY, profile=p_ep1,
+                    transfer={"allow_goal": False, "allow_excerpts": False, "allow_task_scope": False},
+                )
+                db_live = root / "live_refuse.sqlite"
+                st_live = EvidenceStore(db_live)
+                try:
+                    rl, pl = make_roles(pol_ep, sha)
+                    reg_l = registry_for(model=rl)
+                    register_routing_operations(reg_l)
+                    cfg_l = configuration_for(model=rl, goal="Live refusal check")
+                    cfg_l["role_models"] = rl.identity
+                    cfg_l["role_policy"] = pol_ep
+                    cfg_l["engineer_policy"] = eng_pol_live
+                    cl = RunCoordinator(target, st_live, reg_l, local_authority(reg_l),
+                                        configuration=cfg_l, window_seconds=15, budgets={"model_calls": 4, "tokens": 262144})
+                    # Live coordinator owns the run -> reassign_engineer_model MUST refuse!
+                    with self.assertRaises(RecoveryRequired):
+                        reassign_engineer_model(db_live, cl.run_id, p_ep2, reason="active_owner_refuse")
+                    # Simulate a running planner task under live owner -> reassign_role_model MUST refuse!
+                    from rea_operations import Invocation
+                    run_tk = "routing-call/" + "f" * 64
+                    cl.journal.add(cl.run_id, run_tk, cl.specification(Invocation("routing.inference", {"request": "f" * 64, "profile": "planner"}), ()))
+                    self.assertTrue(cl.journal.claim(cl.run_id, run_tk, cl.owner, cl.fence))
+                    with self.assertRaises(RecoveryRequired):
+                        reassign_role_model(db_live, cl.run_id, "planner", p_ep2, reason="active_task_refuse")
+                    cl.close(completed=False)
+                finally:
+                    st_live.close()
+            finally:
+                srv1.shutdown(); srv1.server_close()
+                srv2.shutdown(); srv2.server_close()
+
 
 if __name__=="__main__":
     unittest.main()
