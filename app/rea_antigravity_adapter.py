@@ -61,6 +61,12 @@ _CLI_LEASE_ACTIVE_ACCOUNT = None
 _CLI_LEASE_OWNER_THREAD = None
 
 
+def is_cli_session_lease_active() -> bool:
+    """Return True if an in-process Antigravity CLI dispatch lease is currently held."""
+    with _CLI_LEASE_LOCK:
+        return _CLI_LEASE_OWNER_THREAD is not None
+
+
 @contextmanager
 def _acquire_cli_session_lease(expected_account_sha256):
     """Process-wide exclusive lease for global `agy` CLI dispatches.

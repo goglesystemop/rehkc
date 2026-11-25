@@ -2,13 +2,14 @@
 import copy
 import json
 from pathlib import Path
-from PyQt5.QtCore import Qt,QThread,pyqtSignal
+from PyQt5.QtCore import Qt,QThread,QTimer,pyqtSignal
 from PyQt5.QtWidgets import (QGroupBox,QVBoxLayout,QHBoxLayout,QCheckBox,QPushButton,QLabel,
     QTableWidget,QTableWidgetItem,QComboBox,QSpinBox,QFileDialog,QDialog,QPlainTextEdit,
     QDialogButtonBox,QLineEdit,QFormLayout,QListWidget,QListWidgetItem)
 from rea_antigravity_accounts import (
     ACCOUNT_KINDS,
     AntigravityAccountStore,
+    _sanitize_diagnostic_text,
     expected_account_binding,
     format_account_display,
     inspect_legacy_antigravity_profiles,
@@ -231,6 +232,46 @@ class AntigravityHealthWorker(QThread):
             ))
 
 
+class AntigravityLoginLaunchWorker(QThread):
+    result=pyqtSignal(dict)
+    def __init__(self,*,agy_path=None,launcher=None,environ=None,active_job=False,
+                 sandbox_dir=None,startup_probe_seconds=0.75,workdir_base=None,_x11_socket_dir=None):
+        super().__init__()
+        self.agy_path=agy_path
+        self.launcher=launcher
+        self.environ=dict(environ) if isinstance(environ,dict) else None
+        self.active_job=bool(active_job)
+        self.sandbox_dir=sandbox_dir
+        self.startup_probe_seconds=startup_probe_seconds
+        self.workdir_base=workdir_base
+        self._x11_socket_dir=_x11_socket_dir
+    def run(self):
+        try:
+            res=launch_official_cli_login(
+                agy_path=self.agy_path,
+                launcher=self.launcher,
+                environ=self.environ,
+                active_job=self.active_job,
+                sandbox_dir=self.sandbox_dir,
+                startup_probe_seconds=self.startup_probe_seconds,
+                workdir_base=self.workdir_base,
+                _x11_socket_dir=self._x11_socket_dir,
+            )
+            self.result.emit(res if isinstance(res,dict) else dict(
+                launched=False,launch_state='launch_error',window_verified=False,
+                verified=False,requires_reprobe=True,reason='Beklenmeyen başlatıcı yanıtı.',
+            ))
+        except Exception as exc:
+            self.result.emit(dict(
+                launched=False,
+                launch_state='launch_exception',
+                window_verified=False,
+                verified=False,
+                requires_reprobe=True,
+                reason='Resmi agy terminali başlatılırken beklenmeyen hata oluştu: '+_sanitize_diagnostic_text(str(exc),max_len=240),
+            ))
+
+
 class ConnectionTestWorker(QThread):
     result=pyqtSignal(list)
     def __init__(self,profiles,transfer,allow_ollama_load=False):
@@ -260,7 +301,11 @@ class RolePanel(QGroupBox):
         self._lmstudio_state=None
         self._antigravity_state=None
         self._antigravity_health_worker=None
+        self._antigravity_login_worker=None
         self._antigravity_login_launcher=None
+        self._antigravity_login_kwargs={}
+        self._antigravity_login_timeout_ms=8000
+        self._antigravity_login_probe_seconds=0.75
         self._antigravity_legacy_notice=''
         self.antigravity_account_store=(
             antigravity_account_store if antigravity_account_store is not None else AntigravityAccountStore()
@@ -557,8 +602,19 @@ class RolePanel(QGroupBox):
             obs_masked=st.get('account_masked')
             reg_match=self.antigravity_account_store.find_by_sha256(obs_sha) if obs_sha else None
             if obs_status=='reprobe_required':
-                obs_txt='Oturum akışı açıldı — yeniden doğrulama gerekli (başarılı varsayılmaz)'
-                verdict_txt='DURUM: Resmi agy oturum işlemini tamamladıktan sonra "Aktif CLI oturumunu doğrula (0 çağrı)" düğmesine tıklayın.'
+                l_state=st.get('launch_state')
+                if l_state=='launching':
+                    obs_txt='Terminal başlatılıyor (pencere henüz doğrulanmadı) — yeniden doğrulama gerekli'
+                    verdict_txt='DURUM: Resmi agy terminali başlatılıyor; işlem bitince "Aktif CLI oturumunu doğrula (0 çağrı)" ile doğrulayın.'
+                elif l_state=='launched_unverified':
+                    obs_txt='Terminal başlatıldı (pencere doğrulanmadı) — yeniden doğrulama gerekli (oturum değişimi varsayılmaz)'
+                    verdict_txt='DURUM: Resmi agy oturum işlemini tamamladıktan sonra "Aktif CLI oturumunu doğrula (0 çağrı)" düğmesine tıklayın.'
+                elif l_state and l_state!='launched_unverified':
+                    obs_txt=f'Oturum terminali başlatılamadı / doğrulanmadı ({l_state}) — yeniden doğrulama gerekli'
+                    verdict_txt='DURUM: ENGELLİ (fail-closed) — Terminal açılamadı veya hemen kapandı; manuel geçiş sonrası yeniden doğrulayın.'
+                else:
+                    obs_txt='Oturum akışı açıldı — yeniden doğrulama gerekli (başarılı varsayılmaz)'
+                    verdict_txt='DURUM: Resmi agy oturum işlemini tamamladıktan sonra "Aktif CLI oturumunu doğrula (0 çağrı)" düğmesine tıklayın.'
             elif obs_status=='auth_required':
                 obs_txt='Oturum kapalı (giriş gerekli)'
                 verdict_txt='DURUM: ENGELLİ — "Resmi agy oturum/hesap geçişi…" ile giriş yapıp yeniden doğrulayın.'
@@ -710,11 +766,12 @@ class RolePanel(QGroupBox):
         return True
 
     def open_antigravity_official_login_dialog(self):
-        """Present official interactive `agy` CLI account-switch flow; never assumes success."""
+        """Present official interactive `agy` CLI account-switch flow asynchronously; never assumes success."""
         if self.locked:
             self._update_notice('Aktif görev çalışırken Antigravity oturum geçişi başlatılamaz.')
             return None
-        plan=official_cli_switch_plan()
+        extra_kw=dict(self._antigravity_login_kwargs) if isinstance(self._antigravity_login_kwargs,dict) else {}
+        plan=official_cli_switch_plan(extra_kw.get('agy_path'))
         exp=self.selected_antigravity_account()
         dlg=QDialog(self)
         dlg.setWindowTitle('Resmi Antigravity CLI Oturum / Hesap Geçişi (Kullanıcı Etkileşimli)')
@@ -726,7 +783,7 @@ class RolePanel(QGroupBox):
             f"Hedeflenen (Beklenen) Hesap: {exp_txt}\n\n"
             f"Resmi Sınır: {plan['limitation_note']}\n\n"
             "Adımlar:\n" + '\n'.join(plan['steps']) + '\n\n'
-            f"Etkileşimli komut: {' '.join(plan['command_interactive'])}\n"
+            f"Etkileşimli komut (boş geçici dizinde): {' '.join(plan['command_interactive'])}\n"
             f"Sadece giriş komutu: {' '.join(plan['command_login_only'])}\n"
         )
         lay.addWidget(body,1)
@@ -739,26 +796,120 @@ class RolePanel(QGroupBox):
         for b in (launch_btn,reprobe_btn,close_btn):btn_row.addWidget(b)
         lay.addLayout(btn_row)
         launch_outcome={}
+        watchdog=QTimer(dlg)
+        watchdog.setSingleShot(True)
+        launch_seq=[0]
 
-        def _on_launch():
-            res=launch_official_cli_login(launcher=self._antigravity_login_launcher)
-            launch_outcome.update(res)
-            # Explicitly invalidate prior verified session state so user MUST re-probe!
+        def _set_dialog_ui(text,*,btn_enabled=None):
+            try:
+                status.setText(text)
+                if btn_enabled is not None:
+                    launch_btn.setEnabled(btn_enabled and not self.locked)
+                    reprobe_btn.setEnabled(btn_enabled)
+            except RuntimeError:
+                pass
+
+        def _apply_reprobe_state(res_dict):
+            if self._closed:
+                return
+            cur_exp=self.selected_antigravity_account()
             self._antigravity_state=dict(
                 status='reprobe_required',
                 account_status='reprobe_required',
                 account_verified=False,
-                account_match=False if exp is not None else None,
-                error=res.get('reason',''),
+                account_match=False if cur_exp is not None else None,
+                launch_state=res_dict.get('launch_state'),
+                window_verified=bool(res_dict.get('window_verified',False)),
+                error=res_dict.get('reason',''),
             )
             self._update_antigravity_session_label()
-            status.setText(res.get('reason',''))
             self.readinessChanged.emit()
 
+        def _on_launch():
+            if self.locked:
+                res=dict(
+                    launched=False,
+                    launch_state='blocked_active_job',
+                    window_verified=False,
+                    verified=False,
+                    requires_reprobe=True,
+                    reason='Aktif görev çalışırken Antigravity oturum geçişi başlatılamaz (fail-closed).',
+                )
+                launch_outcome.clear();launch_outcome.update(res)
+                _set_dialog_ui(res['reason'],btn_enabled=False)
+                return
+            if _worker_running(self._antigravity_login_worker):
+                return
+            launch_seq[0]+=1
+            seq=launch_seq[0]
+            timed_out=[False]
+            _set_dialog_ui('Resmi agy terminali izole ortamda başlatılıyor (pencere henüz doğrulanmadı)…',btn_enabled=False)
+            # Invalidate prior verified session state immediately so user MUST re-probe.
+            _apply_reprobe_state(dict(
+                launch_state='launching',
+                window_verified=False,
+                reason='Resmi agy terminali başlatılıyor; yeniden doğrulama gereklidir.',
+            ))
+            cur_kw=dict(self._antigravity_login_kwargs) if isinstance(self._antigravity_login_kwargs,dict) else {}
+            w=AntigravityLoginLaunchWorker(
+                agy_path=cur_kw.get('agy_path'),
+                launcher=self._antigravity_login_launcher,
+                environ=cur_kw.get('environ'),
+                active_job=self.locked,
+                sandbox_dir=cur_kw.get('sandbox_dir'),
+                startup_probe_seconds=cur_kw.get('startup_probe_seconds',self._antigravity_login_probe_seconds),
+                workdir_base=cur_kw.get('workdir_base'),
+                _x11_socket_dir=cur_kw.get('_x11_socket_dir'),
+            )
+            self._antigravity_login_worker=w
+            _workers.add(w)
+            w.finished.connect(lambda worker=w:_workers.discard(worker))
+
+            def _on_timeout():
+                if seq!=launch_seq[0]:
+                    return
+                timed_out[0]=True
+                res=dict(
+                    launched=False,
+                    launch_state='launch_timeout',
+                    window_verified=False,
+                    verified=False,
+                    requires_reprobe=True,
+                    reason=(
+                        'Resmi agy terminali başlatma gözlemi zaman aşımına uğradı; pencere doğrulanmadı (fail-closed). '
+                        'Gerekirse yerel terminalde manuel giriş yapıp yeniden doğrulayın.'
+                    ),
+                )
+                launch_outcome.clear();launch_outcome.update(res)
+                _apply_reprobe_state(res)
+                _set_dialog_ui(res['reason'],btn_enabled=True)
+
+            def _on_done(res):
+                if seq!=launch_seq[0]:
+                    return
+                watchdog.stop()
+                if timed_out[0]:
+                    return
+                launch_outcome.clear();launch_outcome.update(res)
+                _apply_reprobe_state(res)
+                _set_dialog_ui(res.get('reason',''),btn_enabled=True)
+
+            try:
+                watchdog.timeout.disconnect()
+            except TypeError:
+                pass
+            watchdog.timeout.connect(_on_timeout)
+            w.result.connect(_on_done)
+            watchdog.start(max(100,int(self._antigravity_login_timeout_ms)))
+            w.start()
+
         def _on_reprobe():
+            launch_seq[0]+=1
+            watchdog.stop()
             dlg.accept()
             self.verify_antigravity_session()
 
+        dlg.finished.connect(lambda _code:watchdog.stop())
         launch_btn.clicked.connect(_on_launch)
         reprobe_btn.clicked.connect(_on_reprobe)
         close_btn.clicked.connect(dlg.reject)

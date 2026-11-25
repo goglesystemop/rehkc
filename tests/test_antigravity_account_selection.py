@@ -12,6 +12,7 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import signal
 import sqlite3
 import stat
 import subprocess
@@ -1040,6 +1041,702 @@ class AntigravityAccountSelectionTests(unittest.TestCase):
         res_cli = json.loads(out_ok.getvalue())
         self.assertEqual(res_cli["proposal"]["diagnosis"], "Matched v5 CLI account verified.")
         self.assertNotIn(NORMAL_EMAIL, out_ok.getvalue())
+
+
+class AntigravityGuiLoginLaunchTests(unittest.TestCase):
+    """Focused AG-GUI-LAUNCH-01 tests: validated Wayland/X11 terminal launch, child CLI env -i
+    isolation, empty temp workdir, honest early-exit/timeout/unverified observation, active job &
+    shared lock/lease enforcement, argv/env injection rejection, privacy redaction, and Qt async UI."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory(prefix="test-ag-gui-launch-")
+        self.root = Path(self._tmp.name)
+        self.bin_dir = self.root / "bin"
+        self.bin_dir.mkdir(mode=0o700)
+        self.runtime_dir = self.root / "xdg_runtime"
+        self.runtime_dir.mkdir(mode=0o700)
+        self.x11_dir = self.root / "x11_unix"
+        self.x11_dir.mkdir(mode=0o700)
+        self.sandbox = self.root / "sandbox"
+        self.sandbox.mkdir(mode=0o700)
+        self.workdir_base = self.root / "workdirs"
+        self.workdir_base.mkdir(mode=0o700)
+        self._sockets = []
+        self._pids_to_kill = []
+
+    def tearDown(self):
+        for pid in self._pids_to_kill:
+            try:
+                os.killpg(pid, signal.SIGKILL)
+            except OSError:
+                try:
+                    os.kill(pid, signal.SIGKILL)
+                except OSError:
+                    pass
+        for sock in self._sockets:
+            try:
+                sock.close()
+            except OSError:
+                pass
+        self._tmp.cleanup()
+
+    def _make_unix_socket(self, path: Path):
+        import socket
+        s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        s.bind(str(path))
+        s.listen(1)
+        self._sockets.append(s)
+        return path
+
+    def _make_fake_agy(self, *, obs_file: Path, sleep_s: float = 5.0, exit_code: int = 0) -> Path:
+        p = self.bin_dir / "agy"
+        p.write_text(
+            "#!/usr/bin/env python3\n"
+            "import json, os, sys, time\n"
+            f"obs = {{'argv': sys.argv, 'cwd': os.getcwd(), 'env': dict(os.environ)}}\n"
+            f"open({str(obs_file)!r}, 'w', encoding='utf-8').write(json.dumps(obs))\n"
+            f"if {sleep_s} > 0: time.sleep({sleep_s})\n"
+            f"sys.exit({exit_code})\n",
+            encoding="utf-8",
+        )
+        p.chmod(0o755)
+        return p
+
+    def _make_fake_konsole(
+        self,
+        *,
+        term_obs_file: Path,
+        mode: str = "exec_child",
+        exit_code: int = 1,
+        stderr_msg: str = "",
+        sleep_s: float = 5.0,
+    ) -> Path:
+        p = self.bin_dir / "konsole"
+        p.write_text(
+            "#!/usr/bin/env python3\n"
+            "import json, os, subprocess, sys, time\n"
+            f"obs = {{'argv': sys.argv, 'cwd': os.getcwd(), 'env': dict(os.environ)}}\n"
+            f"open({str(term_obs_file)!r}, 'w', encoding='utf-8').write(json.dumps(obs))\n"
+            f"mode = {mode!r}\n"
+            "if mode == 'require_display_and_exec':\n"
+            "    if not os.environ.get('WAYLAND_DISPLAY') and not os.environ.get('DISPLAY'):\n"
+            "        sys.stderr.write('qt.qpa.xcb: could not connect to display\\n')\n"
+            "        sys.exit(1)\n"
+            "    idx = sys.argv.index('-e') + 1\n"
+            "    os.execv(sys.argv[idx], sys.argv[idx:])\n"
+            "elif mode == 'exec_child':\n"
+            "    idx = sys.argv.index('-e') + 1\n"
+            "    os.execv(sys.argv[idx], sys.argv[idx:])\n"
+            "elif mode == 'early_exit':\n"
+            f"    if {stderr_msg!r}:\n"
+            f"        sys.stderr.write({stderr_msg!r} + '\\n')\n"
+            f"    sys.exit({exit_code})\n"
+            "elif mode == 'stay_alive':\n"
+            f"    time.sleep({sleep_s})\n"
+            "    sys.exit(0)\n",
+            encoding="utf-8",
+        )
+        p.chmod(0o755)
+        return p
+
+    def _contaminated_wayland_env(self):
+        self._make_unix_socket(self.runtime_dir / "wayland-0")
+        return {
+            "HOME": str(self.root),
+            "USER": os.environ.get("USER", "user"),
+            "PATH": f"{self.bin_dir}:/usr/bin:/bin",
+            "XDG_RUNTIME_DIR": str(self.runtime_dir),
+            "WAYLAND_DISPLAY": "wayland-0",
+            "XDG_SESSION_TYPE": "wayland",
+            "DBUS_SESSION_BUS_ADDRESS": f"unix:path={self.runtime_dir}/bus",
+            "LC_ALL": "C.UTF-8",
+            # Forbidden / untrusted injection variables that MUST be stripped:
+            "T3_SECRET": "t3-super-secret",
+            "T3CODE_TOKEN": "t3code-token",
+            "AGY_API_KEY": "agy-secret",
+            "ANTIGRAVITY_SESSION": "stolen",
+            "SSH_AUTH_SOCK": "/tmp/fake-ssh.sock",
+            "SSH_CONNECTION": "1.2.3.4 1111 5.6.7.8 22",
+            "GEMINI_API_KEY": "AIzaFakeSecretKey1234567890",
+            "OPENAI_API_KEY": "sk-FakeOpenAiSecret1234567890",
+            "ANTHROPIC_API_KEY": "sk-ant-FakeAnthropicSecret123",
+            "AWS_SECRET_ACCESS_KEY": "aws-secret",
+            "GNOME_KEYRING_CONTROL": "/run/user/1000/keyring",
+            "KWALLET_TOKEN": "kw-secret",
+            "LD_PRELOAD": "/tmp/evil.so",
+            "PYTHONPATH": "/tmp/evil_py",
+            "BASH_ENV": "/tmp/evil.sh",
+            "PROMPT_COMMAND": "id",
+            "QT_QPA_PLATFORM": "offscreen",
+            "QT_QPA_PLATFORM_PLUGIN_PATH": "/tmp/evil_qt",
+            "LC_API_KEY": "lc-injected-secret",
+            "MY_CUSTOM_TOKEN": "tok-1234",
+            "CUSTOM_PASSWORD": "pw-1234",
+            "KONSOLE_DBUS_SESSION": "/Sessions/99",
+        }
+
+    def test_10_wayland_real_subprocess_outer_vs_inner_env_and_empty_workdir(self):
+        term_obs = self.root / "term_obs.json"
+        cli_obs = self.root / "cli_obs.json"
+        fake_agy = self._make_fake_agy(obs_file=cli_obs, sleep_s=5.0)
+        self._make_fake_konsole(term_obs_file=term_obs, mode="require_display_and_exec")
+        env = self._contaminated_wayland_env()
+
+        res = launch_official_cli_login(
+            fake_agy,
+            environ=env,
+            sandbox_dir=self.sandbox,
+            startup_probe_seconds=0.25,
+            workdir_base=self.workdir_base,
+            _x11_socket_dir=self.x11_dir,
+        )
+        if res.get("pid"):
+            self._pids_to_kill.append(res["pid"])
+
+        self.assertTrue(res["launched"])
+        self.assertEqual(res["launch_state"], "launched_unverified")
+        self.assertFalse(res["window_verified"])
+        self.assertFalse(res["verified"])
+        self.assertTrue(res["requires_reprobe"])
+        self.assertEqual(res["terminal"], "konsole")
+        self.assertEqual(res["env_isolation"]["terminal_gui_vars_preserved"], ["WAYLAND_DISPLAY", "XDG_SESSION_TYPE"])
+        self.assertTrue(res["env_isolation"]["child_cli_gui_vars_stripped"])
+        self.assertFalse(res["env_isolation"]["production_inference_env_relaxed"])
+
+        # Wait for fake_agy inside fake_konsole to write its observation
+        deadline = time.monotonic() + 3.0
+        while not cli_obs.exists() and time.monotonic() < deadline:
+            time.sleep(0.02)
+        self.assertTrue(term_obs.exists())
+        self.assertTrue(cli_obs.exists())
+
+        t_data = json.loads(term_obs.read_text(encoding="utf-8"))
+        c_data = json.loads(cli_obs.read_text(encoding="utf-8"))
+
+        # Outer terminal received validated Wayland vars + --separate + --workdir + empty 0700 dir != HOME
+        self.assertEqual(t_data["env"].get("WAYLAND_DISPLAY"), "wayland-0")
+        self.assertEqual(t_data["env"].get("XDG_SESSION_TYPE"), "wayland")
+        self.assertIn("--separate", t_data["argv"])
+        self.assertIn("--workdir", t_data["argv"])
+        wd = Path(res["workdir"])
+        self.assertEqual(t_data["cwd"], str(wd))
+        self.assertEqual(c_data["cwd"], str(wd))
+        self.assertNotEqual(wd.resolve(), Path.home().resolve())
+        self.assertEqual(stat.S_IMODE(wd.stat().st_mode), 0o700)
+        self.assertEqual(list(wd.iterdir()), [])
+
+        # Inner child CLI (`agy --mode plan`) ran via `env -i` with ZERO GUI vars and ZERO forbidden vars!
+        self.assertEqual(c_data["argv"][1:], ["--mode", "plan"])
+        for gk in ("WAYLAND_DISPLAY", "DISPLAY", "XAUTHORITY", "XDG_SESSION_TYPE"):
+            self.assertNotIn(gk, c_data["env"])
+        forbidden = (
+            "T3_SECRET", "T3CODE_TOKEN", "AGY_API_KEY", "ANTIGRAVITY_SESSION",
+            "SSH_AUTH_SOCK", "SSH_CONNECTION", "GEMINI_API_KEY", "OPENAI_API_KEY",
+            "ANTHROPIC_API_KEY", "AWS_SECRET_ACCESS_KEY", "GNOME_KEYRING_CONTROL",
+            "KWALLET_TOKEN", "LD_PRELOAD", "PYTHONPATH", "BASH_ENV", "PROMPT_COMMAND",
+            "QT_QPA_PLATFORM", "QT_QPA_PLATFORM_PLUGIN_PATH", "LC_API_KEY",
+            "MY_CUSTOM_TOKEN", "CUSTOM_PASSWORD", "KONSOLE_DBUS_SESSION",
+        )
+        for fk in forbidden:
+            self.assertNotIn(fk, t_data["env"], f"Leaked into terminal_env: {fk}")
+            self.assertNotIn(fk, c_data["env"], f"Leaked into child_cli_env: {fk}")
+
+        # Production v5 & v4 bridges still strip all GUI vars (production inference env NOT relaxed!)
+        import ankare_antigravity_mcp_bridge_v4 as v4_mod
+        import ankare_antigravity_mcp_bridge_v5 as v5_mod
+        for mod in (v4_mod, v5_mod):
+            prod_env, _ = mod.sanitized_cli_env(env)
+            for gk in ("WAYLAND_DISPLAY", "DISPLAY", "XAUTHORITY", "XDG_SESSION_TYPE"):
+                self.assertNotIn(gk, prod_env)
+        self.assertEqual(bridge_digest(V4_BRIDGE), V4_BRIDGE_SHA256)
+        self.assertEqual(bridge_digest(V5_BRIDGE), V5_BRIDGE_SHA256)
+
+    def test_11_x11_local_session_validation_and_headless_or_invalid_env_fail_closed(self):
+        term_obs = self.root / "x11_term_obs.json"
+        cli_obs = self.root / "x11_cli_obs.json"
+        fake_agy = self._make_fake_agy(obs_file=cli_obs, sleep_s=5.0)
+        self._make_fake_konsole(term_obs_file=term_obs, mode="require_display_and_exec")
+
+        # Valid local X11 session with 0600 XAUTHORITY
+        self._make_unix_socket(self.x11_dir / "X99")
+        xauth = self.root / "xauth_valid"
+        xauth.write_bytes(b"fake-cookie-bytes-never-logged")
+        xauth.chmod(0o600)
+        x11_env = {
+            "HOME": str(self.root),
+            "PATH": f"{self.bin_dir}:/usr/bin:/bin",
+            "DISPLAY": ":99",
+            "XAUTHORITY": str(xauth),
+            "XDG_SESSION_TYPE": "x11",
+            "T3_SECRET": "no",
+        }
+        res_x11 = launch_official_cli_login(
+            fake_agy, environ=x11_env, sandbox_dir=self.sandbox,
+            startup_probe_seconds=0.2, workdir_base=self.workdir_base,
+            _x11_socket_dir=self.x11_dir,
+        )
+        if res_x11.get("pid"):
+            self._pids_to_kill.append(res_x11["pid"])
+        self.assertTrue(res_x11["launched"])
+        self.assertEqual(res_x11["launch_state"], "launched_unverified")
+        self.assertFalse(res_x11["window_verified"])
+        self.assertEqual(res_x11["env_isolation"]["terminal_gui_vars_preserved"], ["DISPLAY", "XAUTHORITY", "XDG_SESSION_TYPE"])
+        # XAUTHORITY path/contents must NOT leak into returned metadata
+        self.assertNotIn(str(xauth), json.dumps(res_x11))
+        deadline = time.monotonic() + 3.0
+        while not cli_obs.exists() and time.monotonic() < deadline:
+            time.sleep(0.02)
+        c_data = json.loads(cli_obs.read_text(encoding="utf-8"))
+        t_data = json.loads(term_obs.read_text(encoding="utf-8"))
+        self.assertEqual(t_data["env"].get("DISPLAY"), ":99")
+        self.assertEqual(t_data["env"].get("XAUTHORITY"), str(xauth))
+        self.assertNotIn("DISPLAY", c_data["env"])
+        self.assertNotIn("XAUTHORITY", c_data["env"])
+
+        # Headless (no display vars) -> fail-closed
+        res_headless = launch_official_cli_login(
+            fake_agy, environ={"HOME": str(self.root), "PATH": f"{self.bin_dir}:/usr/bin:/bin"},
+            sandbox_dir=self.sandbox, workdir_base=self.workdir_base, _x11_socket_dir=self.x11_dir,
+        )
+        self.assertFalse(res_headless["launched"])
+        self.assertEqual(res_headless["launch_state"], "headless_or_missing_display")
+        self.assertFalse(res_headless["verified"])
+        self.assertTrue(res_headless["requires_reprobe"])
+
+        # WAYLAND_DISPLAY without XDG_RUNTIME_DIR -> fail-closed
+        res_no_xrt = launch_official_cli_login(
+            fake_agy,
+            environ={"HOME": str(self.root), "PATH": f"{self.bin_dir}:/usr/bin:/bin", "WAYLAND_DISPLAY": "wayland-0"},
+            sandbox_dir=self.sandbox, workdir_base=self.workdir_base, _x11_socket_dir=self.x11_dir,
+        )
+        self.assertFalse(res_no_xrt["launched"])
+        self.assertEqual(res_no_xrt["launch_state"], "headless_or_missing_display")
+
+        # Remote TCP / SSH X11 forwarding DISPLAY -> rejected fail-closed
+        for bad_disp in ("192.168.1.50:0", "localhost:10.0", ":0;id", ":0\nEVIL=1"):
+            res_bad_d = launch_official_cli_login(
+                fake_agy,
+                environ={"HOME": str(self.root), "PATH": f"{self.bin_dir}:/usr/bin:/bin", "DISPLAY": bad_disp},
+                sandbox_dir=self.sandbox, workdir_base=self.workdir_base, _x11_socket_dir=self.x11_dir,
+            )
+            self.assertFalse(res_bad_d["launched"], f"Expected reject for DISPLAY={bad_disp!r}")
+            self.assertEqual(res_bad_d["launch_state"], "headless_or_missing_display")
+
+        # World-readable XAUTHORITY (0644) or symlink XAUTHORITY -> rejected fail-closed
+        xauth_bad = self.root / "xauth_world"
+        xauth_bad.write_bytes(b"cookie")
+        xauth_bad.chmod(0o644)
+        res_bad_xa = launch_official_cli_login(
+            fake_agy,
+            environ={"HOME": str(self.root), "PATH": f"{self.bin_dir}:/usr/bin:/bin", "DISPLAY": ":99", "XAUTHORITY": str(xauth_bad)},
+            sandbox_dir=self.sandbox, workdir_base=self.workdir_base, _x11_socket_dir=self.x11_dir,
+        )
+        self.assertFalse(res_bad_xa["launched"])
+        self.assertEqual(res_bad_xa["launch_state"], "headless_or_missing_display")
+
+        xauth_sym = self.root / "xauth_sym"
+        xauth_sym.symlink_to(xauth)
+        res_sym_xa = launch_official_cli_login(
+            fake_agy,
+            environ={"HOME": str(self.root), "PATH": f"{self.bin_dir}:/usr/bin:/bin", "DISPLAY": ":99", "XAUTHORITY": str(xauth_sym)},
+            sandbox_dir=self.sandbox, workdir_base=self.workdir_base, _x11_socket_dir=self.x11_dir,
+        )
+        self.assertFalse(res_sym_xa["launched"])
+        self.assertEqual(res_sym_xa["launch_state"], "headless_or_missing_display")
+
+        # Dual Wayland + X11 with invalid XAUTHORITY -> DISPLAY dropped, Wayland preserved!
+        self._make_unix_socket(self.runtime_dir / "wayland-1")
+        res_dual_bad_xa = launch_official_cli_login(
+            fake_agy,
+            environ={
+                "HOME": str(self.root), "PATH": f"{self.bin_dir}:/usr/bin:/bin",
+                "XDG_RUNTIME_DIR": str(self.runtime_dir), "WAYLAND_DISPLAY": "wayland-1",
+                "XDG_SESSION_TYPE": "wayland", "DISPLAY": ":99", "XAUTHORITY": str(xauth_bad),
+            },
+            sandbox_dir=self.sandbox, startup_probe_seconds=0.15,
+            workdir_base=self.workdir_base, _x11_socket_dir=self.x11_dir,
+        )
+        if res_dual_bad_xa.get("pid"):
+            self._pids_to_kill.append(res_dual_bad_xa["pid"])
+        self.assertTrue(res_dual_bad_xa["launched"])
+        self.assertEqual(res_dual_bad_xa["env_isolation"]["terminal_gui_vars_preserved"], ["WAYLAND_DISPLAY", "XDG_SESSION_TYPE"])
+        self.assertFalse(res_dual_bad_xa["env_isolation"]["x11_ready"])
+
+        # WAYLAND_DISPLAY injection / traversal -> rejected fail-closed
+        for bad_wd in ("../wayland-0", "wayland-0;touch /tmp/pwn", "wayland-0$(id)"):
+            res_bad_w = launch_official_cli_login(
+                fake_agy,
+                environ={
+                    "HOME": str(self.root), "PATH": f"{self.bin_dir}:/usr/bin:/bin",
+                    "XDG_RUNTIME_DIR": str(self.runtime_dir), "WAYLAND_DISPLAY": bad_wd,
+                },
+                sandbox_dir=self.sandbox, workdir_base=self.workdir_base, _x11_socket_dir=self.x11_dir,
+            )
+            self.assertFalse(res_bad_w["launched"])
+            self.assertEqual(res_bad_w["launch_state"], "headless_or_missing_display")
+
+    def test_12_terminal_missing_exec_fail_early_exit_redaction_and_path_injection(self):
+        cli_obs = self.root / "c.json"
+        term_obs = self.root / "t.json"
+        fake_agy = self._make_fake_agy(obs_file=cli_obs, sleep_s=1.0)
+        base_env = self._contaminated_wayland_env()
+
+        # 1. Terminal not found (empty trusted dir in PATH)
+        empty_bin = self.root / "empty_bin"
+        empty_bin.mkdir(mode=0o700)
+        res_noterm = launch_official_cli_login(
+            fake_agy,
+            environ={**base_env, "PATH": str(empty_bin)},
+            sandbox_dir=self.sandbox, workdir_base=self.workdir_base, _x11_socket_dir=self.x11_dir,
+        )
+        self.assertFalse(res_noterm["launched"])
+        self.assertEqual(res_noterm["launch_state"], "terminal_not_found")
+        self.assertEqual(list(self.workdir_base.iterdir()), [])  # Temp workdir cleaned up!
+
+        # 2. Exec failure (invalid binary / ENOEXEC)
+        bad_term = self.bin_dir / "konsole"
+        bad_term.write_bytes(b"\x00\x01\x02not-an-executable-format")
+        bad_term.chmod(0o755)
+        res_exec = launch_official_cli_login(
+            fake_agy, environ=base_env, sandbox_dir=self.sandbox,
+            startup_probe_seconds=0.2, workdir_base=self.workdir_base, _x11_socket_dir=self.x11_dir,
+        )
+        self.assertFalse(res_exec["launched"])
+        self.assertEqual(res_exec["launch_state"], "exec_failed")
+        self.assertEqual(list(self.workdir_base.iterdir()), [])
+
+        # 3. Early non-zero exit with PII/secret in stderr -> detected AND redacted!
+        self._make_fake_konsole(
+            term_obs_file=term_obs,
+            mode="early_exit",
+            exit_code=1,
+            stderr_msg=f"display error for {NORMAL_EMAIL} token=sk-SuperSecretToken99999",
+        )
+        res_early1 = launch_official_cli_login(
+            fake_agy, environ=base_env, sandbox_dir=self.sandbox,
+            startup_probe_seconds=0.4, workdir_base=self.workdir_base, _x11_socket_dir=self.x11_dir,
+        )
+        self.assertFalse(res_early1["launched"])
+        self.assertEqual(res_early1["launch_state"], "early_exit_failed")
+        self.assertEqual(res_early1["exit_code"], 1)
+        self.assertFalse(res_early1["window_verified"])
+        self.assertNotIn(NORMAL_EMAIL, json.dumps(res_early1))
+        self.assertNotIn("sk-SuperSecretToken99999", json.dumps(res_early1))
+        self.assertIn("[redacted-email]", res_early1["diagnostic_stderr"])
+        self.assertIn("[redacted-secret]", res_early1["diagnostic_stderr"])
+        self.assertEqual(list(self.workdir_base.iterdir()), [])
+
+        # 4. Early zero exit -> NEVER falsely claims window opened!
+        self._make_fake_konsole(term_obs_file=term_obs, mode="early_exit", exit_code=0)
+        res_early0 = launch_official_cli_login(
+            fake_agy, environ=base_env, sandbox_dir=self.sandbox,
+            startup_probe_seconds=0.4, workdir_base=self.workdir_base, _x11_socket_dir=self.x11_dir,
+        )
+        self.assertFalse(res_early0["launched"])
+        self.assertEqual(res_early0["launch_state"], "early_exit_zero_unverified")
+        self.assertEqual(res_early0["exit_code"], 0)
+        self.assertFalse(res_early0["window_verified"])
+        self.assertEqual(list(self.workdir_base.iterdir()), [])
+
+        # 5. Path / argv injection & world-writable binary rejected fail-closed!
+        eq_agy = self.bin_dir / "agy=evil"
+        eq_agy.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+        eq_agy.chmod(0o755)
+        res_eq = launch_official_cli_login(
+            eq_agy, environ=base_env, sandbox_dir=self.sandbox, workdir_base=self.workdir_base,
+        )
+        self.assertFalse(res_eq["launched"])
+        self.assertEqual(res_eq["launch_state"], "cli_missing_or_invalid")
+
+        ww_dir = self.root / "world_writable"
+        ww_dir.mkdir()
+        os.chmod(ww_dir, 0o777)
+        ww_term = ww_dir / "konsole"
+        ww_term.write_text("#!/bin/sh\nsleep 5\n", encoding="utf-8")
+        ww_term.chmod(0o755)
+        res_ww = launch_official_cli_login(
+            fake_agy,
+            environ={**base_env, "PATH": str(ww_dir)},
+            sandbox_dir=self.sandbox, workdir_base=self.workdir_base, _x11_socket_dir=self.x11_dir,
+        )
+        self.assertFalse(res_ww["launched"])
+        self.assertEqual(res_ww["launch_state"], "terminal_not_found")
+
+    def test_13_concurrent_lock_lease_active_job_and_qt_async_dialog_honesty(self):
+        from PyQt5.QtCore import QTimer
+        from PyQt5.QtTest import QTest
+        from PyQt5.QtWidgets import QApplication, QDialog, QPushButton
+        from rea_antigravity_adapter import _acquire_cli_session_lease
+        from rehkc_role_panel import RolePanel
+
+        cli_obs = self.root / "lock_cli.json"
+        term_obs = self.root / "lock_term.json"
+        fake_agy = self._make_fake_agy(obs_file=cli_obs, sleep_s=5.0)
+        self._make_fake_konsole(term_obs_file=term_obs, mode="stay_alive", sleep_s=5.0)
+        base_env = self._contaminated_wayland_env()
+
+        # 1. active_job=True -> blocked fail-closed
+        res_job = launch_official_cli_login(
+            fake_agy, environ=base_env, active_job=True, sandbox_dir=self.sandbox,
+        )
+        self.assertFalse(res_job["launched"])
+        self.assertEqual(res_job["launch_state"], "blocked_active_job")
+        self.assertFalse(term_obs.exists())
+
+        # 2. In-process session lease active -> blocked fail-closed
+        with _acquire_cli_session_lease(account_sha256(NORMAL_EMAIL)):
+            res_lease = launch_official_cli_login(
+                fake_agy, environ=base_env, sandbox_dir=self.sandbox,
+            )
+        self.assertFalse(res_lease["launched"])
+        self.assertEqual(res_lease["launch_state"], "blocked_active_session_lease")
+        self.assertFalse(term_obs.exists())
+
+        # 3. Cross-process cli_session.lock held -> blocked fail-closed
+        lock_file = self.sandbox / "cli_session.lock"
+        fd = os.open(str(lock_file), os.O_CREAT | os.O_RDWR, 0o600)
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            res_flock = launch_official_cli_login(
+                fake_agy, environ=base_env, sandbox_dir=self.sandbox,
+            )
+        finally:
+            fcntl.flock(fd, fcntl.LOCK_UN)
+            os.close(fd)
+        self.assertFalse(res_flock["launched"])
+        self.assertEqual(res_flock["launch_state"], "blocked_session_lock_busy")
+        self.assertFalse(term_obs.exists())
+
+        # 4. Symlink cli_session.lock -> blocked fail-closed
+        lock_file.unlink()
+        target_f = self.root / "sym_tgt"
+        target_f.write_text("x", encoding="utf-8")
+        lock_file.symlink_to(target_f)
+        res_sym = launch_official_cli_login(
+            fake_agy, environ=base_env, sandbox_dir=self.sandbox,
+        )
+        lock_file.unlink()
+        self.assertFalse(res_sym["launched"])
+        self.assertEqual(res_sym["launch_state"], "blocked_unsafe_lock")
+
+        # 5. Qt offscreen async launch dialog: non-blocking UI, timeout, early exit, success unverified, locked block
+        qt_app = QApplication.instance() or QApplication([])
+        acct_store = AntigravityAccountStore(self.root / "qt_acct")
+        e_norm = acct_store.add_account("Normal", NORMAL_EMAIL, kind="normal", select=True)
+        panel = RolePanel(
+            lambda: ("lmstudio", "http://127.0.0.1:1234", "local-stub"),
+            antigravity_account_store=acct_store,
+        )
+        self.addCleanup(panel.close)
+
+        # Locked panel refuses dialog open
+        panel.set_locked(True)
+        self.assertIsNone(panel.open_antigravity_official_login_dialog())
+        panel.set_locked(False)
+
+        # Pre-seed verified state to prove launch immediately invalidates it to reprobe_required
+        panel._antigravity_state = dict(
+            status="ready", account_status="verified", account_verified=True,
+            account_sha256=e_norm["account_sha256"], account_masked=e_norm["masked_email"],
+            account_match=True,
+        )
+
+        # 5a. Timeout case (slow launcher exceeds watchdog; GUI stays responsive and fails closed!)
+        unblock_slow = threading.Event()
+        def _slow_launcher(cmd, env):
+            unblock_slow.wait(timeout=2.0)
+            return {"launched": True}
+
+        panel._antigravity_login_launcher = _slow_launcher
+        panel._antigravity_login_timeout_ms = 180
+        ticks = [0]
+        def _drive_timeout_dialog():
+            dlg = next((w for w in qt_app.topLevelWidgets() if isinstance(w, QDialog) and w.isVisible()), None)
+            if dlg is None:
+                QTimer.singleShot(20, _drive_timeout_dialog)
+                return
+            btn = next(b for b in dlg.findChildren(QPushButton) if "terminalini aç" in b.text())
+            close_b = next(b for b in dlg.findChildren(QPushButton) if b.text() == "Kapat")
+            btn.click()
+            # Verify UI event loop ticks while worker runs (not frozen!)
+            def _tick_and_close():
+                ticks[0] += 1
+                if panel.antigravity_state().get("launch_state") == "launch_timeout":
+                    close_b.click()
+                elif ticks[0] < 40:
+                    QTimer.singleShot(25, _tick_and_close)
+                else:
+                    close_b.click()
+            QTimer.singleShot(25, _tick_and_close)
+
+        QTimer.singleShot(30, _drive_timeout_dialog)
+        out_to = panel.open_antigravity_official_login_dialog()
+        unblock_slow.set()
+        if panel._antigravity_login_worker is not None:
+            panel._antigravity_login_worker.wait(3000)
+
+        self.assertGreaterEqual(ticks[0], 2)  # Event loop stayed responsive!
+        self.assertFalse(out_to.get("launched"))
+        self.assertEqual(out_to.get("launch_state"), "launch_timeout")
+        self.assertFalse(out_to.get("window_verified"))
+        self.assertEqual(panel.antigravity_state()["status"], "reprobe_required")
+        self.assertFalse(panel.antigravity_state()["account_verified"])
+        h_to = panel.provider_health_snapshot()["providers"]["antigravity"]
+        self.assertFalse(h_to["available"])
+        self.assertEqual(h_to["state"], "unverified_cli_probe_required")
+
+        # 5b. Real subprocess async launch inside Qt dialog -> launched_unverified + reprobe_required
+        panel._antigravity_login_launcher = None
+        panel._antigravity_login_timeout_ms = 5000
+        panel._antigravity_login_probe_seconds = 0.2
+        panel._antigravity_login_kwargs = {
+            "agy_path": fake_agy,
+            "environ": base_env,
+            "sandbox_dir": self.sandbox,
+            "workdir_base": self.workdir_base,
+            "_x11_socket_dir": self.x11_dir,
+        }
+        def _drive_real_dialog():
+            dlg = next((w for w in qt_app.topLevelWidgets() if isinstance(w, QDialog) and w.isVisible()), None)
+            if dlg is None:
+                QTimer.singleShot(20, _drive_real_dialog)
+                return
+            btn = next(b for b in dlg.findChildren(QPushButton) if "terminalini aç" in b.text())
+            close_b = next(b for b in dlg.findChildren(QPushButton) if b.text() == "Kapat")
+            btn.click()
+            def _wait_done(tries=0):
+                if panel.antigravity_state().get("launch_state") == "launched_unverified" or tries > 60:
+                    close_b.click()
+                else:
+                    QTimer.singleShot(30, lambda: _wait_done(tries + 1))
+            QTimer.singleShot(30, _wait_done)
+
+        QTimer.singleShot(30, _drive_real_dialog)
+        out_real = panel.open_antigravity_official_login_dialog()
+        if panel._antigravity_login_worker is not None:
+            panel._antigravity_login_worker.wait(3000)
+        if out_real.get("pid"):
+            self._pids_to_kill.append(out_real["pid"])
+
+        self.assertTrue(out_real.get("launched"))
+        self.assertEqual(out_real.get("launch_state"), "launched_unverified")
+        self.assertFalse(out_real.get("window_verified"))
+        self.assertFalse(out_real.get("verified"))
+        self.assertTrue(out_real.get("requires_reprobe"))
+        self.assertIn("doğrulanmadı", panel.antigravity_session_label.text())
+        self.assertEqual(panel.antigravity_state()["status"], "reprobe_required")
+        h_real = panel.provider_health_snapshot()["providers"]["antigravity"]
+        self.assertFalse(h_real["available"])
+        self.assertEqual(h_real["state"], "unverified_cli_probe_required")
+
+    def test_14_qt_dialog_early_exit_cancel_and_wrong_then_matching_reprobe(self):
+        from PyQt5.QtCore import QTimer
+        from PyQt5.QtTest import QTest
+        from PyQt5.QtWidgets import QApplication, QDialog, QPushButton
+        import rea_antigravity_adapter as ag_adapter
+        from rehkc_role_panel import RolePanel
+
+        qt_app = QApplication.instance() or QApplication([])
+        acct_store = AntigravityAccountStore(self.root / "qt_acct_14")
+        e_norm = acct_store.add_account("Normal", NORMAL_EMAIL, kind="normal", select=True)
+
+        # Fake agy + v5 bridge wrapper for real reprobe (wrong -> matching)
+        ctrl = self.root / "ctrl14.json"
+        dlog = self.root / "dlog14.txt"
+        fake_agy_dir = self.root / "fake_agy_probe_dir"
+        fake_agy_dir.mkdir(mode=0o700)
+        fake_agy_probe = _write_fake_agy(fake_agy_dir, ctrl, dlog)
+        wrapper_v5 = _make_v5_bridge_runner(fake_agy_probe, self.sandbox)
+        real_popen = subprocess.Popen
+        v5_resolved = str(V5_BRIDGE.resolve())
+        def _redir(cmd, *a, **kw):
+            if isinstance(cmd, (list, tuple)) and len(cmd) >= 2:
+                try:
+                    if str(Path(cmd[1]).resolve()) == v5_resolved:
+                        cmd = [cmd[0], str(wrapper_v5), *cmd[2:]]
+                except OSError:
+                    pass
+            return real_popen(cmd, *a, **kw)
+
+        # Fake konsole that fails immediately with rc=1 + email in stderr
+        term_obs = self.root / "t14.json"
+        self._make_fake_konsole(
+            term_obs_file=term_obs,
+            mode="early_exit",
+            exit_code=1,
+            stderr_msg=f"cannot open display for {GOG_EMAIL}",
+        )
+        base_env = self._contaminated_wayland_env()
+
+        panel = RolePanel(
+            lambda: ("lmstudio", "http://127.0.0.1:1234", "local-stub"),
+            antigravity_account_store=acct_store,
+        )
+        self.addCleanup(panel.close)
+        panel._antigravity_login_probe_seconds = 0.25
+        panel._antigravity_login_kwargs = {
+            "agy_path": fake_agy_probe,
+            "environ": base_env,
+            "sandbox_dir": self.sandbox,
+            "workdir_base": self.workdir_base,
+            "_x11_socket_dir": self.x11_dir,
+        }
+
+        # 1. Click launch -> early exit rc=1 -> fail-closed, redacted, reprobe_required
+        def _drive_early_exit():
+            dlg = next((w for w in qt_app.topLevelWidgets() if isinstance(w, QDialog) and w.isVisible()), None)
+            if dlg is None:
+                QTimer.singleShot(20, _drive_early_exit)
+                return
+            btn = next(b for b in dlg.findChildren(QPushButton) if "terminalini aç" in b.text())
+            close_b = next(b for b in dlg.findChildren(QPushButton) if b.text() == "Kapat")
+            btn.click()
+            def _wait_fail(tries=0):
+                st = panel.antigravity_state() or {}
+                if st.get("launch_state") == "early_exit_failed" or tries > 60:
+                    close_b.click()
+                else:
+                    QTimer.singleShot(30, lambda: _wait_fail(tries + 1))
+            QTimer.singleShot(30, _wait_fail)
+
+        QTimer.singleShot(30, _drive_early_exit)
+        out_fail = panel.open_antigravity_official_login_dialog()
+        if panel._antigravity_login_worker is not None:
+            panel._antigravity_login_worker.wait(3000)
+
+        self.assertFalse(out_fail.get("launched"))
+        self.assertEqual(out_fail.get("launch_state"), "early_exit_failed")
+        self.assertNotIn(GOG_EMAIL, json.dumps(out_fail))
+        self.assertNotIn(GOG_EMAIL, panel.antigravity_session_label.text())
+        self.assertEqual(panel.antigravity_state()["status"], "reprobe_required")
+        self.assertFalse(panel.provider_health_snapshot()["providers"]["antigravity"]["available"])
+
+        # 2. Reprobe with WRONG account (GOG active, Normal expected) -> UYUŞMAZLIK (ENGELLİ)
+        ctrl.write_text(json.dumps({"auth_mode": "verified", "email": GOG_EMAIL}), encoding="utf-8")
+        with patch.object(ag_adapter.subprocess, "Popen", side_effect=_redir):
+            panel.verify_antigravity_session()
+            panel._antigravity_health_worker.wait(5000)
+            deadline = time.monotonic() + 5.0
+            while panel.antigravity_state().get("status") != "account_mismatch":
+                if time.monotonic() > deadline:
+                    self.fail(f"Expected account_mismatch, got {panel.antigravity_state()}")
+                QTest.qWait(20)
+        self.assertIn("UYUŞMAZLIK", panel.antigravity_session_label.text())
+        self.assertFalse(panel.provider_health_snapshot()["providers"]["antigravity"]["available"])
+
+        # 3. Reprobe after real switch to matching Normal account -> EŞLEŞTİ!
+        ctrl.write_text(json.dumps({"auth_mode": "verified", "email": NORMAL_EMAIL}), encoding="utf-8")
+        with patch.object(ag_adapter.subprocess, "Popen", side_effect=_redir):
+            panel.verify_antigravity_session()
+            panel._antigravity_health_worker.wait(5000)
+            deadline = time.monotonic() + 5.0
+            while panel.antigravity_state().get("status") != "ready":
+                if time.monotonic() > deadline:
+                    self.fail(f"Expected ready, got {panel.antigravity_state()}")
+                QTest.qWait(20)
+        self.assertIn("EŞLEŞTİ", panel.antigravity_session_label.text())
+        self.assertEqual(panel.antigravity_state()["account_sha256"], e_norm["account_sha256"])
+        self.assertTrue(panel.provider_health_snapshot()["providers"]["antigravity"]["available"])
 
 
 if __name__ == "__main__":
