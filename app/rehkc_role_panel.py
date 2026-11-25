@@ -5,11 +5,20 @@ from pathlib import Path
 from PyQt5.QtCore import Qt,QThread,pyqtSignal
 from PyQt5.QtWidgets import (QGroupBox,QVBoxLayout,QHBoxLayout,QCheckBox,QPushButton,QLabel,
     QTableWidget,QTableWidgetItem,QComboBox,QSpinBox,QFileDialog,QDialog,QPlainTextEdit,
-    QDialogButtonBox)
+    QDialogButtonBox,QLineEdit,QFormLayout,QListWidget,QListWidgetItem)
+from rea_antigravity_accounts import (
+    ACCOUNT_KINDS,
+    AntigravityAccountStore,
+    expected_account_binding,
+    format_account_display,
+    inspect_legacy_antigravity_profiles,
+    launch_official_cli_login,
+    official_cli_switch_plan,
+)
 from rea_role_policy import (ROLES,ACTIVE_FALLBACK_ROLES,SCHEMA,LEGACY_SCHEMA,AUTHORITY,validate_policy,local_catalog,
                              ollama_catalog,chatgpt_catalog,gemini_catalog,cloud_proof,antigravity_catalog,
                              test_model_connection,profile_capability_summary,validate_role_map_preview,
-                             inspect_provider_health)
+                             inspect_provider_health,parse_antigravity_model_meta)
 from rea_model_capabilities import LEGACY,enrich_profile
 from rea_operations import fingerprint
 _workers=set()
@@ -67,9 +76,107 @@ class GeminiCatalogueWorker(QThread):
 
 class AntigravityCatalogueWorker(QThread):
     result=pyqtSignal(list,str,dict)
+    def __init__(self,*,expected_account=None):
+        super().__init__()
+        self.expected_account=copy.deepcopy(expected_account) if expected_account is not None else None
     def run(self):
+        import rea_antigravity_adapter as _ag
         try:
-            entries=antigravity_catalog()
+            if _ag.list_models is _ag._REAL_LIST_MODELS:
+                info=_ag.probe_health(
+                    _ag.ACCOUNT_VERIFIED_BRIDGE,
+                    expected_account=self.expected_account,
+                )
+                st=info.get('status','cli_error')
+                raw_models=info.get('models') if isinstance(info.get('models'),dict) else {}
+                if st=='auth_required':
+                    state=dict(
+                        status='auth_required',
+                        cli_version=info.get('cli_version'),
+                        account_status='auth_required',
+                        account_verified=False,
+                        error=info.get('diagnostic',''),
+                    )
+                    self.result.emit([], 'Antigravity CLI oturumu gerekli: resmi agy oturumunda Google hesabınızla giriş yapıp yeniden doğrulayın.', state)
+                    return
+                if st=='quota_exhausted':
+                    state=dict(
+                        status='quota_exhausted',
+                        cli_version=info.get('cli_version'),
+                        account_status='quota_exhausted',
+                        account_verified=False,
+                        error=info.get('diagnostic',''),
+                    )
+                    self.result.emit([], 'Antigravity CLI kota sınırında (HTTP 429 RESOURCE_EXHAUSTED).', state)
+                    return
+                if not raw_models:
+                    state=dict(
+                        status=st,
+                        cli_version=info.get('cli_version'),
+                        account_status=info.get('account_status','cli_error'),
+                        account_verified=bool(info.get('account_verified')),
+                        account_sha256=info.get('account_sha256'),
+                        account_masked=info.get('account_masked'),
+                        account_match=info.get('account_match'),
+                        error=info.get('diagnostic') or st,
+                    )
+                    self.result.emit([], 'Antigravity katalog hatası: ' + str(info.get('diagnostic') or st)[:300], state)
+                    return
+                b_path=str(_ag.ACCOUNT_VERIFIED_BRIDGE.resolve()) if self.expected_account is not None else str(_ag.DEFAULT_BRIDGE.resolve())
+                b_sha=_ag.bridge_digest(b_path)
+                entries=[]
+                for slug,lbl in sorted(raw_models.items()):
+                    meta=parse_antigravity_model_meta(slug,lbl)
+                    prof=dict(
+                        provider='antigravity',base=None,model=slug,context=32768,
+                        bridge_path=b_path,bridge_sha256=b_sha,
+                    )
+                    if self.expected_account is not None:
+                        prof['expected_account']=copy.deepcopy(self.expected_account)
+                    prof=enrich_profile(prof)
+                    fam_tag=meta['family'].upper() if not meta['is_orchestrator'] else 'ORCHESTRATOR'
+                    entries.append(dict(
+                        id=fingerprint(prof),
+                        label=f"{lbl} [{fam_tag} · {slug}] — Antigravity CLI; model kimliği bağımsız doğrulanmadı",
+                        profile=prof,
+                        metadata=meta,
+                    ))
+                gemini_n=info.get('gemini_models_count',sum(1 for e in entries if (e.get('metadata') or {}).get('family')=='gemini' and not (e.get('metadata') or {}).get('is_orchestrator')))
+                claude_n=info.get('claude_models_count',sum(1 for e in entries if (e.get('metadata') or {}).get('family')=='claude'))
+                state=dict(
+                    status=st,
+                    cli_version=info.get('cli_version'),
+                    models_count=len(entries),
+                    gemini_models_count=gemini_n,
+                    claude_models_count=claude_n,
+                    env_isolation=info.get('env_isolation'),
+                    account_status=info.get('account_status'),
+                    account_verified=bool(info.get('account_verified')),
+                    account_sha256=info.get('account_sha256'),
+                    account_masked=info.get('account_masked'),
+                    auth_method=info.get('auth_method'),
+                    auth_source=info.get('auth_source'),
+                    account_identity_attestation=info.get('account_identity_attestation'),
+                    account_cryptographically_attested=False,
+                    account_match=info.get('account_match'),
+                    observed_at_utc=info.get('observed_at_utc'),
+                    error='' if st=='ready' else (info.get('diagnostic') or st),
+                )
+                acct_note=''
+                if st=='account_mismatch':
+                    acct_note=f" UYARI: Aktif CLI hesabı ({info.get('account_masked')}) seçili beklenen hesapla UYUŞMUYOR — canlı sevk engelli!"
+                elif not info.get('account_verified'):
+                    acct_note=' UYARI: Aktif CLI hesap kimliği doğrulanamadı — canlı sevk engelli!'
+                elif self.expected_account is None:
+                    acct_note=' UYARI: Beklenen Antigravity hesabı seçilmedi — canlı sevk engelli!'
+                self.result.emit(
+                    entries,
+                    f'Antigravity MCP karar modeli seçilebilir ({len(entries)} model: {gemini_n} Gemini, {claude_n} Claude); '
+                    'GUI gerekmez. Gerçek model kimliği CLI tarafından bağımsız doğrulanmaz.' + acct_note,
+                    state,
+                )
+                return
+            entries=antigravity_catalog(expected_account=self.expected_account)
             gemini_n=sum(1 for e in entries if (e.get('metadata') or {}).get('family')=='gemini' and not (e.get('metadata') or {}).get('is_orchestrator'))
             claude_n=sum(1 for e in entries if (e.get('metadata') or {}).get('family')=='claude')
             state=dict(
@@ -77,6 +184,8 @@ class AntigravityCatalogueWorker(QThread):
                 models_count=len(entries),
                 gemini_models_count=gemini_n,
                 claude_models_count=claude_n,
+                account_status='unprobed',
+                account_verified=False,
                 error='',
             )
             self.result.emit(
@@ -90,28 +199,33 @@ class AntigravityCatalogueWorker(QThread):
             http_st=prov.get('http_status') if isinstance(prov,dict) else None
             err_code=str(prov.get('error_code') or '') if isinstance(prov,dict) else ''
             if http_st in (401,403) or err_code in ('unauthorized','permission_denied'):
-                state=dict(status='auth_required',error=str(exc)[:240])
+                state=dict(status='auth_required',account_status='auth_required',account_verified=False,error=str(exc)[:240])
                 msg='Antigravity CLI oturumu gerekli: yerel terminalde ~/.gemini/bin/agy çalıştırıp Google hesabınızla giriş yapın.'
             elif http_st==429 or err_code=='resource_exhausted':
-                state=dict(status='quota_exhausted',error=str(exc)[:240])
+                state=dict(status='quota_exhausted',account_status='quota_exhausted',account_verified=False,error=str(exc)[:240])
                 msg='Antigravity CLI kota sınırında (HTTP 429 RESOURCE_EXHAUSTED).'
             else:
-                state=dict(status='error',error=str(exc)[:240])
+                state=dict(status='error',account_status='cli_error',account_verified=False,error=str(exc)[:240])
                 msg='Antigravity katalog hatası: '+str(exc)[:300]
             self.result.emit([],msg,state)
 
 
 class AntigravityHealthWorker(QThread):
     result=pyqtSignal(dict)
+    def __init__(self,*,expected_account=None):
+        super().__init__()
+        self.expected_account=copy.deepcopy(expected_account) if expected_account is not None else None
     def run(self):
-        from rea_antigravity_adapter import probe_health
+        from rea_antigravity_adapter import ACCOUNT_VERIFIED_BRIDGE, probe_health
         try:
-            info=probe_health()
+            info=probe_health(ACCOUNT_VERIFIED_BRIDGE, expected_account=self.expected_account)
             self.result.emit(info)
         except Exception as exc:
             self.result.emit(dict(
                 status='cli_error',
                 authenticated=False,
+                account_status='cli_error',
+                account_verified=False,
                 diagnostic=str(exc)[:260],
                 error=str(exc)[:260],
             ))
@@ -133,7 +247,7 @@ class ConnectionTestWorker(QThread):
 class RolePanel(QGroupBox):
     readinessChanged = pyqtSignal()
 
-    def __init__(self,primary,parent=None):
+    def __init__(self,primary,parent=None,*,antigravity_account_store=None):
         super().__init__('Ajan rol ve model dağıtımı',parent);self.primary=primary;self.catalog={};self.rows={};self.locked=False;self.worker=None
         self.policy_schema=SCHEMA
         self.last_connection_tests=[]
@@ -146,12 +260,39 @@ class RolePanel(QGroupBox):
         self._lmstudio_state=None
         self._antigravity_state=None
         self._antigravity_health_worker=None
+        self._antigravity_login_launcher=None
+        self._antigravity_legacy_notice=''
+        self.antigravity_account_store=(
+            antigravity_account_store if antigravity_account_store is not None else AntigravityAccountStore()
+        )
         self._lmstudio_pre_apply=None
         self._lmstudio_post_apply=None
         layout=QVBoxLayout(self);self.enabled_box=QCheckBox('Rol bazlı sabit atamaları kullan (model geçiş politikasından ayrı)');layout.addWidget(self.enabled_box)
         buttons=QHBoxLayout();self.refresh_button=QPushButton('LM Studio modellerini listele');self.ollama_button=QPushButton('Ollama modellerini listele');self.chatgpt_button=QPushButton('ChatGPT OAuth modelleri');self.gemini_button=QPushButton('Gemini API modelleri');self.antigravity_button=QPushButton('Antigravity modellerini listele')
         for w in (self.refresh_button,self.ollama_button,self.chatgpt_button,self.gemini_button,self.antigravity_button):buttons.addWidget(w)
         layout.addLayout(buttons)
+        ag_acct_group=QGroupBox('Antigravity Hesap Seçimi ve Aktif CLI Oturumu (Manuel Seçim ≠ Fiili Oturum)')
+        ag_acct_lay=QVBoxLayout(ag_acct_group)
+        ag_acct_row=QHBoxLayout()
+        ag_acct_row.addWidget(QLabel('Beklenen hesap (Manuel seçim):'))
+        self.antigravity_account_combo=QComboBox()
+        self.antigravity_account_combo.setMinimumWidth(260)
+        self.antigravity_account_combo.currentIndexChanged.connect(self._on_antigravity_account_combo_changed)
+        ag_acct_row.addWidget(self.antigravity_account_combo,1)
+        self.antigravity_manage_accounts_button=QPushButton('Hesapları yönet…')
+        self.antigravity_manage_accounts_button.clicked.connect(self.manage_antigravity_accounts_dialog)
+        self.antigravity_verify_account_button=QPushButton('Aktif CLI oturumunu doğrula (0 çağrı)')
+        self.antigravity_verify_account_button.clicked.connect(self.verify_antigravity_session)
+        self.antigravity_login_button=QPushButton('Resmi agy oturum/hesap geçişi…')
+        self.antigravity_login_button.clicked.connect(self.open_antigravity_official_login_dialog)
+        for w in (self.antigravity_manage_accounts_button,self.antigravity_verify_account_button,self.antigravity_login_button):
+            ag_acct_row.addWidget(w)
+        ag_acct_lay.addLayout(ag_acct_row)
+        self.antigravity_session_label=QLabel('')
+        self.antigravity_session_label.setWordWrap(True)
+        self.antigravity_session_label.setTextFormat(Qt.PlainText)
+        ag_acct_lay.addWidget(self.antigravity_session_label)
+        layout.addWidget(ag_acct_group)
         buttons2=QHBoxLayout();self.default_button=QPushButton('Varsayılan kuralı uygula');self.proof_button=QPushButton('Doğrulanmış OAuth kaydı ekle…');self.test_models_button=QPushButton('Seçili modelleri test et');self.role_map_button=QPushButton('Rol haritası / doğrula…');self.role_fallback_button=QPushButton('Rol yedek tercihleri…');self.provider_health_button=QPushButton('Sağlayıcı sağlığı / kimlik…')
         from rea_chatgpt import AUTH_DIR
         self.auth_directory=Path(AUTH_DIR);self.auth_button=QPushButton('OAuth profil dizini…')
@@ -245,6 +386,7 @@ class RolePanel(QGroupBox):
             w.toggled.connect(lambda _:self._refresh_role_capabilities())
             layout.addWidget(w)
         self._update_fallback_policy_notice()
+        self.reload_antigravity_accounts()
         self._refresh_role_capabilities()
         self.refresh_button.clicked.connect(self.refresh);self.ollama_button.clicked.connect(self.refresh_ollama);self.chatgpt_button.clicked.connect(self.refresh_chatgpt);self.gemini_button.clicked.connect(self.refresh_gemini);self.default_button.clicked.connect(lambda:self.apply_default());self.proof_button.clicked.connect(self.choose_proof);self.antigravity_button.clicked.connect(self.refresh_antigravity);self.test_models_button.clicked.connect(self.test_connections)
 
@@ -320,6 +462,333 @@ class RolePanel(QGroupBox):
     def antigravity_state(self):
         return copy.deepcopy(self._antigravity_state) if self._antigravity_state is not None else None
 
+    def selected_antigravity_account(self):
+        """Return currently selected expected Antigravity account binding (masked/hashed) or None."""
+        if not hasattr(self,'antigravity_account_combo'):
+            return None
+        aid=self.antigravity_account_combo.currentData()
+        if not aid:
+            return None
+        entry=self.antigravity_account_store.get_account(aid)
+        if entry is None:
+            return None
+        return expected_account_binding(entry)
+
+    def reload_antigravity_accounts(self):
+        """Reload user-defined Antigravity accounts from disk without mutating actual CLI session state."""
+        if not hasattr(self,'antigravity_account_combo'):
+            return
+        try:
+            doc=self.antigravity_account_store.load()
+            accounts=doc['accounts']
+            sel_id=doc['selected_account_id']
+        except Exception as exc:
+            accounts=[]
+            sel_id=None
+            self._antigravity_legacy_notice=f'Antigravity hesap deposu okunamadı (fail-closed): {str(exc)[:180]}'
+        self.antigravity_account_combo.blockSignals(True)
+        self.antigravity_account_combo.clear()
+        self.antigravity_account_combo.addItem('— Seçilmedi (canlı çağrı engelli) —',None)
+        for acct in accounts:
+            self.antigravity_account_combo.addItem(format_account_display(acct),acct['id'])
+        idx=self.antigravity_account_combo.findData(sel_id) if sel_id is not None else 0
+        self.antigravity_account_combo.setCurrentIndex(idx if idx>=0 else 0)
+        self.antigravity_account_combo.blockSignals(False)
+        self._update_antigravity_session_label()
+
+    def _sync_antigravity_state_match(self):
+        """Re-evaluate match against last observed actual CLI session WITHOUT assuming CLI switched."""
+        if not (isinstance(self._antigravity_state,dict) and self._antigravity_state.get('account_verified')):
+            return
+        exp=self.selected_antigravity_account()
+        obs_sha=self._antigravity_state.get('account_sha256')
+        if exp is None:
+            self._antigravity_state['account_match']=None
+            if self._antigravity_state.get('status')=='ready':
+                self._antigravity_state['status']='account_unselected'
+        elif obs_sha:
+            matched=(obs_sha==exp['account_sha256'])
+            self._antigravity_state['account_match']=matched
+            if self._antigravity_state.get('status') in ('ready','loaded','account_mismatch','account_unselected'):
+                self._antigravity_state['status']='ready' if matched else 'account_mismatch'
+
+    def select_antigravity_account(self,account_id):
+        """Explicitly select a user-defined Antigravity account while idle/unlocked."""
+        if self.locked:
+            raise ValueError('Aktif görev çalışırken Antigravity hesabı değiştirilemez; önce görevi durdurun/duraklatın.')
+        self.antigravity_account_store.select_account(account_id)
+        self._sync_antigravity_state_match()
+        self.reload_antigravity_accounts()
+        self._refresh_role_capabilities()
+        self._update_notice()
+
+    def _on_antigravity_account_combo_changed(self):
+        if self.locked:
+            self.reload_antigravity_accounts()
+            return
+        aid=self.antigravity_account_combo.currentData()
+        try:
+            self.antigravity_account_store.select_account(aid)
+        except Exception as exc:
+            self._update_notice('Antigravity hesap seçimi kaydedilemedi: '+str(exc)[:200])
+            return
+        self._sync_antigravity_state_match()
+        self._update_antigravity_session_label()
+        self._refresh_role_capabilities()
+        self._update_notice()
+
+    def _update_antigravity_session_label(self):
+        if not hasattr(self,'antigravity_session_label'):
+            return
+        exp=self.selected_antigravity_account()
+        st=self._antigravity_state if isinstance(self._antigravity_state,dict) else None
+        exp_txt=format_account_display(exp) if exp is not None else 'SEÇİLMEDİ (canlı sevk engelli)'
+        if st is None:
+            obs_txt='Doğrulanmadı (henüz taranmadı)'
+            verdict_txt=(
+                'DURUM: Önce açıkça bir Antigravity hesabı seçin.'
+                if exp is None else
+                'DURUM: Beklenen hesap seçili; canlı çağrı öncesi "Aktif CLI oturumunu doğrula (0 çağrı)" ile taze oturumu doğrulayın.'
+            )
+        else:
+            obs_status=st.get('status','unprobed')
+            obs_acct_status=st.get('account_status','unprobed')
+            obs_sha=st.get('account_sha256')
+            obs_masked=st.get('account_masked')
+            reg_match=self.antigravity_account_store.find_by_sha256(obs_sha) if obs_sha else None
+            if obs_status=='reprobe_required':
+                obs_txt='Oturum akışı açıldı — yeniden doğrulama gerekli (başarılı varsayılmaz)'
+                verdict_txt='DURUM: Resmi agy oturum işlemini tamamladıktan sonra "Aktif CLI oturumunu doğrula (0 çağrı)" düğmesine tıklayın.'
+            elif obs_status=='auth_required':
+                obs_txt='Oturum kapalı (giriş gerekli)'
+                verdict_txt='DURUM: ENGELLİ — "Resmi agy oturum/hesap geçişi…" ile giriş yapıp yeniden doğrulayın.'
+            elif obs_status=='quota_exhausted':
+                obs_txt='Kota sınırı (HTTP 429 RESOURCE_EXHAUSTED)'
+                verdict_txt='DURUM: ENGELLİ — Kota tükenmiş; otomatik geçiş kapalıdır.'
+            elif obs_status in ('account_conflicting',) or obs_acct_status=='conflicting_identity':
+                obs_txt='ÇELİŞKİLİ KİMLİK (çağrı günlüğünde birden fazla hesap)'
+                verdict_txt='DURUM: ENGELLİ (fail-closed) — Oturumu temizleyip yeniden doğrulayın.'
+            elif not st.get('account_verified') or not obs_sha:
+                obs_txt=f'Doğrulanamadı ({obs_acct_status or obs_status})'
+                verdict_txt='DURUM: ENGELLİ (fail-closed) — Yalnız authenticated=true yeterli değildir; yeniden doğrulayın.'
+            else:
+                if reg_match is not None:
+                    obs_txt=f"{format_account_display(reg_match)} [kanıt: cli_invocation_log · kriptografik değil]"
+                else:
+                    obs_txt=f"Kayıtsız CLI hesabı: {obs_masked} (#{obs_sha[:10]}) [kanıt: cli_invocation_log]"
+                if exp is None:
+                    verdict_txt='DURUM: ENGELLİ — Beklenen hesap seçilmedi (sessiz varsayılan atanmaz).'
+                elif obs_sha==exp['account_sha256']:
+                    verdict_txt='DURUM: EŞLEŞTİ — Sevk öncesi eşleşme doğrulandı (tek küresel CLI oturumu; eşzamanlı farklı hesap engelli).'
+                else:
+                    verdict_txt=(
+                        f"DURUM: UYUŞMAZLIK (ENGELLİ) — Beklenen ({exp['masked_email']}) != Aktif CLI ({obs_masked}). "
+                        'Çözüm: "Resmi agy oturum/hesap geçişi…" ile /logout + beklenen hesapla giriş yapıp yeniden doğrulayın.'
+                    )
+        lines=[
+            f"Beklenen hesap (Manuel seçim): {exp_txt}",
+            f"Fiili aktif agy CLI oturumu: {obs_txt}",
+            verdict_txt,
+            "Sınır: Resmi agy CLI çoklu-hesap veya otomatik geçiş API'si sunmaz; tek küresel oturum kullanır (actual_model_verified=False).",
+        ]
+        if self._antigravity_legacy_notice:
+            lines.append('Göç / Uyarı: ' + self._antigravity_legacy_notice)
+        self.antigravity_session_label.setText('\n'.join(lines))
+
+    def manage_antigravity_accounts_dialog(self):
+        """User dialog to add/remove secret-free Antigravity account labels (normal/GOG/custom)."""
+        if self.locked:
+            self._update_notice('Aktif görev çalışırken Antigravity hesap listesi değiştirilemez.')
+            return
+        dlg=QDialog(self)
+        dlg.setWindowTitle('Antigravity Hesaplarını Yönet (Sır / Ham E-posta Saklanmaz)')
+        dlg.resize(620,420)
+        lay=QVBoxLayout(dlg)
+        info=QLabel(
+            'Normal, GOG veya özel Antigravity hesaplarınızı burada tanımlayın.\n'
+            'Güvenlik: Girdiğiniz e-posta adresi anında SHA-256 özetine ve maskelenmiş etikete dönüştürülür; '
+            'hiçbir token, parola veya ham e-posta diske/loglara yazılmaz.'
+        )
+        info.setWordWrap(True);info.setTextFormat(Qt.PlainText);lay.addWidget(info)
+        lst=QListWidget();lay.addWidget(lst,1)
+        form=QFormLayout()
+        lbl_edit=QLineEdit();lbl_edit.setPlaceholderText('Örn. Normal Hesap veya GOG')
+        kind_combo=QComboBox()
+        kind_combo.addItem('Normal','normal')
+        kind_combo.addItem('GOG','gog')
+        kind_combo.addItem('Özel','custom')
+        email_edit=QLineEdit();email_edit.setPlaceholderText('kullanici@alan.com (yalnız özet + maskeli saklanır)')
+        form.addRow('Hesap etiketi',lbl_edit)
+        form.addRow('Hesap türü',kind_combo)
+        form.addRow('Google e-posta',email_edit)
+        lay.addLayout(form)
+        status=QLabel('');status.setWordWrap(True);status.setTextFormat(Qt.PlainText);lay.addWidget(status)
+        btn_row=QHBoxLayout()
+        add_btn=QPushButton('Hesap ekle')
+        rem_btn=QPushButton('Seçili hesabı sil')
+        close_btn=QPushButton('Kapat')
+        for b in (add_btn,rem_btn,close_btn):btn_row.addWidget(b)
+        lay.addLayout(btn_row)
+
+        def _refresh_list():
+            lst.clear()
+            for acct in self.antigravity_account_store.list_accounts():
+                item=QListWidgetItem(format_account_display(acct))
+                item.setData(Qt.UserRole,acct['id'])
+                lst.addItem(item)
+
+        def _on_add():
+            try:
+                entry=self.antigravity_account_store.add_account(
+                    lbl_edit.text().strip(),
+                    email_edit.text().strip(),
+                    kind=kind_combo.currentData(),
+                    select=False,
+                )
+                lbl_edit.clear();email_edit.clear()
+                status.setText(f"Eklendi: {format_account_display(entry)} (aktif seçim otomatik değişmedi).")
+                _refresh_list()
+                self.reload_antigravity_accounts()
+            except Exception as exc:
+                status.setText('Eklenemedi: '+str(exc))
+
+        def _on_remove():
+            cur=lst.currentItem()
+            if cur is None:
+                status.setText('Silmek için listeden bir hesap seçin.')
+                return
+            aid=cur.data(Qt.UserRole)
+            if self.antigravity_account_store.remove_account(aid):
+                status.setText('Hesap silindi (seçiliyse seçim temizlendi; otomatik başka hesap seçilmedi).')
+                _refresh_list()
+                self._sync_antigravity_state_match()
+                self.reload_antigravity_accounts()
+
+        add_btn.clicked.connect(_on_add)
+        rem_btn.clicked.connect(_on_remove)
+        close_btn.clicked.connect(dlg.accept)
+        _refresh_list()
+        dlg.exec_()
+        self._refresh_role_capabilities()
+        self._update_notice()
+
+    def verify_antigravity_session(self):
+        """Run a fresh read-only v5 health & active CLI account probe (0 inference calls)."""
+        if self._closed or _worker_running(self._antigravity_health_worker):
+            return False
+        exp=self.selected_antigravity_account()
+        self._update_notice('Resmi agy CLI aktif oturumu doğrulanıyor (0 faturalandırılabilir çağrı)…')
+        w=AntigravityHealthWorker(expected_account=exp)
+        self._antigravity_health_worker=w
+        _workers.add(w)
+        w.finished.connect(lambda worker=w:_workers.discard(worker))
+        def _done(res):
+            self._antigravity_state=dict(
+                status=res.get('status','cli_error'),
+                cli_version=res.get('cli_version'),
+                models_count=res.get('models_count'),
+                gemini_models_count=res.get('gemini_models_count'),
+                claude_models_count=res.get('claude_models_count'),
+                env_isolation=res.get('env_isolation'),
+                account_status=res.get('account_status','unverified'),
+                account_verified=bool(res.get('account_verified')),
+                account_sha256=res.get('account_sha256'),
+                account_masked=res.get('account_masked'),
+                auth_method=res.get('auth_method'),
+                auth_source=res.get('auth_source'),
+                account_identity_attestation=res.get('account_identity_attestation','unverified'),
+                account_cryptographically_attested=False,
+                account_match=res.get('account_match'),
+                observed_at_utc=res.get('observed_at_utc'),
+                error=res.get('diagnostic','') if res.get('status')!='ready' else '',
+            )
+            self._update_antigravity_session_label()
+            self._refresh_role_capabilities()
+            self._update_notice(res.get('diagnostic') or f"Antigravity oturum durumu: {res.get('status')}")
+        w.result.connect(_done)
+        w.start()
+        return True
+
+    def open_antigravity_official_login_dialog(self):
+        """Present official interactive `agy` CLI account-switch flow; never assumes success."""
+        if self.locked:
+            self._update_notice('Aktif görev çalışırken Antigravity oturum geçişi başlatılamaz.')
+            return None
+        plan=official_cli_switch_plan()
+        exp=self.selected_antigravity_account()
+        dlg=QDialog(self)
+        dlg.setWindowTitle('Resmi Antigravity CLI Oturum / Hesap Geçişi (Kullanıcı Etkileşimli)')
+        dlg.resize(680,380)
+        lay=QVBoxLayout(dlg)
+        exp_txt=format_account_display(exp) if exp is not None else 'Henüz seçilmedi (önce hesap seçin)'
+        body=QPlainTextEdit();body.setReadOnly(True)
+        body.setPlainText(
+            f"Hedeflenen (Beklenen) Hesap: {exp_txt}\n\n"
+            f"Resmi Sınır: {plan['limitation_note']}\n\n"
+            "Adımlar:\n" + '\n'.join(plan['steps']) + '\n\n'
+            f"Etkileşimli komut: {' '.join(plan['command_interactive'])}\n"
+            f"Sadece giriş komutu: {' '.join(plan['command_login_only'])}\n"
+        )
+        lay.addWidget(body,1)
+        status=QLabel('Not: Bu pencere kendi başına oturum değiştirmez; işlem bittikten sonra yeniden doğrulama zorunludur.')
+        status.setWordWrap(True);status.setTextFormat(Qt.PlainText);lay.addWidget(status)
+        btn_row=QHBoxLayout()
+        launch_btn=QPushButton('Resmi agy terminalini aç (izole ortam)')
+        reprobe_btn=QPushButton('Geri döndüm — Aktif CLI oturumunu yeniden doğrula (0 çağrı)')
+        close_btn=QPushButton('Kapat')
+        for b in (launch_btn,reprobe_btn,close_btn):btn_row.addWidget(b)
+        lay.addLayout(btn_row)
+        launch_outcome={}
+
+        def _on_launch():
+            res=launch_official_cli_login(launcher=self._antigravity_login_launcher)
+            launch_outcome.update(res)
+            # Explicitly invalidate prior verified session state so user MUST re-probe!
+            self._antigravity_state=dict(
+                status='reprobe_required',
+                account_status='reprobe_required',
+                account_verified=False,
+                account_match=False if exp is not None else None,
+                error=res.get('reason',''),
+            )
+            self._update_antigravity_session_label()
+            status.setText(res.get('reason',''))
+            self.readinessChanged.emit()
+
+        def _on_reprobe():
+            dlg.accept()
+            self.verify_antigravity_session()
+
+        launch_btn.clicked.connect(_on_launch)
+        reprobe_btn.clicked.connect(_on_reprobe)
+        close_btn.clicked.connect(dlg.reject)
+        dlg.exec_()
+        return launch_outcome
+
+    def bind_antigravity_profile(self,profile):
+        """Pin an Antigravity profile to v5 bridge + explicitly selected expected_account (fail-closed)."""
+        if not isinstance(profile,dict) or profile.get('provider')!='antigravity':
+            return copy.deepcopy(profile)
+        exp=self.selected_antigravity_account()
+        if exp is None:
+            raise ValueError(
+                'Antigravity sağlayıcısı için açık bir beklenen hesap seçilmelidir '
+                '(sessiz varsayılan hesap atanmaz; önce "Hesapları yönet…" ile hesap tanımlayıp seçin).'
+            )
+        from rea_antigravity_adapter import ACCOUNT_VERIFIED_BRIDGE, bridge_digest
+        bound=dict(
+            provider='antigravity',
+            base=None,
+            model=profile['model'],
+            context=profile.get('context',32768),
+            bridge_path=str(ACCOUNT_VERIFIED_BRIDGE.resolve()),
+            bridge_sha256=bridge_digest(ACCOUNT_VERIFIED_BRIDGE),
+            expected_account=copy.deepcopy(exp),
+        )
+        if self.policy_schema==SCHEMA:
+            bound=enrich_profile(bound)
+        return bound
+
     def provider_health_snapshot(self):
         """Return safe read-only provider capability & onboarding status (zero network/billable calls)."""
         prov,base,_=self.primary()
@@ -332,6 +801,7 @@ class RolePanel(QGroupBox):
             auth_directory=self.auth_directory,
             transfer=self._transfer_grants(),
             antigravity_state=self.antigravity_state(),
+            antigravity_expected_account=self.selected_antigravity_account(),
         )
 
     def _format_provider_health_text(self,health):
@@ -350,6 +820,14 @@ class RolePanel(QGroupBox):
                 lines.append(
                     f"  MCP köprü ({p.get('bridge_version','?')}): {p['bridge_sha256']}… · agy CLI={p.get('cli_present')}{ver_b} "
                     f"· ortam={p.get('env_isolation','—')}{cnt_b} · model_doğrulama={p.get('actual_model_verified')}"
+                )
+                exp_m=p.get('expected_account_masked') or 'SEÇİLMEDİ'
+                obs_m=p.get('observed_account_masked') or 'doğrulanmadı'
+                lines.append(
+                    f"  Hesap durumu: beklenen={exp_m} · aktif_CLI={obs_m} · eşleşme={p.get('account_match')} "
+                    f"· kanıt={p.get('account_identity_attestation','unverified')} "
+                    f"(kriptografik={p.get('account_cryptographically_attested',False)}) · "
+                    f"çoklu_hesap_API={p.get('cli_multi_account_api_supported',False)}"
                 )
             lines.append(f"  Thinking parametresi: {p.get('thinking_note','Desteklenmiyor')}")
             lines.append(f"  Rehber / Engel: {p.get('onboarding','')}")
@@ -390,7 +868,7 @@ class RolePanel(QGroupBox):
                 return
             ag_probe_btn.setEnabled(False)
             probe_status.setText('Resmî agy CLI sağlık & katalog kontrolü çalışıyor (0 faturalandırılabilir çağrı)…')
-            w=AntigravityHealthWorker()
+            w=AntigravityHealthWorker(expected_account=self.selected_antigravity_account())
             self._antigravity_health_worker=w
             _workers.add(w)
             w.finished.connect(lambda worker=w:_workers.discard(worker))
@@ -402,8 +880,19 @@ class RolePanel(QGroupBox):
                     gemini_models_count=res.get('gemini_models_count'),
                     claude_models_count=res.get('claude_models_count'),
                     env_isolation=res.get('env_isolation'),
+                    account_status=res.get('account_status','unverified'),
+                    account_verified=bool(res.get('account_verified')),
+                    account_sha256=res.get('account_sha256'),
+                    account_masked=res.get('account_masked'),
+                    auth_method=res.get('auth_method'),
+                    auth_source=res.get('auth_source'),
+                    account_identity_attestation=res.get('account_identity_attestation','unverified'),
+                    account_cryptographically_attested=False,
+                    account_match=res.get('account_match'),
+                    observed_at_utc=res.get('observed_at_utc'),
                     error=res.get('diagnostic','') if res.get('status')!='ready' else '',
                 )
+                self._update_antigravity_session_label()
                 try:
                     view.setPlainText(self._format_provider_health_text(self.provider_health_snapshot()))
                     probe_status.setText(res.get('diagnostic') or f"Durum: {res.get('status')}")
@@ -518,6 +1007,14 @@ class RolePanel(QGroupBox):
         key=row['model'].currentData()
         entry=self.catalog.get(key)
         prof=entry['profile'] if entry else None
+        if isinstance(prof,dict) and prof.get('provider')=='antigravity':
+            exp_acct=self.selected_antigravity_account()
+            if exp_acct is not None and prof.get('expected_account')!=exp_acct:
+                prof=copy.deepcopy(prof)
+                prof['expected_account']=copy.deepcopy(exp_acct)
+            elif exp_acct is None and 'expected_account' in prof:
+                prof=copy.deepcopy(prof)
+                prof.pop('expected_account',None)
         meta=entry.get('metadata') if isinstance(entry,dict) else None
         if meta is None and isinstance(entry,dict) and 'running' in entry:
             meta=dict(running=entry.get('running'))
@@ -891,18 +1388,28 @@ class RolePanel(QGroupBox):
     def test_connections(self):
         if _worker_running(self.worker):return
         seen={};profiles=[]
-        for role in ('planner','analyst','analyst-review','critic'):
-            key=self.rows[role]['model'].currentData()
-            if key in self.catalog and key not in seen:
-                seen[key]=True;profiles.append((role,self.catalog[key]['profile']))
-        for idx,combo in enumerate(self.fallback_slots,start=1):
-            key=combo.currentData()
-            if key in self.catalog and key not in seen:
-                seen[key]=True;profiles.append((f'yedek-{idx}',self.catalog[key]['profile']))
-        for role in ACTIVE_FALLBACK_ROLES:
-            for idx,key in enumerate(self.role_fallback_preferences.get(role,()),start=1):
+        try:
+            for role in ('planner','analyst','analyst-review','critic'):
+                key=self.rows[role]['model'].currentData()
                 if key in self.catalog and key not in seen:
-                    seen[key]=True;profiles.append((f'{role}-yedek-{idx}',self.catalog[key]['profile']))
+                    seen[key]=True
+                    prof=self.bind_antigravity_profile(self.catalog[key]['profile'])
+                    profiles.append((role,prof))
+            for idx,combo in enumerate(self.fallback_slots,start=1):
+                key=combo.currentData()
+                if key in self.catalog and key not in seen:
+                    seen[key]=True
+                    prof=self.bind_antigravity_profile(self.catalog[key]['profile'])
+                    profiles.append((f'yedek-{idx}',prof))
+            for role in ACTIVE_FALLBACK_ROLES:
+                for idx,key in enumerate(self.role_fallback_preferences.get(role,()),start=1):
+                    if key in self.catalog and key not in seen:
+                        seen[key]=True
+                        prof=self.bind_antigravity_profile(self.catalog[key]['profile'])
+                        profiles.append((f'{role}-yedek-{idx}',prof))
+        except ValueError as exc:
+            self._update_notice('Bağlantı testi engellendi: '+str(exc))
+            return
         if not profiles:
             self._update_notice('Test edilecek seçili model veya yedek bulunmuyor.');return
         transfer=dict(allow_goal=self.goal_grant.isChecked(),allow_task_scope=self.scope_grant.isChecked(),allow_excerpts=self.excerpt_grant.isChecked())
@@ -927,7 +1434,7 @@ class RolePanel(QGroupBox):
 
     def refresh_antigravity(self):
         if self.locked or _worker_running(self.worker):return
-        self.worker=AntigravityCatalogueWorker()
+        self.worker=AntigravityCatalogueWorker(expected_account=self.selected_antigravity_account())
         _workers.add(self.worker)
         self.worker.finished.connect(lambda w=self.worker:_workers.discard(w))
         self.worker.result.connect(self._antigravity_result)
@@ -937,6 +1444,7 @@ class RolePanel(QGroupBox):
         if self.locked:return
         if isinstance(state,dict):
             self._antigravity_state=copy.deepcopy(state)
+        self._update_antigravity_session_label()
         if entries:
             self.catalog={key:e for key,e in self.catalog.items() if e['profile']['provider']!='antigravity'}
         self._catalogue_result(entries,message)
@@ -1076,7 +1584,10 @@ class RolePanel(QGroupBox):
             if key not in self.catalog:raise ValueError(role+': kullanılabilir model seçilmedi')
             profile=copy.deepcopy(self.catalog[key]['profile'])
             chosen_ctx=row['context_opt'].currentData() if 'context_opt' in row else None
-            if (profile.get('provider')=='ollama' and row['mode'].currentData()=='manual'
+            if profile.get('provider')=='antigravity':
+                profile=self.bind_antigravity_profile(profile)
+                key=fingerprint(profile)
+            elif (profile.get('provider')=='ollama' and row['mode'].currentData()=='manual'
                     and isinstance(chosen_ctx,int) and chosen_ctx!=profile.get('context')):
                 profile.pop('capability_snapshot',None)
                 profile.pop('capability_sha256',None)
@@ -1103,22 +1614,32 @@ class RolePanel(QGroupBox):
             r_out=[]
             for idx_r,fb_key in enumerate(r_keys,start=1):
                 if fb_key not in self.catalog:raise ValueError(f'{role} {idx_r}. yedek için geçerli bir model seçin')
-                if fb_key in r_out:raise ValueError(f'{role}: aynı model birden fazla yedek sırasında seçilemez')
                 fb_prof=copy.deepcopy(self.catalog[fb_key]['profile'])
-                if self.policy_schema==SCHEMA:fb_prof=enrich_profile(fb_prof)
-                profiles[fb_key]=fb_prof
-                r_out.append(fb_key)
+                if fb_prof.get('provider')=='antigravity':
+                    fb_prof=self.bind_antigravity_profile(fb_prof)
+                    eff_fb_key=fingerprint(fb_prof)
+                else:
+                    if self.policy_schema==SCHEMA:fb_prof=enrich_profile(fb_prof)
+                    eff_fb_key=fb_key
+                if eff_fb_key in r_out:raise ValueError(f'{role}: aynı model birden fazla yedek sırasında seçilemez')
+                profiles[eff_fb_key]=fb_prof
+                r_out.append(eff_fb_key)
             per_role_doc[role]=r_out
         if self.auto_fallback.isChecked():
             for idx,combo in enumerate(self.fallback_slots,start=1):
                 fb_key=combo.currentData()
                 if fb_key is None:continue
                 if fb_key not in self.catalog:raise ValueError(f'{idx}. yedek için geçerli bir model seçin')
-                if fb_key in bench_ids:raise ValueError('Yedek listesinde aynı model birden fazla kez seçilemez')
                 fb_prof=copy.deepcopy(self.catalog[fb_key]['profile'])
-                if self.policy_schema==SCHEMA:fb_prof=enrich_profile(fb_prof)
-                profiles[fb_key]=fb_prof
-                bench_ids.append(fb_key)
+                if fb_prof.get('provider')=='antigravity':
+                    fb_prof=self.bind_antigravity_profile(fb_prof)
+                    eff_fb_key=fingerprint(fb_prof)
+                else:
+                    if self.policy_schema==SCHEMA:fb_prof=enrich_profile(fb_prof)
+                    eff_fb_key=fb_key
+                if eff_fb_key in bench_ids:raise ValueError('Yedek listesinde aynı model birden fazla kez seçilemez')
+                profiles[eff_fb_key]=fb_prof
+                bench_ids.append(eff_fb_key)
             if not bench_ids and not per_role_doc:
                 raise ValueError('Sıralı yedek etkinse en az bir ortak veya rol bazlı yedek model seçin')
             fb_doc=dict(auto_fallback=True,profiles=bench_ids)
@@ -1147,6 +1668,31 @@ class RolePanel(QGroupBox):
             self._refresh_role_capabilities()
             return
         p=validate_policy(document);self.locked=False;self.policy_schema=p['schema']
+        self._antigravity_legacy_notice=''
+        legacy_ag=inspect_legacy_antigravity_profiles(p)
+        if legacy_ag:
+            # Never silently assign an account to legacy v1..v4 profiles; surface explicit migration notice!
+            self._antigravity_legacy_notice=legacy_ag[0]['message']
+        else:
+            ag_exp=next(
+                (v.get('expected_account') for v in p['profiles'].values()
+                 if v.get('provider')=='antigravity' and isinstance(v.get('expected_account'),dict)),
+                None,
+            )
+            if ag_exp is not None:
+                found_acct=self.antigravity_account_store.find_by_sha256(ag_exp['account_sha256'])
+                if found_acct is not None:
+                    idx_a=self.antigravity_account_combo.findData(found_acct['id'])
+                    if idx_a>=0:
+                        self.antigravity_account_combo.blockSignals(True)
+                        self.antigravity_account_combo.setCurrentIndex(idx_a)
+                        self.antigravity_account_combo.blockSignals(False)
+                else:
+                    self._antigravity_legacy_notice=(
+                        f"Kayıtlı görevdeki sabitlenen Antigravity hesabı ({format_account_display(ag_exp)}) "
+                        'bu makinenin hesap listesinde kayıtlı değil; sessizce değiştirilmedi.'
+                    )
+        self._update_antigravity_session_label()
         cloud=next((v for v in p['profiles'].values() if v['provider']=='chatgpt'),None)
         if cloud:self.auth_directory=Path(cloud['auth_directory'])
         self.set_catalog([dict(id=k,label=v['model']+' — kaydedilmiş atama',profile=v) for k,v in p['profiles'].items()])
@@ -1175,6 +1721,8 @@ class RolePanel(QGroupBox):
     def reset_defaults(self):
         self.invalidate_lmstudio_refresh()
         self._antigravity_state=None
+        self._antigravity_legacy_notice=''
+        self.reload_antigravity_accounts()
         self.locked=False
         self.policy_schema=SCHEMA
         self.catalog={}
@@ -1202,7 +1750,7 @@ class RolePanel(QGroupBox):
         self.locked=locked
         if locked:
             self.invalidate_lmstudio_refresh()
-        for w in (self.enabled_box,self.refresh_button,self.ollama_button,self.chatgpt_button,self.gemini_button,self.default_button,self.proof_button,self.antigravity_button,self.auth_button,self.role_fallback_button,self.auto_fallback,self.allow_ollama_load,self.goal_grant,self.scope_grant,self.excerpt_grant):w.setEnabled(not locked)
+        for w in (self.enabled_box,self.refresh_button,self.ollama_button,self.chatgpt_button,self.gemini_button,self.default_button,self.proof_button,self.antigravity_button,self.antigravity_account_combo,self.antigravity_manage_accounts_button,self.antigravity_verify_account_button,self.antigravity_login_button,self.auth_button,self.role_fallback_button,self.auto_fallback,self.allow_ollama_load,self.goal_grant,self.scope_grant,self.excerpt_grant):w.setEnabled(not locked)
         for combo in self.fallback_slots:combo.setEnabled(not locked)
         for role,row in self.rows.items():
             for key in ('mode','calls','pin'):row[key].setEnabled(not locked)

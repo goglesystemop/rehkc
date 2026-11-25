@@ -259,38 +259,48 @@ class AntigravityRoleTests(unittest.TestCase):
         import time
         from PyQt5.QtTest import QTest
         from PyQt5.QtWidgets import QApplication
+        from rea_antigravity_accounts import AntigravityAccountStore
         from rehkc_role_panel import RolePanel
         self.qt_app=app=QApplication.instance() or QApplication([])
-        panel=RolePanel(lambda:("lmstudio","http://127.0.0.1:1234","local-fixture"))
-        self.addCleanup(panel.close)
-        panel.show();app.processEvents()
-        local=enrich_profile(dict(provider="lmstudio",base="http://127.0.0.1:1234",model="local-fixture",
-            context=16384,runtime=dict(id="local-fixture",config=dict(context_length=16384))))
-        panel.set_catalog([dict(id="local",profile=local,label="fixture")])
-        with patch("rea_antigravity_adapter.list_models",return_value={MODEL:"Sonnet"}) as catalog:
-            panel.antigravity_button.click()
-            deadline=time.monotonic()+3
-            while "Antigravity MCP karar modeli seçilebilir" not in panel.notice.text():
-                if time.monotonic()>deadline:self.fail(panel.notice.text())
-                QTest.qWait(20)
-            panel.worker.wait(1000)
-            catalog.assert_called_once()
-        self.assertIn("Antigravity MCP karar modeli seçilebilir",panel.notice.text())
-        self.assertEqual(len(panel.catalog),2)
-        row=panel.rows["planner"];row["mode"].setCurrentIndex(1)
-        row["provider"].setCurrentIndex(row["provider"].findData("antigravity"))
-        row["pin"].setChecked(True)
-        self.assertEqual(row["model"].currentText(),MODEL)
-        panel.goal_grant.setChecked(True)
-        panel.scope_grant.setChecked(True)
-        assigned=panel.document(TARGET)
-        self.assertEqual(assigned["profiles"][assigned["roles"]["planner"]["profile"]]["provider"],"antigravity")
-        before=copy.deepcopy(panel.catalog)
-        panel.set_locked(True);panel._antigravity_result([],"late")
-        self.assertEqual(panel.catalog,before)
-        self.assertFalse(panel.antigravity_button.isEnabled())
-        self.assertIsNotNone(panel.windowHandle())
-        print("QT_PLATFORM="+app.platformName(),flush=True)
+        with tempfile.TemporaryDirectory() as acct_tmp:
+            acct_store=AntigravityAccountStore(Path(acct_tmp))
+            acct_store.add_account("Normal Test", "normal-test@example.test", kind="normal", select=True)
+            panel=RolePanel(
+                lambda:("lmstudio","http://127.0.0.1:1234","local-fixture"),
+                antigravity_account_store=acct_store,
+            )
+            self.addCleanup(panel.close)
+            panel.show();app.processEvents()
+            local=enrich_profile(dict(provider="lmstudio",base="http://127.0.0.1:1234",model="local-fixture",
+                context=16384,runtime=dict(id="local-fixture",config=dict(context_length=16384))))
+            panel.set_catalog([dict(id="local",profile=local,label="fixture")])
+            with patch("rea_antigravity_adapter.list_models",return_value={MODEL:"Sonnet"}) as catalog:
+                panel.antigravity_button.click()
+                deadline=time.monotonic()+3
+                while "Antigravity MCP karar modeli seçilebilir" not in panel.notice.text():
+                    if time.monotonic()>deadline:self.fail(panel.notice.text())
+                    QTest.qWait(20)
+                panel.worker.wait(1000)
+                catalog.assert_called_once()
+            self.assertIn("Antigravity MCP karar modeli seçilebilir",panel.notice.text())
+            self.assertEqual(len(panel.catalog),2)
+            row=panel.rows["planner"];row["mode"].setCurrentIndex(1)
+            row["provider"].setCurrentIndex(row["provider"].findData("antigravity"))
+            row["pin"].setChecked(True)
+            self.assertEqual(row["model"].currentText(),MODEL)
+            panel.goal_grant.setChecked(True)
+            panel.scope_grant.setChecked(True)
+            assigned=panel.document(TARGET)
+            p_prof=assigned["profiles"][assigned["roles"]["planner"]["profile"]]
+            self.assertEqual(p_prof["provider"],"antigravity")
+            self.assertIn("expected_account",p_prof)
+            before=copy.deepcopy(panel.catalog)
+            panel.set_locked(True);panel._antigravity_result([],"late")
+            self.assertEqual(panel.catalog,before)
+            self.assertFalse(panel.antigravity_button.isEnabled())
+            self.assertFalse(panel.antigravity_account_combo.isEnabled())
+            self.assertIsNotNone(panel.windowHandle())
+            print("QT_PLATFORM="+app.platformName(),flush=True)
 
     def test_inflight_cancellation_kills_process_group_and_marks_unresolved_without_retry(self):
         import signal
@@ -2577,6 +2587,10 @@ for line in sys.stdin:
                 "recommended_next_steps": ["Done"],
                 "limitations": ["Fixture"],
             }
+            from rea_antigravity_accounts import expected_account_binding
+            exp_cli = expected_account_binding("cli.r4@example.invalid", label="R4 CLI", kind="normal")
+            exp_cli_sha = exp_cli["account_sha256"]
+            exp_cli_masked = exp_cli["masked_email"]
             br_eng = root / "br_cli_eng.py"
             br_eng.write_text(
                 "#!/usr/bin/env python3\n"
@@ -2591,10 +2605,12 @@ for line in sys.stdin:
                 "    elif req.get('method') == 'tools/call':\n"
                 "        name = req['params']['name']\n"
                 "        with log.open('a') as f: f.write(name + '\\n')\n"
-                "        if name == 'antigravity_models':\n"
+                "        if name == 'antigravity_health':\n"
+                f"            sys.stdout.write(json.dumps({{'jsonrpc':'2.0','id':2,'result':{{'content':[{{'type':'text','text':json.dumps({{'schema':'ankare.antigravity-health/2','status':'ready','authenticated':True,'account_status':'verified','account_verified':True,'account_sha256':{exp_cli_sha!r},'account_masked':{exp_cli_masked!r},'account_match':True,'models':{{{MODEL!r}:'Sonnet'}}}})}}],'isError':False}}}}) + '\\n')\n"
+                "        elif name == 'antigravity_models':\n"
                 f"            sys.stdout.write(json.dumps({{'jsonrpc':'2.0','id':2,'result':{{'content':[{{'type':'text','text':json.dumps({{'models':{{{MODEL!r}:'Sonnet'}}}})}}],'isError':False}}}}) + '\\n')\n"
                 "        else:\n"
-                f"            sys.stdout.write(json.dumps({{'jsonrpc':'2.0','id':2,'result':{{'content':[{{'type':'text','text':json.dumps({{'requested_model':{MODEL!r},'role':'assistant-engineer','structured_output':{json.dumps(eng_out)},'usage':{{'total_tokens':14}}}})}}],'isError':False}}}}) + '\\n')\n"
+                f"            sys.stdout.write(json.dumps({{'jsonrpc':'2.0','id':2,'result':{{'content':[{{'type':'text','text':json.dumps({{'requested_model':{MODEL!r},'role':'assistant-engineer','expected_account_sha256':{exp_cli_sha!r},'observed_account_sha256':{exp_cli_sha!r},'observed_account_masked':{exp_cli_masked!r},'account_verified':True,'structured_output':{json.dumps(eng_out)},'usage':{{'total_tokens':14}}}})}}],'isError':False}}}}) + '\\n')\n"
                 "        sys.stdout.flush()\n",
                 encoding="utf-8",
             )
@@ -2602,7 +2618,8 @@ for line in sys.stdin:
 
             prof = enrich_profile(dict(
                 provider="antigravity", base=None, model=MODEL, context=16384,
-                bridge_path=str(DEFAULT_BRIDGE.resolve()), bridge_sha256=ag.BRIDGE_SHA256,
+                bridge_path=str(ag.V5_BRIDGE.resolve()), bridge_sha256=ag.V5_BRIDGE_SHA256,
+                expected_account=exp_cli,
             ))
             pid_key = fingerprint(prof)
             pol = validate_policy({
@@ -2678,7 +2695,7 @@ for line in sys.stdin:
 
             real_popen = subprocess.Popen
             def _redir_eng(cmd, *a, **kw):
-                if isinstance(cmd, (list, tuple)) and len(cmd) >= 2 and str(cmd[1]).endswith("ankare_antigravity_mcp_bridge_v4.py"):
+                if isinstance(cmd, (list, tuple)) and len(cmd) >= 2 and str(cmd[1]).endswith(("ankare_antigravity_mcp_bridge_v4.py", "ankare_antigravity_mcp_bridge_v5.py")):
                     cmd = [cmd[0], str(br_eng), *cmd[2:]]
                 return real_popen(cmd, *a, **kw)
 
@@ -2696,7 +2713,7 @@ for line in sys.stdin:
                     eng_cli.main(["invoke", "--job-dir", str(job_dir), "--purpose", "CLI check", "--focus-refs", str(ev_cli)])
             self.assertEqual(sx.exception.code, 1)
             self.assertIn("AnalysisStopped", err1.getvalue())
-            self.assertEqual(eng_log.read_text().splitlines(), ["antigravity_models"])
+            self.assertEqual(eng_log.read_text().splitlines(), ["antigravity_health"])
 
             # Attempt 2 via real CLI with --nonce omitted (default None): resumes cleanly under max_invocations=1!
             out2, err2 = io.StringIO(), io.StringIO()
@@ -2741,10 +2758,12 @@ for line in sys.stdin:
                 "    elif req.get('method') == 'tools/call':\n"
                 "        name = req['params']['name']\n"
                 "        with log.open('a') as f: f.write(name + '\\n')\n"
-                "        if name == 'antigravity_models':\n"
+                "        if name == 'antigravity_health':\n"
+                f"            sys.stdout.write(json.dumps({{'jsonrpc':'2.0','id':2,'result':{{'content':[{{'type':'text','text':json.dumps({{'schema':'ankare.antigravity-health/2','status':'ready','authenticated':True,'account_status':'verified','account_verified':True,'account_sha256':{exp_cli_sha!r},'account_masked':{exp_cli_masked!r},'account_match':True,'models':{{{MODEL!r}:'Sonnet'}}}})}}],'isError':False}}}}) + '\\n')\n"
+                "        elif name == 'antigravity_models':\n"
                 f"            sys.stdout.write(json.dumps({{'jsonrpc':'2.0','id':2,'result':{{'content':[{{'type':'text','text':json.dumps({{'models':{{{MODEL!r}:'Sonnet'}}}})}}],'isError':False}}}}) + '\\n')\n"
                 "        else:\n"
-                f"            sys.stdout.write(json.dumps({{'jsonrpc':'2.0','id':2,'result':{{'content':[{{'type':'text','text':json.dumps({{'requested_model':{MODEL!r},'role':'planner','structured_output':{json.dumps(replan_dec)},'usage':{{'total_tokens':16}}}})}}],'isError':False}}}}) + '\\n')\n"
+                f"            sys.stdout.write(json.dumps({{'jsonrpc':'2.0','id':2,'result':{{'content':[{{'type':'text','text':json.dumps({{'requested_model':{MODEL!r},'role':'planner','expected_account_sha256':{exp_cli_sha!r},'observed_account_sha256':{exp_cli_sha!r},'observed_account_masked':{exp_cli_masked!r},'account_verified':True,'structured_output':{json.dumps(replan_dec)},'usage':{{'total_tokens':16}}}})}}],'isError':False}}}}) + '\\n')\n"
                 "        sys.stdout.flush()\n",
                 encoding="utf-8",
             )
@@ -2783,9 +2802,12 @@ for line in sys.stdin:
                     if isinstance(payload, dict) and payload.get("phase") == "mcp_dispatch_started":
                         crp1.master.stop.set()
                     return orig_rp_emit(payload)
+                def _redir_rep(cmd, *a, **kw):
+                    if isinstance(cmd, (list, tuple)) and len(cmd) >= 2 and str(cmd[1]).endswith(("ankare_antigravity_mcp_bridge_v4.py", "ankare_antigravity_mcp_bridge_v5.py")):
+                        cmd = [cmd[0], str(br_rep), *cmd[2:]]
+                    return real_popen(cmd, *a, **kw)
                 with patch.object(pl_rp, "_emit_event", side_effect=_cancel_replan), \
-                     patch.object(ag, "trusted_bridge", return_value=br_rep), \
-                     patch.object(ag, "bridge_digest", return_value=ag.BRIDGE_SHA256):
+                     patch.object(ag.subprocess, "Popen", side_effect=_redir_rep):
                     with self.assertRaises(AnalysisStopped):
                         loop_rp1.complete_critic_followup(critique, cr_id)
                 crp1.close(completed=False)
@@ -2796,8 +2818,7 @@ for line in sys.stdin:
                                       configuration=cfg_rp, window_seconds=15, budgets={"model_calls": 6, "tokens": 524288})
                 roles_rp2.bind(crp2, prep_rp2)
                 loop_rp2 = LlmAnalysis(crp2.master, roles_rp2, None, "Replan R4")
-                with patch.object(ag, "trusted_bridge", return_value=br_rep), \
-                     patch.object(ag, "bridge_digest", return_value=ag.BRIDGE_SHA256):
+                with patch.object(ag.subprocess, "Popen", side_effect=_redir_rep):
                     loop_rp2.complete_critic_followup(critique, cr_id)
                 self.assertEqual(loop_rp2.followup_state, "planner_declined_or_failed")
                 self.assertEqual(st_rep.read(run_rp, crp2.master.digest, "model_failure"), [])
@@ -3449,6 +3470,10 @@ for line in sys.stdin:
                 "recommended_next_steps": ["Done"],
                 "limitations": ["Fixture"],
             }
+            from rea_antigravity_accounts import expected_account_binding as _exp_bind_r5
+            exp_r5 = _exp_bind_r5("cli.r5@example.invalid", label="R5 CLI", kind="normal")
+            exp_r5_sha = exp_r5["account_sha256"]
+            exp_r5_masked = exp_r5["masked_email"]
             br = root / "eng_r5_bridge.py"
             br.write_text(
                 "#!/usr/bin/env python3\n"
@@ -3464,11 +3489,16 @@ for line in sys.stdin:
                 "        name = req['params']['name']\n"
                 "        args = req['params'].get('arguments') or {}\n"
                 "        with log.open('a') as f: f.write(f\"{name}:{args.get('model','')}\\n\")\n"
-                "        if name == 'antigravity_models':\n"
+                "        if name == 'antigravity_health':\n"
+                f"            sys.stdout.write(json.dumps({{'jsonrpc':'2.0','id':2,'result':{{'content':[{{'type':'text','text':json.dumps({{'schema':'ankare.antigravity-health/2','status':'ready','authenticated':True,'account_status':'verified','account_verified':True,'account_sha256':{exp_r5_sha!r},'account_masked':{exp_r5_masked!r},'account_match':True,'models':{{{MODEL_A!r}:'A',{MODEL_B!r}:'B',{MODEL_C!r}:'C'}}}})}}],'isError':False}}}}) + '\\n')\n"
+                "        elif name == 'antigravity_models':\n"
                 f"            sys.stdout.write(json.dumps({{'jsonrpc':'2.0','id':2,'result':{{'content':[{{'type':'text','text':json.dumps({{'models':{{{MODEL_A!r}:'A',{MODEL_B!r}:'B',{MODEL_C!r}:'C'}}}})}}],'isError':False}}}}) + '\\n')\n"
                 "        else:\n"
                 f"            m = args.get('model') or {MODEL_A!r}\n"
-                f"            sys.stdout.write(json.dumps({{'jsonrpc':'2.0','id':2,'result':{{'content':[{{'type':'text','text':json.dumps({{'requested_model':m,'role':'assistant-engineer','structured_output':{json.dumps(eng_out)},'usage':{{'total_tokens':16}}}})}}],'isError':False}}}}) + '\\n')\n"
+                f"            payload = {{'requested_model':m,'role':'assistant-engineer','structured_output':{json.dumps(eng_out)},'usage':{{'total_tokens':16}}}}\n"
+                "            if args.get('expected_account_sha256'):\n"
+                f"                payload.update(expected_account_sha256={exp_r5_sha!r},observed_account_sha256={exp_r5_sha!r},observed_account_masked={exp_r5_masked!r},account_verified=True)\n"
+                "            sys.stdout.write(json.dumps({'jsonrpc':'2.0','id':2,'result':{'content':[{'type':'text','text':json.dumps(payload)}],'isError':False}}) + '\\n')\n"
                 "        sys.stdout.flush()\n",
                 encoding="utf-8",
             )
@@ -3479,10 +3509,17 @@ for line in sys.stdin:
                     provider="antigravity", base=None, model=m, context=16384,
                     bridge_path=str(DEFAULT_BRIDGE.resolve()), bridge_sha256=ag.BRIDGE_SHA256,
                 ))
+            def _prof_v5(m):
+                return enrich_profile(dict(
+                    provider="antigravity", base=None, model=m, context=16384,
+                    bridge_path=str(ag.V5_BRIDGE.resolve()), bridge_sha256=ag.V5_BRIDGE_SHA256,
+                    expected_account=exp_r5,
+                ))
             p_a, p_b, p_c = _prof(MODEL_A), _prof(MODEL_B), _prof(MODEL_C)
+            p_a_v5, p_b_v5 = _prof_v5(MODEL_A), _prof_v5(MODEL_B)
             real_popen = subprocess.Popen
             def _redir(cmd, *a, **kw):
-                if isinstance(cmd, (list, tuple)) and len(cmd) >= 2 and str(cmd[1]).endswith("ankare_antigravity_mcp_bridge_v4.py"):
+                if isinstance(cmd, (list, tuple)) and len(cmd) >= 2 and str(cmd[1]).endswith(("ankare_antigravity_mcp_bridge_v4.py", "ankare_antigravity_mcp_bridge_v5.py")):
                     cmd = [cmd[0], str(br), *cmd[2:]]
                 return real_popen(cmd, *a, **kw)
 
@@ -3603,7 +3640,7 @@ for line in sys.stdin:
             fake_eng_r5.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
             fake_eng_r5.chmod(0o755)
             eng_pol_cli = default_engineer_policy(
-                sha, mode=MODE_REVIEW_ONLY, profile=p_a,
+                sha, mode=MODE_REVIEW_ONLY, profile=p_a_v5,
                 transfer={"allow_goal": True, "allow_excerpts": False, "allow_task_scope": True},
             )
             eng_pol_cli["max_invocations"] = 1
@@ -3615,7 +3652,7 @@ for line in sys.stdin:
                         "full_intervention": False, "rule": "manual-pinned"}
                     for r in _ROLES
                 },
-                "profiles": {"p_a": p_a},
+                "profiles": {"p_a": p_a_v5},
                 "authority": copy.deepcopy(_AUTH),
                 "transfer": {"allow_goal": True, "allow_excerpts": False, "allow_task_scope": True},
             }, sha)
@@ -3671,7 +3708,7 @@ for line in sys.stdin:
                         "--purpose", "CLI R5 review", "--focus-refs", str(ev_cli),
                     ])
             self.assertEqual(sx_r5.exception.code, 1)
-            reassign_engineer_model(db_cli, run_cli, p_b, reason="cli_reassign_a_to_b")
+            reassign_engineer_model(db_cli, run_cli, p_b_v5, reason="cli_reassign_a_to_b")
             out_buf2 = io.StringIO()
             err_buf2 = io.StringIO()
             with patch.object(ag.subprocess, "Popen", side_effect=_redir), \

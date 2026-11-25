@@ -396,7 +396,7 @@ ENGINEER_PROVIDER_CONTRACTS = {
 def probe_engineer_providers(*, lmstudio_base='http://127.0.0.1:1234', lmstudio_state=None,
                              ollama_base='http://127.0.0.1:11434', auth_directory=None,
                              api_key_env='GEMINI_API_KEY', transfer=None,
-                             antigravity_state=None):
+                             antigravity_state=None, antigravity_expected_account=None):
     """Read-only provider readiness & capability matrix for Yardımcı Mühendis.
 
     Zero network requests, zero billable calls, zero token refreshes, zero secret leaks,
@@ -412,6 +412,7 @@ def probe_engineer_providers(*, lmstudio_base='http://127.0.0.1:1234', lmstudio_
         api_key_env=api_key_env,
         transfer=transfer,
         antigravity_state=antigravity_state,
+        antigravity_expected_account=antigravity_expected_account,
     )
     codex = probe_codex_gateway_status()
     cloud_consent_ok = bool(health.get('cloud_consent_ok'))
@@ -441,6 +442,17 @@ def probe_engineer_providers(*, lmstudio_base='http://127.0.0.1:1234', lmstudio_
             entry['models_count'] = base_info.get('models_count')
             entry['gemini_models_count'] = base_info.get('gemini_models_count')
             entry['claude_models_count'] = base_info.get('claude_models_count')
+            entry['expected_account_selected'] = base_info.get('expected_account_selected', False)
+            entry['expected_account_masked'] = base_info.get('expected_account_masked')
+            entry['expected_account_sha256'] = base_info.get('expected_account_sha256')
+            entry['observed_account_masked'] = base_info.get('observed_account_masked')
+            entry['observed_account_sha256'] = base_info.get('observed_account_sha256')
+            entry['account_status'] = base_info.get('account_status')
+            entry['account_verified'] = base_info.get('account_verified', False)
+            entry['account_match'] = base_info.get('account_match')
+            entry['account_identity_attestation'] = base_info.get('account_identity_attestation')
+            entry['account_cryptographically_attested'] = False
+            entry['cli_multi_account_api_supported'] = False
             entry['attested_model'] = None
             entry['actual_model_verified'] = False
         elif key == 'codex_bican':
@@ -1561,6 +1573,7 @@ def invoke_engineer(coordinator, purpose, *, focus_refs=(), request_nonce=None,
         definite_rejection = (
             err_type == 'ProviderRejected'
             and 'identity' not in err_reason
+            and 'account' not in err_reason
             and 'completed' not in err_reason
         )
         if request_nonce is None or not definite_rejection or tid == saved_admitted_tk or tid == metered_info['task_key']:
@@ -2775,6 +2788,8 @@ def reassign_engineer_model(state_path, run_id, new_profile, *, reason='operator
                 'context': previous_profile.get('context'),
                 'capability_sha256': previous_profile.get('capability_sha256'),
                 'profile_sha256': fingerprint(previous_profile),
+                **({'expected_account': copy.deepcopy(previous_profile['expected_account'])}
+                   if previous_profile.get('expected_account') is not None else {}),
             },
             'new_model': {
                 'provider': normalized['provider'],
@@ -2784,6 +2799,8 @@ def reassign_engineer_model(state_path, run_id, new_profile, *, reason='operator
                 'context': normalized.get('context'),
                 'capability_sha256': normalized.get('capability_sha256'),
                 'profile_sha256': fingerprint(normalized),
+                **({'expected_account': copy.deepcopy(normalized['expected_account'])}
+                   if normalized.get('expected_account') is not None else {}),
             },
             'reason': reason.strip(),
             'operator_authorized': True,

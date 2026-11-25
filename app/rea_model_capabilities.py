@@ -64,13 +64,16 @@ def cloud_snapshot(profile):
 
 
 def antigravity_snapshot(profile):
-    return dict(schema='rea.model-capability/1',provider='antigravity',
+    snap = dict(schema='rea.model-capability/1',provider='antigravity',
         transport=ANTIGRAVITY_TRANSPORT,source='agy models',
         model=profile['model'],bridge_sha256=profile['bridge_sha256'],
         declared_reasoning=declared_reasoning(None),
         adapter=dict(mode='legacy',requested_reasoning=None,wire={'json_schema':True},
                      selectable_reasoning=[]),
         inference=dict(state='transport_smoke_test_only',reasoning_options=[]))
+    if 'expected_account' in profile and profile['expected_account'] is not None:
+        snap['expected_account'] = copy.deepcopy(profile['expected_account'])
+    return snap
 
 
 def ollama_snapshot(profile):

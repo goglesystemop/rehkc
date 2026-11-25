@@ -299,9 +299,17 @@ class TestStage6ACloudAndScopedEdit(unittest.TestCase):
             self.assertFalse(rec_g['consent']['allow_excerpts'])
             self.assertFalse(rec_g['consent']['global_default_changed'])
 
-            # 3. Antigravity when agy CLI unavailable -> BLOCKED_CLI_UNAVAILABLE, 0 inference calls!
-            with patch('rea_cloud_live_acceptance.ag_list_models', side_effect=RuntimeError('catalogue unavailable')):
-                rec_a = run_single_provider_live_acceptance('antigravity', work_dir=root, explicit_consent=True)
+            # 3a. Antigravity without explicit expected_account -> BLOCKED_NO_EXPECTED_ACCOUNT, 0 calls!
+            rec_a0 = run_single_provider_live_acceptance('antigravity', work_dir=root, explicit_consent=True)
+            self.assertEqual(rec_a0['status'], 'BLOCKED_NO_EXPECTED_ACCOUNT')
+            self.assertEqual(rec_a0['live_calls_attempted'], 0)
+
+            # 3b. Antigravity with expected_account when agy CLI unavailable -> BLOCKED_CLI_UNAVAILABLE, 0 calls!
+            with patch('rea_cloud_live_acceptance.ag_probe_health', side_effect=RuntimeError('catalogue unavailable')):
+                rec_a = run_single_provider_live_acceptance(
+                    'antigravity', work_dir=root, explicit_consent=True,
+                    expected_account='normal.stage6a@example.invalid',
+                )
             self.assertEqual(rec_a['status'], 'BLOCKED_CLI_UNAVAILABLE')
             self.assertEqual(rec_a['live_calls_attempted'], 0)
 

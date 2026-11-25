@@ -31,12 +31,87 @@ PREVIOUS_BRIDGE = Path(__file__).with_name("ankare_antigravity_mcp_bridge_v2.py"
 PREVIOUS_BRIDGE_SHA256 = "66a0ba705af723bd7f9a5590ff2f2a9a8dd3e75f2c0aef3a341af4d04b67f4e1"
 V3_BRIDGE = Path(__file__).with_name("ankare_antigravity_mcp_bridge_v3.py")
 V3_BRIDGE_SHA256 = "7ff0fdc53cae142505df957dce7a9e50da854b4886938cd61d82f1734d659ee7"
-DEFAULT_BRIDGE = Path(__file__).with_name("ankare_antigravity_mcp_bridge_v4.py")
-BRIDGE_SHA256 = "342192206417289416ad79dcb63f732af54b7a7c50b71006db8c0423f0c2d5be"
+V4_BRIDGE = Path(__file__).with_name("ankare_antigravity_mcp_bridge_v4.py")
+V4_BRIDGE_SHA256 = "342192206417289416ad79dcb63f732af54b7a7c50b71006db8c0423f0c2d5be"
+DEFAULT_BRIDGE = V4_BRIDGE
+BRIDGE_SHA256 = V4_BRIDGE_SHA256
 BRIDGE_VERSION = "v4"
+V5_BRIDGE = Path(__file__).with_name("ankare_antigravity_mcp_bridge_v5.py")
+V5_BRIDGE_SHA256 = "23101630d8667a4f0830a775f4754055417b294993a2c6c5813d8e00fe7b0451"
+ACCOUNT_VERIFIED_BRIDGE = V5_BRIDGE
+ACCOUNT_VERIFIED_BRIDGE_SHA256 = V5_BRIDGE_SHA256
+ACCOUNT_VERIFIED_BRIDGE_VERSION = "v5"
 MAX_INPUT_V1 = 12000
 MAX_INPUT_V2 = 30000
 DECISION_READY = "Antigravity MCP rol çağrısı kullanılabilir; CLI model kimliği bağımsız doğrulanmaz."
+
+_ACCOUNT_TERMINAL_ERROR_CODES = frozenset((
+    "expected_account_required",
+    "account_mismatch",
+    "account_unverified",
+    "account_conflicting",
+    "cli_session_busy",
+    "concurrent_different_account_blocked",
+))
+
+# Process-wide lease for the single global `agy` CLI session: prevents concurrent
+# multi-account interleaving across threads/roles/adapters in the same process.
+_CLI_LEASE_LOCK = threading.Lock()
+_CLI_LEASE_ACTIVE_ACCOUNT = None
+_CLI_LEASE_OWNER_THREAD = None
+
+
+@contextmanager
+def _acquire_cli_session_lease(expected_account_sha256):
+    """Process-wide exclusive lease for global `agy` CLI dispatches.
+
+    Because official `agy` CLI has no multi-account isolation, concurrent dispatches
+    targeting a different account fail closed immediately, and concurrent dispatches
+    for the same account are also blocked fail-closed to prevent session races.
+    """
+    global _CLI_LEASE_ACTIVE_ACCOUNT, _CLI_LEASE_OWNER_THREAD
+    with _CLI_LEASE_LOCK:
+        if _CLI_LEASE_OWNER_THREAD is not None:
+            if (_CLI_LEASE_ACTIVE_ACCOUNT is not None
+                    and expected_account_sha256 is not None
+                    and _CLI_LEASE_ACTIVE_ACCOUNT != expected_account_sha256):
+                raise ProviderRejected(
+                    "Eşzamanlı farklı Antigravity hesap çağrısı engellendi: resmi agy CLI tek küresel oturum kullanır",
+                    {
+                        "transport": MCP_TRANSPORT,
+                        "mcp_tool": "antigravity_complete",
+                        "terminal_event": "error",
+                        "http_status": 403,
+                        "error_code": "concurrent_different_account_blocked",
+                        "source": "pre_dispatch_account_gate",
+                        "expected_account_sha256": expected_account_sha256,
+                        "active_lease_account_sha256": _CLI_LEASE_ACTIVE_ACCOUNT,
+                        "pre_dispatch_blocked": True,
+                    },
+                )
+            raise ProviderRejected(
+                "Antigravity küresel CLI oturumu başka bir aktif çağrı tarafından kullanılıyor",
+                {
+                    "transport": MCP_TRANSPORT,
+                    "mcp_tool": "antigravity_complete",
+                    "terminal_event": "error",
+                    "http_status": 403,
+                    "error_code": "cli_session_busy",
+                    "source": "pre_dispatch_account_gate",
+                    "expected_account_sha256": expected_account_sha256,
+                    "active_lease_account_sha256": _CLI_LEASE_ACTIVE_ACCOUNT,
+                    "pre_dispatch_blocked": True,
+                },
+            )
+        _CLI_LEASE_OWNER_THREAD = threading.get_ident()
+        _CLI_LEASE_ACTIVE_ACCOUNT = expected_account_sha256
+    try:
+        yield
+    finally:
+        with _CLI_LEASE_LOCK:
+            if _CLI_LEASE_OWNER_THREAD == threading.get_ident():
+                _CLI_LEASE_OWNER_THREAD = None
+                _CLI_LEASE_ACTIVE_ACCOUNT = None
 
 
 def bridge_digest(path):
@@ -48,7 +123,8 @@ def bridge_digest(path):
 
 def trusted_bridge(path):
     path = Path(path).resolve(strict=True)
-    known = {DEFAULT_BRIDGE.absolute(): BRIDGE_SHA256,
+    known = {V5_BRIDGE.absolute(): V5_BRIDGE_SHA256,
+             DEFAULT_BRIDGE.absolute(): BRIDGE_SHA256,
              V3_BRIDGE.absolute(): V3_BRIDGE_SHA256,
              PREVIOUS_BRIDGE.absolute(): PREVIOUS_BRIDGE_SHA256,
              LEGACY_BRIDGE.absolute(): LEGACY_BRIDGE_SHA256}
@@ -58,7 +134,14 @@ def trusted_bridge(path):
 
 
 def _is_typed_terminal_bridge(path):
-    return Path(path).resolve() in (DEFAULT_BRIDGE.resolve(), V3_BRIDGE.resolve())
+    return Path(path).resolve() in (V5_BRIDGE.resolve(), DEFAULT_BRIDGE.resolve(), V3_BRIDGE.resolve())
+
+
+def is_account_verifying_bridge(path):
+    try:
+        return Path(path).resolve() == V5_BRIDGE.resolve()
+    except OSError:
+        return False
 
 
 _ACTIVE_CHECK = threading.local()
@@ -569,19 +652,23 @@ def mcp_call(path, name, arguments=None, *, timeout=40, check=None):
             terminal = json.loads(raw_text)
         except (TypeError, ValueError):
             terminal = None
-        expected_keys = {
+        expected_keys_v1 = {
             "schema", "category", "http_status", "error_code",
             "terminal_event", "source", "requested_model",
         }
+        expected_keys_v2 = expected_keys_v1 | {
+            "pre_dispatch_blocked", "expected_account_sha256",
+            "observed_account_sha256", "observed_account_masked", "account_status",
+        }
         if (_is_typed_terminal_bridge(path)
                 and isinstance(terminal, dict)
-                and set(terminal) == expected_keys
-                and terminal.get("schema") == "ankare.antigravity-terminal-error/1"
                 and terminal.get("category") == "provider_rejected"
-                and terminal.get("terminal_event") == "error"
-                and terminal.get("source") == "official_cli_terminal_exit"):
+                and terminal.get("terminal_event") == "error"):
             req_model = (arguments or {}).get("model") if name == "antigravity_complete" else None
-            if terminal.get("requested_model") == req_model:
+            if (set(terminal) == expected_keys_v1
+                    and terminal.get("schema") == "ankare.antigravity-terminal-error/1"
+                    and terminal.get("source") == "official_cli_terminal_exit"
+                    and terminal.get("requested_model") == req_model):
                 st = terminal.get("http_status")
                 code = terminal.get("error_code")
                 prov = {
@@ -601,6 +688,31 @@ def mcp_call(path, name, arguments=None, *, timeout=40, check=None):
                     )
                 if name == "antigravity_complete" and st == 404 and code == "model_not_found":
                     raise ProviderRejected("Antigravity model not found (HTTP 404)", prov)
+            elif (is_account_verifying_bridge(path)
+                    and set(terminal) == expected_keys_v2
+                    and terminal.get("schema") == "ankare.antigravity-terminal-error/2"
+                    and terminal.get("source") == "pre_dispatch_account_gate"
+                    and terminal.get("pre_dispatch_blocked") is True
+                    and terminal.get("requested_model") == req_model
+                    and terminal.get("error_code") in _ACCOUNT_TERMINAL_ERROR_CODES):
+                code = terminal.get("error_code")
+                prov = {
+                    "transport": MCP_TRANSPORT,
+                    "mcp_tool": name,
+                    "terminal_event": "error",
+                    "error_code": code,
+                    "http_status": terminal.get("http_status", 403),
+                    "source": "pre_dispatch_account_gate",
+                    "requested_model": req_model,
+                    "pre_dispatch_blocked": True,
+                    "expected_account_sha256": terminal.get("expected_account_sha256"),
+                    "observed_account_sha256": terminal.get("observed_account_sha256"),
+                    "observed_account_masked": terminal.get("observed_account_masked"),
+                    "account_status": terminal.get("account_status"),
+                }
+                raise ProviderRejected(
+                    f"Antigravity pre-dispatch account gate blocked ({code})", prov
+                )
         raise InferenceUnresolved("Antigravity MCP reported failure (no automatic retry)",
                                   {"transport": MCP_TRANSPORT, "mcp_tool": name,
                                    "error": str(raw_text)[:350]})
@@ -618,17 +730,36 @@ def mcp_call(path, name, arguments=None, *, timeout=40, check=None):
 _REAL_MCP_CALL = mcp_call
 
 
-def probe_health(path=DEFAULT_BRIDGE, *, timeout=35, check=None):
-    """Read-only official Antigravity CLI version, env isolation & catalogue check (0 inference)."""
+def probe_health(path=DEFAULT_BRIDGE, *, expected_account=None, expected_account_sha256=None,
+                 timeout=35, check=None):
+    """Read-only official Antigravity CLI version, env isolation, catalogue & account check (0 inference)."""
     eff_check = check if check is not None else getattr(_ACTIVE_CHECK, "fn", None)
     if callable(eff_check):
         eff_check()
     path = trusted_bridge(path)
+    args = {}
+    eff_sha = expected_account_sha256
+    if expected_account is not None:
+        from rea_antigravity_accounts import expected_account_binding
+        binding = expected_account_binding(expected_account)
+        if eff_sha is not None and eff_sha != binding["account_sha256"]:
+            raise ValueError("Conflicting expected_account and expected_account_sha256")
+        eff_sha = binding["account_sha256"]
+    if eff_sha is not None:
+        if not is_account_verifying_bridge(path):
+            raise ValueError("expected_account verification requires pinned v5 Antigravity bridge")
+        if not isinstance(eff_sha, str) or not re.fullmatch(r"[a-f0-9]{64}", eff_sha):
+            raise ValueError("Invalid expected_account_sha256")
+        args["expected_account_sha256"] = eff_sha
     with _binding_check(eff_check) if callable(eff_check) else nullcontext():
-        value = mcp_call(path, "antigravity_health", timeout=timeout)
+        if args:
+            value = mcp_call(path, "antigravity_health", args, timeout=timeout)
+        else:
+            value = mcp_call(path, "antigravity_health", timeout=timeout)
     if callable(eff_check):
         eff_check()
-    if value.get("schema") != "ankare.antigravity-health/1":
+    expected_schema = "ankare.antigravity-health/2" if is_account_verifying_bridge(path) else "ankare.antigravity-health/1"
+    if value.get("schema") != expected_schema:
         raise ValueError("Invalid Antigravity health payload")
     return value
 
@@ -654,6 +785,14 @@ def list_models_detailed(path=DEFAULT_BRIDGE, *, check=None):
         "env_isolation": value.get("env_isolation"),
         "source": value.get("source", "agy models"),
     }
+    for k in (
+        "account_status", "account_verified", "account_sha256", "account_masked",
+        "auth_method", "auth_source", "account_identity_attestation",
+        "account_cryptographically_attested", "observed_at_utc", "log_invocation_id",
+        "cli_multi_account_api_supported", "atomic_cli_account_binding",
+    ):
+        if k in value:
+            meta[k] = value.get(k)
     return models, details, meta
 
 
@@ -664,17 +803,23 @@ def list_models(path=DEFAULT_BRIDGE, *, check=None):
     return models
 
 
+_REAL_LIST_MODELS = list_models
+
+
 class AntigravityMcpAdapter:
     """Role-scoped structured decisions via authenticated Antigravity CLI.
 
     This client asks the CLI for a *specific model* but the CLI reply has no
     independent signed model attestation. The transport reports this truth.
+    When bound to the pinned v5 bridge, every dispatch requires an explicit
+    `expected_account`, verifies fresh invocation-scoped CLI account match
+    before dispatch, holds a single-session lease, and re-verifies post-dispatch.
     """
     provider = "antigravity"
 
     def __init__(self, model, consent, *, bridge_path=DEFAULT_BRIDGE,
                  expected_digest=None, context=32768, max_calls=12,
-                 decision_binding=None):
+                 decision_binding=None, expected_account=None):
         from rea_cloud_adapter import CloudConsent
         if not isinstance(consent, CloudConsent):
             raise ValueError("Cloud transfer grant required")
@@ -688,6 +833,16 @@ class AntigravityMcpAdapter:
         self.bridge_sha256 = bridge_digest(self.bridge_path)
         if expected_digest is not None and expected_digest != self.bridge_sha256:
             raise ValueError("Pinned Antigravity bridge changed")
+        self._account_verifying = is_account_verifying_bridge(self.bridge_path)
+        if self._account_verifying:
+            if expected_account is None:
+                raise ValueError("Antigravity v5 adapter requires an explicit expected_account binding")
+            from rea_antigravity_accounts import expected_account_binding
+            self.expected_account = expected_account_binding(expected_account)
+        else:
+            if expected_account is not None:
+                raise ValueError("expected_account enforcement requires pinned v5 Antigravity bridge")
+            self.expected_account = None
         if decision_binding is not None:
             from rea_model_capabilities import validate_binding
             validate_binding(decision_binding, MCP_TRANSPORT)
@@ -740,6 +895,10 @@ class AntigravityMcpAdapter:
                                "goal": self.consent.allow_goal,
                                "task_scope": self.consent.allow_task_scope,
                                "evidence_excerpts": self.consent.allow_excerpts})
+        if self.expected_account is not None:
+            value["expected_account"] = copy.deepcopy(self.expected_account)
+            value["account_identity_attestation"] = "cli_invocation_log_observed"
+            value["account_cryptographically_attested"] = False
         if self.decision_binding is not None:
             value["decision_binding"] = copy.deepcopy(self.decision_binding)
         return value
@@ -752,20 +911,104 @@ class AntigravityMcpAdapter:
             eff_check()
         if self.bridge_sha256 != bridge_digest(self.bridge_path):
             raise InferenceNotSent("Pinned bridge changed; no model call made")
-        try:
-            with _binding_check(eff_check) if callable(eff_check) else nullcontext():
-                models = list_models(self.bridge_path)
-        except ProviderRejected:
-            raise
-        except InferenceNotSent:
-            raise
-        except InferenceUnresolved as exc:
-            # Read-only catalogue query never dispatches model inference; do not mark inference unresolved.
-            raise InferenceNotSent("Antigravity model catalogue unavailable before dispatch: " + str(exc)) from exc
-        except ValueError as exc:
-            raise InferenceNotSent("Antigravity model catalogue invalid before dispatch: " + str(exc)) from exc
-        if callable(eff_check):
-            eff_check()
+        observed_account_sha = None
+        observed_account_masked = None
+        account_attestation = "unverified_legacy_bridge"
+        if self._account_verifying:
+            exp_sha = self.expected_account["account_sha256"]
+            exp_masked = self.expected_account["masked_email"]
+            try:
+                with _binding_check(eff_check) if callable(eff_check) else nullcontext():
+                    health = probe_health(
+                        self.bridge_path,
+                        expected_account_sha256=exp_sha,
+                        check=eff_check,
+                    )
+            except ProviderRejected:
+                raise
+            except InferenceNotSent:
+                raise
+            except InferenceUnresolved as exc:
+                raise InferenceNotSent("Antigravity CLI account/catalogue probe unavailable before dispatch: " + str(exc)) from exc
+            except ValueError as exc:
+                raise InferenceNotSent("Antigravity CLI health payload invalid before dispatch: " + str(exc)) from exc
+            if callable(eff_check):
+                eff_check()
+            st = health.get("status")
+            acct_st = health.get("account_status")
+            obs_sha = health.get("account_sha256")
+            obs_masked = health.get("account_masked")
+            prov_base = {
+                "transport": MCP_TRANSPORT,
+                "mcp_tool": "antigravity_health",
+                "terminal_event": "error",
+                "source": "pre_dispatch_account_gate",
+                "requested_model": self.model,
+                "pre_dispatch_blocked": True,
+                "expected_account_sha256": exp_sha,
+                "expected_account_masked": exp_masked,
+                "observed_account_sha256": obs_sha,
+                "observed_account_masked": obs_masked,
+                "account_status": acct_st,
+            }
+            if st == "auth_required":
+                raise ProviderRejected(
+                    "Antigravity CLI sign-in required before dispatch",
+                    dict(prov_base, http_status=401, error_code="unauthorized"),
+                )
+            if st == "quota_exhausted":
+                raise ProviderRejected(
+                    "Antigravity provider quota exhausted (HTTP 429)",
+                    dict(prov_base, http_status=429, error_code="resource_exhausted", source="official_cli_terminal_exit"),
+                )
+            if st == "account_conflicting" or acct_st == "conflicting_identity":
+                raise ProviderRejected(
+                    "Antigravity active CLI invocation log reported conflicting account identities (fail-closed)",
+                    dict(prov_base, http_status=403, error_code="account_conflicting"),
+                )
+            if (st == "account_unverified"
+                    or health.get("account_verified") is not True
+                    or acct_st != "verified"
+                    or not isinstance(obs_sha, str) or not re.fullmatch(r"[a-f0-9]{64}", obs_sha)):
+                if st in ("cli_missing", "cli_error", "timeout"):
+                    raise InferenceNotSent(
+                        "Antigravity CLI unavailable before dispatch: " + str(health.get("diagnostic") or st)[:200]
+                    )
+                raise ProviderRejected(
+                    "Antigravity active CLI account identity could not be verified (authenticated=true alone is insufficient)",
+                    dict(prov_base, http_status=403, error_code="account_unverified"),
+                )
+            if st == "account_mismatch" or obs_sha != exp_sha or health.get("account_match") is not True:
+                raise ProviderRejected(
+                    f"Antigravity active CLI account mismatch: expected {exp_masked} (#{exp_sha[:10]}), "
+                    f"observed {obs_masked or 'unknown'} (#{obs_sha[:10]}); switch CLI account interactively and re-verify",
+                    dict(prov_base, http_status=403, error_code="account_mismatch"),
+                )
+            if st != "ready" or health.get("authenticated") is not True:
+                raise InferenceNotSent(
+                    "Antigravity CLI not ready before dispatch: " + str(health.get("diagnostic") or st)[:200]
+                )
+            models = health.get("models")
+            if not isinstance(models, dict) or not models:
+                raise InferenceNotSent("Antigravity returned an empty model catalogue before dispatch")
+            observed_account_sha = obs_sha
+            observed_account_masked = obs_masked
+            account_attestation = health.get("account_identity_attestation") or "cli_invocation_log_observed"
+        else:
+            try:
+                with _binding_check(eff_check) if callable(eff_check) else nullcontext():
+                    models = list_models(self.bridge_path)
+            except ProviderRejected:
+                raise
+            except InferenceNotSent:
+                raise
+            except InferenceUnresolved as exc:
+                # Read-only catalogue query never dispatches model inference; do not mark inference unresolved.
+                raise InferenceNotSent("Antigravity model catalogue unavailable before dispatch: " + str(exc)) from exc
+            except ValueError as exc:
+                raise InferenceNotSent("Antigravity model catalogue invalid before dispatch: " + str(exc)) from exc
+            if callable(eff_check):
+                eff_check()
         if self.model not in models:
             raise InferenceNotSent("Chosen Antigravity model absent from current catalogue")
         confirm_event = {
@@ -777,6 +1020,16 @@ class AntigravityMcpAdapter:
             "bridge_sha256": self.bridge_sha256[:12],
             "catalog_models_count": len(models),
         }
+        if self._account_verifying:
+            confirm_event.update(
+                expected_account_sha256=self.expected_account["account_sha256"],
+                expected_account_masked=self.expected_account["masked_email"],
+                observed_account_sha256=observed_account_sha,
+                observed_account_masked=observed_account_masked,
+                account_verified=True,
+                account_identity_attestation=account_attestation,
+                account_cryptographically_attested=False,
+            )
         observed_now = self._observer is not None
         self._emit_event(confirm_event)
         with self.lock:
@@ -785,15 +1038,27 @@ class AntigravityMcpAdapter:
                 "bridge_path": self.bridge_path,
                 "bridge_sha256": self.bridge_sha256,
                 "target_sha256": self.consent.target_sha256,
+                "expected_account_sha256": (self.expected_account["account_sha256"] if self.expected_account else None),
+                "observed_account_sha256": observed_account_sha,
                 "catalog_models_count": len(models),
                 "verified_at": time.monotonic(),
                 "emitted_to_observer": observed_now,
                 "event": copy.deepcopy(confirm_event),
             }
-        return dict(state="model_catalogue_confirmed", requested_model=self.model,
-                    gui_required=False, cli_launch="on_demand", cli_persistent=False,
-                    actual_model_verified=False, inference_verified=False,
-                    decision_admission="operator_selected", reason=DECISION_READY)
+        prep_res = dict(state="model_catalogue_confirmed", requested_model=self.model,
+                        gui_required=False, cli_launch="on_demand", cli_persistent=False,
+                        actual_model_verified=False, inference_verified=False,
+                        decision_admission="operator_selected", reason=DECISION_READY)
+        if self._account_verifying:
+            prep_res.update(
+                account_verified=True,
+                expected_account_sha256=self.expected_account["account_sha256"],
+                observed_account_sha256=observed_account_sha,
+                observed_account_masked=observed_account_masked,
+                account_identity_attestation=account_attestation,
+                account_cryptographically_attested=False,
+            )
+        return prep_res
 
     def _consume_prepared_proof(self):
         """Consume a fresh, single-use, identity-pinned preparation proof if valid."""
@@ -802,10 +1067,14 @@ class AntigravityMcpAdapter:
             self._prepared_proof = None
         if not isinstance(proof, dict):
             return None
+        exp_sha = self.expected_account["account_sha256"] if self.expected_account else None
         if (proof.get("model") != self.model
                 or proof.get("bridge_path") != self.bridge_path
                 or proof.get("bridge_sha256") != self.bridge_sha256
-                or proof.get("target_sha256") != self.consent.target_sha256):
+                or proof.get("target_sha256") != self.consent.target_sha256
+                or proof.get("expected_account_sha256") != exp_sha):
+            return None
+        if self._account_verifying and proof.get("observed_account_sha256") != exp_sha:
             return None
         age = time.monotonic() - float(proof.get("verified_at", -1e9))
         if not 0.0 <= age <= PREPARED_PROOF_TTL_SECONDS:
@@ -849,157 +1118,216 @@ class AntigravityMcpAdapter:
             raise InferenceNotSent("Antigravity model gate unavailable")
         try:
             check()
-            transfer_sha256 = hashlib.sha256(input_doc.encode("utf-8")).hexdigest()
-            role_name = json.loads(projected[1]["content"])["role"]
-            args = {"model": self.model, "role": role_name,
-                    "input": input_doc, "schema": schema}
-            with self.lock:
-                if self.calls >= self.max_calls:
-                    raise InferenceNotSent("Antigravity model call budget exhausted")
-                self.calls += 1
-                ordinal = self.calls
-            mcp_returned = False
-            def _mark_dispatch():
+            exp_sha = self.expected_account["account_sha256"] if self._account_verifying else None
+            lease_ctx = _acquire_cli_session_lease(exp_sha) if self._account_verifying else nullcontext()
+            with lease_ctx:
+                check()
+                transfer_sha256 = hashlib.sha256(input_doc.encode("utf-8")).hexdigest()
+                role_name = json.loads(projected[1]["content"])["role"]
+                args = {"model": self.model, "role": role_name,
+                        "input": input_doc, "schema": schema}
+                if self._account_verifying:
+                    args["expected_account_sha256"] = exp_sha
                 with self.lock:
-                    self._dispatch_seq += 1
-            try:
-                check()
-                self._emit_event({
-                    "provider": self.provider,
-                    "phase": "mcp_dispatch_started",
-                    "requested_model": self.model,
-                    "attested_model": None,
-                    "actual_model_verified": False,
-                    "role": role_name,
-                    "call": ordinal,
-                    "transfer_sha256": transfer_sha256,
-                    "input_bytes": len(input_doc.encode("utf-8")),
-                    "bridge_sha256": self.bridge_sha256[:12],
-                })
-                check()
-                if mcp_call is _REAL_MCP_CALL:
-                    with _binding_check(check), _binding_dispatch_hook(_mark_dispatch):
-                        raw = mcp_call(self.bridge_path, "antigravity_complete", args,
-                                       timeout=timeout or self.request_timeout)
-                else:
-                    _mark_dispatch()
-                    with _binding_check(check):
-                        raw = mcp_call(self.bridge_path, "antigravity_complete", args,
-                                       timeout=timeout or self.request_timeout)
-                mcp_returned = True
-                check()
-            except InferenceNotSent:
-                with self.lock:
-                    if self.calls == ordinal:
-                        self.calls -= 1
-                raise
-            except ProviderRejected as exc:
-                # Provider sent a definitive terminal refusal; no model result is pending.
-                # RoleModels may use only the operator's pre-authorized fallback bench.
-                self._emit_event({
-                    "provider": self.provider,
-                    "phase": "mcp_dispatch_rejected",
-                    "requested_model": self.model,
-                    "attested_model": None,
-                    "actual_model_verified": False,
-                    "call": ordinal,
-                    "http_status": (exc.provenance or {}).get("http_status"),
-                    "error_code": (exc.provenance or {}).get("error_code"),
-                    "terminal_event": (exc.provenance or {}).get("terminal_event"),
-                })
-                raise
-            except InferenceUnresolved as exc:
-                self.unresolved = copy.deepcopy(exc.provenance)
-                self._emit_event({
-                    "provider": self.provider,
-                    "phase": "mcp_dispatch_unresolved",
-                    "requested_model": self.model,
-                    "attested_model": None,
-                    "actual_model_verified": False,
-                    "call": ordinal,
-                })
-                raise
-            except (AnalysisStopped, BudgetExhausted, SafePauseReached, RecoveryRequired) as stop_exc:
-                if not mcp_returned:
-                    # Raised before subprocess.Popen started (pre-dispatch cancel/deadline/bridge guard).
+                    if self.calls >= self.max_calls:
+                        raise InferenceNotSent("Antigravity model call budget exhausted")
+                    self.calls += 1
+                    ordinal = self.calls
+                mcp_returned = False
+                def _mark_dispatch():
+                    with self.lock:
+                        self._dispatch_seq += 1
+                try:
+                    check()
+                    start_ev = {
+                        "provider": self.provider,
+                        "phase": "mcp_dispatch_started",
+                        "requested_model": self.model,
+                        "attested_model": None,
+                        "actual_model_verified": False,
+                        "role": role_name,
+                        "call": ordinal,
+                        "transfer_sha256": transfer_sha256,
+                        "input_bytes": len(input_doc.encode("utf-8")),
+                        "bridge_sha256": self.bridge_sha256[:12],
+                    }
+                    if self._account_verifying:
+                        start_ev.update(
+                            expected_account_sha256=exp_sha,
+                            expected_account_masked=self.expected_account["masked_email"],
+                        )
+                    self._emit_event(start_ev)
+                    check()
+                    if mcp_call is _REAL_MCP_CALL:
+                        with _binding_check(check), _binding_dispatch_hook(_mark_dispatch):
+                            raw = mcp_call(self.bridge_path, "antigravity_complete", args,
+                                           timeout=timeout or self.request_timeout)
+                    else:
+                        _mark_dispatch()
+                        with _binding_check(check):
+                            raw = mcp_call(self.bridge_path, "antigravity_complete", args,
+                                           timeout=timeout or self.request_timeout)
+                    mcp_returned = True
+                    check()
+                except InferenceNotSent:
                     with self.lock:
                         if self.calls == ordinal:
                             self.calls -= 1
                     raise
-                provenance = {
-                    "transport": MCP_TRANSPORT,
+                except ProviderRejected as exc:
+                    if (exc.provenance or {}).get("pre_dispatch_blocked") is True:
+                        with self.lock:
+                            if self.calls == ordinal:
+                                self.calls -= 1
+                    # Provider sent a definitive terminal refusal; no model result is pending.
+                    # RoleModels may use only the operator's pre-authorized fallback bench.
+                    self._emit_event({
+                        "provider": self.provider,
+                        "phase": "mcp_dispatch_rejected",
+                        "requested_model": self.model,
+                        "attested_model": None,
+                        "actual_model_verified": False,
+                        "call": ordinal,
+                        "http_status": (exc.provenance or {}).get("http_status"),
+                        "error_code": (exc.provenance or {}).get("error_code"),
+                        "terminal_event": (exc.provenance or {}).get("terminal_event"),
+                    })
+                    raise
+                except InferenceUnresolved as exc:
+                    self.unresolved = copy.deepcopy(exc.provenance)
+                    self._emit_event({
+                        "provider": self.provider,
+                        "phase": "mcp_dispatch_unresolved",
+                        "requested_model": self.model,
+                        "attested_model": None,
+                        "actual_model_verified": False,
+                        "call": ordinal,
+                    })
+                    raise
+                except (AnalysisStopped, BudgetExhausted, SafePauseReached, RecoveryRequired) as stop_exc:
+                    if not mcp_returned:
+                        # Raised before subprocess.Popen started (pre-dispatch cancel/deadline/bridge guard).
+                        with self.lock:
+                            if self.calls == ordinal:
+                                self.calls -= 1
+                        raise
+                    provenance = {
+                        "transport": MCP_TRANSPORT,
+                        "mcp_tool": "antigravity_complete",
+                        "requested_model": self.model,
+                        "call": ordinal,
+                        "interrupted_by": type(stop_exc).__name__,
+                        "reason": str(stop_exc)[:200],
+                    }
+                    self.unresolved = copy.deepcopy(provenance)
+                    self._emit_event({
+                        "provider": self.provider,
+                        "phase": "mcp_dispatch_unresolved",
+                        "requested_model": self.model,
+                        "attested_model": None,
+                        "actual_model_verified": False,
+                        "call": ordinal,
+                    })
+                    raise InferenceUnresolved(
+                        "Antigravity MCP interrupted after dispatch; outcome unknown",
+                        provenance,
+                    ) from stop_exc
+                except Exception as exc:
+                    provenance = {"transport": MCP_TRANSPORT,
+                                  "requested_model": self.model, "call": ordinal}
+                    self.unresolved = provenance
+                    self._emit_event({
+                        "provider": self.provider,
+                        "phase": "mcp_dispatch_unresolved",
+                        "requested_model": self.model,
+                        "attested_model": None,
+                        "actual_model_verified": False,
+                        "call": ordinal,
+                    })
+                    raise InferenceUnresolved("Antigravity response could not be verified",
+                                              provenance) from exc
+                if raw.get("requested_model") != self.model or raw.get("role") != args["role"]:
+                    provenance = {"requested_model": self.model, "call": ordinal}
+                    self.unresolved = provenance
+                    raise InferenceUnresolved("MCP response binding mismatch", provenance)
+                if self._account_verifying:
+                    obs_sha = raw.get("observed_account_sha256")
+                    if (raw.get("account_verified") is not True
+                            or raw.get("expected_account_sha256") != exp_sha
+                            or obs_sha != exp_sha):
+                        provenance = {
+                            "transport": MCP_TRANSPORT,
+                            "mcp_tool": "antigravity_complete",
+                            "requested_model": self.model,
+                            "call": ordinal,
+                            "error_code": (
+                                "post_dispatch_account_mismatch"
+                                if obs_sha and obs_sha != exp_sha else "post_dispatch_account_unverified"
+                            ),
+                            "expected_account_sha256": exp_sha,
+                            "observed_account_sha256": obs_sha,
+                        }
+                        self.unresolved = provenance
+                        raise InferenceUnresolved(
+                            "Antigravity post-dispatch account binding mismatch or unverified; response rejected",
+                            provenance,
+                        )
+                value = raw.get("structured_output")
+                try:
+                    validate(value, schema)
+                except (ValueError, TypeError, KeyError) as exc:
+                    raise ModelOutputError("Antigravity structured decision rejected: " + str(exc),
+                                           {"model": self.model, "transport": self.identity,
+                                            "content": str(value)[:4000], "usage": raw.get("usage")}) from exc
+                elapsed = round(time.monotonic() - started, 3)
+                usage = raw.get("usage") or {}
+                prov = {
+                    "requested_model": self.model,
+                    "attested_model": raw.get("attested_model"),
+                    "actual_model_verified": False,
+                    "model_identity_attestation": "unverified_cli_requested_only",
+                    "cli_version": raw.get("cli_version"),
+                    "status": "SUCCESS",
                     "mcp_tool": "antigravity_complete",
-                    "requested_model": self.model,
-                    "call": ordinal,
-                    "interrupted_by": type(stop_exc).__name__,
-                    "reason": str(stop_exc)[:200],
+                    "duration_seconds": raw.get("duration_seconds"),
+                    "transfer_sha256": transfer_sha256,
                 }
-                self.unresolved = copy.deepcopy(provenance)
-                self._emit_event({
+                if self._account_verifying:
+                    prov.update(
+                        expected_account_sha256=exp_sha,
+                        expected_account_masked=self.expected_account["masked_email"],
+                        observed_account_sha256=raw.get("observed_account_sha256"),
+                        observed_account_masked=raw.get("observed_account_masked"),
+                        account_verified=True,
+                        account_identity_attestation=raw.get("account_identity_attestation") or "cli_invocation_log_observed",
+                        account_cryptographically_attested=False,
+                        atomic_cli_account_binding=False,
+                        post_dispatch_log_invocation_id=raw.get("post_dispatch_log_invocation_id"),
+                    )
+                done_ev = {
                     "provider": self.provider,
-                    "phase": "mcp_dispatch_unresolved",
+                    "phase": "mcp_dispatch_completed",
                     "requested_model": self.model,
-                    "attested_model": None,
+                    "attested_model": prov["attested_model"],
                     "actual_model_verified": False,
                     "call": ordinal,
-                })
-                raise InferenceUnresolved(
-                    "Antigravity MCP interrupted after dispatch; outcome unknown",
-                    provenance,
-                ) from stop_exc
-            except Exception as exc:
-                provenance = {"transport": MCP_TRANSPORT,
-                              "requested_model": self.model, "call": ordinal}
-                self.unresolved = provenance
-                self._emit_event({
-                    "provider": self.provider,
-                    "phase": "mcp_dispatch_unresolved",
-                    "requested_model": self.model,
-                    "attested_model": None,
-                    "actual_model_verified": False,
-                    "call": ordinal,
-                })
-                raise InferenceUnresolved("Antigravity response could not be verified",
-                                          provenance) from exc
-            if raw.get("requested_model") != self.model or raw.get("role") != args["role"]:
-                provenance = {"requested_model": self.model, "call": ordinal}
-                self.unresolved = provenance
-                raise InferenceUnresolved("MCP response binding mismatch", provenance)
-            value = raw.get("structured_output")
-            try:
-                validate(value, schema)
-            except (ValueError, TypeError, KeyError) as exc:
-                raise ModelOutputError("Antigravity structured decision rejected: " + str(exc),
-                                       {"model": self.model, "transport": self.identity,
-                                        "content": str(value)[:4000], "usage": raw.get("usage")}) from exc
-            elapsed = round(time.monotonic() - started, 3)
-            usage = raw.get("usage") or {}
-            prov = {
-                "requested_model": self.model,
-                "attested_model": raw.get("attested_model"),
-                "actual_model_verified": False,
-                "model_identity_attestation": "unverified_cli_requested_only",
-                "cli_version": raw.get("cli_version"),
-                "status": "SUCCESS",
-                "mcp_tool": "antigravity_complete",
-                "duration_seconds": raw.get("duration_seconds"),
-                "transfer_sha256": transfer_sha256,
-            }
-            self._emit_event({
-                "provider": self.provider,
-                "phase": "mcp_dispatch_completed",
-                "requested_model": self.model,
-                "attested_model": prov["attested_model"],
-                "actual_model_verified": False,
-                "call": ordinal,
-                "elapsed": elapsed,
-                "usage": usage,
-                "transfer_sha256": transfer_sha256,
-            })
-            return dict(value=value, model=self.model, transport=self.identity,
-                        provenance=prov,
-                        usage=usage, call=ordinal,
-                        transfer_sha256=transfer_sha256,
-                        elapsed=elapsed)
+                    "elapsed": elapsed,
+                    "usage": usage,
+                    "transfer_sha256": transfer_sha256,
+                }
+                if self._account_verifying:
+                    done_ev.update(
+                        observed_account_sha256=prov["observed_account_sha256"],
+                        observed_account_masked=prov["observed_account_masked"],
+                        account_verified=True,
+                        account_identity_attestation=prov["account_identity_attestation"],
+                        account_cryptographically_attested=False,
+                    )
+                self._emit_event(done_ev)
+                return dict(value=value, model=self.model, transport=self.identity,
+                            provenance=prov,
+                            usage=usage, call=ordinal,
+                            transfer_sha256=transfer_sha256,
+                            elapsed=elapsed)
         finally:
             self.gate.release()

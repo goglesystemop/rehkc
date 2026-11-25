@@ -1472,9 +1472,19 @@ def build_prerun_readiness_summary(*, provider, base, model, lmstudio_state=None
         ag_extra = ''
         if isinstance(ag.get('models_count'), int):
             ag_extra = f" ({ag['models_count']} model: {ag.get('gemini_models_count', 0)}G/{ag.get('claude_models_count', 0)}C)"
+        ag_acct_bits = []
+        if ag.get('expected_account_masked'):
+            ag_acct_bits.append(f"beklenen={ag['expected_account_masked']}")
+        if ag.get('observed_account_masked'):
+            ag_acct_bits.append(f"aktif={ag['observed_account_masked']}")
+        if ag.get('account_match') is True:
+            ag_acct_bits.append('eşleşti')
+        elif ag.get('account_match') is False:
+            ag_acct_bits.append('UYUŞMAZLIK')
+        ag_acct_str = f" [{' · '.join(ag_acct_bits)}]" if ag_acct_bits else ''
         lines.append(
             f"Bulut sağlayıcı hazırlığı (salt-okunur, sıfır çağrı): "
-            f"ChatGPT={cg.get('state','?')} · Gemini={gm.get('state','?')} · Antigravity={ag.get('state','?')}{ag_extra}"
+            f"ChatGPT={cg.get('state','?')} · Gemini={gm.get('state','?')} · Antigravity={ag.get('state','?')}{ag_extra}{ag_acct_str}"
         )
     if connection_tests:
         ok_n = sum(1 for t in connection_tests if t.get('ok'))

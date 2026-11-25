@@ -933,7 +933,17 @@ class GoalDialog(ReferenceDialog):
             return None
         key=self.engineer_model_combo.currentData()
         entry=self.role_panel.catalog.get(key) if key is not None else None
-        return copy.deepcopy(entry['profile']) if isinstance(entry,dict) and isinstance(entry.get('profile'),dict) else None
+        prof=copy.deepcopy(entry['profile']) if isinstance(entry,dict) and isinstance(entry.get('profile'),dict) else None
+        if isinstance(prof,dict) and prof.get('provider')=='antigravity':
+            exp=self.role_panel.selected_antigravity_account()
+            if exp is not None:
+                try:
+                    prof=self.role_panel.bind_antigravity_profile(prof)
+                except ValueError:
+                    pass
+            elif 'expected_account' in prof:
+                prof.pop('expected_account',None)
+        return prof
 
     def _selected_engineer_operations(self):
         return sorted(op for op,cb in getattr(self,'engineer_ops_checks',{}).items() if cb.isChecked())
@@ -1076,6 +1086,7 @@ class GoalDialog(ReferenceDialog):
             auth_directory=self.role_panel.auth_directory,
             transfer=self.role_panel._transfer_grants(),
             antigravity_state=self.role_panel.antigravity_state(),
+            antigravity_expected_account=self.role_panel.selected_antigravity_account(),
         )
         dlg=QDialog(self)
         dlg.setWindowTitle('Yardımcı Mühendis Sağlayıcı ve Mod Durumu (Salt-Okunur · Sır Gösterilmez)')
@@ -1125,6 +1136,8 @@ class GoalDialog(ReferenceDialog):
         if mode==ENGINEER_MODE_OFF:
             return None
         prof=self._selected_engineer_profile()
+        if isinstance(prof,dict) and prof.get('provider')=='antigravity':
+            prof=self.role_panel.bind_antigravity_profile(prof)
         transfer=self.role_panel._transfer_grants() if hasattr(self,'role_panel') else {}
         ops=self._selected_engineer_operations() if mode==ENGINEER_MODE_BOUNDED else []
         source_edit_cfg=None
@@ -1628,7 +1641,15 @@ class GoalDialog(ReferenceDialog):
         for entry in candidates:
             prof=entry['profile']
             is_cloud=prof.get('provider') in ('chatgpt','gemini','antigravity')
+            ag_missing_acct=False
+            if prof.get('provider')=='antigravity':
+                try:
+                    prof=self.role_panel.bind_antigravity_profile(prof)
+                except ValueError:
+                    ag_missing_acct=True
             suffix=' [Bulut izni KAPALI — engelli]' if (is_cloud and not cloud_allowed) else ''
+            if ag_missing_acct:
+                suffix+=' [Beklenen hesap seçilmedi — engelli]'
             model_combo.addItem(f"{prof['provider']} / {prof['model']}{suffix}",prof)
         comp_lbl=QLabel('');comp_lbl.setWordWrap(True);comp_lbl.setTextFormat(Qt.PlainText)
         def _upd():
@@ -1657,6 +1678,8 @@ class GoalDialog(ReferenceDialog):
         chosen=model_combo.currentData()
         if not isinstance(chosen,dict):return
         try:
+            from rea_antigravity_accounts import require_production_antigravity_account_binding
+            require_production_antigravity_account_binding(chosen, context='rehkc_goal_ui.reassign_engineer')
             res=reassign_engineer_model(
                 self.state_path,self.run_id,chosen,reason=reason_edit.text().strip() or 'operator_gui_engineer_reassignment',
             )
@@ -2271,7 +2294,15 @@ class GoalDialog(ReferenceDialog):
                 ordered.append((entry['label'],entry['profile']))
             for lbl_txt,prof in ordered:
                 is_cloud=prof.get('provider') in ('chatgpt','gemini','antigravity')
+                ag_missing_acct=False
+                if prof.get('provider')=='antigravity':
+                    try:
+                        prof=self.role_panel.bind_antigravity_profile(prof)
+                    except ValueError:
+                        ag_missing_acct=True
                 suffix=' [Bulut izni KAPALI — engelli]' if (is_cloud and not cloud_allowed) else ''
+                if ag_missing_acct:
+                    suffix+=' [Beklenen hesap seçilmedi — engelli]'
                 model_combo.addItem(lbl_txt+suffix,prof)
             _update_comparison()
         role_combo.currentIndexChanged.connect(lambda _:_populate_models_for_role())
@@ -2315,6 +2346,8 @@ class GoalDialog(ReferenceDialog):
             return
         try:
             from rea_role_policy import reassign_role_model
+            from rea_antigravity_accounts import require_production_antigravity_account_binding
+            require_production_antigravity_account_binding(profile, context='rehkc_goal_ui.reassign_role')
             res=reassign_role_model(self.state_path,self.run_id,role,profile,reason=reason)
             self._deferred_reassignments.pop(role,None)
             self._refresh()
@@ -2829,9 +2862,21 @@ class GoalDialog(ReferenceDialog):
         if 'role_policy' in r:
             try:
                 from rea_role_policy import validate_policy
+                from rea_antigravity_accounts import require_production_antigravity_account_binding
                 role_policy=validate_policy(load_json(self.job_dir/'role-policy.json',private=True))
                 if role_policy!=r['role_policy'] or fingerprint(role_policy)!=r['role_policy_sha256']:raise ValueError('Rol atamaları değişmiş')
-            except (ValueError,OSError,KeyError,TypeError) as exc:
+                if not resume:
+                    require_production_antigravity_account_binding(role_policy, context='rehkc_goal_ui.start')
+                else:
+                    eff_profiles={}
+                    ov_map=(self.snapshot.get('role_overrides') or {}) if isinstance(self.snapshot,dict) else {}
+                    for _rn,_rr in role_policy['roles'].items():
+                        if _rn in ov_map and isinstance(ov_map[_rn],dict) and isinstance(ov_map[_rn].get('profile'),dict):
+                            eff_profiles[_rn]=ov_map[_rn]['profile']
+                        else:
+                            eff_profiles[_rn]=role_policy['profiles'][_rr['profile']]
+                    require_production_antigravity_account_binding({'profiles':eff_profiles}, context='rehkc_goal_ui.resume')
+            except (ValueError,OSError,KeyError,TypeError,RuntimeError) as exc:
                 self.status_label.setText('Devam reddedildi: '+str(exc));return
             args+=['--role-policy',str(self.job_dir/'role-policy.json')]
         if 'allowed_tools' in r:
@@ -2865,6 +2910,16 @@ class GoalDialog(ReferenceDialog):
                 )
                 if ep_doc!=r['engineer_policy'] or fingerprint(ep_doc)!=r.get('engineer_policy_sha256'):
                     raise ValueError('Yardımcı Mühendis politikası değişmiş')
+                from rea_antigravity_accounts import require_production_antigravity_account_binding
+                if not resume:
+                    require_production_antigravity_account_binding(ep_doc, context='rehkc_goal_ui.start.engineer')
+                else:
+                    eff_ep_prof=ep_doc.get('profile')
+                    if isinstance(self.snapshot,dict) and isinstance(self.snapshot.get('engineer_override'),dict):
+                        ov_p=self.snapshot['engineer_override'].get('profile')
+                        if isinstance(ov_p,dict):eff_ep_prof=ov_p
+                    if isinstance(eff_ep_prof,dict):
+                        require_production_antigravity_account_binding(eff_ep_prof, context='rehkc_goal_ui.resume.engineer')
             except (ValueError,OSError,KeyError,TypeError,RuntimeError) as exc:
                 self.status_label.setText('Devam reddedildi: '+str(exc));return
             args+=['--engineer-policy',str(ep_path)]

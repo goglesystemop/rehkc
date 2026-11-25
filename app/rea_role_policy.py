@@ -296,11 +296,33 @@ def parse_antigravity_model_meta(slug, label=None):
     )
 
 
-def antigravity_catalog(bridge_path=None):
-    """Read official CLI model catalogue via the local MCP tool, no inference."""
-    from rea_antigravity_adapter import DEFAULT_BRIDGE, list_models, bridge_digest, trusted_bridge
+def antigravity_catalog(bridge_path=None, *, expected_account=None):
+    """Read official CLI model catalogue via the local MCP tool, no inference.
+
+    When `expected_account` is supplied (standard production path), pins `V5_BRIDGE`
+    and embeds the validated masked/hashed `expected_account` binding into every profile.
+    """
+    from rea_antigravity_adapter import (
+        ACCOUNT_VERIFIED_BRIDGE,
+        DEFAULT_BRIDGE,
+        bridge_digest,
+        is_account_verifying_bridge,
+        list_models,
+        trusted_bridge,
+    )
+    from rea_antigravity_accounts import expected_account_binding, format_account_display
     from rea_model_capabilities import enrich_profile
-    path = trusted_bridge(bridge_path or DEFAULT_BRIDGE)
+
+    binding = expected_account_binding(expected_account) if expected_account is not None else None
+    if bridge_path is None:
+        chosen_bridge = ACCOUNT_VERIFIED_BRIDGE if binding is not None else DEFAULT_BRIDGE
+    else:
+        chosen_bridge = bridge_path
+    path = trusted_bridge(chosen_bridge)
+    if binding is not None and not is_account_verifying_bridge(path):
+        raise ValueError("Antigravity expected_account doğrulaması için v5 köprüsü gereklidir")
+    if binding is None and is_account_verifying_bridge(path):
+        raise ValueError("Antigravity v5 kataloğu için açık expected_account seçimi gereklidir")
     digest = bridge_digest(path)
     raw_models = list_models(path)
 
@@ -320,17 +342,20 @@ def antigravity_catalog(bridge_path=None):
         return (grp, slug)
 
     result = []
+    acct_tag = f" · hesap={format_account_display(binding)}" if binding is not None else " · HESAP SEÇİLMEDİ (sevk engelli)"
     for model, label in sorted(raw_models.items(), key=_sort_key):
         meta = parse_antigravity_model_meta(model, label)
         profile = dict(
             provider='antigravity', base=None, model=model, context=32768,
             bridge_path=str(path), bridge_sha256=digest,
         )
+        if binding is not None:
+            profile['expected_account'] = copy.deepcopy(binding)
         profile = enrich_profile(profile)
         fam_tag = meta['family'].upper() if not meta['is_orchestrator'] else 'ORCHESTRATOR'
         result.append(dict(
             id=fingerprint(profile),
-            label=f"{label} [{fam_tag} · {model}] — Antigravity CLI; model kimliği bağımsız doğrulanmadı",
+            label=f"{label} [{fam_tag} · {model}{acct_tag}] — Antigravity CLI; model kimliği bağımsız doğrulanmadı",
             profile=profile,
             metadata=meta,
         ))
@@ -410,14 +435,25 @@ def _validate_profile_entry(profile, *, modern=True, transfer=None):
             raise ValueError('Gemini cloud transfer requires explicit scope grant')
     elif prov=='antigravity':
         fields={'provider','base','model','context','bridge_path','bridge_sha256'}
+        has_expected='expected_account' in profile
+        if has_expected:
+            fields.add('expected_account')
         if modern:fields|={'transport','capability_snapshot','capability_sha256'}
         if set(profile)!=fields or profile['base'] is not None:
             raise ValueError('Invalid Antigravity profile')
-        from rea_antigravity_adapter import trusted_bridge, bridge_digest
+        from rea_antigravity_adapter import trusted_bridge, bridge_digest, is_account_verifying_bridge
+        resolved_bridge=trusted_bridge(profile['bridge_path'])
         if (not Path(profile['bridge_path']).is_absolute()
-                or str(trusted_bridge(profile['bridge_path']))!=profile['bridge_path']
+                or str(resolved_bridge)!=profile['bridge_path']
                 or profile['bridge_sha256']!=bridge_digest(profile['bridge_path'])):
             raise ValueError('Pinned Antigravity MCP bridge unavailable or changed')
+        if is_account_verifying_bridge(resolved_bridge):
+            if not has_expected or profile['expected_account'] is None:
+                raise ValueError('Antigravity v5 profili açık expected_account bağlaması gerektirir (sessiz hesap varsayımı kapalı)')
+            from rea_antigravity_accounts import validate_expected_account_binding
+            validate_expected_account_binding(profile['expected_account'])
+        elif has_expected and profile['expected_account'] is not None:
+            raise ValueError('Antigravity expected_account doğrulaması v5 köprüsü gerektirir; eski köprü desteklemez')
         if transfer is not None and (not transfer['allow_goal'] or not transfer['allow_task_scope']):
             raise ValueError('Antigravity cloud transfer requires explicit scope grant')
     else:raise ValueError('Unverified provider; Codex CLI disabled')
@@ -574,7 +610,8 @@ def build_role_adapter(profile, target, transfer, *, modern=True, reasoning=None
         return AntigravityMcpAdapter(
             profile['model'],CloudConsent(target,**transfer),
             bridge_path=profile['bridge_path'],expected_digest=profile['bridge_sha256'],
-            max_calls=24,context=profile['context'],decision_binding=binding)
+            max_calls=24,context=profile['context'],decision_binding=binding,
+            expected_account=profile.get('expected_account'))
     from rea_chatgpt import ChatGPTStore
     proof=profile['proof']
     if proof is not None:
@@ -687,6 +724,8 @@ def reassign_role_model(state_path, run_id, role, new_profile, *, reason='operat
                 context=previous_profile.get('context'),
                 capability_sha256=previous_profile.get('capability_sha256'),
                 profile_sha256=fingerprint(previous_profile),
+                **({'expected_account': copy.deepcopy(previous_profile['expected_account'])}
+                   if previous_profile.get('expected_account') is not None else {}),
             ),
             new_model=dict(
                 provider=normalized['provider'],
@@ -696,6 +735,8 @@ def reassign_role_model(state_path, run_id, role, new_profile, *, reason='operat
                 context=normalized.get('context'),
                 capability_sha256=normalized.get('capability_sha256'),
                 profile_sha256=fingerprint(normalized),
+                **({'expected_account': copy.deepcopy(normalized['expected_account'])}
+                   if normalized.get('expected_account') is not None else {}),
             ),
             reason=reason.strip(),
             operator_authorized=True,
@@ -961,7 +1002,7 @@ def admit_pinned_guarantees(coordinator,role,scope,*,production=True):
 def inspect_provider_health(*, lmstudio_base='http://127.0.0.1:1234', lmstudio_state=None,
                             ollama_base='http://127.0.0.1:11434', auth_directory=None,
                             api_key_env='GEMINI_API_KEY', transfer=None,
-                            antigravity_state=None):
+                            antigravity_state=None, antigravity_expected_account=None):
     """Pure read-only provider capability & authorization health summary.
 
     Zero network calls, zero billable inference, zero token refreshes, zero secret/PII dumps,
@@ -969,7 +1010,16 @@ def inspect_provider_health(*, lmstudio_base='http://127.0.0.1:1234', lmstudio_s
     """
     import os
     import time as _time
-    from rea_antigravity_adapter import BRIDGE_SHA256, BRIDGE_VERSION, DEFAULT_BRIDGE, MCP_TRANSPORT, bridge_digest
+    from rea_antigravity_adapter import (
+        ACCOUNT_VERIFIED_BRIDGE,
+        ACCOUNT_VERIFIED_BRIDGE_SHA256,
+        ACCOUNT_VERIFIED_BRIDGE_VERSION,
+        BRIDGE_SHA256,
+        DEFAULT_BRIDGE,
+        MCP_TRANSPORT,
+        bridge_digest,
+    )
+    from rea_antigravity_accounts import expected_account_binding, format_account_display
     from rea_chatgpt import AUTH_DIR, ChatGPTStore, ISSUER, PLAN_SCOPES, RESOURCE
     from rea_codex_intervention import probe_codex_gateway_status
     from rea_gemini_adapter import GEMINI_TRANSPORT
@@ -1115,18 +1165,42 @@ def inspect_provider_health(*, lmstudio_base='http://127.0.0.1:1234', lmstudio_s
         ),
     )
 
-    # 5. Antigravity MCP Bridge (pinned local stdio bridge v4 + official agy CLI; NO spawn here!)
+    # 5. Antigravity MCP Bridge (pinned v5 account-verifying bridge; v4 preserved untouched; NO spawn here!)
     bridge_ok = False
     actual_sha = None
     try:
-        actual_sha = bridge_digest(DEFAULT_BRIDGE)
-        bridge_ok = (actual_sha == BRIDGE_SHA256)
+        actual_sha = bridge_digest(ACCOUNT_VERIFIED_BRIDGE)
+        bridge_ok = (actual_sha == ACCOUNT_VERIFIED_BRIDGE_SHA256)
     except Exception:
         bridge_ok = False
+    v4_ok = False
+    v4_sha = None
+    try:
+        v4_sha = bridge_digest(DEFAULT_BRIDGE)
+        v4_ok = (v4_sha == BRIDGE_SHA256)
+    except Exception:
+        v4_ok = False
     agy_path = Path.home() / '.gemini' / 'bin' / 'agy'
     cli_ok = bool(agy_path.is_file() and os.access(agy_path, os.X_OK))
     ag_state_obs = antigravity_state if isinstance(antigravity_state, dict) else {}
     ag_obs_status = ag_state_obs.get('status')
+    exp_binding = None
+    if antigravity_expected_account is not None:
+        try:
+            exp_binding = expected_account_binding(antigravity_expected_account)
+        except Exception:
+            exp_binding = None
+    obs_acct_verified = bool(ag_state_obs.get('account_verified'))
+    obs_acct_status = ag_state_obs.get('account_status') or ('unprobed' if not ag_obs_status else 'unverified')
+    obs_acct_sha = ag_state_obs.get('account_sha256')
+    obs_acct_masked = ag_state_obs.get('account_masked')
+    obs_attestation = ag_state_obs.get('account_identity_attestation') or ('cli_invocation_log_observed' if obs_acct_verified else 'unverified')
+    acct_match = None
+    if exp_binding is not None and obs_acct_verified and obs_acct_sha:
+        acct_match = (obs_acct_sha == exp_binding['account_sha256'])
+    elif ag_obs_status == 'account_mismatch':
+        acct_match = False
+
     parent_ssh = any(k in os.environ for k in ('SSH_CONNECTION', 'SSH_CLIENT', 'SSH_TTY'))
     parent_host_session = any(
         k == 'GEMINI_HOME' or k.startswith(('ANTIGRAVITY_', 'AGY_', 'T3_', 'T3CODE_'))
@@ -1135,7 +1209,7 @@ def inspect_provider_health(*, lmstudio_base='http://127.0.0.1:1234', lmstudio_s
     if not bridge_ok:
         ag_avail = False
         ag_state = 'blocked_bridge_unverified'
-        ag_onboarding = 'Hash-sabitli Antigravity MCP köprüsü doğrulanamadı — ENGELLİ.'
+        ag_onboarding = 'Hash-sabitli Antigravity v5 MCP köprüsü doğrulanamadı — ENGELLİ.'
     elif not cli_ok:
         ag_avail = False
         ag_state = 'blocked_cli_missing'
@@ -1144,8 +1218,8 @@ def inspect_provider_health(*, lmstudio_base='http://127.0.0.1:1234', lmstudio_s
         ag_avail = False
         ag_state = 'blocked_cli_auth_required'
         ag_onboarding = (
-            'Bağımsız agy CLI oturumu açılmamış. Yerel terminalde `~/.gemini/bin/agy` çalıştırıp Google '
-            'hesabınızla giriş yapın (T3 Code oturumu, tarayıcı çerezi veya ~/.codex asla okunmaz).'
+            'Bağımsız agy CLI oturumu açılmamış. Resmi agy oturumunu açıp seçtiğiniz Google '
+            'hesabıyla giriş yapın ve yeniden doğrulayın (T3 Code oturumu, tarayıcı çerezi veya ~/.codex asla okunmaz).'
         )
     elif ag_obs_status == 'quota_exhausted':
         ag_avail = False
@@ -1158,7 +1232,38 @@ def inspect_provider_health(*, lmstudio_base='http://127.0.0.1:1234', lmstudio_s
             f"Antigravity CLI katalog/sağlık kontrolü başarısız ({ag_state_obs.get('error') or ag_obs_status}). "
             'Bağımsız ~/.gemini/bin/agy oturumunu ve ağı kontrol edin.'
         )
-    elif ag_obs_status in ('loaded', 'ready'):
+    elif ag_obs_status in ('account_conflicting',) or obs_acct_status == 'conflicting_identity':
+        ag_avail = False
+        ag_state = 'blocked_account_conflicting'
+        ag_onboarding = (
+            'Aktif agy CLI çağrı günlüğünde çelişkili hesap kimlikleri gözlendi — ENGELLİ (fail-closed). '
+            'Oturumu temizleyip yeniden doğrulayın.'
+        )
+    elif ag_obs_status == 'account_unverified' or (ag_obs_status in ('loaded', 'ready') and not obs_acct_verified):
+        ag_avail = False
+        ag_state = 'blocked_account_unverified'
+        ag_onboarding = (
+            'agy CLI oturumu authenticated=true dönse de aktif hesap kimliği taze çağrı günlüğünden doğrulanamadı — '
+            'ENGELLİ (fail-closed). "Aktif CLI oturumunu doğrula (0 çağrı)" ile yeniden kontrol edin.'
+        )
+    elif ag_obs_status == 'account_mismatch' or acct_match is False:
+        ag_avail = False
+        ag_state = 'blocked_account_mismatch'
+        exp_txt = format_account_display(exp_binding) if exp_binding else '(seçilmedi)'
+        obs_txt = f"{obs_acct_masked} (#{str(obs_acct_sha or '')[:10]})" if obs_acct_masked else 'bilinmiyor'
+        ag_onboarding = (
+            f'HESAP UYUŞMAZLIĞI (ENGELLİ): Beklenen={exp_txt} != Fiili aktif agy CLI={obs_txt}. '
+            'Resmi agy CLI çoklu-hesap API sunmaz; resmi oturum terminalinde `/logout` + seçilen hesapla '
+            'giriş yapıp yeniden doğrulayın.'
+        )
+    elif exp_binding is None:
+        ag_avail = False
+        ag_state = 'blocked_expected_account_not_selected'
+        ag_onboarding = (
+            'Antigravity için beklenen hesap henüz açıkça seçilmedi — canlı sevk ENGELLİ (sessiz varsayılan hesap atanmaz). '
+            'GUI üzerinden normal/GOG hesabınızı tanımlayıp açıkça seçin ve aktif CLI oturumunu doğrulayın.'
+        )
+    elif ag_obs_status in ('loaded', 'ready') and obs_acct_verified and acct_match is True:
         ag_avail = True
         ag_state = 'ready_cli_consent_needed' if not cloud_consent_ok else 'ready_cli_catalog_verified'
         g_n = ag_state_obs.get('gemini_models_count')
@@ -1167,18 +1272,18 @@ def inspect_provider_health(*, lmstudio_base='http://127.0.0.1:1234', lmstudio_s
         ver_txt = f" v{ag_state_obs['cli_version']}" if ag_state_obs.get('cli_version') else ''
         cnt_txt = f" ({tot_n} model: {g_n} Gemini, {c_n} Claude)" if isinstance(tot_n, int) else ''
         ag_onboarding = (
-            f'Resmî agy CLI{ver_txt} izole ortamda doğrulandı{cnt_txt}. '
+            f'Resmî agy CLI{ver_txt} aktif hesabı doğrulandı ({format_account_display(exp_binding)}){cnt_txt}. '
             + ('Bulut aktarım izinlerini (amaç + kapsam) açarak rollere atayabilirsiniz. '
                if not cloud_consent_ok else 'Rol ve Yardımcı Mühendis seçimine hazır. ')
-            + 'Gerçek model kimliği bağımsız doğrulanmaz (actual_model_verified=False).'
+            + 'Hesap kanıtı: cli_invocation_log_observed (kriptografik değil); actual_model_verified=False.'
         )
     else:
-        ag_avail = True
-        ag_state = 'ready_cli_consent_needed' if not cloud_consent_ok else 'ready_cli_untested'
+        ag_avail = False
+        ag_state = 'unverified_cli_probe_required'
         ag_onboarding = (
-            f'Hash-sabitli MCP köprüsü ({BRIDGE_VERSION}) ve resmî agy CLI mevcut; SSH/T3 ortam değişkenlerinden izole '
-            'çalışır. Gerçek model listesini görmek için "Antigravity modellerini listele" düğmesine tıklayın '
-            '(0 faturalandırılabilir çağrı; T3 oturumu veya Gemini API anahtarı yerine geçmez; model kimliği bağımsız doğrulanmaz).'
+            f'Beklenen hesap seçili ({format_account_display(exp_binding)}), ancak aktif agy CLI oturumu henüz '
+            'doğrulanmadı. "Aktif CLI oturumunu doğrula (0 çağrı)" ile taze oturum doğrulaması yapın '
+            '(resmi agy CLI tek küresel oturum kullanır; otomatik hesap değiştirme yoktur).'
         )
     providers['antigravity'] = dict(
         provider='antigravity',
@@ -1188,9 +1293,11 @@ def inspect_provider_health(*, lmstudio_base='http://127.0.0.1:1234', lmstudio_s
         auth_mode='existing_antigravity_login',
         configured=bool(bridge_ok and cli_ok),
         available=ag_avail,
-        bridge_version=BRIDGE_VERSION,
+        bridge_version=ACCOUNT_VERIFIED_BRIDGE_VERSION,
         bridge_pinned=bridge_ok,
         bridge_sha256=actual_sha[:12] if actual_sha else None,
+        legacy_bridge_v4_pinned=v4_ok,
+        legacy_bridge_v4_sha256=v4_sha[:12] if v4_sha else None,
         cli_path=str(agy_path),
         cli_present=cli_ok,
         cli_version=ag_state_obs.get('cli_version'),
@@ -1200,6 +1307,19 @@ def inspect_provider_health(*, lmstudio_base='http://127.0.0.1:1234', lmstudio_s
         models_count=ag_state_obs.get('models_count'),
         gemini_models_count=ag_state_obs.get('gemini_models_count'),
         claude_models_count=ag_state_obs.get('claude_models_count'),
+        expected_account_selected=exp_binding is not None,
+        expected_account_label=(exp_binding.get('label') if exp_binding else None),
+        expected_account_masked=(exp_binding.get('masked_email') if exp_binding else None),
+        expected_account_sha256=(exp_binding.get('account_sha256') if exp_binding else None),
+        observed_account_masked=obs_acct_masked,
+        observed_account_sha256=obs_acct_sha,
+        account_status=obs_acct_status,
+        account_verified=obs_acct_verified,
+        account_match=acct_match,
+        account_identity_attestation=obs_attestation,
+        account_cryptographically_attested=False,
+        cli_multi_account_api_supported=False,
+        atomic_cli_account_binding=False,
         attested_model=None,
         actual_model_verified=False,
         cloud_consent_ok=cloud_consent_ok,
@@ -1270,7 +1390,15 @@ def profile_capability_summary(profile, *, entry_metadata=None, transfer=None, a
     elif prov == 'antigravity':
         bsha = str(profile.get('bridge_sha256') or '')[:12]
         endpoint_identity = 'mcp-stdio:official-antigravity-cli'
-        account_identity = f'yerel agy CLI · köprü#{bsha} (model bağımsız doğrulanmaz)'
+        exp_acct = profile.get('expected_account')
+        if isinstance(exp_acct, dict) and exp_acct.get('account_sha256'):
+            from rea_antigravity_accounts import format_account_display
+            account_identity = (
+                f"beklenen:{format_account_display(exp_acct)} · köprü#{bsha} "
+                '(hesap: cli_invocation_log · model bağımsız doğrulanmaz)'
+            )
+        else:
+            account_identity = f'ESKİ PROFİL (beklenen hesap yok!) · köprü#{bsha}'
         wire_contract = 'MCP stdio JSON-RPC (json-schema · SSH/T3 izole)'
     else:
         endpoint_identity = '—'
@@ -1349,10 +1477,13 @@ def profile_capability_summary(profile, *, entry_metadata=None, transfer=None, a
     if prov == 'lmstudio' and isinstance(snap.get('loaded_context'), int) and isinstance(ctx, int) and ctx > snap['loaded_context']:
         warnings.append(f"Bağlam ({ctx}) yüklü örnek sınırını ({snap['loaded_context']}) aşıyor")
     if prov == 'antigravity':
+        if not isinstance(profile.get('expected_account'), dict) or not profile['expected_account'].get('account_sha256'):
+            warnings.append('Antigravity beklenen hesap seçilmedi / eski profil (v4) — canlı sevk engelli')
         warnings.append('Antigravity CLI: gerçek model kimliği bağımsız doğrulanmaz')
     return dict(
         supported=not any(
-            ('Desteklenmeyen' in w or 'Bulut veri aktarım izni KAPALI' in w or 'örnek sınırını' in w)
+            ('Desteklenmeyen' in w or 'Bulut veri aktarım izni KAPALI' in w
+             or 'örnek sınırını' in w or 'beklenen hesap seçilmedi' in w)
             for w in warnings
         ),
         provider=prov,

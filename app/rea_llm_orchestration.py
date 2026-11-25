@@ -2248,6 +2248,9 @@ def main(argv=None, *, static_ui=False):
             allowed_tools=allowed_tools_list,
             lab_selected=bool(a.lab_binding),
         )
+        if not a.resume:
+            from rea_antigravity_accounts import require_production_antigravity_account_binding
+            require_production_antigravity_account_binding(engineer_policy_doc, context='rea_llm_orchestration.engineer_policy')
     role_document=None;role_prepare=None
     if a.role_policy:
         from rea_role_policy import validate_policy,make_roles
@@ -2256,6 +2259,31 @@ def main(argv=None, *, static_ui=False):
         role_document=validate_policy(load_json(a.role_policy,private=True),digest_file(target))
         if role_document['authority']['full_intervention'] and not a.lab_binding:
             raise ValueError('Full intervention requires an operator-selected LAB binding; local host access refused')
+        from rea_antigravity_accounts import require_production_antigravity_account_binding
+        if not a.resume:
+            require_production_antigravity_account_binding(role_document, context='rea_llm_orchestration.role_policy')
+        else:
+            # On resume, verify every effective active role profile (after any audited SQLite override)
+            # carries explicit expected_account + v5 bridge; never silently assign an account to legacy v4.
+            eff_profiles = {}
+            overrides_map = {}
+            if a.state.exists():
+                from rea_task_store import TaskStore
+                _tmp_s = EvidenceStore(a.state)
+                try:
+                    _cp = TaskStore(_tmp_s).load_checkpoint(a.resume, 'role-overrides')
+                    if isinstance(_cp, dict) and isinstance(_cp.get('result'), dict):
+                        overrides_map = _cp['result']
+                finally:
+                    _tmp_s.close()
+            for _r_name, _r_row in role_document['roles'].items():
+                if _r_name in overrides_map and isinstance(overrides_map[_r_name], dict) and isinstance(overrides_map[_r_name].get('profile'), dict):
+                    eff_profiles[_r_name] = overrides_map[_r_name]['profile']
+                else:
+                    eff_profiles[_r_name] = role_document['profiles'][_r_row['profile']]
+            require_production_antigravity_account_binding(
+                {'profiles': eff_profiles}, context='rea_llm_orchestration.resume.role_policy',
+            )
     contract_document=None
     structured=bool(a.require_engine or a.allow_engine or a.procedure is not None or a.arguments is not None)
     if a.task_contract and structured:p.error('Use a task-contract file OR structured scope flags')

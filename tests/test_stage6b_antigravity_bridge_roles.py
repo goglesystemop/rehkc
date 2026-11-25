@@ -606,12 +606,25 @@ class Stage6BAntigravityBridgeRoleTests(unittest.TestCase):
         self.assertIsNone(cap_orch["catalog_effort"])
         self.assertEqual(cap_orch["thinking_label"], "Desteklenmiyor")
 
+        from rea_antigravity_accounts import AntigravityAccountStore, expected_account_binding
+        exp_acct = expected_account_binding("normal-stage6b@example.test", label="Normal", kind="normal")
+        ag_ready_state = {
+            "status": "ready", "cli_version": "1.5.16", "models_count": 23,
+            "gemini_models_count": 14, "claude_models_count": 6,
+            "account_status": "verified", "account_verified": True,
+            "account_sha256": exp_acct["account_sha256"],
+            "account_masked": exp_acct["masked_email"],
+            "account_identity_attestation": "cli_invocation_log_observed",
+            "account_match": True,
+        }
         h_ready = inspect_provider_health(
             transfer={"allow_goal": True, "allow_task_scope": True, "allow_excerpts": False},
-            antigravity_state={"status": "ready", "cli_version": "1.5.14", "models_count": 23, "gemini_models_count": 14, "claude_models_count": 6},
+            antigravity_state=ag_ready_state,
+            antigravity_expected_account=exp_acct,
         )
         self.assertEqual(h_ready["providers"]["antigravity"]["state"], "ready_cli_catalog_verified")
-        self.assertEqual(h_ready["providers"]["antigravity"]["bridge_version"], "v4")
+        self.assertEqual(h_ready["providers"]["antigravity"]["bridge_version"], "v5")
+        self.assertTrue(h_ready["providers"]["antigravity"]["legacy_bridge_v4_pinned"])
         self.assertEqual(h_ready["providers"]["antigravity"]["billable_calls_made"] if "billable_calls_made" in h_ready["providers"]["antigravity"] else h_ready["billable_calls_made"], 0)
         readiness_txt = build_prerun_readiness_summary(
             provider="lmstudio", base="http://127.0.0.1:1234", model="local",
@@ -621,63 +634,75 @@ class Stage6BAntigravityBridgeRoleTests(unittest.TestCase):
 
         h_auth = inspect_provider_health(
             transfer={"allow_goal": True, "allow_task_scope": True, "allow_excerpts": False},
-            antigravity_state={"status": "auth_required", "cli_version": "1.5.14"},
+            antigravity_state={"status": "auth_required", "cli_version": "1.5.16"},
+            antigravity_expected_account=exp_acct,
         )
         self.assertEqual(h_auth["providers"]["antigravity"]["state"], "blocked_cli_auth_required")
         self.assertFalse(h_auth["providers"]["antigravity"]["available"])
-        self.assertIn("~/.gemini/bin/agy", h_auth["providers"]["antigravity"]["onboarding"])
+        self.assertIn("resmi agy", h_auth["providers"]["antigravity"]["onboarding"].lower())
 
         eng_mat = probe_engineer_providers(
             transfer={"allow_goal": True, "allow_task_scope": True, "allow_excerpts": False},
-            antigravity_state={"status": "ready", "cli_version": "1.5.14", "models_count": 23, "gemini_models_count": 14, "claude_models_count": 6},
+            antigravity_state=ag_ready_state,
+            antigravity_expected_account=exp_acct,
         )
         self.assertTrue(eng_mat["providers"]["antigravity"]["eligible_for_engineer"])
-        self.assertEqual(eng_mat["providers"]["antigravity"]["cli_version"], "1.5.14")
+        self.assertEqual(eng_mat["providers"]["antigravity"]["cli_version"], "1.5.16")
 
         # 3. Qt RolePanel catalog load + independent Gemini & Claude role selection
         self.qt_app = app = QApplication.instance() or QApplication([])
-        panel = RolePanel(lambda: ("lmstudio", "http://127.0.0.1:1234", "local-stub"))
-        self.addCleanup(panel.close)
-        local_stub_p = enrich_profile(dict(
-            provider="lmstudio", base="http://127.0.0.1:1234", model="local-stub",
-            context=16384, runtime=dict(id="local-stub", config=dict(context_length=16384)),
-        ))
-        panel.set_catalog([dict(id=fingerprint(local_stub_p), label="local", profile=local_stub_p)])
-        with patch("rea_antigravity_adapter.list_models", return_value=copy.deepcopy(CATALOG_FIXTURE)):
-            panel.antigravity_button.click()
-            deadline = time.monotonic() + 3
-            while "Antigravity MCP karar modeli seçilebilir" not in panel.notice.text():
-                if time.monotonic() > deadline:
-                    self.fail(panel.notice.text())
-                QTest.qWait(20)
-            panel.worker.wait(1000)
+        with tempfile.TemporaryDirectory() as acct_tmp:
+            acct_store = AntigravityAccountStore(Path(acct_tmp))
+            acct_store.add_account("Normal", "normal-stage6b@example.test", kind="normal", select=True)
+            panel = RolePanel(
+                lambda: ("lmstudio", "http://127.0.0.1:1234", "local-stub"),
+                antigravity_account_store=acct_store,
+            )
+            self.addCleanup(panel.close)
+            local_stub_p = enrich_profile(dict(
+                provider="lmstudio", base="http://127.0.0.1:1234", model="local-stub",
+                context=16384, runtime=dict(id="local-stub", config=dict(context_length=16384)),
+            ))
+            panel.set_catalog([dict(id=fingerprint(local_stub_p), label="local", profile=local_stub_p)])
+            with patch("rea_antigravity_adapter.list_models", return_value=copy.deepcopy(CATALOG_FIXTURE)):
+                panel.antigravity_button.click()
+                deadline = time.monotonic() + 3
+                while "Antigravity MCP karar modeli seçilebilir" not in panel.notice.text():
+                    if time.monotonic() > deadline:
+                        self.fail(panel.notice.text())
+                    QTest.qWait(20)
+                panel.worker.wait(1000)
 
-        self.assertIsNotNone(panel.antigravity_state())
-        self.assertEqual(panel.antigravity_state()["models_count"], len(CATALOG_FIXTURE))
-        self.assertEqual(panel.antigravity_state()["gemini_models_count"], 3)
-        self.assertEqual(panel.antigravity_state()["claude_models_count"], 2)
-        self.assertFalse(panel.auto_fallback.isChecked())
+            self.assertIsNotNone(panel.antigravity_state())
+            self.assertEqual(panel.antigravity_state()["models_count"], len(CATALOG_FIXTURE))
+            self.assertEqual(panel.antigravity_state()["gemini_models_count"], 3)
+            self.assertEqual(panel.antigravity_state()["claude_models_count"], 2)
+            self.assertFalse(panel.auto_fallback.isChecked())
 
-        # Assign Gemini to planner and Claude to critic independently
-        for role, model_slug in (("planner", "gemini-4-neon-high"), ("critic", "claude-opus-5-5-high")):
-            row = panel.rows[role]
-            row["mode"].setCurrentIndex(1)
-            row["provider"].setCurrentIndex(row["provider"].findData("antigravity"))
-            idx = row["model"].findText(model_slug)
-            self.assertGreaterEqual(idx, 0)
-            row["model"].setCurrentIndex(idx)
-            row["pin"].setChecked(True)
-            self.assertFalse(row["thinking"].isEnabled())
-            self.assertIn("Katalog: high", row["thinking"].currentText())
+            # Assign Gemini to planner and Claude to critic independently
+            for role, model_slug in (("planner", "gemini-4-neon-high"), ("critic", "claude-opus-5-5-high")):
+                row = panel.rows[role]
+                row["mode"].setCurrentIndex(1)
+                row["provider"].setCurrentIndex(row["provider"].findData("antigravity"))
+                idx = row["model"].findText(model_slug)
+                self.assertGreaterEqual(idx, 0)
+                row["model"].setCurrentIndex(idx)
+                row["pin"].setChecked(True)
+                self.assertFalse(row["thinking"].isEnabled())
+                self.assertIn("Katalog: high", row["thinking"].currentText())
 
-        # Without cloud consent, document() fails closed
-        with self.assertRaises(ValueError):
-            panel.document(TARGET)
-        panel.goal_grant.setChecked(True)
-        panel.scope_grant.setChecked(True)
-        doc = panel.document(TARGET)
-        self.assertEqual(doc["profiles"][doc["roles"]["planner"]["profile"]]["model"], "gemini-4-neon-high")
-        self.assertEqual(doc["profiles"][doc["roles"]["critic"]["profile"]]["model"], "claude-opus-5-5-high")
+            # Without cloud consent, document() fails closed
+            with self.assertRaises(ValueError):
+                panel.document(TARGET)
+            panel.goal_grant.setChecked(True)
+            panel.scope_grant.setChecked(True)
+            doc = panel.document(TARGET)
+            self.assertEqual(doc["profiles"][doc["roles"]["planner"]["profile"]]["model"], "gemini-4-neon-high")
+            self.assertEqual(doc["profiles"][doc["roles"]["critic"]["profile"]]["model"], "claude-opus-5-5-high")
+            self.assertEqual(
+                doc["profiles"][doc["roles"]["planner"]["profile"]]["expected_account"]["account_sha256"],
+                exp_acct["account_sha256"],
+            )
 
 
 if __name__ == "__main__":

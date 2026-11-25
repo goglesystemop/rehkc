@@ -19,6 +19,7 @@ Governance & honesty guarantees:
     * `BLOCKED_ERROR` — factual diagnostic error (no silent reroute)
 """
 import argparse
+import copy
 from datetime import datetime, timezone
 import hashlib
 import json
@@ -31,11 +32,17 @@ import tempfile
 from rea_agent_tools import AgentTools
 from rea_analysis import digest_file
 from rea_antigravity_adapter import (
+    ACCOUNT_VERIFIED_BRIDGE,
+    ACCOUNT_VERIFIED_BRIDGE_SHA256,
     BRIDGE_SHA256,
     DEFAULT_BRIDGE,
     bridge_digest,
     list_models as ag_list_models,
     probe_health as ag_probe_health,
+)
+from rea_antigravity_accounts import (
+    AntigravityAccountStore,
+    expected_account_binding,
 )
 from rea_durable_analysis import configuration_for, local_authority, registry_for
 from rea_engineer_gateway import (
@@ -107,6 +114,7 @@ def run_single_provider_live_acceptance(
     preferred_model: str = None,
     auth_directory=None,
     api_key_env: str = 'GEMINI_API_KEY',
+    expected_account=None,
     timeout: float = 90.0,
 ):
     """Run at most ONE minimal benign synthetic-fixture live call through AnkaRe's production adapter.
@@ -128,10 +136,14 @@ def run_single_provider_live_acceptance(
     transfer = {'allow_goal': True, 'allow_task_scope': True, 'allow_excerpts': False}
 
     # Read-only health snapshot first (0 billable calls, 0 secret leaks).
+    ag_exp_binding = None
+    if provider == 'antigravity' and expected_account is not None:
+        ag_exp_binding = expected_account_binding(expected_account)
     health = inspect_provider_health(
         auth_directory=auth_directory,
         api_key_env=api_key_env,
         transfer=transfer,
+        antigravity_expected_account=ag_exp_binding,
     )
     p_health = health['providers'][provider]
 
@@ -230,41 +242,78 @@ def run_single_provider_live_acceptance(
         base_record['account_sha256'] = p_health.get('account_sha256')
         base_record['client_id_suffix'] = p_health.get('client_id_suffix')
     else:
-        base_record['adapter_path'] = 'RunCoordinator -> MeteredAdapter -> AntigravityMcpAdapter (hash-pinned v4 stdio bridge)'
-        if not p_health.get('available'):
+        base_record['adapter_path'] = 'RunCoordinator -> MeteredAdapter -> AntigravityMcpAdapter (hash-pinned v5 account-verified stdio bridge)'
+        if ag_exp_binding is None:
+            base_record['status'] = 'BLOCKED_NO_EXPECTED_ACCOUNT'
+            base_record['diagnostic'] = (
+                'Antigravity canlı kabulü için açık --expected-account (veya --antigravity-account-id) zorunludur; '
+                'sessiz varsayılan hesap atanmaz. 0 canlı çağrı yapıldı.'
+            )
+            return base_record
+        base_record['expected_account_sha256'] = ag_exp_binding['account_sha256']
+        base_record['expected_account_masked'] = ag_exp_binding['masked_email']
+        if not p_health.get('configured'):
             base_record['status'] = 'BLOCKED_CLI_UNAVAILABLE'
-            base_record['diagnostic'] = 'Antigravity CLI (~/.gemini/bin/agy) or hash-pinned bridge unavailable.'
+            base_record['diagnostic'] = 'Antigravity CLI (~/.gemini/bin/agy) or hash-pinned v5 bridge unavailable.'
             return base_record
         try:
-            ag_models = ag_list_models(DEFAULT_BRIDGE)
-            slugs = list(ag_models.keys())
-            chosen = preferred_model if (preferred_model and preferred_model in slugs) else _select_lightweight_slug(
-                slugs, ('gemini-3.8-flash-low', 'gemini-4-neon-low', 'gemini-4-neon-medium'),
+            ag_health = ag_probe_health(
+                ACCOUNT_VERIFIED_BRIDGE,
+                expected_account_sha256=ag_exp_binding['account_sha256'],
             )
         except Exception as exc:
             st, code = _classify_provider_error(exc)
             base_record['status'] = st if st in ('BLOCKED_AUTH_FAILED', 'BLOCKED_QUOTA_429') else 'BLOCKED_CLI_UNAVAILABLE'
             base_record['diagnostic'] = (
-                f'Official agy CLI catalogue unavailable ({type(exc).__name__} http={code}: {str(exc)[:200]}); '
-                'T3 session is NOT used as stand-in. 0 live inference calls made.'
+                f'Official agy CLI v5 health probe failed ({type(exc).__name__} http={code}: {str(exc)[:200]}); '
+                '0 live inference calls made.'
             )
             return base_record
-        try:
-            ag_health = ag_probe_health(DEFAULT_BRIDGE)
-            base_record['cli_version'] = ag_health.get('cli_version')
-            base_record['env_isolation'] = ag_health.get('env_isolation')
-            base_record['catalog_models_count'] = ag_health.get('models_count')
-            base_record['gemini_models_count'] = ag_health.get('gemini_models_count')
-            base_record['claude_models_count'] = ag_health.get('claude_models_count')
-        except Exception:
-            base_record['catalog_models_count'] = len(ag_models)
+        base_record['cli_version'] = ag_health.get('cli_version')
+        base_record['env_isolation'] = ag_health.get('env_isolation')
+        base_record['catalog_models_count'] = ag_health.get('models_count')
+        base_record['gemini_models_count'] = ag_health.get('gemini_models_count')
+        base_record['claude_models_count'] = ag_health.get('claude_models_count')
+        base_record['observed_account_sha256'] = ag_health.get('account_sha256')
+        base_record['observed_account_masked'] = ag_health.get('account_masked')
+        base_record['account_status'] = ag_health.get('account_status')
+        base_record['account_verified'] = bool(ag_health.get('account_verified'))
+        base_record['account_identity_attestation'] = ag_health.get('account_identity_attestation')
+        base_record['account_cryptographically_attested'] = False
+        h_st = ag_health.get('status')
+        if h_st == 'auth_required':
+            base_record['status'] = 'BLOCKED_AUTH_FAILED'
+            base_record['diagnostic'] = ag_health.get('diagnostic') or 'Antigravity CLI sign-in required; 0 live calls made.'
+            return base_record
+        if h_st == 'quota_exhausted':
+            base_record['status'] = 'BLOCKED_QUOTA_429'
+            base_record['diagnostic'] = ag_health.get('diagnostic') or 'Antigravity CLI HTTP 429 quota exhausted; 0 live calls made.'
+            return base_record
+        if h_st == 'account_mismatch' or ag_health.get('account_match') is False:
+            base_record['status'] = 'BLOCKED_ACCOUNT_MISMATCH'
+            base_record['diagnostic'] = ag_health.get('diagnostic') or 'Active agy CLI account does not match expected_account; 0 live calls made.'
+            return base_record
+        if h_st != 'ready' or ag_health.get('account_verified') is not True or ag_health.get('account_sha256') != ag_exp_binding['account_sha256']:
+            base_record['status'] = 'BLOCKED_ACCOUNT_UNVERIFIED'
+            base_record['diagnostic'] = ag_health.get('diagnostic') or 'Active agy CLI account could not be verified; 0 live calls made.'
+            return base_record
+        ag_models = ag_health.get('models') or {}
+        if not ag_models:
+            base_record['status'] = 'BLOCKED_CLI_UNAVAILABLE'
+            base_record['diagnostic'] = 'Antigravity CLI returned an empty catalogue; 0 live calls made.'
+            return base_record
+        slugs = list(ag_models.keys())
+        chosen = preferred_model if (preferred_model and preferred_model in slugs) else _select_lightweight_slug(
+            slugs, ('gemini-3.8-flash-low', 'gemini-4-neon-low', 'gemini-4-neon-medium'),
+        )
         profile = enrich_profile(dict(
             provider='antigravity',
             base=None,
             model=chosen,
             context=32768,
-            bridge_path=str(DEFAULT_BRIDGE.resolve()),
-            bridge_sha256=bridge_digest(DEFAULT_BRIDGE),
+            bridge_path=str(ACCOUNT_VERIFIED_BRIDGE.resolve()),
+            bridge_sha256=bridge_digest(ACCOUNT_VERIFIED_BRIDGE),
+            expected_account=copy.deepcopy(ag_exp_binding),
         ))
 
     # Execute EXACTLY ONE minimal benign review_only invocation through real RunCoordinator + SQLite!
@@ -356,6 +405,10 @@ def main(argv=None):
     )
     p.add_argument('--provider', choices=('chatgpt', 'gemini', 'antigravity'), required=True)
     p.add_argument('--model', default=None, help='Optional specific model slug from live account catalog')
+    p.add_argument('--expected-account', default=None,
+                   help='Explicit expected Antigravity account email (hashed/masked immediately; never logged raw)')
+    p.add_argument('--antigravity-account-id', default=None,
+                   help='Registered Antigravity account ID from AnkaRe account store')
     p.add_argument('--work-dir', type=Path, default=None)
     p.add_argument('--confirm-live-cloud-fixture', action='store_true',
                    help='Explicit operator consent for ONE minimal benign synthetic fixture call')
@@ -367,12 +420,23 @@ def main(argv=None):
             'error': 'Explicit operator consent flag --confirm-live-cloud-fixture is required; 0 external calls sent.',
         }, ensure_ascii=False, indent=2), file=sys.stderr)
         sys.exit(2)
+    exp_acct = None
+    if args.expected_account and args.antigravity_account_id:
+        p.error('Use either --expected-account or --antigravity-account-id, not both')
+    if args.expected_account:
+        exp_acct = expected_account_binding(args.expected_account)
+    elif args.antigravity_account_id:
+        entry = AntigravityAccountStore().get_account(args.antigravity_account_id)
+        if entry is None:
+            p.error('Registered Antigravity account ID not found')
+        exp_acct = expected_account_binding(entry)
     work = args.work_dir or Path(tempfile.mkdtemp(prefix='ankare-live-cloud-'))
     receipt = run_single_provider_live_acceptance(
         args.provider,
         work_dir=work,
         explicit_consent=True,
         preferred_model=args.model,
+        expected_account=exp_acct,
         timeout=args.timeout,
     )
     print(json.dumps(receipt, ensure_ascii=False, indent=2))

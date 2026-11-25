@@ -186,6 +186,17 @@ def _reconstruct_coordinator(job_dir, *, timeout=180, trust_store=None):
         lab_guest_os=lab_guest_os_context,
         lab_selected=lab_binding is not None,
     )
+    from rea_antigravity_accounts import require_production_antigravity_account_binding
+    eff_eng_profile = engineer_policy_doc.get('profile')
+    _tmp_s2 = EvidenceStore(state_path)
+    try:
+        _eng_cp = TaskStore(_tmp_s2).load_checkpoint(run_id, 'engineer-model-override')
+        if isinstance(_eng_cp, dict) and isinstance((_eng_cp.get('result') or {}).get('profile'), dict):
+            eff_eng_profile = _eng_cp['result']['profile']
+    finally:
+        _tmp_s2.close()
+    if isinstance(eff_eng_profile, dict):
+        require_production_antigravity_account_binding(eff_eng_profile, context='rea_engineer_cli')
 
     model = LocalModelAdapter(record['provider'], record['base'], record['model'], context=16384, output_tokens=1024)
     if role_document is not None:

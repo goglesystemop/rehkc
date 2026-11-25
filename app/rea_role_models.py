@@ -45,6 +45,15 @@ NON_FALLBACK_PROVIDER_CODES=frozenset((
     'content_filter',
     'refusal',
     'catalog_error',
+    'account_mismatch',
+    'account_unverified',
+    'account_conflicting',
+    'expected_account_required',
+    'legacy_account_unpinned',
+    'cli_session_busy',
+    'concurrent_different_account_blocked',
+    'post_dispatch_account_mismatch',
+    'post_dispatch_account_unverified',
 ))
 
 CLOUD_PROVIDERS=frozenset(('chatgpt','gemini','antigravity'))
@@ -92,6 +101,14 @@ def classify_fallback_eligibility(exc):
         # Any completed response or identity/protocol/refusal error is strictly ineligible.
         if terminal_event=='response.completed':
             return False,'post_completed_rejection'
+        if (code in ('account_mismatch','account_unverified','account_conflicting',
+                     'expected_account_required','legacy_account_unpinned',
+                     'cli_session_busy','concurrent_different_account_blocked',
+                     'post_dispatch_account_mismatch','post_dispatch_account_unverified')
+                or 'account_mismatch' in text or 'account_unverified' in text
+                or 'expected_account' in text or 'concurrent_different_account' in text
+                or 'cli_session_busy' in text):
+            return False,'account_identity_gate'
         if (http_status in (401,403)
                 or code in AUTH_ERROR_CODES
                 or 'unauthorized' in text or 'authentication' in text
@@ -326,9 +343,14 @@ class RoleModels:
             if prov=='chatgpt' and hasattr(fb_adapter,'store') and hasattr(fb_adapter,'account_binding'):
                 fb_adapter.store.assert_binding(fb_adapter.account_binding)
             if prov=='antigravity' and hasattr(fb_adapter,'bridge_path') and hasattr(fb_adapter,'bridge_sha256'):
-                from rea_antigravity_adapter import bridge_digest
+                from rea_antigravity_adapter import bridge_digest, is_account_verifying_bridge
                 if bridge_digest(fb_adapter.bridge_path)!=fb_adapter.bridge_sha256:
                     raise RecoveryRequired('Pinned Antigravity bridge changed before fallback')
+                if is_account_verifying_bridge(fb_adapter.bridge_path):
+                    if not getattr(fb_adapter,'expected_account',None):
+                        raise RecoveryRequired('Antigravity v5 fallback candidate lacks explicit expected_account')
+                    if fb_profile is not None and fb_profile.get('expected_account')!=fb_adapter.expected_account:
+                        raise RecoveryRequired('Antigravity fallback expected_account binding mismatch')
 
     def _override_info(self,role):
         if self.coordinator is None or self.policy is None:return None,None
