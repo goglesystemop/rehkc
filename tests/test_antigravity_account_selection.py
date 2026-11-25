@@ -1065,6 +1065,8 @@ class AntigravityGuiLoginLaunchTests(unittest.TestCase):
         self._pids_to_kill = []
 
     def tearDown(self):
+        from rea_antigravity_accounts import terminate_login_session, wait_for_login_session_cleanup
+        terminate_login_session(timeout=3.0)
         for pid in self._pids_to_kill:
             try:
                 os.killpg(pid, signal.SIGKILL)
@@ -1073,6 +1075,7 @@ class AntigravityGuiLoginLaunchTests(unittest.TestCase):
                     os.kill(pid, signal.SIGKILL)
                 except OSError:
                     pass
+        wait_for_login_session_cleanup(timeout=3.0)
         for sock in self._sockets:
             try:
                 sock.close()
@@ -1292,6 +1295,9 @@ class AntigravityGuiLoginLaunchTests(unittest.TestCase):
         self.assertEqual(t_data["env"].get("XAUTHORITY"), str(xauth))
         self.assertNotIn("DISPLAY", c_data["env"])
         self.assertNotIn("XAUTHORITY", c_data["env"])
+        # Release the active X11 login session before testing subsequent fail-closed & dual-env cases.
+        from rea_antigravity_accounts import terminate_login_session
+        self.assertTrue(terminate_login_session(res_x11.get("lease_id"), timeout=3.0))
 
         # Headless (no display vars) -> fail-closed
         res_headless = launch_official_cli_login(
@@ -1361,6 +1367,7 @@ class AntigravityGuiLoginLaunchTests(unittest.TestCase):
         self.assertTrue(res_dual_bad_xa["launched"])
         self.assertEqual(res_dual_bad_xa["env_isolation"]["terminal_gui_vars_preserved"], ["WAYLAND_DISPLAY", "XDG_SESSION_TYPE"])
         self.assertFalse(res_dual_bad_xa["env_isolation"]["x11_ready"])
+        self.assertTrue(terminate_login_session(res_dual_bad_xa.get("lease_id"), timeout=3.0))
 
         # WAYLAND_DISPLAY injection / traversal -> rejected fail-closed
         for bad_wd in ("../wayland-0", "wayland-0;touch /tmp/pwn", "wayland-0$(id)"):
@@ -1737,6 +1744,454 @@ class AntigravityGuiLoginLaunchTests(unittest.TestCase):
         self.assertIn("EŞLEŞTİ", panel.antigravity_session_label.text())
         self.assertEqual(panel.antigravity_state()["account_sha256"], e_norm["account_sha256"])
         self.assertTrue(panel.provider_health_snapshot()["providers"]["antigravity"]["available"])
+
+    def test_15_aud01_full_lifetime_lock_lease_daemonize_parent_crash_and_inference_race(self):
+        from PyQt5.QtWidgets import QApplication
+        import rea_antigravity_adapter as ag_adapter
+        from rea_antigravity_accounts import (
+            _find_terminal_command,
+            terminate_login_session,
+            wait_for_login_session_cleanup,
+        )
+        from rea_cloud_adapter import CloudConsent
+        from rea_inference import ProviderRejected
+        from rehkc_role_panel import RolePanel
+
+        term_obs = self.root / "t15.json"
+        cli_obs = self.root / "c15.json"
+        fake_agy = self._make_fake_agy(obs_file=cli_obs, sleep_s=5.0)
+        self._make_fake_konsole(term_obs_file=term_obs, mode="require_display_and_exec")
+        base_env = self._contaminated_wayland_env()
+
+        # 1) Launch login terminal -> lock file created (0600), flock HELD, in-process login lease HELD
+        r1 = launch_official_cli_login(
+            fake_agy, environ=base_env, sandbox_dir=self.sandbox,
+            startup_probe_seconds=0.25, workdir_base=self.workdir_base, _x11_socket_dir=self.x11_dir,
+        )
+        self.assertTrue(r1["launched"])
+        self.assertTrue(r1["session_lock_held"])
+        self.assertTrue(r1["lock_transferred_to_child"])
+        self.assertTrue(ag_adapter.is_cli_session_lease_active())
+        self.assertTrue(ag_adapter.is_login_terminal_session_active())
+        lock_file = self.sandbox / "cli_session.lock"
+        self.assertTrue(lock_file.exists())
+        self.assertEqual(stat.S_IMODE(lock_file.stat().st_mode), 0o600)
+
+        # Cross-process flock check MUST fail with BlockingIOError while login terminal is open!
+        fd = os.open(str(lock_file), os.O_RDWR)
+        try:
+            with self.assertRaises(BlockingIOError):
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        finally:
+            os.close(fd)
+
+        # Second concurrent login terminal MUST fail closed!
+        r2 = launch_official_cli_login(
+            fake_agy, environ=base_env, sandbox_dir=self.sandbox,
+            startup_probe_seconds=0.15, workdir_base=self.workdir_base, _x11_socket_dir=self.x11_dir,
+        )
+        self.assertFalse(r2["launched"])
+        self.assertEqual(r2["launch_state"], "blocked_active_session_lease")
+
+        # Concurrent v5 probe_health, list_models_detailed, prepare, and complete MUST fail closed (0 calls)!
+        with self.assertRaises(ProviderRejected) as ctx_h:
+            ag_adapter.probe_health(V5_BRIDGE, expected_account=NORMAL_EMAIL)
+        self.assertEqual(ctx_h.exception.provenance.get("error_code"), "cli_session_busy")
+        self.assertTrue(ctx_h.exception.provenance.get("pre_dispatch_blocked"))
+
+        with self.assertRaises(ProviderRejected) as ctx_m:
+            ag_adapter.list_models_detailed(V5_BRIDGE)
+        self.assertEqual(ctx_m.exception.provenance.get("error_code"), "cli_session_busy")
+
+        adapter = ag_adapter.AntigravityMcpAdapter(
+            MODEL,
+            CloudConsent(TARGET, allow_goal=True, allow_task_scope=True, allow_excerpts=False),
+            bridge_path=str(V5_BRIDGE),
+            expected_digest=V5_BRIDGE_SHA256,
+            expected_account=expected_account_binding(NORMAL_EMAIL),
+        )
+        with self.assertRaises(ProviderRejected) as ctx_p:
+            adapter.prepare()
+        self.assertEqual(ctx_p.exception.provenance.get("error_code"), "cli_session_busy")
+        self.assertEqual(adapter.calls, 0)
+        with self.assertRaises(ProviderRejected) as ctx_c:
+            adapter.complete(_envelope("planner", TARGET), SCHEMA_ONE, timeout=10)
+        self.assertEqual(ctx_c.exception.provenance.get("error_code"), "cli_session_busy")
+        self.assertEqual(adapter.calls, 0)
+
+        # Concurrent GUI verify/refresh/bind/document MUST fail closed while login terminal is open!
+        qt_app = QApplication.instance() or QApplication([])
+        acct_store = AntigravityAccountStore(self.root / "qt_15")
+        acct_store.add_account("Normal", NORMAL_EMAIL, kind="normal", select=True)
+        panel = RolePanel(lambda: ("lmstudio", "http://127.0.0.1:1234", "local-stub"), antigravity_account_store=acct_store)
+        self.addCleanup(panel.close)
+        self.assertFalse(panel.verify_antigravity_session())
+        with self.assertRaises(ValueError):
+            panel.bind_antigravity_profile({"provider": "antigravity", "model": MODEL})
+
+        # Clean termination releases BOTH flock and in-process lease!
+        self.assertTrue(terminate_login_session(r1["lease_id"], timeout=3.0))
+        self.assertFalse(ag_adapter.is_cli_session_lease_active())
+        fd2 = os.open(str(lock_file), os.O_RDWR)
+        try:
+            fcntl.flock(fd2, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            fcntl.flock(fd2, fcntl.LOCK_UN)
+        finally:
+            os.close(fd2)
+
+        # 2) Forking / daemonizing terminal: parent exits rc=0 immediately while detached login child stays alive!
+        daemon_konsole = self.bin_dir / "konsole"
+        daemon_konsole.write_text(
+            "#!/usr/bin/env python3\n"
+            "import os, subprocess, sys\n"
+            "idx = sys.argv.index('-e') + 1\n"
+            "subprocess.Popen(sys.argv[idx:], start_new_session=True)\n"
+            "sys.exit(0)\n",
+            encoding="utf-8",
+        )
+        daemon_konsole.chmod(0o755)
+        r_dae = launch_official_cli_login(
+            fake_agy, environ=base_env, sandbox_dir=self.sandbox,
+            startup_probe_seconds=0.35, workdir_base=self.workdir_base, _x11_socket_dir=self.x11_dir,
+        )
+        self.assertTrue(r_dae["launched"])
+        self.assertTrue(r_dae["terminal_detached_parent"])
+        self.assertTrue(r_dae["lock_transferred_to_child"])
+        self.assertTrue(ag_adapter.is_login_terminal_session_active())
+        # Lock MUST STILL BE HELD even though daemonizing terminal parent exited 0!
+        fd3 = os.open(str(lock_file), os.O_RDWR)
+        try:
+            with self.assertRaises(BlockingIOError):
+                fcntl.flock(fd3, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        finally:
+            os.close(fd3)
+        # Stopping via lease_id sends STOP over authenticated ctl.sock (zero PID reuse / wrong PGID kill)!
+        self.assertTrue(terminate_login_session(r_dae["lease_id"], timeout=3.0))
+        self.assertFalse(ag_adapter.is_login_terminal_session_active())
+        fd4 = os.open(str(lock_file), os.O_RDWR)
+        try:
+            fcntl.flock(fd4, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            fcntl.flock(fd4, fcntl.LOCK_UN)
+        finally:
+            os.close(fd4)
+
+        # 3) Parent AnkaRe hard crash (SIGKILL) while login child survives -> transferred lock stays HELD
+        #    until the surviving child exits, then kernel releases lock automatically (zero deadlock)!
+        child_pid_file = self.root / "surviving_cli_pid.txt"
+        surviving_cli = self.bin_dir / "agy_survive"
+        surviving_cli.write_text(
+            "#!/usr/bin/env python3\n"
+            "import os, time\n"
+            f"open({str(child_pid_file)!r}, 'w').write(str(os.getpid()))\n"
+            "time.sleep(0.9)\n",
+            encoding="utf-8",
+        )
+        surviving_cli.chmod(0o755)
+        self._make_fake_konsole(term_obs_file=term_obs, mode="require_display_and_exec")
+        parent_ready = self.root / "parent_ready.json"
+        parent_script = self.root / "parent_crash_driver.py"
+        parent_script.write_text(
+            "import json, sys, time\n"
+            f"sys.path.insert(0, {str(Path(__file__).resolve().parents[1] / 'app')!r})\n"
+            "from rea_antigravity_accounts import launch_official_cli_login\n"
+            f"res = launch_official_cli_login({str(surviving_cli)!r}, environ={base_env!r}, sandbox_dir={str(self.sandbox)!r}, startup_probe_seconds=0.3, workdir_base={str(self.workdir_base)!r}, _x11_socket_dir={str(self.x11_dir)!r})\n"
+            f"open({str(parent_ready)!r}, 'w').write(json.dumps({{'launched': res.get('launched'), 'lock_transferred': res.get('lock_transferred_to_child')}}))\n"
+            "time.sleep(10.0)\n",
+            encoding="utf-8",
+        )
+        p_parent = subprocess.Popen([sys.executable, str(parent_script)], start_new_session=True)
+        try:
+            dl = time.monotonic() + 5.0
+            while (not parent_ready.exists() or not child_pid_file.exists()) and time.monotonic() < dl:
+                time.sleep(0.03)
+            self.assertTrue(parent_ready.exists())
+            pdata = json.loads(parent_ready.read_text(encoding="utf-8"))
+            self.assertTrue(pdata["launched"])
+            self.assertTrue(pdata["lock_transferred"])
+            # SIGKILL parent AnkaRe (NOT the login child's session!)
+            os.kill(p_parent.pid, signal.SIGKILL)
+            p_parent.wait(timeout=3.0)
+            # Surviving login child MUST STILL HOLD cli_session.lock!
+            fd5 = os.open(str(lock_file), os.O_RDWR)
+            try:
+                with self.assertRaises(BlockingIOError):
+                    fcntl.flock(fd5, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            finally:
+                os.close(fd5)
+            # Wait for surviving login child to finish (~0.9s) -> kernel auto-releases cli_session.lock!
+            released = False
+            dl2 = time.monotonic() + 4.0
+            while time.monotonic() < dl2:
+                fd6 = os.open(str(lock_file), os.O_RDWR)
+                try:
+                    fcntl.flock(fd6, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    fcntl.flock(fd6, fcntl.LOCK_UN)
+                    released = True
+                    break
+                except BlockingIOError:
+                    time.sleep(0.05)
+                finally:
+                    os.close(fd6)
+            self.assertTrue(released, "cli_session.lock was not released after surviving login child exited")
+        finally:
+            if p_parent.poll() is None:
+                p_parent.kill()
+                p_parent.wait(timeout=2.0)
+
+    def test_16_aud02_qt_panel_monotonic_generation_stale_workers_close_reopen_and_timeout_cleanup(self):
+        from PyQt5.QtCore import QTimer
+        from PyQt5.QtTest import QTest
+        from PyQt5.QtWidgets import QApplication, QDialog, QPushButton
+        import rea_antigravity_adapter as ag_adapter
+        from rehkc_role_panel import RolePanel
+
+        qt_app = QApplication.instance() or QApplication([])
+        acct_store = AntigravityAccountStore(self.root / "qt_16")
+        e_norm = acct_store.add_account("Normal", NORMAL_EMAIL, kind="normal", select=True)
+        e_gog = acct_store.add_account("GOG", GOG_EMAIL, kind="gog", select=False)
+        panel = RolePanel(lambda: ("lmstudio", "http://127.0.0.1:1234", "local-stub"), antigravity_account_store=acct_store)
+        self.addCleanup(panel.close)
+
+        # 4A: Pre-launch in-flight health worker finishes AFTER login launch -> MUST NOT overwrite reprobe_required!
+        health_gate = threading.Event()
+        def _gated_probe(*a, **kw):
+            health_gate.wait(timeout=3.0)
+            return {
+                "status": "ready", "authenticated": True, "cli_version": "1.5.16", "models_count": 27,
+                "account_status": "verified", "account_verified": True,
+                "account_sha256": e_norm["account_sha256"], "account_masked": e_norm["masked_email"],
+                "account_identity_attestation": "cli_invocation_log_observed",
+                "account_cryptographically_attested": False, "account_match": True,
+            }
+
+        panel._antigravity_login_launcher = lambda cmd, c_env: {"launched": True, "launch_state": "launched_unverified"}
+        with patch.object(ag_adapter, "probe_health", side_effect=_gated_probe):
+            self.assertTrue(panel.verify_antigravity_session())
+            QTest.qWait(30)
+            def _drv_4a():
+                dlg = next((w for w in qt_app.topLevelWidgets() if isinstance(w, QDialog) and w.isVisible()), None)
+                if dlg is None:
+                    QTimer.singleShot(10, _drv_4a)
+                    return
+                btn = next(b for b in dlg.findChildren(QPushButton) if "terminalini aç" in b.text())
+                cls = next(b for b in dlg.findChildren(QPushButton) if b.text() == "Kapat")
+                btn.click()
+                def _w():
+                    if (panel.antigravity_state() or {}).get("launch_state") == "launched_unverified":
+                        cls.click()
+                    else:
+                        QTimer.singleShot(15, _w)
+                QTimer.singleShot(15, _w)
+            QTimer.singleShot(15, _drv_4a)
+            panel.open_antigravity_official_login_dialog()
+            panel._antigravity_login_worker.wait(2000)
+            self.assertEqual(panel.antigravity_state()["status"], "reprobe_required")
+            health_gate.set()
+            panel._antigravity_health_worker.wait(2000)
+            QTest.qWait(40)
+            self.assertEqual(panel.antigravity_state()["status"], "reprobe_required")
+            self.assertFalse(panel.provider_health_snapshot()["providers"]["antigravity"]["available"])
+
+        # 4A-bis: New account selection invalidates in-flight health worker!
+        health_gate2 = threading.Event()
+        def _gated_probe2(*a, **kw):
+            health_gate2.wait(timeout=3.0)
+            return {
+                "status": "ready", "authenticated": True, "account_status": "verified",
+                "account_verified": True, "account_sha256": e_norm["account_sha256"],
+                "account_masked": e_norm["masked_email"], "account_match": True,
+            }
+        with patch.object(ag_adapter, "probe_health", side_effect=_gated_probe2):
+            panel.verify_antigravity_session()
+            QTest.qWait(25)
+            panel.select_antigravity_account(e_gog["id"])
+            health_gate2.set()
+            panel._antigravity_health_worker.wait(2000)
+            QTest.qWait(40)
+            self.assertEqual(panel.antigravity_state()["status"], "reprobe_required")
+        panel.select_antigravity_account(e_norm["id"])
+
+        # 4B: Dialog closed via "Kapat" while login worker is in-flight -> late worker MUST NOT clobber later ready!
+        launch_gate = threading.Event()
+        panel._antigravity_login_launcher = lambda cmd, c_env: (launch_gate.wait(timeout=3.0), {"launched": True})[1]
+        panel._antigravity_login_timeout_ms = 5000
+        def _drv_4b():
+            dlg = next((w for w in qt_app.topLevelWidgets() if isinstance(w, QDialog) and w.isVisible()), None)
+            if dlg is None:
+                QTimer.singleShot(15, _drv_4b)
+                return
+            btn = next(b for b in dlg.findChildren(QPushButton) if "terminalini aç" in b.text())
+            cls = next(b for b in dlg.findChildren(QPushButton) if b.text() == "Kapat")
+            btn.click()
+            QTimer.singleShot(35, cls.click)
+        QTimer.singleShot(15, _drv_4b)
+        panel.open_antigravity_official_login_dialog()
+        panel._antigravity_state = dict(
+            status="ready", account_status="verified", account_verified=True,
+            account_sha256=e_norm["account_sha256"], account_masked=e_norm["masked_email"], account_match=True,
+        )
+        launch_gate.set()
+        panel._antigravity_login_worker.wait(2000)
+        QTest.qWait(40)
+        self.assertEqual(panel.antigravity_state()["status"], "ready")
+
+        # 4C: Watchdog timeout deterministically terminates/reaps terminal (ZERO orphan!) & releases lock/lease!
+        cli_obs = self.root / "c16.json"
+        term_obs = self.root / "t16.json"
+        fake_agy = self._make_fake_agy(obs_file=cli_obs, sleep_s=5.0)
+        self._make_fake_konsole(term_obs_file=term_obs, mode="require_display_and_exec")
+        base_env = self._contaminated_wayland_env()
+        panel._antigravity_login_launcher = None
+        panel._antigravity_login_timeout_ms = 120
+        panel._antigravity_login_probe_seconds = 0.45
+        panel._antigravity_login_kwargs = {
+            "agy_path": fake_agy, "environ": base_env, "sandbox_dir": self.sandbox,
+            "workdir_base": self.workdir_base, "_x11_socket_dir": self.x11_dir,
+        }
+        late_results = []
+        def _drv_4c():
+            dlg = next((w for w in qt_app.topLevelWidgets() if isinstance(w, QDialog) and w.isVisible()), None)
+            if dlg is None:
+                QTimer.singleShot(10, _drv_4c)
+                return
+            btn = next(b for b in dlg.findChildren(QPushButton) if "terminalini aç" in b.text())
+            cls = next(b for b in dlg.findChildren(QPushButton) if b.text() == "Kapat")
+            btn.click()
+            # Double-click while running must be ignored!
+            btn.click()
+            def _w():
+                if (panel.antigravity_state() or {}).get("launch_state") == "launch_timeout":
+                    panel._antigravity_login_worker.result.connect(lambda r: late_results.append(r))
+                    cls.click()
+                else:
+                    QTimer.singleShot(15, _w)
+            QTimer.singleShot(15, _w)
+        QTimer.singleShot(15, _drv_4c)
+        out_to = panel.open_antigravity_official_login_dialog()
+        panel._antigravity_login_worker.wait(3000)
+        QTest.qWait(40)
+        self.assertFalse(out_to.get("launched"))
+        self.assertEqual(out_to.get("launch_state"), "launch_timeout")
+        self.assertEqual(panel.antigravity_state()["status"], "reprobe_required")
+        self.assertFalse(ag_adapter.is_cli_session_lease_active())
+        if late_results and late_results[0].get("pid"):
+            with self.assertRaises(OSError):
+                os.kill(late_results[0]["pid"], 0)
+
+    def test_17_aud03_stderr_secret_redaction_all_variants_and_truncation(self):
+        from rea_antigravity_accounts import _sanitize_diagnostic_text
+
+        synthetic_secrets = (
+            "eyJhbGciOiJSUzI1NiJ9.FakeJwtPayload12345.FakeSig67890",
+            "1//0gFakeGoogleRefreshToken99999",
+            "GOCSPX-FakeClientSecret12345",
+            "ya29.a0FakeGoogleAccessToken99999",
+            "AIzaSyFakeApiKey123456789012345",
+            "sk-ant-FakeAnthropicSecret99999",
+            "ghp_FakeGithubPersonalToken123456",
+            "MyQuotedSecretValue98765",
+            "MultilineSecretValue54321",
+            "QueryAuthCode112233",
+            NORMAL_EMAIL,
+        )
+        raw_blob = (
+            "oauth failure:\n"
+            f"access_token={synthetic_secrets[0]} refresh_token={synthetic_secrets[1]}\n"
+            f"id_token={synthetic_secrets[0]} client_secret={synthetic_secrets[2]}\n"
+            f'{{"access_token": "{synthetic_secrets[3]}", "x-api-key": "{synthetic_secrets[4]}", "api_key": "{synthetic_secrets[5]}"}}\n'
+            f"'session_cookie' : '{synthetic_secrets[7]}' token={synthetic_secrets[6]}\n"
+            '"oauth_secret":\n'
+            f'  "{synthetic_secrets[8]}"\n'
+            f"https://accounts.example.test/cb?code={synthetic_secrets[9]}&user={NORMAL_EMAIL}\n"
+        )
+        redacted = _sanitize_diagnostic_text(raw_blob, max_len=240)
+        self.assertLessEqual(len(redacted), 240)
+        for sec in synthetic_secrets:
+            self.assertNotIn(sec, redacted, f"Synthetic secret leaked: {sec}")
+        self.assertIn("[redacted-secret]", redacted)
+
+        # Real early-exit subprocess stderr redaction end-to-end
+        cli_obs = self.root / "c17.json"
+        term_obs = self.root / "t17.json"
+        fake_agy = self._make_fake_agy(obs_file=cli_obs, sleep_s=1.0)
+        self._make_fake_konsole(
+            term_obs_file=term_obs,
+            mode="early_exit",
+            exit_code=1,
+            stderr_msg=(
+                f"oauth err access_token={synthetic_secrets[0]} "
+                f"refresh_token={synthetic_secrets[1]} client_secret={synthetic_secrets[2]} "
+                f"user={NORMAL_EMAIL}"
+            ),
+        )
+        res = launch_official_cli_login(
+            fake_agy, environ=self._contaminated_wayland_env(), sandbox_dir=self.sandbox,
+            startup_probe_seconds=0.35, workdir_base=self.workdir_base, _x11_socket_dir=self.x11_dir,
+        )
+        self.assertFalse(res["launched"])
+        self.assertEqual(res["launch_state"], "early_exit_failed")
+        dumped = json.dumps(res)
+        for sec in (synthetic_secrets[0], synthetic_secrets[1], synthetic_secrets[2], NORMAL_EMAIL):
+            self.assertNotIn(sec, dumped)
+
+    def test_18_aud04_x11_socket_dir_validation_and_wrapper_terminal_flags(self):
+        from rea_antigravity_accounts import _build_login_environments, _find_terminal_command
+
+        # 1) Symlinked X11 socket dir -> rejected fail-closed!
+        x11_real = self.root / "x11_real_18"
+        x11_real.mkdir(mode=0o700)
+        self._make_unix_socket(x11_real / "X77")
+        x11_sym = self.root / "x11_sym_18"
+        x11_sym.symlink_to(x11_real)
+        _, _, meta_sym = _build_login_environments(
+            {"HOME": str(self.root), "PATH": "/usr/bin:/bin", "DISPLAY": ":77"},
+            _x11_socket_dir=x11_sym,
+        )
+        self.assertFalse(meta_sym["x11_ready"])
+
+        # 2) World-writable non-sticky X11 socket dir -> rejected fail-closed!
+        x11_ww = self.root / "x11_ww_18"
+        x11_ww.mkdir()
+        os.chmod(x11_ww, 0o777)
+        self._make_unix_socket(x11_ww / "X78")
+        _, _, meta_ww = _build_login_environments(
+            {"HOME": str(self.root), "PATH": "/usr/bin:/bin", "DISPLAY": ":78"},
+            _x11_socket_dir=x11_ww,
+        )
+        self.assertFalse(meta_ww["x11_ready"])
+
+        # 3) Wrapper terminal basenames keep foreground/workdir flags; unknown terminal fails closed!
+        wbin = self.root / "wbin_18"
+        wbin.mkdir(mode=0o700)
+        gt_w = wbin / "gnome-terminal.wrapper"
+        gt_w.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+        gt_w.chmod(0o755)
+        (wbin / "gnome-terminal").symlink_to(gt_w)
+        found_gt = _find_terminal_command(["/usr/bin/env", "-i", "--", "/bin/true"], workdir=self.root, environ={"PATH": str(wbin)})
+        self.assertIsNotNone(found_gt)
+        self.assertEqual(found_gt[0], "gnome-terminal")
+        self.assertIn("--wait", found_gt[2])
+        self.assertTrue(any(a.startswith("--working-directory=") for a in found_gt[2]))
+
+        wbin2 = self.root / "wbin_18_xfce"
+        wbin2.mkdir(mode=0o700)
+        xf_w = wbin2 / "xfce4-terminal.wrapper"
+        xf_w.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+        xf_w.chmod(0o755)
+        (wbin2 / "xfce4-terminal").symlink_to(xf_w)
+        found_xf = _find_terminal_command(["/usr/bin/env", "-i", "--", "/bin/true"], workdir=self.root, environ={"PATH": str(wbin2)})
+        self.assertIsNotNone(found_xf)
+        self.assertEqual(found_xf[0], "xfce4-terminal")
+        self.assertIn("--disable-server", found_xf[2])
+        self.assertTrue(any(a.startswith("--working-directory=") for a in found_xf[2]))
+
+        wbin3 = self.root / "wbin_18_unk"
+        wbin3.mkdir(mode=0o700)
+        unk = wbin3 / "mystery-daemon-term"
+        unk.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+        unk.chmod(0o755)
+        (wbin3 / "x-terminal-emulator").symlink_to(unk)
+        self.assertIsNone(_find_terminal_command(["/usr/bin/env", "-i", "--", "/bin/true"], workdir=self.root, environ={"PATH": str(wbin3)}))
 
 
 if __name__ == "__main__":

@@ -21,9 +21,14 @@ import json
 import os
 from pathlib import Path
 import re
+import select
 import shutil
+import signal
+import socket
 import stat
+import struct
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -441,10 +446,30 @@ _FORBIDDEN_ENV_EXACT = frozenset((
     "APPDIR", "APPIMAGE", "PERL5OPT", "NODE_OPTIONS", "RUBYOPT",
 ))
 _STDERR_EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
-_STDERR_SECRET_RE = re.compile(
-    r"(?:sk-[A-Za-z0-9_-]{8,}|ya29\.[A-Za-z0-9._-]{8,}|AIza[A-Za-z0-9_-]{12,}|"
-    r"Bearer\s+[A-Za-z0-9._~+/=-]{6,}|"
-    r"(?i:\b(?:token|secret|password|passwd|api[_-]?key|credential)\s*[:=]\s*\S+))"
+_STDERR_SECRET_PATTERNS = (
+    # Private key blocks / headers
+    re.compile(r"-----BEGIN [^-]{0,40}PRIVATE KEY-----[\s\S]*?(?:-----END [^-]{0,40}PRIVATE KEY-----|$)"),
+    # Authorization headers (Bearer/Basic/Token)
+    re.compile(r"(?i:\b(?:Bearer|Basic|Token)\s+[A-Za-z0-9._~+/=-]{6,})"),
+    # Key/value, JSON, quoted, underscore/hyphen-prefixed, and multiline variants
+    # (e.g. access_token=..., "refresh_token": "...", 'id_token' : '...', client_secret=..., x-api-key: ...)
+    re.compile(
+        r"""(?i)(?:"|')?[A-Za-z0-9_.-]*(?:token|secret|password|passwd|api[_-]?key|credential|auth(?:orization)?|cookie|session[_-]?id|private[_-]?key)(?:"|')?\s*[:=]\s*(?:"[^"]*"|'[^']*'|[^\s,;}\]\"']+)"""
+    ),
+    # Explicit provider/OAuth token prefixes (standalone Google OAuth access/refresh/client-secret, API keys, GitHub, OpenAI/Anthropic, JWT)
+    re.compile(
+        r"(?:ya29\.[A-Za-z0-9._~+/-]{8,}|"
+        r"1//[A-Za-z0-9._~+/-]{8,}|"
+        r"GOCSPX-[A-Za-z0-9._~+/-]{8,}|"
+        r"AIza[A-Za-z0-9_-]{12,}|"
+        r"sk-(?:ant-|proj-|live-|test-)?[A-Za-z0-9._-]{8,}|"
+        r"(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{10,}|"
+        r"github_pat_[A-Za-z0-9_]{10,}|"
+        r"eyJ[A-Za-z0-9_-]{6,}\.[A-Za-z0-9_-]{6,}(?:\.[A-Za-z0-9_-]*)?)"
+    ),
+)
+_STDERR_QUERY_SECRET_RE = re.compile(
+    r"(?i)([?&](?:code|state|token|access_token|refresh_token|id_token|key|api_key|client_secret)=)[^&\s\"'<>]+"
 )
 _ANSI_ESC_RE = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]")
 _DEFAULT_STARTUP_PROBE_SECONDS = 0.75
@@ -469,11 +494,14 @@ def _is_forbidden_env_key(key: str, *, allow_xauthority: bool = False) -> bool:
     return any(tok in upper for tok in _FORBIDDEN_ENV_SUBSTRINGS)
 
 
-def _sanitize_diagnostic_text(raw: str, *, max_len: int = 300) -> str:
+def _sanitize_diagnostic_text(raw: str, *, max_len: int = 240) -> str:
     if not isinstance(raw, str) or not raw:
         return ""
     cleaned = _ANSI_ESC_RE.sub("", raw)
-    cleaned = _STDERR_SECRET_RE.sub("[redacted-secret]", cleaned)
+    # Redact on the full raw buffer BEFORE collapsing newlines or truncating.
+    cleaned = _STDERR_QUERY_SECRET_RE.sub(r"\1[redacted-secret]", cleaned)
+    for pat in _STDERR_SECRET_PATTERNS:
+        cleaned = pat.sub("[redacted-secret]", cleaned)
     cleaned = _STDERR_EMAIL_RE.sub("[redacted-email]", cleaned)
     cleaned = "".join(ch if (ch == "\n" or ch == " " or (32 <= ord(ch) < 127) or ord(ch) >= 160) else " " for ch in cleaned)
     lines = [ln.strip() for ln in cleaned.splitlines() if ln.strip()]
@@ -633,21 +661,42 @@ def _build_login_environments(environ=None, *, _x11_socket_dir=None):
     if raw_disp is not None:
         if not isinstance(raw_disp, str) or not _LOCAL_X11_DISPLAY_RE.fullmatch(raw_disp):
             gui_rejections.append("DISPLAY yerel X11 biçiminde değil (uzak/TCP ekran reddedildi)")
+        elif not x11_dir.is_absolute() or ".." in x11_dir.parts or x11_dir.is_symlink():
+            gui_rejections.append("Yerel X11 soket dizini güvenli değil (symlink veya göreli yol reddedildi)")
         else:
-            disp_num = raw_disp[1:].split(".", 1)[0]
-            xsock = x11_dir / f"X{disp_num}"
+            x11_dir_ok = False
             try:
-                if xsock.is_symlink():
-                    gui_rejections.append("Yerel X11 soketi symlink olamaz")
+                uid_cur = os.getuid()
+                if x11_dir.parent.is_symlink():
+                    gui_rejections.append("Yerel X11 soket üst dizini symlink olamaz")
                 else:
-                    xst = xsock.lstat()
-                    if stat.S_ISSOCK(xst.st_mode):
-                        gui_vars["DISPLAY"] = raw_disp
-                        x11_ready = True
+                    pst = x11_dir.parent.lstat()
+                    dst = x11_dir.lstat()
+                    dmode = stat.S_IMODE(dst.st_mode)
+                    dir_perms_ok = (not (dmode & 0o002)) or bool(dmode & stat.S_ISVTX)
+                    if (stat.S_ISDIR(pst.st_mode) and pst.st_uid in (0, uid_cur)
+                            and stat.S_ISDIR(dst.st_mode) and dst.st_uid in (0, uid_cur)
+                            and dir_perms_ok):
+                        x11_dir_ok = True
                     else:
-                        gui_rejections.append("Yerel X11 soketi doğrulanamadı")
+                        gui_rejections.append("Yerel X11 soket dizini sahiplik/izinleri doğrulanamadı")
             except OSError:
-                gui_rejections.append(f"Yerel X11 soketi bulunamadı ({xsock.name})")
+                gui_rejections.append("Yerel X11 soket dizini okunamadı")
+            if x11_dir_ok:
+                disp_num = raw_disp[1:].split(".", 1)[0]
+                xsock = x11_dir / f"X{disp_num}"
+                try:
+                    if xsock.is_symlink():
+                        gui_rejections.append("Yerel X11 soketi symlink olamaz")
+                    else:
+                        xst = xsock.lstat()
+                        if stat.S_ISSOCK(xst.st_mode) and xst.st_uid in (0, os.getuid()):
+                            gui_vars["DISPLAY"] = raw_disp
+                            x11_ready = True
+                        else:
+                            gui_rejections.append("Yerel X11 soketi veya sahipliği doğrulanamadı")
+                except OSError:
+                    gui_rejections.append(f"Yerel X11 soketi bulunamadı ({xsock.name})")
 
     raw_xauth = src.get("XAUTHORITY")
     if raw_xauth is not None:
@@ -784,24 +833,409 @@ def _create_isolated_login_workdir(*, base_dir=None) -> Path:
     return wd
 
 
-def _check_shared_cli_session_available(*, active_job: bool = False, sandbox_dir=None):
-    """Enforce active-job and shared CLI session lock/lease contract fail-closed before login launch."""
+_ACTIVE_LOGIN_SESSIONS_LOCK = threading.Lock()
+_ACTIVE_LOGIN_SESSIONS = {}
+
+_LOGIN_SESSION_HOLDER_SRC = """#!/usr/bin/env python3
+import os, signal, socket, subprocess, sys, threading
+
+sock_path = sys.argv[1]
+cli_argv = sys.argv[2:]
+lock_fd = None
+ctl = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+try:
+    ctl.settimeout(5.0)
+    ctl.connect(sock_path)
+    msg, fds, _, _ = socket.recv_fds(ctl, 16, 1)
+    if msg != b"LOCK" or not fds:
+        try:
+            ctl.close()
+        except OSError:
+            pass
+        sys.exit(125)
+    lock_fd = fds[0]
+    os.set_inheritable(lock_fd, False)
+    ctl.sendall(b"OK")
+except Exception:
+    try:
+        ctl.close()
+    except OSError:
+        pass
+    if lock_fd is not None:
+        try:
+            os.close(lock_fd)
+        except OSError:
+            pass
+    sys.exit(125)
+
+proc = subprocess.Popen(cli_argv, close_fds=True)
+
+def _stop_child():
+    try:
+        if proc.poll() is None:
+            proc.terminate()
+    except OSError:
+        pass
+    try:
+        proc.wait(timeout=1.2)
+    except subprocess.TimeoutExpired:
+        try:
+            if proc.poll() is None:
+                proc.kill()
+        except OSError:
+            pass
+
+def _on_signal(_signum, _frame):
+    _stop_child()
+
+for _sig in (signal.SIGTERM, signal.SIGHUP):
+    try:
+        signal.signal(_sig, _on_signal)
+    except (OSError, ValueError):
+        pass
+
+def _watch_parent_cmd():
+    try:
+        ctl.settimeout(None)
+        while True:
+            data = ctl.recv(16)
+            if not data:
+                # Parent closed/crashed: keep holding lock_fd until interactive CLI exits!
+                break
+            if b"STOP" in data:
+                _stop_child()
+                break
+    except OSError:
+        pass
+
+threading.Thread(target=_watch_parent_cmd, daemon=True).start()
+rc = proc.wait()
+try:
+    ctl.close()
+except OSError:
+    pass
+if lock_fd is not None:
+    try:
+        os.close(lock_fd)
+    except OSError:
+        pass
+sys.exit(rc)
+"""
+
+
+def _peer_uid_matches(conn: socket.socket) -> bool:
+    try:
+        cred = conn.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, struct.calcsize("3i"))
+        _pid, peer_uid, _gid = struct.unpack("3i", cred)
+        return peer_uid == os.getuid()
+    except OSError:
+        return False
+
+
+def _safe_terminate_proc(proc: subprocess.Popen, *, grace: float = 0.6):
+    """Terminate an unreaped direct child process group safely (zero PID reuse risk)."""
+    if proc is None:
+        return
+    if proc.poll() is not None:
+        return
+    try:
+        os.killpg(proc.pid, signal.SIGTERM)
+    except OSError:
+        try:
+            if proc.poll() is None:
+                proc.terminate()
+        except OSError:
+            pass
+    deadline = time.monotonic() + grace
+    while proc.poll() is None and time.monotonic() < deadline:
+        time.sleep(0.02)
+    if proc.poll() is None:
+        try:
+            os.killpg(proc.pid, signal.SIGKILL)
+        except OSError:
+            try:
+                if proc.poll() is None:
+                    proc.kill()
+            except OSError:
+                pass
+    try:
+        proc.wait(timeout=1.5)
+    except (OSError, subprocess.SubprocessError):
+        pass
+
+
+class _LoginTerminalSession:
+    """Owns the full lifetime of an AnkaRe-launched official login terminal and its shared CLI lock."""
+
+    def __init__(
+        self,
+        *,
+        lease_id: str,
+        proc: subprocess.Popen,
+        lock_fd: int,
+        srv_sock,
+        peer_sock,
+        workdir: Path,
+        ctl_dir: Path,
+        terminal_name: str,
+        lock_transferred: bool,
+    ):
+        self.lease_id = lease_id
+        self.proc = proc
+        self.lock_fd = lock_fd
+        self.srv_sock = srv_sock
+        self.peer_sock = peer_sock
+        self.workdir = workdir
+        self.ctl_dir = ctl_dir
+        self.terminal_name = terminal_name
+        self.lock_transferred = lock_transferred
+        self.stop_event = threading.Event()
+        self.done_event = threading.Event()
+        self._state_lock = threading.Lock()
+        self._thread = threading.Thread(
+            target=self._monitor_and_release,
+            name=f"ankare-agy-login-{lease_id[:8]}",
+            daemon=True,
+        )
+
+    def start_monitor(self):
+        with _ACTIVE_LOGIN_SESSIONS_LOCK:
+            _ACTIVE_LOGIN_SESSIONS[self.lease_id] = self
+        self._thread.start()
+
+    def _close_sock(self, s):
+        if s is not None:
+            try:
+                s.close()
+            except OSError:
+                pass
+
+    def _try_accept_late_child(self):
+        with self._state_lock:
+            srv = self.srv_sock
+            peer = self.peer_sock
+            lfd = self.lock_fd
+        if srv is None or peer is not None:
+            return
+        try:
+            rlist, _, _ = select.select([srv], [], [], 0.0)
+        except (OSError, ValueError):
+            return
+        if not rlist:
+            return
+        try:
+            conn, _ = srv.accept()
+        except OSError:
+            return
+        if not _peer_uid_matches(conn):
+            self._close_sock(conn)
+            return
+        if self.stop_event.is_set() or lfd is None:
+            try:
+                conn.sendall(b"ABORT")
+            except OSError:
+                pass
+            self._close_sock(conn)
+            return
+        try:
+            conn.settimeout(1.5)
+            socket.send_fds(conn, [b"LOCK"], [lfd])
+            ack = conn.recv(8)
+            if ack == b"OK":
+                conn.settimeout(None)
+                with self._state_lock:
+                    self.peer_sock = conn
+                    self.lock_transferred = True
+                    old_srv = self.srv_sock
+                    self.srv_sock = None
+                self._close_sock(old_srv)
+            else:
+                self._close_sock(conn)
+        except OSError:
+            self._close_sock(conn)
+
+    def _poll_peer_alive(self) -> bool:
+        with self._state_lock:
+            peer = self.peer_sock
+        if peer is None:
+            return False
+        try:
+            rlist, _, _ = select.select([peer], [], [], 0.03)
+        except (OSError, ValueError):
+            with self._state_lock:
+                self._close_sock(self.peer_sock)
+                self.peer_sock = None
+            return False
+        if rlist:
+            try:
+                data = peer.recv(16)
+            except OSError:
+                data = b""
+            if not data:
+                with self._state_lock:
+                    self._close_sock(self.peer_sock)
+                    self.peer_sock = None
+                return False
+        return True
+
+    def _monitor_and_release(self):
+        stop_sent = False
+        try:
+            while True:
+                self._try_accept_late_child()
+                peer_alive = self._poll_peer_alive()
+                proc_alive = self.proc.poll() is None
+
+                if self.stop_event.is_set():
+                    if not stop_sent:
+                        stop_sent = True
+                        with self._state_lock:
+                            peer = self.peer_sock
+                        if peer is not None:
+                            try:
+                                peer.sendall(b"STOP")
+                            except OSError:
+                                pass
+                    if proc_alive:
+                        _safe_terminate_proc(self.proc, grace=0.5)
+                        proc_alive = self.proc.poll() is None
+                    if not peer_alive and not proc_alive:
+                        break
+                    # Wait briefly for authenticated child wrapper to exit after STOP
+                    stop_wait_deadline = time.monotonic() + 2.0
+                    while time.monotonic() < stop_wait_deadline:
+                        if not self._poll_peer_alive() and self.proc.poll() is not None:
+                            break
+                        time.sleep(0.02)
+                    break
+
+                if not peer_alive and not proc_alive:
+                    break
+                if not peer_alive:
+                    time.sleep(0.015)
+        finally:
+            if self.proc.poll() is not None:
+                try:
+                    self.proc.wait(timeout=0.5)
+                except (OSError, subprocess.SubprocessError):
+                    pass
+            with self._state_lock:
+                srv = self.srv_sock
+                peer = self.peer_sock
+                lfd = self.lock_fd
+                self.srv_sock = None
+                self.peer_sock = None
+                self.lock_fd = None
+            self._close_sock(srv)
+            self._close_sock(peer)
+            if lfd is not None:
+                try:
+                    os.close(lfd)
+                except OSError:
+                    pass
+            try:
+                from rea_antigravity_adapter import release_cli_session_login_lease
+                release_cli_session_login_lease(self.lease_id)
+            except Exception:
+                pass
+            shutil.rmtree(self.ctl_dir, ignore_errors=True)
+            try:
+                self.workdir.rmdir()
+            except OSError:
+                pass
+            with _ACTIVE_LOGIN_SESSIONS_LOCK:
+                _ACTIVE_LOGIN_SESSIONS.pop(self.lease_id, None)
+            self.done_event.set()
+
+    def terminate_and_wait(self, *, timeout: float = 3.0) -> bool:
+        self.stop_event.set()
+        with self._state_lock:
+            peer = self.peer_sock
+        if peer is not None:
+            try:
+                peer.sendall(b"STOP")
+            except OSError:
+                pass
+        return self.done_event.wait(timeout=max(0.1, float(timeout)))
+
+
+def terminate_login_session(lease_id=None, *, timeout: float = 3.0) -> bool:
+    """Safely terminate and wait for cleanup of an active AnkaRe login terminal session."""
+    with _ACTIVE_LOGIN_SESSIONS_LOCK:
+        if lease_id is not None:
+            targets = [_ACTIVE_LOGIN_SESSIONS[lease_id]] if lease_id in _ACTIVE_LOGIN_SESSIONS else []
+        else:
+            targets = list(_ACTIVE_LOGIN_SESSIONS.values())
+    if not targets:
+        return True
+    ok = True
+    for sess in targets:
+        if not sess.terminate_and_wait(timeout=timeout):
+            ok = False
+    return ok
+
+
+def wait_for_login_session_cleanup(lease_id=None, *, timeout: float = 3.0) -> bool:
+    """Wait until the active login terminal session finishes and releases its locks/lease."""
+    with _ACTIVE_LOGIN_SESSIONS_LOCK:
+        if lease_id is not None:
+            targets = [_ACTIVE_LOGIN_SESSIONS[lease_id]] if lease_id in _ACTIVE_LOGIN_SESSIONS else []
+        else:
+            targets = list(_ACTIVE_LOGIN_SESSIONS.values())
+    for sess in targets:
+        if not sess.done_event.wait(timeout=max(0.05, float(timeout))):
+            return False
+    return True
+
+
+def active_login_session_info():
+    """Return read-only status of the currently active AnkaRe login terminal session, or None."""
+    with _ACTIVE_LOGIN_SESSIONS_LOCK:
+        if not _ACTIVE_LOGIN_SESSIONS:
+            return None
+        sess = next(iter(_ACTIVE_LOGIN_SESSIONS.values()))
+        return {
+            "lease_id": sess.lease_id,
+            "terminal": sess.terminal_name,
+            "lock_transferred": sess.lock_transferred,
+            "alive": not sess.done_event.is_set(),
+        }
+
+
+def _acquire_shared_cli_session_lock(*, active_job: bool = False, sandbox_dir=None):
+    """Atomically check and acquire both in-process login lease and cross-process cli_session.lock.
+
+    Returns `(lock_fd, lease_id, None, None)` on success, or `(None, None, state, reason)` fail-closed.
+    """
     if active_job:
-        return False, "blocked_active_job", (
+        return None, None, "blocked_active_job", (
             "Aktif bir AnkaRe görevi çalışırken resmi agy oturum/hesap geçişi başlatılamaz. "
             "Önce görevi durdurun veya duraklatın."
         )
+    lease_id = uuid.uuid4().hex
     try:
-        from rea_antigravity_adapter import is_cli_session_lease_active
-        if is_cli_session_lease_active():
-            return False, "blocked_active_session_lease", (
-                "Aktif bir Antigravity CLI çıkarım kirası (lease) yürütülüyor; "
-                "ortak küresel agy oturumu şu anda değiştirilemez (fail-closed)."
-            )
+        from rea_antigravity_adapter import acquire_cli_session_login_lease, release_cli_session_login_lease
+        acquired, owner_kind = acquire_cli_session_login_lease(lease_id)
     except Exception as exc:
-        return False, "blocked_unsafe_lock", (
+        return None, None, "blocked_unsafe_lock", (
             f"Antigravity CLI oturum kirası doğrulanamadı (fail-closed): {_sanitize_diagnostic_text(str(exc), max_len=160)}"
         )
+    if not acquired:
+        if owner_kind == "login_terminal":
+            return None, None, "blocked_active_session_lease", (
+                "Resmi bir Antigravity CLI oturum geçiş terminali zaten açık; "
+                "ikinci bir login terminali veya eşzamanlı işlem başlatılamaz (fail-closed)."
+            )
+        return None, None, "blocked_active_session_lease", (
+            "Aktif bir Antigravity CLI çıkarım kirası (lease) yürütülüyor; "
+            "ortak küresel agy oturumu şu anda değiştirilemez (fail-closed)."
+        )
+
+    def _release_lease():
+        try:
+            release_cli_session_login_lease(lease_id)
+        except Exception:
+            pass
 
     if sandbox_dir is None:
         from ankare_antigravity_mcp_bridge_v5 import SANDBOX as _V5_SANDBOX
@@ -809,39 +1243,80 @@ def _check_shared_cli_session_available(*, active_job: bool = False, sandbox_dir
     else:
         sb = Path(sandbox_dir)
 
-    if sb.is_symlink():
-        return False, "blocked_unsafe_lock", (
-            "Antigravity oturum kilit dizini symlink olamaz (fail-closed)."
+    try:
+        if sb.is_symlink():
+            _release_lease()
+            return None, None, "blocked_unsafe_lock", (
+                "Antigravity oturum kilit dizini symlink olamaz (fail-closed)."
+            )
+        sb.mkdir(mode=0o700, parents=True, exist_ok=True)
+        sbst = sb.lstat()
+        if not stat.S_ISDIR(sbst.st_mode) or sbst.st_uid != os.getuid():
+            _release_lease()
+            return None, None, "blocked_unsafe_lock", (
+                "Antigravity oturum kilit dizini sahipliği güvenli değil (fail-closed)."
+            )
+        os.chmod(sb, 0o700)
+    except OSError as exc:
+        _release_lease()
+        return None, None, "blocked_unsafe_lock", (
+            f"Antigravity oturum kilit dizini hazırlanamadı (fail-closed): {_sanitize_diagnostic_text(str(exc), max_len=160)}"
         )
+
     lock_path = sb / "cli_session.lock"
     if lock_path.is_symlink():
-        return False, "blocked_unsafe_lock", (
+        _release_lease()
+        return None, None, "blocked_unsafe_lock", (
             "Antigravity ortak oturum kilit dosyası symlink olamaz (fail-closed)."
         )
-    if not lock_path.exists():
-        return True, "ok", None
 
     try:
-        fd = os.open(str(lock_path), os.O_RDWR | os.O_NOFOLLOW)
+        fd = os.open(str(lock_path), os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
     except OSError as exc:
-        return False, "blocked_unsafe_lock", (
-            f"Antigravity ortak oturum kilidi doğrulanamadı (fail-closed): {exc}"
+        _release_lease()
+        return None, None, "blocked_unsafe_lock", (
+            f"Antigravity ortak oturum kilidi açılamadı (fail-closed): {_sanitize_diagnostic_text(str(exc), max_len=160)}"
         )
     try:
-        try:
-            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
-            return False, "blocked_session_lock_busy", (
-                "Başka bir AnkaRe süreci ortak Antigravity CLI oturum kilidini (cli_session.lock) tutuyor; "
-                "aktif çıkarım bitmeden oturum geçişi başlatılamaz (fail-closed)."
+        fst = os.fstat(fd)
+        if (not stat.S_ISREG(fst.st_mode)
+                or fst.st_uid != os.getuid()
+                or (stat.S_IMODE(fst.st_mode) & 0o077)):
+            os.close(fd)
+            _release_lease()
+            return None, None, "blocked_unsafe_lock", (
+                "Antigravity ortak oturum kilit dosyası düzenli, kullanıcıya ait ve 0600 olmalıdır (fail-closed)."
             )
+        os.set_inheritable(fd, False)
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        os.close(fd)
+        _release_lease()
+        return None, None, "blocked_session_lock_busy", (
+            "Başka bir AnkaRe süreci ortak Antigravity CLI oturum kilidini (cli_session.lock) tutuyor; "
+            "aktif çıkarım veya açık login terminali bitmeden oturum geçişi başlatılamaz (fail-closed)."
+        )
+    except OSError as exc:
+        os.close(fd)
+        _release_lease()
+        return None, None, "blocked_unsafe_lock", (
+            f"Antigravity ortak oturum kilidi alınamadı (fail-closed): {_sanitize_diagnostic_text(str(exc), max_len=160)}"
+        )
+    return fd, lease_id, None, None
+
+
+def _release_lock_and_lease(lock_fd, lease_id):
+    if lock_fd is not None:
         try:
-            fcntl.flock(fd, fcntl.LOCK_UN)
+            os.close(lock_fd)
         except OSError:
             pass
-    finally:
-        os.close(fd)
-    return True, "ok", None
+    if lease_id is not None:
+        try:
+            from rea_antigravity_adapter import release_cli_session_login_lease
+            release_cli_session_login_lease(lease_id)
+        except Exception:
+            pass
 
 
 def official_cli_switch_plan(agy_path=None) -> dict:
@@ -864,7 +1339,7 @@ def official_cli_switch_plan(agy_path=None) -> dict:
             f"1. Yerel terminalde boş geçici çalışma dizininde plan modunda resmi `{cli_display} --mode plan` oturumunu açın (AnkaRe alt CLI ortamını T3/SSH/yabancı anahtarlardan izole eder).",
             "2. Mevcut farklı bir hesap açıksa `agy` içinde `/logout` komutunu çalıştırıp çıkış yapın.",
             "3. `agy --mode plan` oturumunu yeniden başlatın (veya `agy acp --login` çalıştırın) ve seçtiğiniz Google hesabıyla tarayıcı OAuth girişini tamamlayın.",
-            "4. AnkaRe'ye dönüp 'Aktif CLI oturumunu doğrula (0 çağrı)' düğmesine tıklayın. Doğrulama geçmeden seçim başarılı sayılmaz.",
+            "4. Login terminalini kapatıp AnkaRe'ye dönün ve 'Aktif CLI oturumunu doğrula (0 çağrı)' düğmesine tıklayın. Doğrulama geçmeden seçim başarılı sayılmaz.",
         ],
         "limitation_note": (
             "Resmi agy CLI (v1.5.16) çoklu-hesap profili veya otomatik hesap değiştirme API'si sunmaz; "
@@ -874,8 +1349,23 @@ def official_cli_switch_plan(agy_path=None) -> dict:
     }
 
 
+def _canonical_terminal_kind(exe_name: str, resolved_name: str):
+    """Map resolved or candidate wrapper names (e.g. gnome-terminal.wrapper) to a known safe terminal kind."""
+    supported = ("konsole", "gnome-terminal", "xfce4-terminal", "alacritty", "kitty", "xterm")
+    for raw in (resolved_name, exe_name):
+        if not isinstance(raw, str):
+            continue
+        base = raw
+        for suf in (".wrapper", ".real", ".bin"):
+            if base.endswith(suf):
+                base = base[: -len(suf)]
+        if base in supported:
+            return base
+    return None
+
+
 def _find_terminal_command(child_exec_argv: list, *, workdir: Path, environ=None):
-    """Locate a validated desktop terminal emulator and construct a shell-free argv list."""
+    """Locate a validated supported desktop terminal emulator and construct a shell-free argv list."""
     search_path = _trusted_search_path(environ)
     if not search_path:
         return None
@@ -897,19 +1387,23 @@ def _find_terminal_command(child_exec_argv: list, *, workdir: Path, environ=None
         if valid_term is None:
             continue
         resolved_name = Path(valid_term).name
-        if resolved_name == "konsole":
+        kind = _canonical_terminal_kind(exe, resolved_name)
+        if kind is None:
+            # Fail-closed: skip unrecognized/unsupported terminal wrappers whose foreground/workdir contract is unknown.
+            continue
+        if kind == "konsole":
             argv = [valid_term, "--separate", "--workdir", wd_str, "-e", *child_exec_argv]
-        elif resolved_name == "gnome-terminal":
+        elif kind == "gnome-terminal":
             argv = [valid_term, "--wait", f"--working-directory={wd_str}", "--", *child_exec_argv]
-        elif resolved_name == "xfce4-terminal":
+        elif kind == "xfce4-terminal":
             argv = [valid_term, "--disable-server", f"--working-directory={wd_str}", "-x", *child_exec_argv]
-        elif resolved_name == "alacritty":
+        elif kind == "alacritty":
             argv = [valid_term, "--working-directory", wd_str, "-e", *child_exec_argv]
-        elif resolved_name == "kitty":
+        elif kind == "kitty":
             argv = [valid_term, "--directory", wd_str, "--", *child_exec_argv]
-        else:
+        else:  # xterm
             argv = [valid_term, "-e", *child_exec_argv]
-        return resolved_name, valid_term, argv
+        return kind, valid_term, argv
     return None
 
 
@@ -922,29 +1416,44 @@ def launch_official_cli_login(
     sandbox_dir=None,
     startup_probe_seconds: float = _DEFAULT_STARTUP_PROBE_SECONDS,
     workdir_base=None,
+    cancel_event=None,
     _x11_socket_dir=None,
 ) -> dict:
     """Launch official interactive `agy` CLI in an isolated temp workdir & sanitized environment.
 
     Security & honesty invariants:
-    - Enforces active-job & shared CLI session lock/lease (`cli_session.lock`) fail-closed.
+    - Atomically acquires and holds BOTH the in-process CLI session login lease AND cross-process
+      `cli_session.lock` (`fcntl.flock(LOCK_EX)`) for the FULL lifetime of the launched login
+      terminal / interactive child (including SCM_RIGHTS lock-FD transfer to the child wrapper so
+      daemonizing terminals and parent crashes still preserve mutual exclusion until child exit).
     - Preserves only validated local graphical variables (WAYLAND_DISPLAY, DISPLAY, XAUTHORITY,
       XDG_SESSION_TYPE) on the OUTER desktop terminal emulator process, while launching inner
       `agy --mode plan` via `/usr/bin/env -i` with ONLY sanitized allowlisted CLI env.
     - Uses shell-free argv, validated terminal & CLI binaries, and a fresh empty 0700 temp
       working directory outside $HOME (avoids home-wide trust prompts).
-    - Observes rapid startup exit/failure honestly; NEVER reports window visibility as verified
-      (`window_verified=False`, `launch_state='launched_unverified'`) and NEVER assumes account
-      change (`verified=False`, `requires_reprobe=True`).
+    - Observes rapid startup exit/failure and cancellation honestly; NEVER reports window
+      visibility as verified (`window_verified=False`, `launch_state='launched_unverified'`) and
+      NEVER assumes account change (`verified=False`, `requires_reprobe=True`).
     """
     plan = official_cli_switch_plan(agy_path)
 
-    # 1. Enforce active job and shared session lock/lease contract before doing anything.
-    sess_ok, sess_state, sess_reason = _check_shared_cli_session_available(
+    if cancel_event is not None and cancel_event.is_set():
+        return {
+            "launched": False,
+            "launch_state": "cancelled",
+            "window_verified": False,
+            "verified": False,
+            "requires_reprobe": True,
+            "reason": "Resmi agy oturum başlatma isteği başlatılmadan önce iptal edildi (fail-closed).",
+            "plan": plan,
+        }
+
+    # 1. Atomically acquire in-process login lease AND cross-process cli_session.lock.
+    lock_fd, lease_id, sess_state, sess_reason = _acquire_shared_cli_session_lock(
         active_job=active_job,
         sandbox_dir=sandbox_dir,
     )
-    if not sess_ok:
+    if lock_fd is None:
         return {
             "launched": False,
             "launch_state": sess_state,
@@ -955,285 +1464,519 @@ def launch_official_cli_login(
             "plan": plan,
         }
 
-    # 2. Validate CLI executable path (strict unless custom test launcher is supplied).
-    raw_cli = Path(agy_path) if agy_path is not None else (Path.home() / ".gemini" / "bin" / "agy")
-    valid_cli, cli_err = _validate_executable_path(raw_cli, label="Resmi agy CLI", forbid_equals=True)
-    if valid_cli is None and launcher is None:
-        return {
-            "launched": False,
-            "launch_state": "cli_missing_or_invalid",
-            "window_verified": False,
-            "verified": False,
-            "requires_reprobe": True,
-            "reason": f"Resmi agy CLI doğrulanamadı veya çalıştırılamıyor: {cli_err}",
-            "plan": plan,
-        }
+    # Helper to release lock/lease on any early-return or error path before session ownership transfer.
+    lock_owned_here = True
 
-    # 3. Build strictly separated outer terminal env vs inner child CLI env.
-    terminal_env, child_cli_env, iso_meta = _build_login_environments(
-        environ,
-        _x11_socket_dir=_x11_socket_dir,
-    )
+    def _release_if_owned():
+        nonlocal lock_owned_here, lock_fd, lease_id
+        if lock_owned_here:
+            lock_owned_here = False
+            _release_lock_and_lease(lock_fd, lease_id)
+            lock_fd = None
+            lease_id = None
 
-    # 4. Caller-injected launcher hook (used in offline tests/PoCs; receives strict child_cli_env).
-    if launcher is not None:
-        try:
-            res = launcher(plan["command_interactive"], dict(child_cli_env))
-        except (TimeoutError, subprocess.TimeoutExpired):
+    try:
+        # 2. Validate CLI executable path (strict unless custom test launcher is supplied).
+        raw_cli = Path(agy_path) if agy_path is not None else (Path.home() / ".gemini" / "bin" / "agy")
+        valid_cli, cli_err = _validate_executable_path(raw_cli, label="Resmi agy CLI", forbid_equals=True)
+        if valid_cli is None and launcher is None:
+            _release_if_owned()
             return {
                 "launched": False,
-                "launch_state": "launch_timeout",
+                "launch_state": "cli_missing_or_invalid",
+                "window_verified": False,
+                "verified": False,
+                "requires_reprobe": True,
+                "reason": f"Resmi agy CLI doğrulanamadı veya çalıştırılamıyor: {cli_err}",
+                "plan": plan,
+            }
+
+        # 3. Build strictly separated outer terminal env vs inner child CLI env.
+        terminal_env, child_cli_env, iso_meta = _build_login_environments(
+            environ,
+            _x11_socket_dir=_x11_socket_dir,
+        )
+
+        # 4. Caller-injected launcher hook (used in offline tests/PoCs; receives strict child_cli_env).
+        if launcher is not None:
+            try:
+                if cancel_event is not None and cancel_event.is_set():
+                    return {
+                        "launched": False,
+                        "launch_state": "cancelled",
+                        "window_verified": False,
+                        "verified": False,
+                        "requires_reprobe": True,
+                        "env_isolation": iso_meta,
+                        "reason": "Resmi agy oturum başlatıcısı iptal edildi (fail-closed).",
+                        "plan": plan,
+                    }
+                res = launcher(plan["command_interactive"], dict(child_cli_env))
+            except (TimeoutError, subprocess.TimeoutExpired):
+                return {
+                    "launched": False,
+                    "launch_state": "launch_timeout",
+                    "window_verified": False,
+                    "verified": False,
+                    "requires_reprobe": True,
+                    "env_isolation": iso_meta,
+                    "reason": "Resmi agy oturum başlatıcısı zaman aşımına uğradı (fail-closed).",
+                    "plan": plan,
+                }
+            except OSError as exc:
+                return {
+                    "launched": False,
+                    "launch_state": "exec_failed",
+                    "window_verified": False,
+                    "verified": False,
+                    "requires_reprobe": True,
+                    "env_isolation": iso_meta,
+                    "reason": f"Resmi agy oturum başlatıcısı çalıştırılamadı: {_sanitize_diagnostic_text(str(exc))}",
+                    "plan": plan,
+                }
+            finally:
+                _release_if_owned()
+            if cancel_event is not None and cancel_event.is_set():
+                return {
+                    "launched": False,
+                    "launch_state": "cancelled",
+                    "window_verified": False,
+                    "verified": False,
+                    "requires_reprobe": True,
+                    "env_isolation": iso_meta,
+                    "reason": "Resmi agy oturum başlatıcısı iptal edildi (fail-closed).",
+                    "plan": plan,
+                }
+            launched = bool(res.get("launched", True)) if isinstance(res, dict) else bool(res)
+            custom_state = res.get("launch_state") if isinstance(res, dict) else None
+            launch_state = (
+                str(custom_state) if custom_state
+                else ("launched_unverified" if launched else "cancelled_or_failed")
+            )
+            return {
+                "launched": launched,
+                "launch_state": launch_state,
                 "window_verified": False,
                 "verified": False,
                 "requires_reprobe": True,
                 "env_isolation": iso_meta,
-                "reason": "Resmi agy oturum başlatıcısı zaman aşımına uğradı (fail-closed).",
+                "reason": (
+                    _sanitize_diagnostic_text(str(res.get("reason")))
+                    if isinstance(res, dict) and res.get("reason")
+                    else (
+                        "Resmi agy oturum akışı başlatıldı (pencere görünürlüğü doğrulanmadı; oturum değişimi varsayılmaz). "
+                        "Giriş/hesap geçişini tamamladıktan sonra 'Aktif CLI oturumunu doğrula (0 çağrı)' ile yeniden doğrulayın."
+                        if launched else "Resmi agy oturum akışı başlatılamadı veya iptal edildi."
+                    )
+                ),
                 "plan": plan,
             }
+
+        # 5. Real desktop terminal launch requires a validated local Wayland or X11 graphical session.
+        if not (iso_meta["wayland_ready"] or iso_meta["x11_ready"]):
+            rej_note = (
+                f" ({'; '.join(iso_meta['gui_rejections'])})"
+                if iso_meta["gui_rejections"] else ""
+            )
+            _release_if_owned()
+            return {
+                "launched": False,
+                "launch_state": "headless_or_missing_display",
+                "window_verified": False,
+                "verified": False,
+                "requires_reprobe": True,
+                "env_isolation": iso_meta,
+                "reason": (
+                    f"Doğrulanmış yerel Wayland/X11 grafik oturumu bulunamadı (başsız veya eksik/geçersiz ekran ortamı){rej_note}. "
+                    f"Yerel masaüstü terminalinizde boş bir geçici dizinde `{valid_cli} --mode plan` çalıştırıp "
+                    "`/logout` + resmi OAuth girişi sonrası 'Aktif CLI oturumunu doğrula (0 çağrı)' ile doğrulayın."
+                ),
+                "plan": plan,
+            }
+
+        # 6. Locate validated `env` and Python binaries for strict inner CLI isolation & lock-holder wrapper.
+        env_bin = _find_env_binary(environ)
+        if env_bin is None:
+            _release_if_owned()
+            return {
+                "launched": False,
+                "launch_state": "env_binary_missing",
+                "window_verified": False,
+                "verified": False,
+                "requires_reprobe": True,
+                "env_isolation": iso_meta,
+                "reason": "Güvenli `/usr/bin/env` ikilisi doğrulanamadı; izole alt CLI başlatılamadı (fail-closed).",
+                "plan": plan,
+            }
+
+        py_bin, py_err = _validate_executable_path(sys.executable, label="Python", forbid_equals=True)
+        if py_bin is None:
+            _release_if_owned()
+            return {
+                "launched": False,
+                "launch_state": "python_binary_invalid",
+                "window_verified": False,
+                "verified": False,
+                "requires_reprobe": True,
+                "env_isolation": iso_meta,
+                "reason": f"Güvenli Python yürütücüsü doğrulanamadı (fail-closed): {py_err}",
+                "plan": plan,
+            }
+
+        # 7. Create separate empty 0700 temp working directory outside $HOME AND short-path 0700 control dir.
+        try:
+            workdir = _create_isolated_login_workdir(base_dir=workdir_base)
+        except (OSError, ValueError) as exc:
+            _release_if_owned()
+            return {
+                "launched": False,
+                "launch_state": "workdir_failed",
+                "window_verified": False,
+                "verified": False,
+                "requires_reprobe": True,
+                "env_isolation": iso_meta,
+                "reason": f"İzole boş geçici çalışma dizini oluşturulamadı: {_sanitize_diagnostic_text(str(exc))}",
+                "plan": plan,
+            }
+
+        ctl_base = "/tmp" if Path("/tmp").is_dir() else tempfile.gettempdir()
+        ctl_dir = Path(tempfile.mkdtemp(prefix="agctl-", dir=ctl_base))
+        os.chmod(ctl_dir, 0o700)
+        holder_script = ctl_dir / "h.py"
+        ctl_sock_path = ctl_dir / "s"
+        srv_sock = None
+        peer_sock = None
+
+        def _cleanup_pre_monitor():
+            nonlocal srv_sock, peer_sock
+            if peer_sock is not None:
+                try:
+                    peer_sock.close()
+                except OSError:
+                    pass
+                peer_sock = None
+            if srv_sock is not None:
+                try:
+                    srv_sock.close()
+                except OSError:
+                    pass
+                srv_sock = None
+            shutil.rmtree(ctl_dir, ignore_errors=True)
+            shutil.rmtree(workdir, ignore_errors=True)
+            _release_if_owned()
+
+        try:
+            hfd = os.open(str(holder_script), os.O_CREAT | os.O_EXCL | os.O_WRONLY | os.O_NOFOLLOW, 0o600)
+            with os.fdopen(hfd, "w", encoding="utf-8") as hfh:
+                hfh.write(_LOGIN_SESSION_HOLDER_SRC)
+            srv_sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+            srv_sock.bind(str(ctl_sock_path))
+            os.chmod(ctl_sock_path, 0o600)
+            srv_sock.listen(2)
         except OSError as exc:
+            _cleanup_pre_monitor()
+            return {
+                "launched": False,
+                "launch_state": "control_socket_failed",
+                "window_verified": False,
+                "verified": False,
+                "requires_reprobe": True,
+                "env_isolation": iso_meta,
+                "reason": f"Oturum kilit kontrol soketi oluşturulamadı (fail-closed): {_sanitize_diagnostic_text(str(exc))}",
+                "plan": plan,
+            }
+
+        child_env_args = [f"{k}={v}" for k, v in sorted(child_cli_env.items())]
+        child_exec_argv = [
+            env_bin, "-i", "--", *child_env_args,
+            py_bin, "-I", "-B", str(holder_script), str(ctl_sock_path),
+            valid_cli, "--mode", "plan",
+        ]
+
+        found_term = _find_terminal_command(child_exec_argv, workdir=workdir, environ=environ)
+        if found_term is None:
+            _cleanup_pre_monitor()
+            return {
+                "launched": False,
+                "launch_state": "terminal_not_found",
+                "window_verified": False,
+                "verified": False,
+                "requires_reprobe": True,
+                "env_isolation": iso_meta,
+                "reason": (
+                    "Doğrulanmış ve desteklenen masaüstü terminal öykünücüsü bulunamadı. "
+                    f"Yerel terminalinizde boş geçici bir dizinde `{valid_cli} --mode plan` komutunu "
+                    "manuel çalıştırıp `/logout` + giriş yaptıktan sonra yeniden doğrulayın."
+                ),
+                "plan": plan,
+            }
+
+        if cancel_event is not None and cancel_event.is_set():
+            _cleanup_pre_monitor()
+            return {
+                "launched": False,
+                "launch_state": "cancelled",
+                "window_verified": False,
+                "verified": False,
+                "requires_reprobe": True,
+                "env_isolation": iso_meta,
+                "reason": "Resmi agy oturum başlatma isteği Popen öncesinde iptal edildi (fail-closed).",
+                "plan": plan,
+            }
+
+        term_name, term_path, term_argv = found_term
+        probe_window = max(0.05, min(float(startup_probe_seconds), _MAX_STARTUP_PROBE_SECONDS))
+
+        # 8. Spawn terminal with anonymous unlinked stderr file (captures early errors without SIGPIPE).
+        stderr_tmp = None
+        try:
+            stderr_tmp = tempfile.TemporaryFile(mode="w+b")
+            proc = subprocess.Popen(
+                term_argv,
+                cwd=str(workdir),
+                env=terminal_env,
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=stderr_tmp,
+                shell=False,
+                close_fds=True,
+                start_new_session=True,
+            )
+        except OSError as exc:
+            if stderr_tmp is not None:
+                try:
+                    stderr_tmp.close()
+                except OSError:
+                    pass
+            _cleanup_pre_monitor()
             return {
                 "launched": False,
                 "launch_state": "exec_failed",
                 "window_verified": False,
                 "verified": False,
                 "requires_reprobe": True,
+                "terminal": term_name,
                 "env_isolation": iso_meta,
-                "reason": f"Resmi agy oturum başlatıcısı çalıştırılamadı: {_sanitize_diagnostic_text(str(exc))}",
+                "reason": f"Resmi agy terminali ({term_name}) başlatılamadı: {_sanitize_diagnostic_text(str(exc))}",
                 "plan": plan,
             }
-        launched = bool(res.get("launched", True)) if isinstance(res, dict) else bool(res)
-        custom_state = res.get("launch_state") if isinstance(res, dict) else None
-        launch_state = (
-            str(custom_state) if custom_state
-            else ("launched_unverified" if launched else "cancelled_or_failed")
-        )
-        return {
-            "launched": launched,
-            "launch_state": launch_state,
-            "window_verified": False,
-            "verified": False,
-            "requires_reprobe": True,
-            "env_isolation": iso_meta,
-            "reason": (
-                _sanitize_diagnostic_text(str(res.get("reason")))
-                if isinstance(res, dict) and res.get("reason")
-                else (
-                    "Resmi agy oturum akışı başlatıldı (pencere görünürlüğü doğrulanmadı; oturum değişimi varsayılmaz). "
-                    "Giriş/hesap geçişini tamamladıktan sonra 'Aktif CLI oturumunu doğrula (0 çağrı)' ile yeniden doğrulayın."
-                    if launched else "Resmi agy oturum akışı başlatılamadı veya iptal edildi."
-                )
-            ),
-            "plan": plan,
-        }
 
-    # 5. Real desktop terminal launch requires a validated local Wayland or X11 graphical session.
-    if not (iso_meta["wayland_ready"] or iso_meta["x11_ready"]):
-        rej_note = (
-            f" ({'; '.join(iso_meta['gui_rejections'])})"
-            if iso_meta["gui_rejections"] else ""
-        )
-        return {
-            "launched": False,
-            "launch_state": "headless_or_missing_display",
-            "window_verified": False,
-            "verified": False,
-            "requires_reprobe": True,
-            "env_isolation": iso_meta,
-            "reason": (
-                f"Doğrulanmış yerel Wayland/X11 grafik oturumu bulunamadı (başsız veya eksik/geçersiz ekran ortamı){rej_note}. "
-                f"Yerel masaüstü terminalinizde boş bir geçici dizinde `{valid_cli} --mode plan` çalıştırıp "
-                "`/logout` + resmi OAuth girişi sonrası 'Aktif CLI oturumunu doğrula (0 çağrı)' ile doğrulayın."
-            ),
-            "plan": plan,
-        }
+        # 9. Observe startup, perform SCM_RIGHTS lock transfer when child connects, and honor cancel_event.
+        deadline = time.monotonic() + probe_window
+        child_connected = False
+        child_exited_early = False
+        lock_transferred = False
+        cancelled_mid_probe = False
 
-    # 6. Locate validated `env` binary for strict inner CLI environment isolation.
-    env_bin = _find_env_binary(environ)
-    if env_bin is None:
-        return {
-            "launched": False,
-            "launch_state": "env_binary_missing",
-            "window_verified": False,
-            "verified": False,
-            "requires_reprobe": True,
-            "env_isolation": iso_meta,
-            "reason": "Güvenli `/usr/bin/env` ikilisi doğrulanamadı; izole alt CLI başlatılamadı (fail-closed).",
-            "plan": plan,
-        }
+        def _poll_ctl_connect(wait_s: float):
+            nonlocal srv_sock, peer_sock, child_connected, lock_transferred
+            if srv_sock is None or peer_sock is not None:
+                return
+            try:
+                rlist, _, _ = select.select([srv_sock], [], [], max(0.0, wait_s))
+            except (OSError, ValueError):
+                return
+            if not rlist:
+                return
+            try:
+                conn, _ = srv_sock.accept()
+            except OSError:
+                return
+            if not _peer_uid_matches(conn):
+                try:
+                    conn.close()
+                except OSError:
+                    pass
+                return
+            if cancel_event is not None and cancel_event.is_set():
+                try:
+                    conn.sendall(b"ABORT")
+                except OSError:
+                    pass
+                try:
+                    conn.close()
+                except OSError:
+                    pass
+                return
+            try:
+                conn.settimeout(1.5)
+                socket.send_fds(conn, [b"LOCK"], [lock_fd])
+                ack = conn.recv(8)
+                if ack == b"OK":
+                    conn.settimeout(None)
+                    peer_sock = conn
+                    child_connected = True
+                    lock_transferred = True
+                    try:
+                        srv_sock.close()
+                    except OSError:
+                        pass
+                    srv_sock = None
+                else:
+                    conn.close()
+            except OSError:
+                try:
+                    conn.close()
+                except OSError:
+                    pass
 
-    # 7. Create separate empty 0700 temp working directory outside $HOME.
-    try:
-        workdir = _create_isolated_login_workdir(base_dir=workdir_base)
-    except (OSError, ValueError) as exc:
-        return {
-            "launched": False,
-            "launch_state": "workdir_failed",
-            "window_verified": False,
-            "verified": False,
-            "requires_reprobe": True,
-            "env_isolation": iso_meta,
-            "reason": f"İzole boş geçici çalışma dizini oluşturulamadı: {_sanitize_diagnostic_text(str(exc))}",
-            "plan": plan,
-        }
+        rc = proc.poll()
+        while time.monotonic() < deadline:
+            if cancel_event is not None and cancel_event.is_set():
+                cancelled_mid_probe = True
+                break
+            rem = max(0.005, min(0.03, deadline - time.monotonic()))
+            if not child_connected:
+                _poll_ctl_connect(rem)
+            else:
+                try:
+                    rlist, _, _ = select.select([peer_sock], [], [], rem)
+                    if rlist:
+                        data = peer_sock.recv(16)
+                        if not data:
+                            child_exited_early = True
+                            break
+                except OSError:
+                    child_exited_early = True
+                    break
+            rc = proc.poll()
+            if rc is not None and rc != 0 and not child_connected:
+                break
+            if rc is not None and child_exited_early:
+                break
 
-    def _cleanup_workdir():
+        stderr_snippet = ""
         try:
-            shutil.rmtree(workdir, ignore_errors=True)
+            stderr_tmp.seek(0)
+            raw_err = stderr_tmp.read(8192).decode("utf-8", "replace")
+            stderr_snippet = _sanitize_diagnostic_text(raw_err, max_len=240)
         except OSError:
-            pass
-
-    child_env_args = [f"{k}={v}" for k, v in sorted(child_cli_env.items())]
-    child_exec_argv = [env_bin, "-i", "--", *child_env_args, valid_cli, "--mode", "plan"]
-
-    found_term = _find_terminal_command(child_exec_argv, workdir=workdir, environ=environ)
-    if found_term is None:
-        _cleanup_workdir()
-        return {
-            "launched": False,
-            "launch_state": "terminal_not_found",
-            "window_verified": False,
-            "verified": False,
-            "requires_reprobe": True,
-            "env_isolation": iso_meta,
-            "reason": (
-                "Doğrulanmış masaüstü terminal öykünücüsü bulunamadı. "
-                f"Yerel terminalinizde boş geçici bir dizinde `{valid_cli} --mode plan` komutunu "
-                "manuel çalıştırıp `/logout` + giriş yaptıktan sonra yeniden doğrulayın."
-            ),
-            "plan": plan,
-        }
-
-    term_name, term_path, term_argv = found_term
-    probe_window = max(0.05, min(float(startup_probe_seconds), _MAX_STARTUP_PROBE_SECONDS))
-
-    # 8. Spawn terminal with anonymous unlinked stderr file (captures early errors without SIGPIPE).
-    stderr_tmp = None
-    try:
-        stderr_tmp = tempfile.TemporaryFile(mode="w+b")
-        proc = subprocess.Popen(
-            term_argv,
-            cwd=str(workdir),
-            env=terminal_env,
-            stdin=subprocess.DEVNULL,
-            stdout=subprocess.DEVNULL,
-            stderr=stderr_tmp,
-            shell=False,
-            start_new_session=True,
-        )
-    except OSError as exc:
-        if stderr_tmp is not None:
+            stderr_snippet = ""
+        finally:
             try:
                 stderr_tmp.close()
             except OSError:
                 pass
-        _cleanup_workdir()
-        return {
-            "launched": False,
-            "launch_state": "exec_failed",
-            "window_verified": False,
-            "verified": False,
-            "requires_reprobe": True,
-            "terminal": term_name,
-            "env_isolation": iso_meta,
-            "reason": f"Resmi agy terminali ({term_name}) başlatılamadı: {_sanitize_diagnostic_text(str(exc))}",
-            "plan": plan,
-        }
 
-    # 9. Observe early startup exit/failure honestly before returning.
-    deadline = time.monotonic() + probe_window
-    rc = proc.poll()
-    while rc is None and time.monotonic() < deadline:
-        time.sleep(min(0.05, max(0.01, deadline - time.monotonic())))
-        rc = proc.poll()
-
-    stderr_snippet = ""
-    try:
-        stderr_tmp.seek(0)
-        raw_err = stderr_tmp.read(4096).decode("utf-8", "replace")
-        stderr_snippet = _sanitize_diagnostic_text(raw_err, max_len=260)
-    except OSError:
-        stderr_snippet = ""
-    finally:
-        try:
-            stderr_tmp.close()
-        except OSError:
-            pass
-
-    if rc is not None:
-        try:
-            proc.wait(timeout=0.5)
-        except (OSError, subprocess.SubprocessError):
-            pass
-        _cleanup_workdir()
-        if rc != 0:
-            diag_bit = f" ({stderr_snippet})" if stderr_snippet else ""
+        if cancelled_mid_probe or (cancel_event is not None and cancel_event.is_set()):
+            if peer_sock is not None:
+                try:
+                    peer_sock.sendall(b"STOP")
+                except OSError:
+                    pass
+                stop_dl = time.monotonic() + 1.5
+                while time.monotonic() < stop_dl:
+                    try:
+                        rlist, _, _ = select.select([peer_sock], [], [], 0.03)
+                        if rlist and not peer_sock.recv(16):
+                            break
+                    except OSError:
+                        break
+            _safe_terminate_proc(proc, grace=0.5)
+            _cleanup_pre_monitor()
             return {
                 "launched": False,
-                "launch_state": "early_exit_failed",
+                "launch_state": "cancelled",
+                "window_verified": False,
+                "verified": False,
+                "requires_reprobe": True,
+                "terminal": term_name,
+                "env_isolation": iso_meta,
+                "reason": "Resmi agy oturum terminali zaman aşımı/iptal nedeniyle güvenle sonlandırıldı ve kilit bırakıldı (fail-closed).",
+                "plan": plan,
+            }
+
+        rc = proc.poll()
+        # Check if terminal/child failed or exited early without leaving an active login child.
+        if (rc is not None and not child_connected) or (child_connected and child_exited_early):
+            if rc is None:
+                try:
+                    rc = proc.wait(timeout=0.5)
+                except (OSError, subprocess.SubprocessError):
+                    rc = 0
+            else:
+                try:
+                    proc.wait(timeout=0.5)
+                except (OSError, subprocess.SubprocessError):
+                    pass
+            _cleanup_pre_monitor()
+            if rc != 0:
+                diag_bit = f" ({stderr_snippet})" if stderr_snippet else ""
+                return {
+                    "launched": False,
+                    "launch_state": "early_exit_failed",
+                    "window_verified": False,
+                    "verified": False,
+                    "requires_reprobe": True,
+                    "pid": proc.pid,
+                    "exit_code": int(rc),
+                    "terminal": term_name,
+                    "diagnostic_stderr": stderr_snippet,
+                    "env_isolation": iso_meta,
+                    "reason": (
+                        f"Resmi agy terminali ({term_name}) başlatıldıktan hemen sonra hata kodu {rc} ile kapandı"
+                        f"{diag_bit}. Pencere açılmadı; oturum değişmedi (fail-closed)."
+                    ),
+                    "plan": plan,
+                }
+            return {
+                "launched": False,
+                "launch_state": "early_exit_zero_unverified",
                 "window_verified": False,
                 "verified": False,
                 "requires_reprobe": True,
                 "pid": proc.pid,
-                "exit_code": int(rc),
+                "exit_code": 0,
                 "terminal": term_name,
                 "diagnostic_stderr": stderr_snippet,
                 "env_isolation": iso_meta,
                 "reason": (
-                    f"Resmi agy terminali ({term_name}) başlatıldıktan hemen sonra hata kodu {rc} ile kapandı"
-                    f"{diag_bit}. Pencere açılmadı; oturum değişmedi (fail-closed)."
+                    f"Resmi agy terminali ({term_name}) etkileşimli oturum doğrulanamadan hemen (çıkış kodu 0) sonlandı; "
+                    "pencere açıldığı doğrulanamadı. Gerekirse yerel terminalden manuel başlatıp yeniden doğrulayın."
                 ),
                 "plan": plan,
             }
+
+        # 10. Transfer lock & lease lifetime ownership to background session monitor.
+        session = _LoginTerminalSession(
+            lease_id=lease_id,
+            proc=proc,
+            lock_fd=lock_fd,
+            srv_sock=srv_sock,
+            peer_sock=peer_sock,
+            workdir=workdir,
+            ctl_dir=ctl_dir,
+            terminal_name=term_name,
+            lock_transferred=lock_transferred,
+        )
+        lock_owned_here = False
+        session.start_monitor()
+
         return {
-            "launched": False,
-            "launch_state": "early_exit_zero_unverified",
+            "launched": True,
+            "launch_state": "launched_unverified",
             "window_verified": False,
+            "pid": proc.pid,
+            "lease_id": session.lease_id,
+            "session_lock_held": True,
+            "lock_transferred_to_child": lock_transferred,
+            "terminal_detached_parent": (rc is not None and child_connected),
+            "terminal": term_name,
+            "terminal_path": term_path,
+            "workdir": str(workdir),
             "verified": False,
             "requires_reprobe": True,
-            "pid": proc.pid,
-            "exit_code": 0,
-            "terminal": term_name,
-            "diagnostic_stderr": stderr_snippet,
             "env_isolation": iso_meta,
             "reason": (
-                f"Resmi agy terminali ({term_name}) etkileşimli oturum doğrulanamadan hemen (çıkış kodu 0) sonlandı; "
-                "pencere açıldığı doğrulanamadı. Gerekirse yerel terminalden manuel başlatıp yeniden doğrulayın."
+                f"Resmi agy terminali ({term_name}) izole boş çalışma dizininde başlatıldı, pencere görünürlüğü "
+                "doğrulanmadı (başlatıldı, doğrulanmadı). Ortak CLI oturum kilidi terminal kapanana dek tutulur; "
+                "işlem bitince terminali kapatıp 'Aktif CLI oturumunu doğrula (0 çağrı)' ile yeniden doğrulayın."
             ),
             "plan": plan,
         }
-
-    # Reap detached terminal child asynchronously once it eventually exits (prevents zombies
-    # and removes the temporary working directory if it remained empty).
-    def _reap_and_cleanup():
-        try:
-            proc.wait()
-        except OSError:
-            pass
-        try:
-            workdir.rmdir()
-        except OSError:
-            pass
-
-    threading.Thread(target=_reap_and_cleanup, name="ankare-agy-term-reaper", daemon=True).start()
-
-    return {
-        "launched": True,
-        "launch_state": "launched_unverified",
-        "window_verified": False,
-        "pid": proc.pid,
-        "terminal": term_name,
-        "terminal_path": term_path,
-        "workdir": str(workdir),
-        "verified": False,
-        "requires_reprobe": True,
-        "env_isolation": iso_meta,
-        "reason": (
-            f"Resmi agy terminali ({term_name}) izole boş çalışma dizininde başlatıldı, pencere görünürlüğü "
-            "doğrulanmadı (başlatıldı, doğrulanmadı). Gerçek oturum değişimi asla varsayılmaz; "
-            "işlem bitince 'Aktif CLI oturumunu doğrula (0 çağrı)' ile yeniden doğrulayın."
-        ),
-        "plan": plan,
-    }
+    except Exception:
+        _release_if_owned()
+        raise
 
 
 def inspect_legacy_antigravity_profiles(document) -> list:

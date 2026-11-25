@@ -2876,6 +2876,13 @@ class GoalDialog(ReferenceDialog):
                         else:
                             eff_profiles[_rn]=role_policy['profiles'][_rr['profile']]
                     require_production_antigravity_account_binding({'profiles':eff_profiles}, context='rehkc_goal_ui.resume')
+                _uses_ag=any(isinstance(p,dict) and p.get('provider')=='antigravity' for p in (role_policy.get('profiles') or {}).values())
+                if _uses_ag:
+                    from rea_antigravity_adapter import is_login_terminal_session_active
+                    if is_login_terminal_session_active():
+                        raise RuntimeError('Resmi Antigravity CLI oturum geçiş terminali açıkken görev başlatılamaz (önce terminali kapatıp yeniden doğrulayın)')
+                    if hasattr(self,'role_panel') and (self.role_panel.antigravity_state() or {}).get('status')=='reprobe_required':
+                        raise RuntimeError('Antigravity CLI oturumu yeniden doğrulanmadan (reprobe_required) görev başlatılamaz')
             except (ValueError,OSError,KeyError,TypeError,RuntimeError) as exc:
                 self.status_label.setText('Devam reddedildi: '+str(exc));return
             args+=['--role-policy',str(self.job_dir/'role-policy.json')]
@@ -2920,6 +2927,13 @@ class GoalDialog(ReferenceDialog):
                         if isinstance(ov_p,dict):eff_ep_prof=ov_p
                     if isinstance(eff_ep_prof,dict):
                         require_production_antigravity_account_binding(eff_ep_prof, context='rehkc_goal_ui.resume.engineer')
+                _ep_prof=ep_doc.get('profile') if not resume else eff_ep_prof
+                if isinstance(_ep_prof,dict) and _ep_prof.get('provider')=='antigravity':
+                    from rea_antigravity_adapter import is_login_terminal_session_active
+                    if is_login_terminal_session_active():
+                        raise RuntimeError('Resmi Antigravity CLI oturum geçiş terminali açıkken Yardımcı Mühendis başlatılamaz')
+                    if hasattr(self,'role_panel') and (self.role_panel.antigravity_state() or {}).get('status')=='reprobe_required':
+                        raise RuntimeError('Antigravity CLI oturumu yeniden doğrulanmadan (reprobe_required) Yardımcı Mühendis başlatılamaz')
             except (ValueError,OSError,KeyError,TypeError,RuntimeError) as exc:
                 self.status_label.setText('Devam reddedildi: '+str(exc));return
             args+=['--engineer-policy',str(ep_path)]

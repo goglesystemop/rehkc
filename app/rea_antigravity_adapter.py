@@ -55,16 +55,133 @@ _ACCOUNT_TERMINAL_ERROR_CODES = frozenset((
 ))
 
 # Process-wide lease for the single global `agy` CLI session: prevents concurrent
-# multi-account interleaving across threads/roles/adapters in the same process.
+# multi-account interleaving and concurrent login-terminal / inference races across
+# threads/roles/adapters in the same process.
 _CLI_LEASE_LOCK = threading.Lock()
 _CLI_LEASE_ACTIVE_ACCOUNT = None
 _CLI_LEASE_OWNER_THREAD = None
+_CLI_LEASE_OWNER_TOKEN = None
+_CLI_LEASE_OWNER_KIND = None
 
 
 def is_cli_session_lease_active() -> bool:
-    """Return True if an in-process Antigravity CLI dispatch lease is currently held."""
+    """Return True if an in-process Antigravity CLI dispatch or login-terminal lease is held."""
     with _CLI_LEASE_LOCK:
-        return _CLI_LEASE_OWNER_THREAD is not None
+        return _CLI_LEASE_OWNER_THREAD is not None or _CLI_LEASE_OWNER_TOKEN is not None
+
+
+def cli_session_lease_owner_kind():
+    """Return 'login_terminal', 'dispatch', or None for the active in-process CLI session lease."""
+    with _CLI_LEASE_LOCK:
+        if _CLI_LEASE_OWNER_TOKEN is not None:
+            return _CLI_LEASE_OWNER_KIND or "login_terminal"
+        if _CLI_LEASE_OWNER_THREAD is not None:
+            return "dispatch"
+        return None
+
+
+def is_login_terminal_session_active() -> bool:
+    """Return True while an AnkaRe-managed official login terminal holds the shared CLI lease."""
+    return cli_session_lease_owner_kind() == "login_terminal"
+
+
+def acquire_cli_session_login_lease(token: str):
+    """Atomically acquire the process-wide CLI session lease for an official login terminal.
+
+    Returns `(True, None)` on success or `(False, existing_owner_kind)` if busy.
+    """
+    global _CLI_LEASE_ACTIVE_ACCOUNT, _CLI_LEASE_OWNER_TOKEN, _CLI_LEASE_OWNER_KIND
+    if not isinstance(token, str) or not token:
+        raise ValueError("Invalid login lease token")
+    with _CLI_LEASE_LOCK:
+        if _CLI_LEASE_OWNER_TOKEN is not None:
+            return False, (_CLI_LEASE_OWNER_KIND or "login_terminal")
+        if _CLI_LEASE_OWNER_THREAD is not None:
+            return False, "dispatch"
+        _CLI_LEASE_OWNER_TOKEN = token
+        _CLI_LEASE_OWNER_KIND = "login_terminal"
+        _CLI_LEASE_ACTIVE_ACCOUNT = None
+        return True, None
+
+
+def release_cli_session_login_lease(token: str) -> bool:
+    """Release the process-wide login terminal CLI session lease if owned by `token`."""
+    global _CLI_LEASE_ACTIVE_ACCOUNT, _CLI_LEASE_OWNER_TOKEN, _CLI_LEASE_OWNER_KIND
+    with _CLI_LEASE_LOCK:
+        if _CLI_LEASE_OWNER_TOKEN == token:
+            _CLI_LEASE_OWNER_TOKEN = None
+            _CLI_LEASE_OWNER_KIND = None
+            _CLI_LEASE_ACTIVE_ACCOUNT = None
+            return True
+        return False
+
+
+def _ensure_cli_session_not_held_by_login(*, mcp_tool="antigravity_health", expected_account_sha256=None):
+    """Fail closed before probe/catalogue/prepare if an official login terminal holds the session."""
+    if is_login_terminal_session_active():
+        raise ProviderRejected(
+            "Resmi Antigravity CLI oturum/hesap geçiş terminali açıkken oturum doğrulaması veya sevk yapılamaz; "
+            "önce login terminalini kapatın (fail-closed)",
+            {
+                "transport": MCP_TRANSPORT,
+                "mcp_tool": mcp_tool,
+                "terminal_event": "error",
+                "http_status": 403,
+                "error_code": "cli_session_busy",
+                "source": "pre_dispatch_account_gate",
+                "expected_account_sha256": expected_account_sha256,
+                "lease_owner_kind": "login_terminal",
+                "pre_dispatch_blocked": True,
+            },
+        )
+    # Also check cross-process cli_session.lock on the production v5 sandbox (non-blocking).
+    try:
+        import fcntl
+        from ankare_antigravity_mcp_bridge_v5 import SANDBOX as _V5_SANDBOX
+        lock_path = Path(_V5_SANDBOX) / "cli_session.lock"
+        if lock_path.is_symlink():
+            raise ProviderRejected(
+                "Antigravity ortak oturum kilit dosyası symlink olamaz (fail-closed)",
+                {
+                    "transport": MCP_TRANSPORT,
+                    "mcp_tool": mcp_tool,
+                    "terminal_event": "error",
+                    "http_status": 403,
+                    "error_code": "cli_session_busy",
+                    "source": "pre_dispatch_account_gate",
+                    "expected_account_sha256": expected_account_sha256,
+                    "pre_dispatch_blocked": True,
+                },
+            )
+        if lock_path.exists():
+            fd = os.open(str(lock_path), os.O_RDWR | os.O_NOFOLLOW)
+            try:
+                try:
+                    fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                except BlockingIOError:
+                    raise ProviderRejected(
+                        "Başka bir AnkaRe süreci veya açık login terminali ortak Antigravity CLI oturum kilidini tutuyor (fail-closed)",
+                        {
+                            "transport": MCP_TRANSPORT,
+                            "mcp_tool": mcp_tool,
+                            "terminal_event": "error",
+                            "http_status": 403,
+                            "error_code": "cli_session_busy",
+                            "source": "pre_dispatch_account_gate",
+                            "expected_account_sha256": expected_account_sha256,
+                            "pre_dispatch_blocked": True,
+                        },
+                    )
+                try:
+                    fcntl.flock(fd, fcntl.LOCK_UN)
+                except OSError:
+                    pass
+            finally:
+                os.close(fd)
+    except ProviderRejected:
+        raise
+    except OSError:
+        pass
 
 
 @contextmanager
@@ -73,10 +190,26 @@ def _acquire_cli_session_lease(expected_account_sha256):
 
     Because official `agy` CLI has no multi-account isolation, concurrent dispatches
     targeting a different account fail closed immediately, and concurrent dispatches
-    for the same account are also blocked fail-closed to prevent session races.
+    for the same account or while a login terminal is active are also blocked fail-closed
+    to prevent session races.
     """
-    global _CLI_LEASE_ACTIVE_ACCOUNT, _CLI_LEASE_OWNER_THREAD
+    global _CLI_LEASE_ACTIVE_ACCOUNT, _CLI_LEASE_OWNER_THREAD, _CLI_LEASE_OWNER_KIND
     with _CLI_LEASE_LOCK:
+        if _CLI_LEASE_OWNER_TOKEN is not None:
+            raise ProviderRejected(
+                "Resmi Antigravity CLI oturum/hesap geçiş terminali açıkken canlı çıkarım yapılamaz (fail-closed)",
+                {
+                    "transport": MCP_TRANSPORT,
+                    "mcp_tool": "antigravity_complete",
+                    "terminal_event": "error",
+                    "http_status": 403,
+                    "error_code": "cli_session_busy",
+                    "source": "pre_dispatch_account_gate",
+                    "expected_account_sha256": expected_account_sha256,
+                    "lease_owner_kind": _CLI_LEASE_OWNER_KIND or "login_terminal",
+                    "pre_dispatch_blocked": True,
+                },
+            )
         if _CLI_LEASE_OWNER_THREAD is not None:
             if (_CLI_LEASE_ACTIVE_ACCOUNT is not None
                     and expected_account_sha256 is not None
@@ -110,6 +243,7 @@ def _acquire_cli_session_lease(expected_account_sha256):
                 },
             )
         _CLI_LEASE_OWNER_THREAD = threading.get_ident()
+        _CLI_LEASE_OWNER_KIND = "dispatch"
         _CLI_LEASE_ACTIVE_ACCOUNT = expected_account_sha256
     try:
         yield
@@ -117,6 +251,7 @@ def _acquire_cli_session_lease(expected_account_sha256):
         with _CLI_LEASE_LOCK:
             if _CLI_LEASE_OWNER_THREAD == threading.get_ident():
                 _CLI_LEASE_OWNER_THREAD = None
+                _CLI_LEASE_OWNER_KIND = None
                 _CLI_LEASE_ACTIVE_ACCOUNT = None
 
 
@@ -757,6 +892,11 @@ def probe_health(path=DEFAULT_BRIDGE, *, expected_account=None, expected_account
         if not isinstance(eff_sha, str) or not re.fullmatch(r"[a-f0-9]{64}", eff_sha):
             raise ValueError("Invalid expected_account_sha256")
         args["expected_account_sha256"] = eff_sha
+    if is_account_verifying_bridge(path):
+        _ensure_cli_session_not_held_by_login(
+            mcp_tool="antigravity_health",
+            expected_account_sha256=eff_sha,
+        )
     with _binding_check(eff_check) if callable(eff_check) else nullcontext():
         if args:
             value = mcp_call(path, "antigravity_health", args, timeout=timeout)
@@ -775,6 +915,8 @@ def list_models_detailed(path=DEFAULT_BRIDGE, *, check=None):
     eff_check = check if check is not None else getattr(_ACTIVE_CHECK, "fn", None)
     if callable(eff_check):
         eff_check()
+    if is_account_verifying_bridge(path):
+        _ensure_cli_session_not_held_by_login(mcp_tool="antigravity_models")
     with _binding_check(eff_check) if callable(eff_check) else nullcontext():
         value = mcp_call(path, "antigravity_models", timeout=40)
     if callable(eff_check):

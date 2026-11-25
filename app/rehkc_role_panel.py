@@ -2,6 +2,7 @@
 import copy
 import json
 from pathlib import Path
+import threading
 from PyQt5.QtCore import Qt,QThread,QTimer,pyqtSignal
 from PyQt5.QtWidgets import (QGroupBox,QVBoxLayout,QHBoxLayout,QCheckBox,QPushButton,QLabel,
     QTableWidget,QTableWidgetItem,QComboBox,QSpinBox,QFileDialog,QDialog,QPlainTextEdit,
@@ -15,6 +16,7 @@ from rea_antigravity_accounts import (
     inspect_legacy_antigravity_profiles,
     launch_official_cli_login,
     official_cli_switch_plan,
+    terminate_login_session,
 )
 from rea_role_policy import (ROLES,ACTIVE_FALLBACK_ROLES,SCHEMA,LEGACY_SCHEMA,AUTHORITY,validate_policy,local_catalog,
                              ollama_catalog,chatgpt_catalog,gemini_catalog,cloud_proof,antigravity_catalog,
@@ -235,7 +237,8 @@ class AntigravityHealthWorker(QThread):
 class AntigravityLoginLaunchWorker(QThread):
     result=pyqtSignal(dict)
     def __init__(self,*,agy_path=None,launcher=None,environ=None,active_job=False,
-                 sandbox_dir=None,startup_probe_seconds=0.75,workdir_base=None,_x11_socket_dir=None):
+                 sandbox_dir=None,startup_probe_seconds=0.75,workdir_base=None,
+                 cancel_event=None,_x11_socket_dir=None):
         super().__init__()
         self.agy_path=agy_path
         self.launcher=launcher
@@ -244,7 +247,10 @@ class AntigravityLoginLaunchWorker(QThread):
         self.sandbox_dir=sandbox_dir
         self.startup_probe_seconds=startup_probe_seconds
         self.workdir_base=workdir_base
+        self.cancel_event=cancel_event if cancel_event is not None else threading.Event()
         self._x11_socket_dir=_x11_socket_dir
+    def request_cancel(self):
+        self.cancel_event.set()
     def run(self):
         try:
             res=launch_official_cli_login(
@@ -255,8 +261,20 @@ class AntigravityLoginLaunchWorker(QThread):
                 sandbox_dir=self.sandbox_dir,
                 startup_probe_seconds=self.startup_probe_seconds,
                 workdir_base=self.workdir_base,
+                cancel_event=self.cancel_event,
                 _x11_socket_dir=self._x11_socket_dir,
             )
+            if isinstance(res,dict) and self.cancel_event.is_set() and res.get('launched') and res.get('lease_id'):
+                # Deterministic cleanup if cancellation raced with the final return step.
+                terminate_login_session(res.get('lease_id'),timeout=2.5)
+                res=dict(
+                    launched=False,
+                    launch_state='cancelled',
+                    window_verified=False,
+                    verified=False,
+                    requires_reprobe=True,
+                    reason='Resmi agy oturum terminali zaman aşımı/iptal nedeniyle sonlandırıldı ve kilit bırakıldı (fail-closed).',
+                )
             self.result.emit(res if isinstance(res,dict) else dict(
                 launched=False,launch_state='launch_error',window_verified=False,
                 verified=False,requires_reprobe=True,reason='Beklenmeyen başlatıcı yanıtı.',
@@ -300,6 +318,7 @@ class RolePanel(QGroupBox):
         self._lmstudio_worker_seq=0
         self._lmstudio_state=None
         self._antigravity_state=None
+        self._antigravity_state_seq=0
         self._antigravity_health_worker=None
         self._antigravity_login_worker=None
         self._antigravity_login_launcher=None
@@ -504,6 +523,10 @@ class RolePanel(QGroupBox):
                 'sessiz geçiş yapılmaz; görev duraklatılır ve manuel rol atama seçenekleri sunulur.' + slots_bit + pref_bit
             )
 
+    def _bump_antigravity_seq(self):
+        self._antigravity_state_seq+=1
+        return self._antigravity_state_seq
+
     def antigravity_state(self):
         return copy.deepcopy(self._antigravity_state) if self._antigravity_state is not None else None
 
@@ -561,6 +584,7 @@ class RolePanel(QGroupBox):
         """Explicitly select a user-defined Antigravity account while idle/unlocked."""
         if self.locked:
             raise ValueError('Aktif görev çalışırken Antigravity hesabı değiştirilemez; önce görevi durdurun/duraklatın.')
+        self._bump_antigravity_seq()
         self.antigravity_account_store.select_account(account_id)
         self._sync_antigravity_state_match()
         self.reload_antigravity_accounts()
@@ -577,6 +601,7 @@ class RolePanel(QGroupBox):
         except Exception as exc:
             self._update_notice('Antigravity hesap seçimi kaydedilemedi: '+str(exc)[:200])
             return
+        self._bump_antigravity_seq()
         self._sync_antigravity_state_match()
         self._update_antigravity_session_label()
         self._refresh_role_capabilities()
@@ -715,6 +740,7 @@ class RolePanel(QGroupBox):
                 return
             aid=cur.data(Qt.UserRole)
             if self.antigravity_account_store.remove_account(aid):
+                self._bump_antigravity_seq()
                 status.setText('Hesap silindi (seçiliyse seçim temizlendi; otomatik başka hesap seçilmedi).')
                 _refresh_list()
                 self._sync_antigravity_state_match()
@@ -730,8 +756,13 @@ class RolePanel(QGroupBox):
 
     def verify_antigravity_session(self):
         """Run a fresh read-only v5 health & active CLI account probe (0 inference calls)."""
-        if self._closed or _worker_running(self._antigravity_health_worker):
+        if self._closed or self.locked or _worker_running(self._antigravity_health_worker):
             return False
+        from rea_antigravity_adapter import is_login_terminal_session_active
+        if _worker_running(self._antigravity_login_worker) or is_login_terminal_session_active():
+            self._update_notice('Resmi agy oturum geçiş terminali hâlâ açık/temizleniyor; önce terminali kapatıp sonra doğrulayın (fail-closed).')
+            return False
+        seq=self._bump_antigravity_seq()
         exp=self.selected_antigravity_account()
         self._update_notice('Resmi agy CLI aktif oturumu doğrulanıyor (0 faturalandırılabilir çağrı)…')
         w=AntigravityHealthWorker(expected_account=exp)
@@ -739,6 +770,8 @@ class RolePanel(QGroupBox):
         _workers.add(w)
         w.finished.connect(lambda worker=w:_workers.discard(worker))
         def _done(res):
+            if self._closed or self.locked or seq!=self._antigravity_state_seq:
+                return
             self._antigravity_state=dict(
                 status=res.get('status','cli_error'),
                 cli_version=res.get('cli_version'),
@@ -756,20 +789,21 @@ class RolePanel(QGroupBox):
                 account_cryptographically_attested=False,
                 account_match=res.get('account_match'),
                 observed_at_utc=res.get('observed_at_utc'),
-                error=res.get('diagnostic','') if res.get('status')!='ready' else '',
+                error=_sanitize_diagnostic_text(str(res.get('diagnostic','')),max_len=240) if res.get('status')!='ready' else '',
             )
             self._update_antigravity_session_label()
             self._refresh_role_capabilities()
-            self._update_notice(res.get('diagnostic') or f"Antigravity oturum durumu: {res.get('status')}")
+            self._update_notice(_sanitize_diagnostic_text(str(res.get('diagnostic') or f"Antigravity oturum durumu: {res.get('status')}"),max_len=240))
         w.result.connect(_done)
         w.start()
         return True
 
     def open_antigravity_official_login_dialog(self):
         """Present official interactive `agy` CLI account-switch flow asynchronously; never assumes success."""
-        if self.locked:
+        if self.locked or self._closed:
             self._update_notice('Aktif görev çalışırken Antigravity oturum geçişi başlatılamaz.')
             return None
+        from rea_antigravity_adapter import is_login_terminal_session_active
         extra_kw=dict(self._antigravity_login_kwargs) if isinstance(self._antigravity_login_kwargs,dict) else {}
         plan=official_cli_switch_plan(extra_kw.get('agy_path'))
         exp=self.selected_antigravity_account()
@@ -798,14 +832,22 @@ class RolePanel(QGroupBox):
         launch_outcome={}
         watchdog=QTimer(dlg)
         watchdog.setSingleShot(True)
-        launch_seq=[0]
+        active_op={'seq':None,'worker':None,'cancel_event':None,'timed_out':False,'settled':False}
+        dlg_closed=[False]
+
+        if _worker_running(self._antigravity_login_worker) or is_login_terminal_session_active():
+            status.setText('Resmi bir agy login terminali veya temizliği zaten devam ediyor; bitmeden yeni başlatma yapılamaz (fail-closed).')
+            launch_btn.setEnabled(False)
 
         def _set_dialog_ui(text,*,btn_enabled=None):
+            if dlg_closed[0]:
+                return
             try:
                 status.setText(text)
                 if btn_enabled is not None:
-                    launch_btn.setEnabled(btn_enabled and not self.locked)
-                    reprobe_btn.setEnabled(btn_enabled)
+                    busy=_worker_running(self._antigravity_login_worker) or is_login_terminal_session_active()
+                    launch_btn.setEnabled(btn_enabled and not self.locked and not busy)
+                    reprobe_btn.setEnabled(btn_enabled and not self.locked)
             except RuntimeError:
                 pass
 
@@ -820,13 +862,14 @@ class RolePanel(QGroupBox):
                 account_match=False if cur_exp is not None else None,
                 launch_state=res_dict.get('launch_state'),
                 window_verified=bool(res_dict.get('window_verified',False)),
-                error=res_dict.get('reason',''),
+                error=_sanitize_diagnostic_text(str(res_dict.get('reason','')),max_len=240),
             )
             self._update_antigravity_session_label()
+            self._refresh_role_capabilities()
             self.readinessChanged.emit()
 
         def _on_launch():
-            if self.locked:
+            if self.locked or self._closed:
                 res=dict(
                     launched=False,
                     launch_state='blocked_active_job',
@@ -838,13 +881,23 @@ class RolePanel(QGroupBox):
                 launch_outcome.clear();launch_outcome.update(res)
                 _set_dialog_ui(res['reason'],btn_enabled=False)
                 return
-            if _worker_running(self._antigravity_login_worker):
+            if _worker_running(self._antigravity_login_worker) or is_login_terminal_session_active():
+                res=dict(
+                    launched=False,
+                    launch_state='blocked_active_session_lease',
+                    window_verified=False,
+                    verified=False,
+                    requires_reprobe=True,
+                    reason='Resmi agy login terminali zaten aktif veya kapanış temizliği sürüyor (fail-closed).',
+                )
+                launch_outcome.clear();launch_outcome.update(res)
+                _set_dialog_ui(res['reason'],btn_enabled=False)
                 return
-            launch_seq[0]+=1
-            seq=launch_seq[0]
-            timed_out=[False]
+            seq=self._bump_antigravity_seq()
+            cancel_ev=threading.Event()
+            active_op.update(seq=seq,worker=None,cancel_event=cancel_ev,timed_out=False,settled=False)
             _set_dialog_ui('Resmi agy terminali izole ortamda başlatılıyor (pencere henüz doğrulanmadı)…',btn_enabled=False)
-            # Invalidate prior verified session state immediately so user MUST re-probe.
+            # Invalidate prior verified session state AND any pre-launch probe immediately so user MUST re-probe.
             _apply_reprobe_state(dict(
                 launch_state='launching',
                 window_verified=False,
@@ -859,16 +912,28 @@ class RolePanel(QGroupBox):
                 sandbox_dir=cur_kw.get('sandbox_dir'),
                 startup_probe_seconds=cur_kw.get('startup_probe_seconds',self._antigravity_login_probe_seconds),
                 workdir_base=cur_kw.get('workdir_base'),
+                cancel_event=cancel_ev,
                 _x11_socket_dir=cur_kw.get('_x11_socket_dir'),
             )
+            active_op['worker']=w
             self._antigravity_login_worker=w
             _workers.add(w)
-            w.finished.connect(lambda worker=w:_workers.discard(worker))
+
+            def _on_worker_finished(worker=w):
+                _workers.discard(worker)
+                if not dlg_closed[0] and active_op.get('worker') is worker:
+                    # Only re-enable launch_btn once worker has truly exited and cleaned up.
+                    if active_op.get('timed_out'):
+                        _set_dialog_ui(launch_outcome.get('reason','Zaman aşımı temizliği tamamlandı.'),btn_enabled=True)
+
+            w.finished.connect(_on_worker_finished)
 
             def _on_timeout():
-                if seq!=launch_seq[0]:
+                if seq!=self._antigravity_state_seq or active_op.get('settled') or dlg_closed[0]:
                     return
-                timed_out[0]=True
+                active_op['timed_out']=True
+                active_op['settled']=True
+                cancel_ev.set()
                 res=dict(
                     launched=False,
                     launch_state='launch_timeout',
@@ -876,20 +941,31 @@ class RolePanel(QGroupBox):
                     verified=False,
                     requires_reprobe=True,
                     reason=(
-                        'Resmi agy terminali başlatma gözlemi zaman aşımına uğradı; pencere doğrulanmadı (fail-closed). '
+                        'Resmi agy terminali başlatma gözlemi zaman aşımına uğradı; pencere doğrulanmadı ve '
+                        'başlatma iptal/temizleme moduna alındı (fail-closed). '
                         'Gerekirse yerel terminalde manuel giriş yapıp yeniden doğrulayın.'
                     ),
                 )
                 launch_outcome.clear();launch_outcome.update(res)
                 _apply_reprobe_state(res)
-                _set_dialog_ui(res['reason'],btn_enabled=True)
+                # Keep launch_btn disabled until the cancelled worker finishes cleanup.
+                _set_dialog_ui(res['reason'],btn_enabled=False)
 
             def _on_done(res):
-                if seq!=launch_seq[0]:
-                    return
                 watchdog.stop()
-                if timed_out[0]:
+                is_stale=(
+                    dlg_closed[0]
+                    or active_op.get('timed_out')
+                    or cancel_ev.is_set()
+                    or seq!=self._antigravity_state_seq
+                    or self._closed
+                )
+                if is_stale:
+                    # Deterministic orphan cleanup if a terminal slipped through right as timeout/close fired!
+                    if isinstance(res,dict) and res.get('launched') and res.get('lease_id'):
+                        terminate_login_session(res.get('lease_id'),timeout=2.5)
                     return
+                active_op['settled']=True
                 launch_outcome.clear();launch_outcome.update(res)
                 _apply_reprobe_state(res)
                 _set_dialog_ui(res.get('reason',''),btn_enabled=True)
@@ -903,13 +979,21 @@ class RolePanel(QGroupBox):
             watchdog.start(max(100,int(self._antigravity_login_timeout_ms)))
             w.start()
 
+        def _on_dialog_finished(_code):
+            dlg_closed[0]=True
+            watchdog.stop()
+            # If a launch worker is still in-flight (not yet settled) when the user closes the dialog,
+            # cancel it and bump panel generation so its late signal can NEVER clobber later state!
+            if not active_op.get('settled') and active_op.get('cancel_event') is not None:
+                active_op['cancel_event'].set()
+                self._bump_antigravity_seq()
+
         def _on_reprobe():
-            launch_seq[0]+=1
             watchdog.stop()
             dlg.accept()
             self.verify_antigravity_session()
 
-        dlg.finished.connect(lambda _code:watchdog.stop())
+        dlg.finished.connect(_on_dialog_finished)
         launch_btn.clicked.connect(_on_launch)
         reprobe_btn.clicked.connect(_on_reprobe)
         close_btn.clicked.connect(dlg.reject)
@@ -920,13 +1004,23 @@ class RolePanel(QGroupBox):
         """Pin an Antigravity profile to v5 bridge + explicitly selected expected_account (fail-closed)."""
         if not isinstance(profile,dict) or profile.get('provider')!='antigravity':
             return copy.deepcopy(profile)
+        from rea_antigravity_adapter import ACCOUNT_VERIFIED_BRIDGE, bridge_digest, is_login_terminal_session_active
+        if _worker_running(self._antigravity_login_worker) or is_login_terminal_session_active():
+            raise ValueError(
+                'Resmi Antigravity CLI oturum/hesap geçiş terminali açıkken Antigravity profili başlatılamaz; '
+                'önce login terminalini kapatıp yeniden doğrulayın.'
+            )
+        if isinstance(self._antigravity_state,dict) and self._antigravity_state.get('status')=='reprobe_required':
+            raise ValueError(
+                'Antigravity CLI oturumu yeniden doğrulanmadan (reprobe_required) görev/bağlantı başlatılamaz; '
+                '"Aktif CLI oturumunu doğrula (0 çağrı)" düğmesine tıklayın.'
+            )
         exp=self.selected_antigravity_account()
         if exp is None:
             raise ValueError(
                 'Antigravity sağlayıcısı için açık bir beklenen hesap seçilmelidir '
                 '(sessiz varsayılan hesap atanmaz; önce "Hesapları yönet…" ile hesap tanımlayıp seçin).'
             )
-        from rea_antigravity_adapter import ACCOUNT_VERIFIED_BRIDGE, bridge_digest
         bound=dict(
             provider='antigravity',
             base=None,
@@ -1015,8 +1109,13 @@ class RolePanel(QGroupBox):
         lay.addLayout(btn_row)
 
         def _on_ag_probe():
-            if _worker_running(self._antigravity_health_worker):
+            if self._closed or self.locked or _worker_running(self._antigravity_health_worker):
                 return
+            from rea_antigravity_adapter import is_login_terminal_session_active
+            if _worker_running(self._antigravity_login_worker) or is_login_terminal_session_active():
+                probe_status.setText('Resmi agy login terminali açıkken sağlık kontrolü yapılamaz; önce terminali kapatın (fail-closed).')
+                return
+            seq=self._bump_antigravity_seq()
             ag_probe_btn.setEnabled(False)
             probe_status.setText('Resmî agy CLI sağlık & katalog kontrolü çalışıyor (0 faturalandırılabilir çağrı)…')
             w=AntigravityHealthWorker(expected_account=self.selected_antigravity_account())
@@ -1024,6 +1123,8 @@ class RolePanel(QGroupBox):
             _workers.add(w)
             w.finished.connect(lambda worker=w:_workers.discard(worker))
             def _done(res):
+                if self._closed or self.locked or seq!=self._antigravity_state_seq:
+                    return
                 self._antigravity_state=dict(
                     status=res.get('status','cli_error'),
                     cli_version=res.get('cli_version'),
@@ -1041,12 +1142,13 @@ class RolePanel(QGroupBox):
                     account_cryptographically_attested=False,
                     account_match=res.get('account_match'),
                     observed_at_utc=res.get('observed_at_utc'),
-                    error=res.get('diagnostic','') if res.get('status')!='ready' else '',
+                    error=_sanitize_diagnostic_text(str(res.get('diagnostic','')),max_len=240) if res.get('status')!='ready' else '',
                 )
                 self._update_antigravity_session_label()
+                self._refresh_role_capabilities()
                 try:
                     view.setPlainText(self._format_provider_health_text(self.provider_health_snapshot()))
-                    probe_status.setText(res.get('diagnostic') or f"Durum: {res.get('status')}")
+                    probe_status.setText(_sanitize_diagnostic_text(str(res.get('diagnostic') or f"Durum: {res.get('status')}"),max_len=240))
                     ag_probe_btn.setEnabled(True)
                 except RuntimeError:
                     pass
@@ -1387,6 +1489,12 @@ class RolePanel(QGroupBox):
 
     def closeEvent(self,event):
         self._closed=True
+        self._bump_antigravity_seq()
+        if _worker_running(self._antigravity_login_worker):
+            try:
+                self._antigravity_login_worker.request_cancel()
+            except Exception:
+                pass
         self.invalidate_lmstudio_refresh()
         super().closeEvent(event)
 
@@ -1584,15 +1692,22 @@ class RolePanel(QGroupBox):
         self.set_catalog(entries);self._update_notice(message)
 
     def refresh_antigravity(self):
-        if self.locked or _worker_running(self.worker):return
-        self.worker=AntigravityCatalogueWorker(expected_account=self.selected_antigravity_account())
-        _workers.add(self.worker)
-        self.worker.finished.connect(lambda w=self.worker:_workers.discard(w))
-        self.worker.result.connect(self._antigravity_result)
-        self.worker.start()
+        if self._closed or self.locked or _worker_running(self.worker):return
+        from rea_antigravity_adapter import is_login_terminal_session_active
+        if _worker_running(self._antigravity_login_worker) or is_login_terminal_session_active():
+            self._update_notice('Resmi agy login terminali açıkken katalog yenilemesi yapılamaz; önce terminali kapatın (fail-closed).')
+            return
+        seq=self._bump_antigravity_seq()
+        w=AntigravityCatalogueWorker(expected_account=self.selected_antigravity_account())
+        self.worker=w
+        _workers.add(w)
+        w.finished.connect(lambda worker=w:_workers.discard(worker))
+        w.result.connect(lambda entries,message,state=None,s=seq:self._antigravity_result(entries,message,state,seq=s))
+        w.start()
 
-    def _antigravity_result(self,entries,message,state=None):
-        if self.locked:return
+    def _antigravity_result(self,entries,message,state=None,*,seq=None):
+        if self._closed or self.locked:return
+        if seq is not None and seq!=self._antigravity_state_seq:return
         if isinstance(state,dict):
             self._antigravity_state=copy.deepcopy(state)
         self._update_antigravity_session_label()
@@ -1871,6 +1986,7 @@ class RolePanel(QGroupBox):
 
     def reset_defaults(self):
         self.invalidate_lmstudio_refresh()
+        self._bump_antigravity_seq()
         self._antigravity_state=None
         self._antigravity_legacy_notice=''
         self.reload_antigravity_accounts()
@@ -1901,6 +2017,7 @@ class RolePanel(QGroupBox):
         self.locked=locked
         if locked:
             self.invalidate_lmstudio_refresh()
+            self._bump_antigravity_seq()
         for w in (self.enabled_box,self.refresh_button,self.ollama_button,self.chatgpt_button,self.gemini_button,self.default_button,self.proof_button,self.antigravity_button,self.antigravity_account_combo,self.antigravity_manage_accounts_button,self.antigravity_verify_account_button,self.antigravity_login_button,self.auth_button,self.role_fallback_button,self.auto_fallback,self.allow_ollama_load,self.goal_grant,self.scope_grant,self.excerpt_grant):w.setEnabled(not locked)
         for combo in self.fallback_slots:combo.setEnabled(not locked)
         for role,row in self.rows.items():
