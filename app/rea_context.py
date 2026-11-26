@@ -369,10 +369,12 @@ def capacity_certificate(case, *, cloud_fixed_cost=None):
     from rea_llm_orchestration import decision_schema
     from rea_model_adapter import object_schema
     from rea_multistage import capacity_handoff,capacity_project,CAPACITY_POLICY as system,capacity_instruction,capacity_prompt_version
-    from rea_claims import ABI
+    from rea_claims import ABI, PE_METHOD
     from rea_narrative import attribution_version
     from rea_task_contract import TaskContract
     attribution_version(case)
+    if isinstance(case.get('claim_validator'),dict) and case['claim_validator'].get('method')==PE_METHOD:
+        raise RecoveryRequired('Capacity certificate supports only SysV AMD64 ELF scope')
     pol=policy(case['context_policy']);tc=TaskContract.parse(case['task_contract'],case['digest'])
     certificate_schema = case.get('capacity_certificate_schema', CAPACITY_CERTIFICATE_V1)
     prompt_version = capacity_prompt_version(case.get('multistage_prompt'))
@@ -409,7 +411,7 @@ def capacity_certificate(case, *, cloud_fixed_cost=None):
         comparisons.append(dict(id=ids[6+j],kind='claim_verdict',source_sha256='f'*64,payload=dict(
             source_decision=source['id'],claim_index=j%3,claim=source['payload']['decision']['claims'][j%3],
             observation_ref=obs['id'],status='unsupported',observed_return=-(2**31),scope=obs['payload']['scope'])))
-    schema=decision_schema();schema['properties']['actions'].update(maxItems=6,items=object_schema(dict(
+    schema=decision_schema(claim_abis=(ABI,));schema['properties']['actions'].update(maxItems=6,items=object_schema(dict(
         operation={'type':'string','enum':['ghidra_decompile']},procedure={'type':'string','enum':tc.procedures})))
     result=[]
     for role in ('planner','analyst','analyst-review','critic'):
@@ -641,6 +643,12 @@ def verify_capacity(loop,role,key,frozen):
             raise RecoveryRequired('Frozen marker sources or capacity differ')
     if (cost(loop.policy,frozen['inputs'],frozen['schema'])!=m['used_input_bytes'] or m['used_input_bytes']>m['budget']['input_limit'] or
             fingerprint(dict(messages=messages(loop.policy,frozen['inputs']),schema=frozen['schema']))!=m['serialized_input_sha256']):raise RecoveryRequired('Frozen serialization differs')
+    from rea_claims import ABI, schema_claim_abis
+    try:
+        if schema_claim_abis(frozen['schema'])!=(ABI,):
+            raise RecoveryRequired('Frozen capacity schema claim ABI mismatch')
+    except ValueError as exc:
+        raise RecoveryRequired('Frozen capacity schema claim ABI invalid') from exc
     if 'cloud_reference' in loop.multistage:
         if m.get('cloud_wire')!=loop.model.expected(role).wire_identity(messages(loop.policy,frozen['inputs']),frozen['schema']):
             raise RecoveryRequired('Frozen cloud wire identity differs')

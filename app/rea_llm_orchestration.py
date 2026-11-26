@@ -17,7 +17,15 @@ from rea_operations import Invocation
 from rea_task_store import BudgetExhausted, RecoveryRequired, SafePauseReached
 from rea_decision_repair import DecisionRejected, validate_decision, output_rejection, constrain_citations as cite_schema
 from rea_task_contract import bound_contract, OPERATION_ENGINES
-from rea_claims import CLAIM, collect as collect_claims
+from rea_claims import (
+    CLAIM,
+    SYSV_ABI,
+    SYSV_CLAIM,
+    WIN64_ABI,
+    claim_schema,
+    collect as collect_claims,
+    schema_claim_abis,
+)
 from rea_narrative import collect as collect_narratives, build as build_narrative
 from rea_semantic import ACTION as CANDIDATE_ACTION, STATIC as HYBRID_STATIC, SCOPE as HYBRID_SCOPE
 from rea_semantic_fixture import HOLDOUT
@@ -42,13 +50,16 @@ DECISION_SCHEMA = object_schema({
     'actions':{'type':'array','items':ACTION_SCHEMA,'maxItems':2},
     'assessment':{'type':'string','enum':['insufficient','sufficient']}})
 # Optional for old adapters/fixtures. Absence never implies validation coverage.
-DECISION_SCHEMA['properties']['claims']={'type':'array','items':CLAIM,'maxItems':3}
+# Default decision schema targets ELF64/SysV; PE32+/Win64 claims are enabled
+# strictly in verified LabIda PE32+ contexts via claim_abis=(WIN64_ABI,).
+DECISION_SCHEMA['properties']['claims']={'type':'array','items':SYSV_CLAIM,'maxItems':3}
 # Optional for legacy adapters. These are unverified model gap reports, never
 # promoted to deterministic missing requirements by their mere presence.
 DECISION_SCHEMA['properties']['missing_requirements']={'type':'array',
     'items':{'type':'string','minLength':1,'maxLength':240},'maxItems':4}
-def decision_schema(profiles=(), ida=False):
+def decision_schema(profiles=(), ida=False, *, claim_abis=(SYSV_ABI,)):
     schema=copy.deepcopy(DECISION_SCHEMA)
+    schema['properties']['claims']['items']=claim_schema(claim_abis)
     if profiles:
         schema['properties']['actions']['items']['anyOf'].append(object_schema({
             'operation':{'type':'string','enum':['sandbox_inspect','sandbox_capture']},
@@ -182,7 +193,8 @@ class LlmAnalysis:
         self.hybrid_enabled = getattr(tools, 'input_scope', None) == HYBRID_SCOPE
         self.debug_operation=getattr(tools,'debug_operation',DEBUG_OPERATION)
         self.debug_enabled = getattr(tools, 'input_scope', None) == DEBUG_SCOPE
-        self.schema=decision_schema(self.sandbox_profiles,self.ida_enabled)
+        self.claim_abis = (SYSV_ABI,)
+        self.schema=decision_schema(self.sandbox_profiles,self.ida_enabled,claim_abis=self.claim_abis)
         from rea_lab_portable_policy import SCOPE as PORTABLE_SCOPE, ACTION as PORTABLE_ACTION
         self.portable_enabled = getattr(tools,'input_scope',None)==PORTABLE_SCOPE
         if self.portable_enabled:
@@ -398,10 +410,16 @@ class LlmAnalysis:
                 self.contract_ref=prior[0]['id'] if prior else publish()
         self.lab_ida_claims_eligible = False
         if (hasattr(tools,'static_context')
+                and isinstance(tools.static_context,dict)
+                and str(tools.static_context.get('os') or '').strip().lower().startswith('win')
+                and isinstance(tools.static_context.get('machine_id'),str)
+                and bool(tools.static_context.get('machine_id'))
                 and getattr(tools,'ida',None) is not None
                 and 'analysis.ida_pseudocode' in (tools.static_context.get('operations') or ())
                 and self.contract is not None
                 and bool(self.contract.document.get('functions'))
+                and (self.contract.document.get('required_engine') in ('','ida')
+                     or 'ida' in (self.contract.document.get('alternative_engines') or ()))
                 and not self.lab_tools_enabled
                 and not self.x64dbg_gui_enabled
                 and not self.trusted_lab_guest_enabled):
@@ -413,17 +431,17 @@ class LlmAnalysis:
                     and self.contract.document.get('target_sha256')==master.digest
                     and master.path.is_file()):
                 from rea_claim_machine import MAX_BYTES,is_supported_pe32plus_amd64
-                from rea_claims import WIN64_ABI
                 with master.path.open('rb') as stream:
                     raw_target=stream.read(MAX_BYTES+1)
                 if (len(raw_target)<=MAX_BYTES
                         and hashlib.sha256(raw_target).hexdigest()==master.digest
                         and is_supported_pe32plus_amd64(raw_target,master.check)):
                     self.lab_ida_claims_eligible = True
+                    self.claim_abis = (WIN64_ABI,)
                     self.schema['properties']['claims']['maxItems'] = min(
                         3, len(self.contract.document['functions'])
                     )
-                    self.schema['properties']['claims']['items']['properties']['abi']['enum'] = [WIN64_ABI]
+                    self.schema['properties']['claims']['items'] = claim_schema(self.claim_abis)
                     self.policy += (
                         '\nScoped Win64 PE32+ claim verification is enabled ONLY for analyst-review and critic '
                         'after a digest-matched, instance-pinned remote IDA observation exists for the target procedure. '
@@ -442,6 +460,10 @@ class LlmAnalysis:
         from rea_multistage import pinned,PROJECTION
         self.multistage=pinned(self)
         if self.multistage:
+            if self.lab_ida_claims_eligible:
+                raise RecoveryRequired('Conflicting multistage ELF and LabIda PE claim contexts')
+            if self.claim_abis!=(SYSV_ABI,) or schema_claim_abis(self.schema)!=(SYSV_ABI,):
+                raise RecoveryRequired('Multistage ELF workflow requires SysV AMD64 claim schema')
             self.projection_identity=self.multistage['context_projection']
             self.schema['properties']['actions']['maxItems']=6
             self.schema['properties']['actions']['items']=object_schema(dict(
@@ -1064,6 +1086,12 @@ class LlmAnalysis:
             from rea_context import verify
             verify(self,role,decision_key,frozen)
         inputs,schema=copy.deepcopy(frozen['inputs']),copy.deepcopy(frozen['schema'])
+        try:
+            frozen_abis=schema_claim_abis(schema)
+        except ValueError as exc:
+            raise RecoveryRequired('Frozen decision schema has invalid claim ABI') from exc
+        if frozen_input is None and frozen_abis!=self.claim_abis:
+            raise RecoveryRequired('Frozen decision schema claim ABI differs from active context')
         if self.multistage:
             from rea_multistage import verify_handoff
             verify_handoff(self,role,frozen)

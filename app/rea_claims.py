@@ -28,14 +28,55 @@ ABIS=(ABI,WIN64_ABI)
 METHOD='elf-objdump-bounded-x86/1'
 METHODS=(METHOD,PE_METHOD)
 INTEGER={'type':'integer','minimum':-(2**31),'maximum':2**31-1}
-CLAIM=object_schema(dict(kind={'type':'string','enum':['function_return']},
-    abi={'type':'string','enum':list(ABIS)},procedure={'type':'string','minLength':1,'maxLength':256,
-        'pattern':r'^(?:0x[0-9a-fA-F]{1,16}|[A-Za-z_?$@.][A-Za-z0-9_?$@.:]{0,255})$'},
-    arguments={'type':'array','items':INTEGER,'minItems':1,'maxItems':1},expected_return=INTEGER,
-    evidence_refs={'type':'array','items':{'type':'integer','minimum':1},'minItems':1,'maxItems':16}))
+
+
+def claim_schema(abis=ABIS):
+    """Build a strict function_return claim JSON Schema scoped to explicit ABI(s)."""
+    if isinstance(abis,(str,bytes)) or not isinstance(abis,(tuple,list)):
+        raise ValueError('Claim schema ABIs must be a non-empty tuple or list')
+    selected=list(abis)
+    if not selected or len(set(selected))!=len(selected) or any(a not in ABIS for a in selected):
+        raise ValueError('Unsupported or duplicate claim ABI selection')
+    return object_schema(dict(kind={'type':'string','enum':['function_return']},
+        abi={'type':'string','enum':selected},procedure={'type':'string','minLength':1,'maxLength':256,
+            'pattern':r'^(?:0x[0-9a-fA-F]{1,16}|[A-Za-z_?$@.][A-Za-z0-9_?$@.:]{0,255})$'},
+        arguments={'type':'array','items':INTEGER,'minItems':1,'maxItems':1},expected_return=INTEGER,
+        evidence_refs={'type':'array','items':{'type':'integer','minimum':1},'minItems':1,'maxItems':16}))
+
+
+def schema_claim_abis(schema):
+    """Return the canonical tuple of allowed claim ABIs from a decision schema."""
+    if not isinstance(schema,dict):
+        raise ValueError('Invalid decision schema')
+    claims=(schema.get('properties') or {}).get('claims')
+    if not isinstance(claims,dict):
+        raise ValueError('Decision schema missing claims property')
+    items=claims.get('items')
+    if not isinstance(items,dict):
+        raise ValueError('Decision schema missing claims.items')
+    branches=items['anyOf'] if 'anyOf' in items else [items]
+    if not isinstance(branches,list) or not branches:
+        raise ValueError('Decision schema claims.items branches invalid')
+    collected=[]
+    for branch in branches:
+        if not isinstance(branch,dict):
+            raise ValueError('Invalid claim schema branch')
+        abi_spec=(branch.get('properties') or {}).get('abi')
+        enum=abi_spec.get('enum') if isinstance(abi_spec,dict) else None
+        if not isinstance(enum,list) or not enum or any(not isinstance(v,str) or v not in ABIS for v in enum):
+            raise ValueError('Invalid or unsupported claim ABI enum in decision schema')
+        for value in enum:
+            if value not in collected:
+                collected.append(value)
+    return tuple(collected)
+
+
+CLAIM=claim_schema(ABIS)
+SYSV_CLAIM=claim_schema((SYSV_ABI,))
+WIN64_CLAIM=claim_schema((WIN64_ABI,))
 PARAMETERS=object_schema(dict(source_decision={'type':'integer','minimum':1},
     index={'type':'integer','minimum':0,'maximum':2},claim=CLAIM))
-SUBJECT=object_schema({k:CLAIM['properties'][k] for k in ('abi','procedure','arguments')})
+SUBJECT=object_schema({k:SYSV_CLAIM['properties'][k] for k in ('abi','procedure','arguments')})
 OBS_PARAMETERS=object_schema(dict(subject=SUBJECT))
 LIMITATIONS=['One declared SysV AMD64 int32 argument/result and one input only.',
     'Independent static instruction evaluation, not observed target execution or whole-function equivalence.',
@@ -406,6 +447,8 @@ def verify(ctx,params,expected_identity=None):
             raise RecoveryRequired('LabIda claims are restricted to analyst-review and critic roles')
         if contract is None or not contract.document.get('functions'):
             raise RecoveryRequired('LabIda claims require an explicit TaskContract with non-empty functions')
+        if claim['abi']!=WIN64_ABI:
+            raise RecoveryRequired('LabIda claims require win64_amd64_int32_1arg ABI')
         pinned_inst=(ida_sidecar.get('instances') or {}).get(ctx.master.digest) if isinstance(ida_sidecar,dict) else None
         pinned_db=(ida_sidecar.get('databases') or {}).get(ctx.master.digest) if isinstance(ida_sidecar,dict) else None
         pinned_machine=(lab_ctx.get('machine_id') if isinstance(lab_ctx,dict) else None) or (
@@ -424,6 +467,8 @@ def verify(ctx,params,expected_identity=None):
             raise RecoveryRequired('LabIda claim lacks verified digest/instance-matched remote IDA observation provenance')
     profile=expected_identity if expected_identity is not None else identity()
     if adjudication_enabled(ctx.master):
+        if claim['abi']!=SYSV_ABI:
+            raise RecoveryRequired('Independent observation comparison supports only SysV AMD64 ABI')
         subject=observation_subject(claim);c=ctx.master.coordinator
         key=observation_key(ctx.master,subject);task='binary-observe/'+key
         if task not in c.journal.tasks(c.run_id):raise RecoveryRequired('Independent observation must precede comparison')

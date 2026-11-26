@@ -11,6 +11,26 @@ from rea_operations import fingerprint
 from sdk_combined_live import snapshot
 
 
+def _archive_dir(name):
+    direct = Path(__file__).resolve().parents[2] / name
+    if direct.is_dir():
+        return direct
+    dotgit = Path(__file__).resolve().parents[1] / '.git'
+    if dotgit.is_file():
+        text = dotgit.read_text(encoding='utf-8').strip()
+        if text.startswith('gitdir:'):
+            gitdir = Path(text.split(':', 1)[1].strip())
+            if not gitdir.is_absolute():
+                gitdir = (dotgit.parent / gitdir).resolve()
+            common = gitdir / 'commondir'
+            if common.is_file():
+                common_dir = (gitdir / common.read_text(encoding='utf-8').strip()).resolve()
+                candidate = common_dir.parent.parent / name
+                if candidate.is_dir():
+                    return candidate
+    return direct
+
+
 class Tests(unittest.TestCase):
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup);self.root=Path(self.tmp.name)
@@ -242,7 +262,7 @@ class Tests(unittest.TestCase):
     def test_historical_analyst_rejection_and_existing_citation_rules(self):
         from rea_decision_repair import validate_decision, DecisionRejected
         from rea_task_contract import TaskContract
-        archive=Path(__file__).resolve().parents[2]/'ankare-context-live-confirmed-20261121'
+        archive=_archive_dir('ankare-context-live-confirmed-20261121')
         pin=json.loads((archive/'evidence-manifest.json').read_text())['artifacts']
         def read(name):
             path=archive/name
@@ -385,7 +405,7 @@ class Tests(unittest.TestCase):
         from rea_decision_repair import validate_decision, DecisionRejected
         from rea_task_contract import TaskContract
 
-        archive=Path(__file__).resolve().parents[2]/'ankare-analyst-handoff-live-final-20261121'
+        archive=_archive_dir('ankare-analyst-handoff-live-final-20261121')
         manifest=json.loads((archive/'evidence-manifest.json').read_text())
         def read(name):
             path=archive/('live/'+name)
@@ -551,7 +571,7 @@ class Tests(unittest.TestCase):
         self.run_case();rows=self.s.read(self.c.run_id,self.c.master.digest,provenance=True)
         agents=[r for r in rows if r['kind']=='agent_decision'];old=project(agents,ADJUDICATION_PROJECTION);new=project(agents,CAPACITY_PROJECTION,recipient='critic')
         self.assertIn('rationale',old[0]['data_excerpt']['decision']);self.assertNotIn('rationale',new[0]['data_excerpt'])
-        root=Path(__file__).resolve().parents[2]/'ankare-adjudication-20261120';pins=json.loads((root/'historical-pin.json').read_text())
+        root=_archive_dir('ankare-adjudication-20261120');pins=json.loads((root/'historical-pin.json').read_text())
         self.assertTrue(all(hashlib.sha256(Path(p).read_bytes()).hexdigest()==h for p,h in pins.items()))
 
 

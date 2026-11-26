@@ -125,12 +125,18 @@ def certificate(case):
 
 
 def admitted_packet(consent, role, messages, schema, bound):
+    from rea_claims import SYSV_ABI, schema_claim_abis
     from rea_context import encoded_view_bytes, messages as serialize
     from rea_multistage import CAPACITY_POLICY
     from rea_task_contract import TaskContract
 
     if consent != CloudConsent(TARGET, allow_goal=True, allow_excerpts=True, allow_task_scope=True):
         raise RecoveryRequired('Explicit quote evidence/scope transfer approval is required')
+    try:
+        if schema_claim_abis(schema) != (SYSV_ABI,):
+            raise RecoveryRequired('Quote cloud reference requires SysV AMD64 claim schema')
+    except ValueError as exc:
+        raise RecoveryRequired('Quote cloud reference requires valid SysV AMD64 claim schema') from exc
     if len(messages) != 2:
         raise RecoveryRequired('Expected one bounded structured request')
     body = unique_json(messages[1]['content'])
