@@ -1,21 +1,35 @@
 """Typed claims and deterministic independent verdicts on the existing evidence journal."""
 import hashlib
+import ntpath
 import os
 from pathlib import Path
 import re
 import shutil
 
-from rea_claim_machine import MAX_BYTES, Unsupported, decode, elf_function, evaluate
+from rea_claim_machine import (
+    MAX_BYTES,
+    PE_METHOD,
+    SYSV_ABI,
+    WIN64_ABI,
+    Unsupported,
+    decode,
+    elf_function,
+    evaluate,
+    is_supported_pe32plus_amd64,
+    pe_function,
+)
 from rea_model_adapter import object_schema, validate
 from rea_operations import fingerprint, Invocation
 from rea_orchestrator import Context
 from rea_task_store import RecoveryRequired
 
-ABI='sysv_amd64_int32_1arg'
+ABI=SYSV_ABI
+ABIS=(ABI,WIN64_ABI)
 METHOD='elf-objdump-bounded-x86/1'
+METHODS=(METHOD,PE_METHOD)
 INTEGER={'type':'integer','minimum':-(2**31),'maximum':2**31-1}
 CLAIM=object_schema(dict(kind={'type':'string','enum':['function_return']},
-    abi={'type':'string','enum':[ABI]},procedure={'type':'string','minLength':1,'maxLength':256,
+    abi={'type':'string','enum':list(ABIS)},procedure={'type':'string','minLength':1,'maxLength':256,
         'pattern':r'^(?:0x[0-9a-fA-F]{1,16}|[A-Za-z_?$@.][A-Za-z0-9_?$@.:]{0,255})$'},
     arguments={'type':'array','items':INTEGER,'minItems':1,'maxItems':1},expected_return=INTEGER,
     evidence_refs={'type':'array','items':{'type':'integer','minimum':1},'minItems':1,'maxItems':16}))
@@ -27,13 +41,143 @@ LIMITATIONS=['One declared SysV AMD64 int32 argument/result and one input only.'
     'Independent static instruction evaluation, not observed target execution or whole-function equivalence.',
     'No calls, syscalls, external/global memory, unknown registers, floating point or unbounded loops.',
     'Unstructured rationale/hypotheses remain unverified; a model sufficient assessment is not a verdict.']
+PE_LIMITATIONS=['One declared Win64 AMD64 PE32+ int32 argument/result (ecx/rcx -> eax) and one input only.',
+    'Independent static instruction evaluation on verified PE32+ bytes, not observed Windows execution or whole-function equivalence.',
+    'No calls, IAT/imports, export forwarders, syscalls, SEH handlers, global/RIP memory, unknown registers, floating point/SIMD or unbounded loops.',
+    'Unstructured rationale/hypotheses remain unverified; a model sufficient assessment is not a verdict.']
 
 
-def identity():
+def identity(method=METHOD):
+    if method not in METHODS:raise ValueError('Unsupported independent claim verifier method')
     binary=shutil.which('objdump') if os.name=='posix' else None
     path=Path(binary).resolve() if binary else None
-    return dict(method=METHOD,decoder_path=str(path) if path else None,
+    return dict(method=method,decoder_path=str(path) if path else None,
                 decoder_sha256=hashlib.sha256(path.read_bytes()).hexdigest() if path else None)
+
+
+def pe_identity():
+    return identity(PE_METHOD)
+
+
+def lab_ida_verified_claim_evidence(rows,master_digest,*,pinned_instance=None,pinned_database=None,
+                                    pinned_machine=None,expected_contract_sha256=None,before_id=None):
+    """Collect causal, digest-matched, instance-pinned LabIda observation evidence IDs.
+
+    Returns dict(valid_refs=sorted_ids, by_procedure={proc: sorted_ids}, conflicts=[...]).
+    Any missing/mismatched digest, wrong operation/instance/database/machine, tampered
+    receipt hash, or conflicting/stale observation for a procedure is rejected fail-closed.
+    """
+    from rea_task_contract import procedure_identity
+    scoped=[r for r in rows if before_id is None or r['id']<before_id]
+    by_proc_refs={}
+    by_proc_sig={}
+    conflicting_procs=set()
+    conflicts=[]
+
+    def norm_win(path):
+        return ntpath.normcase(ntpath.normpath(str(path or '')))
+
+    def mark_conflict(procs,reason):
+        for p in procs:
+            conflicting_procs.add(p)
+        conflicts.append(reason)
+
+    # First scan static_provider_observation rows to detect any tainted/mismatched IDA rows.
+    for row in scoped:
+        if row['kind']!='static_provider_observation':continue
+        op=row['payload']
+        if not isinstance(op,dict) or op.get('engine')!='ida':continue
+        res=op.get('result') if isinstance(op.get('result'),dict) else {}
+        procs=set()
+        if isinstance(res.get('name'),str) and res['name']:procs.add(procedure_identity(res['name']))
+        if isinstance(op.get('address'),str) and op['address']:procs.add(procedure_identity(op['address']))
+        val=op.get('validation') if isinstance(op.get('validation'),dict) else {}
+        db=op.get('database') if isinstance(op.get('database'),dict) else {}
+        prov=op.get('provenance') if isinstance(op.get('provenance'),dict) else {}
+        if (op.get('operation')!='ida_pseudocode'
+                or prov.get('target_sha256')!=master_digest
+                or val.get('database_input_hash_matches') is not True
+                or val.get('database_path_matches') is not True
+                or val.get('instance_pin_matches') is not True
+                or (pinned_instance is not None and db.get('instance_id')!=pinned_instance)
+                or (pinned_database is not None and norm_win(db.get('path'))!=norm_win(pinned_database))):
+            mark_conflict(procs or {'*'},f"Tainted/mismatched static_provider_observation #{row['id']}")
+
+    for comp in scoped:
+        if comp['kind']!='lab_ida_completion':continue
+        cp=comp['payload']
+        if not isinstance(cp,dict):
+            mark_conflict({'*'},f"Malformed lab_ida_completion #{comp['id']}");continue
+        ident=cp.get('identity')
+        if not isinstance(ident,dict):
+            mark_conflict({'*'},f"Missing identity in lab_ida_completion #{comp['id']}");continue
+        raw_proc=ident.get('procedure')
+        proc_set={procedure_identity(raw_proc)} if isinstance(raw_proc,str) and raw_proc else {'*'}
+        db=ident.get('database') if isinstance(ident.get('database'),dict) else {}
+        lab=ident.get('lab') if isinstance(ident.get('lab'),dict) else {}
+        if (cp.get('operation_id')!=fingerprint(ident)
+                or ident.get('target_sha256')!=master_digest
+                or ident.get('operation')!='analysis.ida_pseudocode'
+                or not isinstance(db.get('instance'),str) or not db.get('instance')
+                or not isinstance(db.get('path'),str) or not db.get('path')
+                or not isinstance(lab.get('machine_id'),str) or not lab.get('machine_id')
+                or (pinned_instance is not None and db.get('instance')!=pinned_instance)
+                or (pinned_database is not None and norm_win(db.get('path'))!=norm_win(pinned_database))
+                or (pinned_machine is not None and lab.get('machine_id')!=pinned_machine)):
+            mark_conflict(proc_set,f"Identity/digest/instance mismatch in lab_ida_completion #{comp['id']}");continue
+        obs_rows=[r for r in scoped if r['kind']=='static_provider_observation' and r['parents']==[comp['id']]]
+        if len(obs_rows)!=1:
+            mark_conflict(proc_set,f"Missing or ambiguous observation for lab_ida_completion #{comp['id']}");continue
+        obs=obs_rows[0];op=obs['payload']
+        if (not isinstance(op,dict) or fingerprint(op)!=cp.get('result_sha256')
+                or op.get('engine')!='ida' or op.get('operation')!='ida_pseudocode'
+                or (op.get('provenance') or {}).get('target_sha256')!=master_digest
+                or (op.get('database') or {}).get('instance_id')!=db['instance']
+                or norm_win((op.get('database') or {}).get('path'))!=norm_win(db['path'])
+                or (op.get('validation') or {}).get('database_input_hash_matches') is not True
+                or (op.get('validation') or {}).get('database_path_matches') is not True
+                or (op.get('validation') or {}).get('instance_pin_matches') is not True):
+            mark_conflict(proc_set,f"Observation validation mismatch for #{obs['id']}");continue
+        tool_rows=[r for r in scoped if r['kind']=='tool_result' and {comp['id'],obs['id']}<=set(r['parents'])]
+        if len(tool_rows)!=1:
+            mark_conflict(proc_set,f"Missing or ambiguous tool_result for lab_ida_completion #{comp['id']}");continue
+        tool=tool_rows[0];tp=tool['payload']
+        if (not isinstance(tp,dict) or tp.get('status')!='observed'
+                or (tp.get('action') or {}).get('operation')!='ida_pseudocode'
+                or procedure_identity((tp.get('action') or {}).get('procedure',''))!=procedure_identity(raw_proc)
+                or (tp.get('result') or {}).get('evidence_ref')!=obs['id']
+                or (tp.get('result') or {}).get('lab_operation')!=cp):
+            mark_conflict(proc_set,f"Tool result mismatch for #{tool['id']}");continue
+        if expected_contract_sha256 is not None:
+            tb=tp.get('task_binding') if isinstance(tp.get('task_binding'),dict) else {}
+            if tb.get('contract_sha256')!=expected_contract_sha256 or tb.get('target_sha256')!=master_digest:
+                mark_conflict(proc_set,f"Contract binding mismatch on tool_result #{tool['id']}");continue
+        res=op.get('result') if isinstance(op.get('result'),dict) else {}
+        aliases=set(proc_set)
+        if isinstance(res.get('name'),str) and res['name']:aliases.add(procedure_identity(res['name']))
+        if isinstance(op.get('address'),str) and op['address']:aliases.add(procedure_identity(op['address']))
+        sig=(db['instance'],norm_win(db['path']),lab['machine_id'],op.get('address'),res.get('text'))
+        if any(a in conflicting_procs for a in aliases) or '*' in conflicting_procs:
+            mark_conflict(aliases,f"Procedure {sorted(aliases)} tainted by earlier conflict");continue
+        for a in aliases:
+            prev=by_proc_sig.get(a)
+            if prev is not None and prev!=sig:
+                mark_conflict(aliases,f"Conflicting/stale LabIda observations for {a}")
+                break
+        else:
+            for a in aliases:
+                by_proc_sig[a]=sig
+                by_proc_refs.setdefault(a,set()).update((obs['id'],tool['id']))
+
+    if '*' in conflicting_procs:
+        return dict(valid_refs=[],by_procedure={},conflicts=conflicts)
+    tainted_refs={ref for p in conflicting_procs for ref in by_proc_refs.get(p,())}
+    for p,refs in list(by_proc_refs.items()):
+        if refs&tainted_refs:
+            conflicting_procs.add(p)
+    clean_by_proc={p:sorted(refs) for p,refs in by_proc_refs.items() if p not in conflicting_procs}
+    valid_refs=sorted({ref for refs in clean_by_proc.values() for ref in refs})
+    return dict(valid_refs=valid_refs,by_procedure=clean_by_proc,conflicts=conflicts)
 
 
 def call_identity(procedures):
@@ -243,6 +387,41 @@ def verify(ctx,params,expected_identity=None):
             or not set(refs)<=set(source['payload']['decision']['evidence_refs'])
             or any(ref not in evidence or ref>=source['id'] for ref in refs)):
         raise RecoveryRequired('Claim is missing, changed, or cites foreign/noncausal evidence')
+    # Defense-in-depth LabIda provenance gate: remote LabIda claims require
+    # explicit TaskContract.functions, analyst-review/critic role, and causal
+    # digest-matched/instance-pinned static_provider_observation/tool_result refs.
+    lab_ctx=source['payload'].get('lab_context')
+    c_pin=getattr(ctx.master,'coordinator',None)
+    run_cfg=(c_pin.journal.run(c_pin.run_id)['document']['configuration']['configuration']
+             if c_pin is not None else {})
+    ida_sidecar=(run_cfg.get('lab_worker') or {}).get('ida_sidecar') if isinstance(run_cfg.get('lab_worker'),dict) else None
+    is_lab_ida_run=bool(
+        (isinstance(lab_ctx,dict) and 'analysis.ida_pseudocode' in (lab_ctx.get('operations') or ()))
+        or isinstance(ida_sidecar,dict)
+    )
+    if is_lab_ida_run:
+        from rea_task_contract import procedure_identity
+        role=source['payload'].get('role',source['agent'])
+        if role not in ('analyst-review','critic'):
+            raise RecoveryRequired('LabIda claims are restricted to analyst-review and critic roles')
+        if contract is None or not contract.document.get('functions'):
+            raise RecoveryRequired('LabIda claims require an explicit TaskContract with non-empty functions')
+        pinned_inst=(ida_sidecar.get('instances') or {}).get(ctx.master.digest) if isinstance(ida_sidecar,dict) else None
+        pinned_db=(ida_sidecar.get('databases') or {}).get(ctx.master.digest) if isinstance(ida_sidecar,dict) else None
+        pinned_machine=(lab_ctx.get('machine_id') if isinstance(lab_ctx,dict) else None) or (
+            (run_cfg.get('lab_worker') or {}).get('machine_id') if isinstance(run_cfg.get('lab_worker'),dict) else None)
+        prov_check=lab_ida_verified_claim_evidence(
+            list(evidence.values()),
+            ctx.master.digest,
+            pinned_instance=pinned_inst,
+            pinned_database=pinned_db,
+            pinned_machine=pinned_machine,
+            expected_contract_sha256=contract.digest,
+            before_id=source['id'],
+        )
+        proc_refs=set(prov_check['by_procedure'].get(procedure_identity(claim['procedure']),()))
+        if not proc_refs or not set(refs)<=set(prov_check['valid_refs']) or not (set(refs)&proc_refs):
+            raise RecoveryRequired('LabIda claim lacks verified digest/instance-matched remote IDA observation provenance')
     profile=expected_identity if expected_identity is not None else identity()
     if adjudication_enabled(ctx.master):
         subject=observation_subject(claim);c=ctx.master.coordinator
@@ -259,11 +438,14 @@ def verify(ctx,params,expected_identity=None):
         def publish_comparison():return ctx.publish('claim_verdict',verdict,[source['id'],*refs,value['evidence_ref']])
         ident=c.once('observation-claim/'+fingerprint(params),publish_comparison)
         return dict(evidence_ref=ident,**verdict)
+    is_win64=claim['abi']==WIN64_ABI
+    active_method=PE_METHOD if is_win64 else METHOD
+    active_decoder=dict(profile,method=active_method) if profile.get('method') in METHODS else profile
     verdict=dict(schema='rea.claim-verdict/1',target_sha256=ctx.master.digest,
         source_decision=source['id'],source_role=source['agent'],claim_index=params['index'],claim=claim,
-        status='unsupported',reason=None,observed_return=None,method=METHOD,decoder=profile,
+        status='unsupported',reason=None,observed_return=None,method=active_method,decoder=active_decoder,
         scope='declared-ABI, single-input, bounded independent static evaluation',
-        confidence='unsupported',limitations=LIMITATIONS)
+        confidence='unsupported',limitations=PE_LIMITATIONS if is_win64 else LIMITATIONS)
     prior=[e for e in evidence.values() if e['kind']=='claim_verdict']
     from rea_claim_machine import CALL_METHOD
     if profile.get('method')==CALL_METHOD:
@@ -275,37 +457,61 @@ def verify(ctx,params,expected_identity=None):
         if len(prior)>=16:raise Unsupported('Per-run claim evaluation budget exhausted (16)')
         from rea_claim_machine import CALL_METHOD,evaluate_calls
         interprocedural=profile.get('method')==CALL_METHOD
-        if (call_identity(profile['procedures']) if interprocedural else identity())!=profile:raise RecoveryRequired('Independent decoder identity changed')
-        if not profile['decoder_path']:raise Unsupported('Independent objdump decoder unavailable on this host')
+        if interprocedural:
+            if is_win64:raise Unsupported('Direct-call /2 verifier supports only SysV AMD64 ELF')
+            if call_identity(profile['procedures'])!=profile:raise RecoveryRequired('Independent decoder identity changed')
+        else:
+            if profile.get('method') not in METHODS:
+                raise RecoveryRequired('Independent decoder identity changed')
+            if profile.get('method')==PE_METHOD and not is_win64:
+                raise Unsupported('Configured PE verifier rejects non-Win64 ABI')
+            expected_base=identity(profile['method'])
+            if expected_base!=profile:raise RecoveryRequired('Independent decoder identity changed')
+            active_decoder=identity(active_method)
+            verdict['decoder']=active_decoder
+        if not active_decoder['decoder_path']:raise Unsupported('Independent objdump decoder unavailable on this host')
         with ctx.path.open('rb') as stream:raw=stream.read(MAX_BYTES+1)
         if len(raw)>MAX_BYTES:raise Unsupported('Target exceeds independent evaluator 16 MiB limit')
         if hashlib.sha256(raw).hexdigest()!=ctx.master.digest:raise RecoveryRequired('Claim target bytes changed')
-        function=elf_function(raw,claim['procedure'],ctx.check)
-        if interprocedural:
-            c=getattr(ctx.master,'coordinator',None)
-            if c is None:raise RecoveryRequired('Direct-call validation requires pinned coordinator')
-            if c.journal.run(c.run_id)['document']['configuration']['configuration'].get('claim_validator')!=profile:
-                raise RecoveryRequired('Direct-call verifier not pinned')
-            corpus=[c.execute('binary-decode/'+p,Invocation('core.claim_decode',dict(procedure=p))) for p in profile['procedures']]
-            functions={r['entry']:{int(k):v for k,v in r['instructions'].items()} for r in corpus}
-            disassembly='\n'.join(r['disassembly'] for r in corpus)
-            result=evaluate_calls(functions,function['address'],claim['arguments'][0],ctx.check,limits=profile['limits'])
-            verdict.update(schema='rea.claim-verdict/2',method=CALL_METHOD,scope='declared-ABI, single-input, enrolled bounded direct calls',
-                limitations=[x for x in LIMITATIONS if not x.startswith('No calls')]+[
-                    'Only enrolled direct calls; no recursion, indirect calls, syscall or global memory.'],
-                decoded_function_refs=[c.journal.tasks(c.run_id)['binary-decode/'+p]['receipt'] for p in profile['procedures']])
-        else:
+        if is_win64:
+            function=pe_function(raw,claim['procedure'],ctx.check)
             from rea_analysis import StaticAnalysis
             service=StaticAnalysis(ctx.path,ctx.check)
             environment=dict(os.environ,LC_ALL='C')
-            disassembly=service.command([profile['decoder_path'],'-d','-z','-w','-Mintel',
+            disassembly=service.command([active_decoder['decoder_path'],'-d','-z','-w','-Mintel',
                 '--start-address='+hex(function['address']),
                 '--stop-address='+hex(function['address']+function['size']),str(ctx.path)],
-                timeout=5,env=environment,operation='Independent claim disassembly')
+                timeout=5,env=environment,operation='Independent PE claim disassembly')
             instructions=decode(disassembly,function)
-            result=evaluate(instructions,function['address'],claim['arguments'][0],ctx.check)
+            result=evaluate(instructions,function['address'],claim['arguments'][0],ctx.check,abi=WIN64_ABI)
+        else:
+            function=elf_function(raw,claim['procedure'],ctx.check)
+            if interprocedural:
+                c=getattr(ctx.master,'coordinator',None)
+                if c is None:raise RecoveryRequired('Direct-call validation requires pinned coordinator')
+                if c.journal.run(c.run_id)['document']['configuration']['configuration'].get('claim_validator')!=profile:
+                    raise RecoveryRequired('Direct-call verifier not pinned')
+                corpus=[c.execute('binary-decode/'+p,Invocation('core.claim_decode',dict(procedure=p))) for p in profile['procedures']]
+                functions={r['entry']:{int(k):v for k,v in r['instructions'].items()} for r in corpus}
+                disassembly='\n'.join(r['disassembly'] for r in corpus)
+                result=evaluate_calls(functions,function['address'],claim['arguments'][0],ctx.check,limits=profile['limits'])
+                verdict.update(schema='rea.claim-verdict/2',method=CALL_METHOD,scope='declared-ABI, single-input, enrolled bounded direct calls',
+                    limitations=[x for x in LIMITATIONS if not x.startswith('No calls')]+[
+                        'Only enrolled direct calls; no recursion, indirect calls, syscall or global memory.'],
+                    decoded_function_refs=[c.journal.tasks(c.run_id)['binary-decode/'+p]['receipt'] for p in profile['procedures']])
+            else:
+                from rea_analysis import StaticAnalysis
+                service=StaticAnalysis(ctx.path,ctx.check)
+                environment=dict(os.environ,LC_ALL='C')
+                disassembly=service.command([active_decoder['decoder_path'],'-d','-z','-w','-Mintel',
+                    '--start-address='+hex(function['address']),
+                    '--stop-address='+hex(function['address']+function['size']),str(ctx.path)],
+                    timeout=5,env=environment,operation='Independent claim disassembly')
+                instructions=decode(disassembly,function)
+                result=evaluate(instructions,function['address'],claim['arguments'][0],ctx.check,abi=ABI)
         ctx.check()
-        if (call_identity(profile['procedures']) if interprocedural else identity())!=profile:raise RecoveryRequired('Independent decoder changed during validation')
+        if (call_identity(profile['procedures']) if interprocedural else identity(active_method))!=active_decoder:
+            raise RecoveryRequired('Independent decoder changed during validation')
         verdict.update(result,status='verified' if result['observed_return']==claim['expected_return'] else 'refuted',
             confidence='bounded-static',reason='Independent machine-code result compared with typed claim',
             function=dict(symbol=function['symbol'],entry_address=hex(function['address']),
@@ -354,4 +560,8 @@ def summarize(rows):
             limitations=[s for s in LIMITATIONS if not s.startswith('No calls')]+[
                 'Direct-call /2 permits only enrolled bounded calls; no recursion, indirect calls or external memory.'])
         for item,row in zip(result['verdicts'],rows):item['method']=row['payload']['method']
+    elif PE_METHOD in methods:
+        result.update(method=methods[0] if len(methods)==1 else 'multiple-independent-methods',methods=methods,
+            limitations=PE_LIMITATIONS if methods==[PE_METHOD] else LIMITATIONS+PE_LIMITATIONS)
+        for item,row in zip(result['verdicts'],rows):item['method']=row['payload'].get('method',METHOD)
     return result

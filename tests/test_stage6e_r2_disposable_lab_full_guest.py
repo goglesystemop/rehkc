@@ -244,7 +244,11 @@ def _start_disposable_linux_worker(root: Path, target_path: Path, *, authorize_e
 class Stage6ER2DisposableLabFullGuestTests(unittest.TestCase):
     def setUp(self):
         _app()
-        self._td = tempfile.TemporaryDirectory(prefix='ankare-s6er2-')
+        # Keep worker.sock paths under a short private /tmp directory so long
+        # harness TMPDIR values never exceed the 100-byte PosixChannel AF_UNIX limit.
+        short_base = '/tmp' if Path('/tmp').is_dir() else None
+        self._td = tempfile.TemporaryDirectory(prefix='s6er2-', dir=short_base)
+        os.chmod(self._td.name, 0o700)
         self.root = Path(self._td.name)
         self.target = self.root / 'sample.bin'
         self.target.write_bytes(b'\x7fELF' + b'\x00' * 128)

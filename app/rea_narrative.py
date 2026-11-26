@@ -10,7 +10,7 @@ import json
 from pathlib import Path
 import re
 
-from rea_claims import CLAIM, METHOD
+from rea_claims import ABI, CLAIM, METHOD, PE_METHOD, WIN64_ABI
 from rea_model_adapter import validate
 from rea_operations import fingerprint
 from rea_orchestrator import Context
@@ -168,7 +168,12 @@ def facts_from(rows,target):
         p=row['payload']
         if p.get('schema') not in ('rea.claim-verdict/1','rea.claim-verdict/2') or p.get('status') not in ('verified','refuted'):continue
         from rea_claim_machine import CALL_METHOD,CALL_LIMITS
-        method=CALL_METHOD if p['schema']=='rea.claim-verdict/2' else METHOD
+        validate(p['claim'],CLAIM)
+        if p['schema']=='rea.claim-verdict/2':
+            method=CALL_METHOD
+            if p['claim']['abi']!=ABI:raise RecoveryRequired('Foreign narrative proof')
+        else:
+            method=PE_METHOD if p['claim']['abi']==WIN64_ABI else METHOD
         if p.get('method')!=method or p.get('target_sha256')!=target:raise RecoveryRequired('Foreign narrative proof')
         if p['schema']=='rea.claim-verdict/2':
             decoder=p.get('decoder',{})
@@ -176,7 +181,8 @@ def facts_from(rows,target):
                     or p.get('claim',{}).get('procedure') not in decoder.get('procedures',[])
                     or not 1<=len(decoder.get('procedures',[]))<=6 or not p.get('decoded_function_refs')):
                 raise RecoveryRequired('Malformed direct-call proof scope')
-        validate(p['claim'],CLAIM)
+        elif p.get('decoder',{}).get('method')!=method:
+            raise RecoveryRequired('Foreign narrative proof')
         value=p.get('observed_return');function=p.get('function',{});decoder=p.get('decoder',{})
         if (type(value) is not int or not -(2**31)<=value<2**31
                 or not re.fullmatch('0x[0-9a-f]+',function.get('entry_address',''))

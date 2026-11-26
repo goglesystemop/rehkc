@@ -11,6 +11,11 @@ def capture(loop):
     c=loop.coordinator
     if c is None or c.was_completed:return []
     rows=loop.master.store.read(c.run_id,loop.master.digest);index={r['id']:r for r in rows};result=[]
+    contract_incomplete=False
+    if getattr(loop,'contract',None) is not None and loop.contract.document.get('functions'):
+        from rea_claims import adjudication_enabled
+        opts=dict(independent_master=loop.master) if adjudication_enabled(loop.master) else {}
+        contract_incomplete=not loop.contract.coverage(rows,loop.master.digest,**opts)['satisfied']
     for row in rows:
         if row['kind'] not in ('agent_decision','model_failure'):continue
         p=row['payload'];decision=row['kind']=='agent_decision'
@@ -22,9 +27,13 @@ def capture(loop):
         quality=[r for r in rows if r['kind']=='critic_quality_assessment' and r['payload']['source_decision']==row['id']]
         audits=[r for r in rows if r['kind']=='narrative_audit' and r['payload']['target_source']==row['id']]
         proof=[r['id'] for r in [*own,*quality,*audits]]
+        role_name=p.get('role',row['agent'])
+        scoped_verified=bool(own and all(r['payload']['status']=='verified' for r in own))
+        if role_name=='critic' and contract_incomplete:
+            scoped_verified=False
         status=('rejected' if not decision else 'validation_conflict' if any(r['payload'].get('verifier_conflicts') for r in quality) else
             'refuted' if any(r['payload']['status']=='refuted' for r in own) or any(r['payload'].get('blocking') for r in quality) or any(r['payload'].get('findings') for r in audits) else
-            'scoped_claims_verified' if own and all(r['payload']['status']=='verified' for r in own) else 'accepted_unverified')
+            'scoped_claims_verified' if scoped_verified else 'accepted_unverified')
         # Later independent verdicts append a new revision; they never overwrite history.
         basis=fingerprint(dict(source=row['id'],proof=proof,status=status))
         def save(row=row,p=p,identity=identity,status=status,proof=proof,basis=basis):

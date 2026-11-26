@@ -1049,7 +1049,11 @@ class AntigravityGuiLoginLaunchTests(unittest.TestCase):
     shared lock/lease enforcement, argv/env injection rejection, privacy redaction, and Qt async UI."""
 
     def setUp(self):
-        self._tmp = tempfile.TemporaryDirectory(prefix="test-ag-gui-launch-")
+        # Keep AF_UNIX socket fixtures under a short private /tmp directory so long
+        # harness TMPDIR values never exceed Linux's 108-byte sockaddr_un.sun_path limit.
+        short_base = "/tmp" if Path("/tmp").is_dir() else None
+        self._tmp = tempfile.TemporaryDirectory(prefix="ag-gui-", dir=short_base)
+        os.chmod(self._tmp.name, 0o700)
         self.root = Path(self._tmp.name)
         self.bin_dir = self.root / "bin"
         self.bin_dir.mkdir(mode=0o700)

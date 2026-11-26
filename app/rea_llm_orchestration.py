@@ -396,6 +396,42 @@ class LlmAnalysis:
             else:
                 prior=master.store.read(master.run_id,master.digest,'task_contract')
                 self.contract_ref=prior[0]['id'] if prior else publish()
+        self.lab_ida_claims_eligible = False
+        if (hasattr(tools,'static_context')
+                and getattr(tools,'ida',None) is not None
+                and 'analysis.ida_pseudocode' in (tools.static_context.get('operations') or ())
+                and self.contract is not None
+                and bool(self.contract.document.get('functions'))
+                and not self.lab_tools_enabled
+                and not self.x64dbg_gui_enabled
+                and not self.trusted_lab_guest_enabled):
+            ida_targets=getattr(tools.ida,'targets',None) or {}
+            ida_instances=getattr(tools.ida,'instances',None) or {}
+            if (master.digest in ida_targets
+                    and isinstance(ida_instances.get(master.digest),str)
+                    and ida_instances.get(master.digest)
+                    and self.contract.document.get('target_sha256')==master.digest
+                    and master.path.is_file()):
+                from rea_claim_machine import MAX_BYTES,is_supported_pe32plus_amd64
+                from rea_claims import WIN64_ABI
+                with master.path.open('rb') as stream:
+                    raw_target=stream.read(MAX_BYTES+1)
+                if (len(raw_target)<=MAX_BYTES
+                        and hashlib.sha256(raw_target).hexdigest()==master.digest
+                        and is_supported_pe32plus_amd64(raw_target,master.check)):
+                    self.lab_ida_claims_eligible = True
+                    self.schema['properties']['claims']['maxItems'] = min(
+                        3, len(self.contract.document['functions'])
+                    )
+                    self.schema['properties']['claims']['items']['properties']['abi']['enum'] = [WIN64_ABI]
+                    self.policy += (
+                        '\nScoped Win64 PE32+ claim verification is enabled ONLY for analyst-review and critic '
+                        'after a digest-matched, instance-pinned remote IDA observation exists for the target procedure. '
+                        'Emit at most 3 function_return claims with abi=win64_amd64_int32_1arg for the exact '
+                        'TaskContract.functions pairs, citing verified static_provider_observation/tool_result '
+                        'evidence IDs in claim.evidence_refs (subset of top-level evidence_refs). '
+                        'Observation coverage alone never establishes semantic verification or whole-program equivalence.'
+                    )
         self.decision_positions = {}
         self.record_position = 0
         self.comparison_position = 0
@@ -423,6 +459,19 @@ class LlmAnalysis:
         if self.native_dispatch_limit is None:
             return None
         return max(0, self.native_dispatch_limit - self.native_dispatches)
+
+    def _lab_ida_claim_provenance(self, ctx):
+        if not self.lab_ida_claims_eligible:
+            return None
+        from rea_claims import lab_ida_verified_claim_evidence
+        return lab_ida_verified_claim_evidence(
+            ctx.evidence(),
+            self.master.digest,
+            pinned_instance=self.tools.ida.instances.get(self.master.digest),
+            pinned_database=self.tools.ida.targets.get(self.master.digest),
+            pinned_machine=self.tools.static_context.get('machine_id'),
+            expected_contract_sha256=self.contract.digest if self.contract else None,
+        )
 
     def record(self, agent, kind, payload, parents=()):
         if self.coordinator is None:return self.master.record(agent,kind,payload,parents)
@@ -726,6 +775,15 @@ class LlmAnalysis:
             if role in ('critic','analyst-review'):
                 observations=ctx.evidence('tool_result')
                 if observations:context_refs.add(observations[-1]['id'])
+            lab_ida_prov=self._lab_ida_claim_provenance(ctx) if self.lab_ida_claims_eligible else None
+            lab_ida_claim_refs=None
+            if self.lab_ida_claims_eligible:
+                remaining_claim_budget=max(0,16-len(ctx.evidence('claim_verdict')))
+                if role in ('analyst-review','critic') and remaining_claim_budget>0 and lab_ida_prov and lab_ida_prov['valid_refs']:
+                    lab_ida_claim_refs=list(lab_ida_prov['valid_refs'])
+                    context_refs.update(lab_ida_claim_refs)
+                else:
+                    lab_ida_claim_refs=[]
             snapshot = [] if self.context_policy else self.snapshot(context_refs)
             schema = copy.deepcopy(self.schema)
             if self.hybrid_enabled and role=='semantic':
@@ -743,6 +801,13 @@ class LlmAnalysis:
                     elif 0<rem_native<schema['properties']['actions'].get('maxItems',2):
                         schema['properties']['actions']['maxItems']=rem_native
             if self.contract:schema=self.contract.decision_schema(schema)
+            if self.lab_ida_claims_eligible:
+                remaining_claim_budget=max(0,16-len(ctx.evidence('claim_verdict')))
+                if role not in ('analyst-review','critic') or remaining_claim_budget<=0 or not lab_ida_claim_refs:
+                    schema['properties']['claims']['maxItems']=0
+                else:
+                    schema['properties']['claims']['maxItems']=min(
+                        3,schema['properties']['claims'].get('maxItems',3),remaining_claim_budget)
             if self.x64dbg_gui_enabled and allowed_actions is None:
                 from rea_lab_tools import LAB_TOOL_OPERATIONS
                 from rea_lab_x64dbg_gui import X64DBG_GUI_SESSION_OPS
@@ -872,8 +937,14 @@ class LlmAnalysis:
                     inputs['lab_context']=dict(self.tools.static_context)
                     if gos_compact is not None:
                         inputs['lab_context']['guest_os_summary'] = gos_compact['summary']
-                    inputs['instruction']+=(' Use only the static operations registered on the selected LAB. '
-                                            'Report supported observations and their limitations without numerical claims.')
+                    if self.lab_ida_claims_eligible and role in ('analyst-review','critic') and lab_ida_claim_refs:
+                        inputs['instruction']+=(' Use only the static operations registered on the selected LAB. '
+                                                'For required TaskContract.functions with verified IDA observations, emit typed '
+                                                'win64_amd64_int32_1arg function_return claims citing verified static_provider_observation/tool_result IDs. '
+                                                'State limitations honestly; scoped claims are not whole-program proof.')
+                    else:
+                        inputs['instruction']+=(' Use only the static operations registered on the selected LAB. '
+                                                'Report supported observations and their limitations without numerical claims.')
             if self.multistage:inputs['context_serialization']='compact-json/1'
             if self.multistage:
                 from rea_multistage import modern,handoff_input
@@ -918,7 +989,13 @@ class LlmAnalysis:
                 assigned_ctx = self.model.expected(role).context if hasattr(self.model, 'expected') else self.model.context
                 budget = assigned_ctx - self.model.output_tokens - 256 - repair_headroom
                 def constrain_citations():
-                    cite_schema(schema,[e['id'] for e in snapshot])
+                    snap_ids=[e['id'] for e in snapshot]
+                    c_refs=None
+                    if lab_ida_claim_refs is not None:
+                        c_refs=[i for i in lab_ida_claim_refs if i in snap_ids]
+                        if not c_refs:
+                            schema['properties']['claims']['maxItems']=0
+                    cite_schema(schema,snap_ids,claim_refs=c_refs)
                 constrain_citations()
                 while len(json.dumps(messages()).encode()) + len(json.dumps(schema).encode()) > budget and len(snapshot)>1:
                     removable=next((i for i,e in enumerate(snapshot) if e['id'] not in context_refs),None)
@@ -1341,7 +1418,17 @@ class LlmAnalysis:
                         if self.multistage and 'phase_handoff' in inputs:
                             h=inputs['phase_handoff'];citation_options['claim_evidence_refs']=[
                                 *[r['evidence_ref'] for r in h['analytical_evidence']],*h['validation_refs']]
+                        elif self.lab_ida_claims_eligible:
+                            live_prov=self._lab_ida_claim_provenance(ctx)
+                            citation_options['claim_evidence_refs']=list(live_prov['valid_refs']) if live_prov else []
                         validate_decision(value,schema,required_refs,allowed_actions,self.contract,**citation_options)
+                        if self.lab_ida_claims_eligible and value.get('claims'):
+                            from rea_task_contract import procedure_identity
+                            live_prov=self._lab_ida_claim_provenance(ctx) or {'by_procedure':{}}
+                            for cl in value['claims']:
+                                proc_refs=set(live_prov['by_procedure'].get(procedure_identity(cl['procedure']),()))
+                                if not proc_refs or not (set(cl['evidence_refs'])&proc_refs):
+                                    raise DecisionRejected('claim_refs_not_analytical',True)
                     except (AnalysisStopped,BudgetExhausted,SafePauseReached) as stop_exc:
                         if c is not None and decision_key is not None and metered_inspect is not None and isinstance(issued,dict):
                             expected_tk=issued.get('metered_task_key')
@@ -2117,7 +2204,9 @@ class LlmAnalysis:
                     'native_dispatches_used':self.native_dispatches,
                     'followup_used':self.followup_used,'followup_state':self.followup_state,
                     'stop_reason':self.stop_reason,'deadline_extended':False},
-            limitations=[('LAB observations are receipt-bound; independent local decoding is outside this workflow.'
+            limitations=[('LAB observations are receipt-bound; scoped Win64 PE32+ claims are verified locally against the digest-matched target, not runtime execution or general equivalence.'
+                          if self.lab_ida_claims_eligible else
+                          'LAB observations are receipt-bound; independent local decoding is outside this workflow.'
                           if hasattr(self.tools,'static_context') else
                           'LLM assessments remain unverified interpretations; byte validation is scope-limited.'),
                          'At most two normal rounds/four tools plus one evidence-gated critic followup/three model calls. Original deadline and adapter token budgets apply.',

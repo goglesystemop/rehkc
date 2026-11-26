@@ -27,13 +27,14 @@ def operations(schema):
     return result
 
 
-def constrain_citations(schema,refs):
+def constrain_citations(schema,refs,*,claim_refs=None):
     """One citation projection for ordinary and task-scoped anyOf claims."""
     schema['properties']['evidence_refs']['items']['enum']=list(refs)
+    target_claim_refs=list(refs if claim_refs is None else claim_refs)
     def visit(item):
         if 'anyOf' in item:
             for branch in item['anyOf']:visit(branch)
-        else:item['properties']['evidence_refs']['items']['enum']=list(refs)
+        else:item['properties']['evidence_refs']['items']['enum']=list(target_claim_refs)
     visit(schema['properties']['claims']['items'])
 
 

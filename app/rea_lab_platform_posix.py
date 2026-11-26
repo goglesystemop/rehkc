@@ -12,6 +12,12 @@ import tempfile
 import uuid
 
 _BOOT_ID = Path('/proc/sys/kernel/random/boot_id')
+# Linux sockaddr_un.sun_path is 108 bytes including the trailing NUL terminator
+# (107 usable UTF-8 path bytes). PosixChannel.listen/request enforce this exact
+# 107-byte bound before touching the filesystem; control_endpoint keeps its
+# conservative 100-byte threshold for automatic short /tmp fallback.
+MAX_UNIX_SOCKET_PATH_BYTES = 107
+CONTROL_ENDPOINT_MAX_BYTES = 100
 
 
 def _process_status(proc):
@@ -136,14 +142,27 @@ class PosixProcesses:
 
 class PosixChannel:
     def __init__(self,storage):self.storage=storage
+    def _validate_unix_endpoint(self,endpoint):
+        if not isinstance(endpoint,str) or not endpoint.startswith('unix:'):
+            raise ValueError('Private Unix endpoint required')
+        raw_path=endpoint[5:]
+        if not raw_path or '\x00' in raw_path:
+            raise ValueError('Invalid Unix socket path')
+        encoded=raw_path.encode('utf-8')
+        if len(encoded)>MAX_UNIX_SOCKET_PATH_BYTES:
+            raise ValueError(
+                f'Unix socket path exceeds {MAX_UNIX_SOCKET_PATH_BYTES}-byte limit '
+                f'({len(encoded)} UTF-8 bytes; Linux AF_UNIX sun_path max is 107)'
+            )
+        return Path(raw_path)
     def request(self,endpoint,wire,timeout,max_bytes):
-        if not endpoint.startswith('unix:'):raise ValueError('Private Unix endpoint required')
+        path=self._validate_unix_endpoint(endpoint)
         with socket.socket(socket.AF_UNIX,socket.SOCK_STREAM) as connection:
-            connection.settimeout(timeout);connection.connect(endpoint[5:]);connection.sendall(wire+b'\n')
+            connection.settimeout(timeout);connection.connect(str(path));connection.sendall(wire+b'\n')
             with connection.makefile('rb') as stream:return stream.readline(max_bytes+1)
     def listen(self,endpoint,handler,mixin):
-        if not endpoint.startswith('unix:'):raise ValueError('Private Unix endpoint required')
-        path=Path(endpoint[5:]);self.storage.private_directory(path.parent)
+        path=self._validate_unix_endpoint(endpoint)
+        self.storage.private_directory(path.parent)
         if path.exists() or path.is_symlink():
             info=path.lstat()
             if not stat.S_ISSOCK(info.st_mode) or info.st_uid!=os.getuid():raise ValueError('Refusing unsafe socket replacement')
@@ -152,14 +171,26 @@ class PosixChannel:
                 except ConnectionRefusedError:path.unlink()
                 else:raise ValueError('Lab endpoint already active')
         class Server(mixin,socketserver.ThreadingUnixStreamServer):pass
-        server=Server(str(path),handler);os.chmod(path,0o600)
+        server=None
+        try:
+            server=Server(str(path),handler)
+            os.chmod(path,0o600)
+        except BaseException:
+            if server is not None:
+                try:server.server_close()
+                except OSError:pass
+            try:
+                if path.exists() and not path.is_symlink() and stat.S_ISSOCK(path.lstat().st_mode):
+                    path.unlink(missing_ok=True)
+            except OSError:pass
+            raise
         return server,lambda:path.unlink(missing_ok=True)
     def executor_endpoint(self,root):
         key=hashlib.sha256(str(Path(root).absolute()).encode()).hexdigest()[:24]
         return 'unix:'+str(self.storage.private_directory(Path('/tmp')/('rea-executor-'+key))/'executor.sock')
     def control_endpoint(self,root,worker_id):
         endpoint='unix:'+str(Path(root)/'worker.sock')
-        return endpoint if len(endpoint.encode())<=100 else 'unix:/tmp/rea-lab-'+worker_id+'/worker.sock'
+        return endpoint if len(endpoint.encode('utf-8'))<=CONTROL_ENDPOINT_MAX_BYTES else 'unix:/tmp/rea-lab-'+worker_id+'/worker.sock'
 
 class PosixLifecycle:
     @contextmanager
