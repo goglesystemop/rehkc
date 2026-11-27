@@ -33,18 +33,30 @@ AUTH_ERROR_CODES=frozenset((
     'invalid_token',
     'forbidden',
     'permission_denied',
+    'secret_unavailable',
+    'auth_rejected_401',
+    'auth_forbidden_403',
 ))
 
 NON_FALLBACK_PROVIDER_CODES=frozenset((
     'model_identity_mismatch',
     'provider_refusal',
     'output_truncated',
+    'output_truncated_length',
+    'model_refusal',
+    'unexpected_tool_call_in_decision_role',
     'protocol_violation',
     'invalid_request',
+    'invalid_request_400',
+    'invalid_request_422',
+    'structured_output_unsupported',
     'context_length_exceeded',
     'content_filter',
     'refusal',
     'catalog_error',
+    'endpoint_not_found_404',
+    'redirect_not_allowed',
+    'upstream_server_error_5xx',
     'account_mismatch',
     'account_unverified',
     'account_conflicting',
@@ -56,7 +68,7 @@ NON_FALLBACK_PROVIDER_CODES=frozenset((
     'post_dispatch_account_unverified',
 ))
 
-CLOUD_PROVIDERS=frozenset(('chatgpt','gemini','antigravity'))
+CLOUD_PROVIDERS=frozenset(('chatgpt','gemini','antigravity','api_provider'))
 LOCAL_PROVIDERS=frozenset(('lmstudio','ollama'))
 
 
@@ -69,14 +81,74 @@ def transfer_direction(from_provider,to_provider):
     return 'local_to_local'
 
 
+def _classify_provider_rejected_provenance(exc_text,prov):
+    code=str(prov.get('error_code','')).lower()
+    http_status=prov.get('http_status')
+    terminal_event=prov.get('terminal_event')
+    text=(str(exc_text)+' '+code).lower()
+    # Any completed response or identity/protocol/refusal/revocation error is strictly ineligible.
+    if terminal_event=='response.completed':
+        return False,'post_completed_rejection'
+    if code.startswith('pin_revoked_') or prov.get('revoked') is True:
+        return False,'provider_rejected_non_fallback'
+    if (code in ('account_mismatch','account_unverified','account_conflicting',
+                 'expected_account_required','legacy_account_unpinned',
+                 'cli_session_busy','concurrent_different_account_blocked',
+                 'post_dispatch_account_mismatch','post_dispatch_account_unverified')
+            or 'account_mismatch' in text or 'account_unverified' in text
+            or 'expected_account' in text or 'concurrent_different_account' in text
+            or 'cli_session_busy' in text):
+        return False,'account_identity_gate'
+    if (http_status in (401,403)
+            or code in AUTH_ERROR_CODES
+            or 'unauthorized' in text or 'authentication' in text
+            or 'invalid api key' in text or 'kimlik/yetki' in text
+            or 'tanımlı değil' in text or 'izin verilmedi' in text):
+        return False,'auth_failure'
+    if (code=='model_identity_mismatch'
+            or 'different model identity' in text
+            or 'identity not verified' in text
+            or 'binding changed' in text):
+        return False,'identity_mismatch'
+    if (code in ('provider_refusal','output_truncated','output_truncated_length','protocol_violation',
+                 'content_filter','refusal','model_refusal','unexpected_tool_call_in_decision_role')
+            or terminal_event in ('response.failed','response.incomplete')
+            or 'no candidates' in text or 'refused generation' in text
+            or 'blocked request' in text or 'max_tokens' in text
+            or 'protocol validation' in text or 'expected exactly one decision' in text):
+        return False,'provider_refusal'
+    if (http_status in (400,422)
+            or code in ('invalid_request','invalid_request_400','invalid_request_422',
+                        'context_length_exceeded','structured_output_unsupported')
+            or ('context' in text and 'exceeded' in text)):
+        return False,'context_or_request_invalid'
+    if (type(http_status) is int and (300<=http_status<400 or 500<=http_status<600)):
+        return False,'provider_rejected_non_fallback'
+    if code in NON_FALLBACK_PROVIDER_CODES:
+        return False,'provider_rejected_non_fallback'
+    # Strict allowlist of proven zero-side-effect unavailability:
+    if http_status==429 or code in DEFINITIVE_QUOTA_ERRORS or 'quota' in text or 'rate_limit' in text or 'usage_limit' in text:
+        return True,'quota_exhausted'
+    if (http_status==404 or code in DEFINITIVE_NOT_FOUND_ERRORS
+            or 'absent from' in text or 'katalogda bulunamadı' in text):
+        # GATE-1C-01: generic endpoint 404 (wrong base_url/path, model_not_found_proven=False)
+        # MUST NEVER be treated as missing model or trigger fallback.
+        if prov.get('model_not_found_proven') is False or code=='endpoint_not_found_404':
+            return False,'provider_rejected_non_fallback'
+        return True,'model_not_found'
+    return False,'provider_rejected_non_fallback'
+
+
 def classify_fallback_eligibility(exc):
     """Strict allowlist separating proven zero-side-effect unavailability from all non-fallback errors.
 
-    FAIL-CLOSED by default: auth failures (401/403), context/400 errors, model/account identity
-    mismatches, provider refusals/safety blocks, schema/output errors, timeouts, 5xx, and any
-    ambiguous or post-completed outcomes NEVER authorize automatic fallback.
+    FAIL-CLOSED by default: auth failures (401/403), context/400/422 errors, generic endpoint 404s
+    (`model_not_found_proven=False` / `endpoint_not_found_404`), model/account identity mismatches,
+    provider refusals/safety blocks, schema/output errors, timeouts, 3xx, 5xx, and any ambiguous or
+    post-completed outcomes NEVER authorize automatic fallback.
     """
     from rea_inference import InferenceNotSent,InferenceUnresolved,ModelUnavailable,ProviderRejected
+    from rea_inference_receipts import NegativeInference
     from rea_model_adapter import ModelOutputError
     from rea_orchestrator import AnalysisStopped
     from rea_task_store import SafePauseReached
@@ -94,49 +166,18 @@ def classify_fallback_eligibility(exc):
         return True,'connection_not_sent'
     if isinstance(exc,ProviderRejected):
         prov=getattr(exc,'provenance',None) or {}
-        code=str(prov.get('error_code','')).lower()
-        http_status=prov.get('http_status')
-        terminal_event=prov.get('terminal_event')
-        text=(str(exc)+' '+code).lower()
-        # Any completed response or identity/protocol/refusal error is strictly ineligible.
-        if terminal_event=='response.completed':
-            return False,'post_completed_rejection'
-        if (code in ('account_mismatch','account_unverified','account_conflicting',
-                     'expected_account_required','legacy_account_unpinned',
-                     'cli_session_busy','concurrent_different_account_blocked',
-                     'post_dispatch_account_mismatch','post_dispatch_account_unverified')
-                or 'account_mismatch' in text or 'account_unverified' in text
-                or 'expected_account' in text or 'concurrent_different_account' in text
-                or 'cli_session_busy' in text):
-            return False,'account_identity_gate'
-        if (http_status in (401,403)
-                or code in AUTH_ERROR_CODES
-                or 'unauthorized' in text or 'authentication' in text
-                or 'invalid api key' in text or 'kimlik/yetki' in text
-                or 'tanımlı değil' in text or 'izin verilmedi' in text):
-            return False,'auth_failure'
-        if (code=='model_identity_mismatch'
-                or 'different model identity' in text
-                or 'identity not verified' in text
-                or 'binding changed' in text):
-            return False,'identity_mismatch'
-        if (code in ('provider_refusal','output_truncated','protocol_violation','content_filter','refusal')
-                or terminal_event in ('response.failed','response.incomplete')
-                or 'no candidates' in text or 'refused generation' in text
-                or 'blocked request' in text or 'max_tokens' in text
-                or 'protocol validation' in text or 'expected exactly one decision' in text):
-            return False,'provider_refusal'
-        if http_status==400 or code in ('invalid_request','context_length_exceeded') or 'context' in text and 'exceeded' in text:
-            return False,'context_or_request_invalid'
-        if code in NON_FALLBACK_PROVIDER_CODES:
-            return False,'provider_rejected_non_fallback'
-        # Strict allowlist of proven zero-side-effect unavailability:
-        if http_status==429 or code in DEFINITIVE_QUOTA_ERRORS or 'quota' in text or 'rate_limit' in text or 'usage_limit' in text:
-            return True,'quota_exhausted'
-        if (http_status==404 or code in DEFINITIVE_NOT_FOUND_ERRORS
-                or 'absent from' in text or 'katalogda bulunamadı' in text):
-            return True,'model_not_found'
-        return False,'provider_rejected_non_fallback'
+        return _classify_provider_rejected_provenance(str(exc),prov)
+    if isinstance(exc,NegativeInference):
+        outcome=(getattr(exc,'response',None) or {}).get('outcome')
+        if isinstance(outcome,dict):
+            status=outcome.get('status')
+            if status=='not_sent' and outcome.get('terminal') is None:
+                return True,'connection_not_sent'
+            if status=='provider_rejected' and isinstance(outcome.get('provenance'),dict):
+                return _classify_provider_rejected_provenance(str(exc),outcome['provenance'])
+            if status in ('terminal_rejected','terminal_not_accepted'):
+                return False,'model_output_error'
+        return False,'non_fallback_error'
     if isinstance(exc,InferenceUnresolved):
         prov=getattr(exc,'provenance',None) or {}
         if (prov.get('terminal_event')=='error'
@@ -308,10 +349,19 @@ class RoleModels:
         scope,bench=self._fallback_bench_for(role)
         if not bench:
             return None
+        from rea_inference_receipts import enabled as v2_enabled, binding_for as v2_binding_for
         tasks=self.coordinator.journal.tasks(self.coordinator.run_id)
         for idx,fb_adapter in enumerate(bench,start=1):
-            req=inference_key(self.scope(role,fb_adapter)+f'/fallback-{idx}',messages,schema)
-            tid='routing-call/'+req
+            fb_scope=self.scope(role,fb_adapter)+f'/fallback-{idx}'
+            if v2_enabled(fb_adapter):
+                fb_meter=MeteredAdapter(
+                    fb_adapter,self.coordinator,
+                    dict(id=f'{role}-fallback-{idx}',provider=fb_adapter.identity['provider'],cost_per_call_micros=0),
+                    fb_scope,{},self.prepare,reserved=not self.assured)
+                tid='routing-v2/'+v2_binding_for(fb_meter,messages,schema)['request']
+            else:
+                req=inference_key(fb_scope,messages,schema)
+                tid='routing-call/'+req
             t=tasks.get(tid)
             if t and t.get('state')=='completed':
                 saved=self.coordinator.journal.receipt(self.coordinator.run_id,tid)
@@ -351,6 +401,18 @@ class RoleModels:
                         raise RecoveryRequired('Antigravity v5 fallback candidate lacks explicit expected_account')
                     if fb_profile is not None and fb_profile.get('expected_account')!=fb_adapter.expected_account:
                         raise RecoveryRequired('Antigravity fallback expected_account binding mismatch')
+            if prov=='api_provider':
+                pin=getattr(fb_adapter,'pin',None)
+                if pin is None:
+                    raise RecoveryRequired('API provider fallback candidate lacks frozen ApiProviderEndpointPin')
+                if fb_profile is not None:
+                    if (pin.instance_id!=fb_profile.get('instance_id')
+                            or pin.account_id!=fb_profile.get('account_id')
+                            or pin.secret_id!=fb_profile.get('secret_ref_id')
+                            or pin.secret_ref_version!=fb_profile.get('secret_ref_version')
+                            or pin.approved_binding.binding_sha256()!=fb_profile.get('endpoint_binding_sha256')
+                            or pin.raw_model_id!=fb_profile.get('model')):
+                        raise RecoveryRequired('API provider fallback pin identity mismatch')
 
     def _override_info(self,role):
         if self.coordinator is None or self.policy is None:return None,None
@@ -382,7 +444,9 @@ class RoleModels:
                 or (nm.get('transport') is not None and nm.get('transport')!=profile.get('transport'))
                 or (nm.get('context') is not None and nm.get('context')!=profile.get('context'))
                 or (nm.get('capability_sha256') is not None and nm.get('capability_sha256')!=profile.get('capability_sha256'))
-                or (nm.get('profile_sha256') is not None and nm.get('profile_sha256')!=fingerprint(profile))):
+                or (nm.get('profile_sha256') is not None and nm.get('profile_sha256')!=fingerprint(profile))
+                or any(nm.get(k) is not None and nm.get(k)!=profile.get(k)
+                       for k in ('instance_id','account_id','secret_ref_id','secret_ref_version','endpoint_binding_sha256','structured_output_mode'))):
             raise RecoveryRequired('Unverified role model override refused')
         ev_id=latest['id']
         cache_key=(role,ev_id,fingerprint(profile))
@@ -803,8 +867,7 @@ class RoleModels:
                 except Exception as fb_exc:
                     attempted_request_task_keys.add(fb_task_key)
                     fb_eligible,fb_category=classify_fallback_eligibility(fb_exc)
-                    fb_req=inference_key(self.scope(role,fb_adapter)+f'/fallback-{bench_index}',messages,schema)
-                    fb_task=c.journal.tasks(c.run_id).get('routing-call/'+fb_req)
+                    fb_task=c.journal.tasks(c.run_id).get(fb_task_key)
                     fb_unknown=(not fb_eligible and isinstance(fb_task,dict) and fb_task.get('state')=='unknown')
                     if not fb_eligible or fb_unknown:
                         # Ambiguous/auth/refusal/schema/context error from backup model must NOT silently skip to next backup!

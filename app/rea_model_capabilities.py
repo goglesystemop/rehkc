@@ -13,6 +13,7 @@ OLLAMA_TRANSPORT='/api/chat'
 CLOUD_TRANSPORT='existing ResponsesTransport /v1/responses'
 GEMINI_TRANSPORT='https://generativelanguage.googleapis.com/v1beta/generateContent'
 ANTIGRAVITY_TRANSPORT='mcp-stdio:official-antigravity-cli'
+API_PROVIDER_TRANSPORT='openai_chat_completions'
 LEGACY={'mode':'legacy','value':None}
 
 
@@ -93,6 +94,46 @@ def gemini_snapshot(profile):
         inference=dict(state='not_verified',reasoning_options=[]))
 
 
+def api_provider_snapshot(profile):
+    allowed=list(profile.get('reasoning_allowed_efforts') or ())
+    r_mode=profile.get('reasoning_mode')
+    r_eff=profile.get('reasoning_effort')
+    decl=(dict(state='declared',allowed_options=sorted(allowed),default=r_eff or allowed[0])
+          if r_mode=='openai_reasoning_effort' and allowed else declared_reasoning(None))
+    wire={'structured_output_mode':profile['structured_output_mode']}
+    if r_eff is not None:
+        wire['reasoning_effort']=r_eff
+    if profile.get('temperature') is not None:
+        wire['temperature']=float(profile['temperature'])
+    return dict(
+        schema='rea.model-capability/1',
+        provider='api_provider',
+        transport=API_PROVIDER_TRANSPORT,
+        source='api_provider.registry',
+        instance_id=profile['instance_id'],
+        account_id=profile['account_id'],
+        catalog_entry_id=profile['catalog_entry_id'],
+        secret_ref_id=profile['secret_ref_id'],
+        secret_ref_version=profile['secret_ref_version'],
+        endpoint_binding_sha256=profile['endpoint_binding_sha256'],
+        model=profile['model'],
+        structured_output_mode=profile['structured_output_mode'],
+        context=profile['context'],
+        output_tokens=profile['output_tokens'],
+        safety_reserve_tokens=profile['safety_reserve_tokens'],
+        capability_provenance=copy.deepcopy(profile['capability_provenance']),
+        pricing_provenance=(profile.get('pricing') or {}).get('pricing_provenance','unknown'),
+        declared_reasoning=decl,
+        adapter=dict(
+            mode='legacy',
+            requested_reasoning=r_eff,
+            wire=wire,
+            selectable_reasoning=[],
+        ),
+        inference=dict(state='not_verified',reasoning_options=[]),
+    )
+
+
 def enrich_profile(profile):
     p=copy.deepcopy(profile)
     if 'capability_snapshot' not in p:
@@ -101,6 +142,7 @@ def enrich_profile(profile):
         elif p['provider']=='chatgpt':s=cloud_snapshot(p)
         elif p['provider']=='gemini':s=gemini_snapshot(p)
         elif p['provider']=='antigravity':s=antigravity_snapshot(p)
+        elif p['provider']=='api_provider':s=api_provider_snapshot(p)
         else:raise ValueError('Unsupported capability provider')
         p.update(transport=s['transport'],capability_snapshot=s,capability_sha256=fingerprint(s))
     validate_profile(p)
@@ -120,6 +162,7 @@ def validate_profile(p):
     elif p['provider']=='chatgpt':expected=cloud_snapshot(p)
     elif p['provider']=='gemini':expected=gemini_snapshot(p)
     elif p['provider']=='antigravity':expected=antigravity_snapshot(p)
+    elif p['provider']=='api_provider':expected=api_provider_snapshot(p)
     else:raise ValueError('Unsupported capability provider')
     if s!=expected or p['transport']!=s['transport']:raise ValueError('Capability/provider/instance binding mismatch')
 

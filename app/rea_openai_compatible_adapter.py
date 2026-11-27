@@ -946,6 +946,7 @@ class OpenAICompatibleApiAdapter:
         request_timeout: float = DEFAULT_COMPLETION_TIMEOUT_SECONDS,
         decision_binding: Mapping[str, Any] | None = None,
         clock: Callable[[], str] = _utc_now_iso,
+        receipt_v2: bool = False,
     ):
         if not isinstance(pin, ApiProviderEndpointPin):
             raise ValueError("pin must be an ApiProviderEndpointPin")
@@ -957,6 +958,8 @@ class OpenAICompatibleApiAdapter:
             raise ValueError("max_calls must be an integer in 1..24")
         if type(request_timeout) is bool or not isinstance(request_timeout, (int, float)) or request_timeout <= 0:
             raise ValueError("request_timeout must be a positive number")
+        if type(receipt_v2) is not bool:
+            raise ValueError("receipt_v2 must be a boolean")
 
         self.pin = pin
         self.model = pin.raw_model_id
@@ -965,6 +968,7 @@ class OpenAICompatibleApiAdapter:
         self._secret_resolver = secret_resolver
         self._transport = transport if transport is not None else HardenedApiTransport()
         self._clock = clock
+        self._receipt_v2 = receipt_v2
         self.context = pin.context
         self.output_tokens = pin.output_tokens
         self.safety_reserve_tokens = pin.safety_reserve_tokens
@@ -979,6 +983,23 @@ class OpenAICompatibleApiAdapter:
         self.observation = threading.local()
         self.lock = threading.Lock()
         self.gate = threading.BoundedSemaphore(1)
+
+    def prepare(self, *, check: Callable[[], None] = lambda: None) -> dict[str, Any]:
+        """Read-only pre-dispatch authorization check against the live registry (zero network, zero secret lookup)."""
+        check()
+        if self.unresolved is not None:
+            raise InferenceUnresolved("Previous API provider inference is unresolved", self.unresolved)
+        if self._registry is not None:
+            from rea_api_provider_runtime import verify_pinned_api_provider_continuation
+            return verify_pinned_api_provider_continuation(self.pin, self._registry)
+        return {
+            "state": "pinned_api_provider_ready",
+            "instance_id": self.pin.instance_id,
+            "account_id": self.pin.account_id,
+            "secret_ref_id": self.pin.secret_id,
+            "secret_ref_version": self.pin.secret_ref_version,
+            "model": self.pin.raw_model_id,
+        }
 
     def _resolve_pinned_secret(self) -> SecretLease:
         if self._secret_resolver is not None:
@@ -1036,7 +1057,80 @@ class OpenAICompatibleApiAdapter:
         }
         if self.decision_binding is not None:
             value["decision_binding"] = copy.deepcopy(self.decision_binding)
+        if self._receipt_v2:
+            value["receipt_schema"] = "rea.inference-outcome/2"
+            value["definite_provider_rejection_receipt"] = True
         return value
+
+    def _build_v2_terminal_receipt(self, receipt: Mapping[str, Any]) -> dict[str, Any]:
+        """Project an `ankare.api-provider-receipt/1` into a `rea.inference-outcome/2` terminal witness."""
+        pu = receipt.get("provider_reported_usage") if isinstance(receipt.get("provider_reported_usage"), Mapping) else {}
+        in_tok = pu.get("prompt_tokens")
+        out_tok = pu.get("completion_tokens")
+        tot_tok = pu.get("total_tokens")
+        r_tok = pu.get("reasoning_tokens")
+        c_tok = pu.get("cached_input_tokens")
+        usage = {
+            "input_tokens": in_tok,
+            "output_tokens": out_tok,
+            "total_tokens": tot_tok,
+            "output_tokens_details": {"reasoning_tokens": r_tok},
+            "cached_input_tokens": c_tok,
+        }
+        usage_measurement = {
+            "schema": "rea.usage-measurement/1",
+            "input": "provider_reported" if type(in_tok) is int else "unavailable",
+            "output": "provider_reported" if type(out_tok) is int else "unavailable",
+            "total": "provider_reported" if type(tot_tok) is int else "unavailable",
+            "reasoning": {
+                "state": "exact" if type(r_tok) is int else "unavailable",
+                "value": r_tok if type(r_tok) is int else None,
+                "source": "openai_chat_completions.usage" if type(r_tok) is int else None,
+            },
+        }
+        return {
+            "schema": "rea.inference-outcome/2",
+            "model": self.pin.raw_model_id,
+            "provider": self.provider,
+            "protocol": PROTOCOL_OPENAI_CHAT_COMPLETIONS,
+            "provider_instance_id": receipt["provider_instance_id"],
+            "account_id": receipt["account_id"],
+            "secret_ref_id": receipt["secret_ref_id"],
+            "secret_ref_version": receipt["secret_ref_version"],
+            "canonical_origin": receipt["canonical_origin"],
+            "endpoint_path": receipt["endpoint_path"],
+            "endpoint_binding_sha256": receipt["endpoint_binding_sha256"],
+            "structured_output_mode": receipt["structured_output_mode"],
+            "requested_model": receipt["requested_model"],
+            "response_observed_model": receipt["response_observed_model"],
+            "model_id_matched": receipt["model_id_matched"],
+            "attested_model": None,
+            "actual_model_verified": False,
+            "account_identity_attestation": receipt["account_identity_attestation"],
+            "account_cryptographically_attested": False,
+            "request_sha256": receipt["request_sha256"],
+            "response_sha256": receipt["response_sha256"],
+            "response_id": receipt["response_id"],
+            "finish_reason": receipt["finish_reason"],
+            "http_status": receipt["http_status"],
+            "dispatch_stage": receipt["dispatch_stage"],
+            "error_code": receipt["error_code"],
+            "pinned_ip": receipt["pinned_ip"],
+            "elapsed_seconds": receipt["elapsed_seconds"],
+            "coordinator_reserved_tokens": receipt["coordinator_reserved_tokens"],
+            "usage_status": pu.get("usage_status", "missing"),
+            "usage": usage,
+            "usage_measurement": usage_measurement,
+            "cost": copy.deepcopy(receipt["cost"]),
+            "api_provider_receipt": copy.deepcopy(dict(receipt)),
+        }
+
+    def _emit_v2_terminal(self, receipt: Mapping[str, Any]) -> dict[str, Any] | None:
+        if not self._receipt_v2:
+            return None
+        terminal = self._build_v2_terminal_receipt(receipt)
+        self._emit({"phase": "terminal_verified", "terminal_receipt": terminal})
+        return terminal
 
     def _build_request_payload(
         self,
@@ -1362,6 +1456,7 @@ class OpenAICompatibleApiAdapter:
                     error_code="invalid_response_content_type",
                     pinned_ip=resp.pinned_ip,
                 )
+                self._emit_v2_terminal(receipt)
                 raise ModelOutputError(
                     "API provider returned non-JSON Content-Type on HTTP 200",
                     {"model": self.pin.raw_model_id, "transport": self.identity, "receipt": receipt},
@@ -1381,6 +1476,7 @@ class OpenAICompatibleApiAdapter:
                     error_code=f"malformed_response_json_{exc.code}",
                     pinned_ip=resp.pinned_ip,
                 )
+                self._emit_v2_terminal(receipt)
                 raise ModelOutputError(
                     f"API provider returned malformed JSON ({exc.code})",
                     {"model": self.pin.raw_model_id, "transport": self.identity, "receipt": receipt},
@@ -1398,6 +1494,7 @@ class OpenAICompatibleApiAdapter:
                     error_code="invalid_response_envelope",
                     pinned_ip=resp.pinned_ip,
                 )
+                self._emit_v2_terminal(receipt)
                 raise ModelOutputError(
                     "API provider response root must be a JSON object",
                     {"model": self.pin.raw_model_id, "transport": self.identity, "receipt": receipt},
@@ -1425,6 +1522,7 @@ class OpenAICompatibleApiAdapter:
                     error_code="ambiguous_or_missing_choices",
                     pinned_ip=resp.pinned_ip,
                 )
+                self._emit_v2_terminal(receipt)
                 raise ModelOutputError(
                     "API provider response must contain exactly one choice",
                     {"model": self.pin.raw_model_id, "transport": self.identity, "receipt": receipt},
@@ -1449,6 +1547,7 @@ class OpenAICompatibleApiAdapter:
                     error_code="missing_choice_message",
                     pinned_ip=resp.pinned_ip,
                 )
+                self._emit_v2_terminal(receipt)
                 raise ModelOutputError(
                     "API provider choice is missing message object",
                     {"model": self.pin.raw_model_id, "transport": self.identity, "receipt": receipt},
@@ -1476,6 +1575,7 @@ class OpenAICompatibleApiAdapter:
                     pinned_ip=resp.pinned_ip,
                     has_separate_reasoning_text=has_separate_reasoning,
                 )
+                self._emit_v2_terminal(receipt)
                 raise ModelOutputError(
                     "unexpected_tool_call_in_decision_role",
                     {"model": self.pin.raw_model_id, "transport": self.identity, "receipt": receipt},
@@ -1499,6 +1599,7 @@ class OpenAICompatibleApiAdapter:
                     pinned_ip=resp.pinned_ip,
                     has_separate_reasoning_text=has_separate_reasoning,
                 )
+                self._emit_v2_terminal(receipt)
                 raise ModelOutputError(
                     "model_refusal",
                     {"model": self.pin.raw_model_id, "transport": self.identity, "receipt": receipt},
@@ -1522,6 +1623,7 @@ class OpenAICompatibleApiAdapter:
                     pinned_ip=resp.pinned_ip,
                     has_separate_reasoning_text=has_separate_reasoning,
                 )
+                self._emit_v2_terminal(receipt)
                 raise ModelOutputError(
                     "output_truncated_length",
                     {"model": self.pin.raw_model_id, "transport": self.identity, "receipt": receipt},
@@ -1544,6 +1646,7 @@ class OpenAICompatibleApiAdapter:
                     pinned_ip=resp.pinned_ip,
                     has_separate_reasoning_text=has_separate_reasoning,
                 )
+                self._emit_v2_terminal(receipt)
                 raise ModelOutputError(
                     f"Unexpected finish_reason {finish_reason!r}",
                     {"model": self.pin.raw_model_id, "transport": self.identity, "receipt": receipt},
@@ -1567,6 +1670,7 @@ class OpenAICompatibleApiAdapter:
                     pinned_ip=resp.pinned_ip,
                     has_separate_reasoning_text=has_separate_reasoning,
                 )
+                self._emit_v2_terminal(receipt)
                 prov = {
                     "phase": "completed",
                     "error_code": "model_identity_mismatch",
@@ -1602,6 +1706,7 @@ class OpenAICompatibleApiAdapter:
                     pinned_ip=resp.pinned_ip,
                     has_separate_reasoning_text=has_separate_reasoning,
                 )
+                self._emit_v2_terminal(receipt)
                 raise ModelOutputError(
                     "API provider message content is missing or non-string",
                     {"model": self.pin.raw_model_id, "transport": self.identity, "receipt": receipt},
@@ -1630,6 +1735,7 @@ class OpenAICompatibleApiAdapter:
                     pinned_ip=resp.pinned_ip,
                     has_separate_reasoning_text=has_separate_reasoning,
                 )
+                self._emit_v2_terminal(receipt)
                 raise ModelOutputError(
                     str(exc),
                     {
@@ -1659,6 +1765,7 @@ class OpenAICompatibleApiAdapter:
                 pinned_ip=resp.pinned_ip,
                 has_separate_reasoning_text=has_separate_reasoning,
             )
+            terminal_receipt = self._emit_v2_terminal(receipt)
             completed_prov = {
                 "phase": "completed",
                 "attempt_id": attempt_id,
@@ -1674,6 +1781,8 @@ class OpenAICompatibleApiAdapter:
                 "response_sha256": resp.body_sha256,
                 "receipt": receipt,
             }
+            if terminal_receipt is not None:
+                completed_prov["terminal_receipt"] = terminal_receipt
             self._emit(completed_prov)
             return {
                 "value": value,

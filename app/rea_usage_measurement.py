@@ -24,8 +24,16 @@ def reasoning_measurement(terminal):
     m = terminal.get('usage_measurement')
     if m is None:
         return terminal['usage']['output_tokens_details']['reasoning_tokens'], None
-    if m.get('schema') != SCHEMA or m.get('input') != 'provider_reported' or m.get('output') != 'provider_reported':
+    is_api_provider = terminal.get('provider') == 'api_provider'
+    allowed_io = ('provider_reported', 'unavailable') if is_api_provider else ('provider_reported',)
+    if m.get('schema') != SCHEMA or m.get('input') not in allowed_io or m.get('output') not in allowed_io:
         raise InferenceUnresolved('Unsupported usage measurement contract')
+    if is_api_provider:
+        u = terminal.get('usage') or {}
+        if (m['input'] == 'provider_reported') != (type(u.get('input_tokens')) is int):
+            raise InferenceUnresolved('Input usage measurement contradicts token value')
+        if (m['output'] == 'provider_reported') != (type(u.get('output_tokens')) is int):
+            raise InferenceUnresolved('Output usage measurement contradicts token value')
     r = m.get('reasoning', {}); value = r.get('value'); state = r.get('state')
     if state not in ('exact', 'approximate', 'unavailable'):
         raise InferenceUnresolved('Invalid reasoning measurement state')
@@ -36,6 +44,7 @@ def reasoning_measurement(terminal):
     exact = terminal['usage']['output_tokens_details']['reasoning_tokens']
     if exact != (value if state == 'exact' else None):
         raise InferenceUnresolved('Approximate/missing reasoning promoted to exact usage')
-    if state == 'exact' and value > terminal['usage']['output_tokens']:
+    out_tokens = terminal['usage'].get('output_tokens')
+    if state == 'exact' and type(out_tokens) is int and value > out_tokens:
         raise InferenceUnresolved('Reasoning usage exceeds output')
     return exact, copy.deepcopy(m)

@@ -8,7 +8,7 @@ from rea_inference import InferenceUnresolved,InferenceNotSent,ProviderRejected,
 from rea_orchestrator import AnalysisStopped
 from rea_task_store import RecoveryRequired,BudgetExhausted,SafePauseReached,TaskStore
 from rea_operations import Operation,Invocation,fingerprint
-from rea_model_adapter import object_schema
+from rea_model_adapter import ModelOutputError, object_schema
 from rea_task_contract import ContractViolation
 
 SCHEMA='rea.inference-outcome/2'
@@ -24,6 +24,41 @@ class NegativeInference(RecoveryRequired):
 def enabled(adapter):return adapter.identity.get('receipt_schema')==SCHEMA
 
 
+def _superseded_by_authorized_fallback(journal, run, task_key, task, rcpt):
+    """Return True ONLY when a completed ok=False v2 task (not_sent/provider_rejected) was
+    explicitly superseded by a subsequent authorized fallback task that committed ok=True."""
+    if rcpt.get('status') not in ('not_sent', 'provider_rejected'):
+        return False
+    params = (task.get('spec') or {}).get('invocation', {}).get('parameters') or {}
+    role = params.get('profile')
+    if not isinstance(role, str) or not role:
+        return False
+    run_row = journal.run(run)
+    fb_rows = [
+        e for e in journal.evidence.read(run, run_row['target'], 'role_explicit_fallback')
+        if isinstance(e.get('payload'), dict)
+        and e['payload'].get('operator_preauthorized') is True
+        and e['payload'].get('role') == role
+    ]
+    if not fb_rows:
+        return False
+    tasks = journal.tasks(run)
+    for other_key, other_t in tasks.items():
+        if other_key == task_key or other_t.get('state') != 'completed' or not other_t.get('receipt'):
+            continue
+        other_inv = (other_t.get('spec') or {}).get('invocation') or {}
+        if other_inv.get('operation') not in (OP, 'routing.inference'):
+            continue
+        other_prof = (other_inv.get('parameters') or {}).get('profile')
+        if not (isinstance(other_prof, str) and other_prof.startswith(f'{role}-fallback-')):
+            continue
+        if any(other_t['receipt'] > fb['id'] for fb in fb_rows):
+            other_rcpt = journal.receipt(run, other_key)
+            if isinstance(other_rcpt, dict) and other_rcpt.get('ok') is True:
+                return True
+    return False
+
+
 def negative_tasks(journal,run):
     tasks=journal.tasks(run)
     for key,t in tasks.items():
@@ -33,6 +68,8 @@ def negative_tasks(journal,run):
                 if (t['attempts']==0
                         and rcpt.get('superseded_pre_dispatch') is True
                         and rcpt.get('request_not_sent') is True):
+                    continue
+                if _superseded_by_authorized_fallback(journal, run, key, t, rcpt):
                     continue
                 return True
     return False
@@ -45,7 +82,10 @@ def usage_summary(journal,run):
     Unknown calls are reported as unknown, not zero-cost successful generations.
     """
     totals=dict(input_tokens=0,output_tokens=0,total_tokens=0,reasoning_tokens=0)
+    complete_totals=dict(input_tokens=True,output_tokens=True,total_tokens=True)
+    known_subtotals=dict(input_tokens=0,output_tokens=0,total_tokens=0)
     verified=[];unknown=[];not_sent=[];rejected=[];seen={};measurements=[];reasoning_complete=True
+    api_requests=[];api_cost_micros=0;api_cost_statuses=[]
     for key,task in journal.tasks(run).items():
         inv=task['spec'].get('invocation',{})
         if inv.get('operation')!=OP:continue
@@ -58,26 +98,80 @@ def usage_summary(journal,run):
         if saved:
             saved=saved['result']
             if saved['binding']!=binding:raise RecoveryRequired('Usage witness identity mismatch')
-            usage=saved['terminal']['usage'];verified.append(request)
-            for name in ('input_tokens','output_tokens','total_tokens'):totals[name]+=usage[name]
+            terminal=saved['terminal']
+            usage=terminal['usage'];verified.append(request)
+            for name in ('input_tokens','output_tokens','total_tokens'):
+                val=usage.get(name)
+                if type(val) is int:
+                    totals[name]+=val
+                    known_subtotals[name]+=val
+                elif val is None and terminal.get('provider')=='api_provider':
+                    complete_totals[name]=False
+                else:
+                    raise RecoveryRequired('Malformed terminal usage token count')
             # Only newly versioned transport measurements distinguish unknown /
             # approximate reasoning. Legacy receipts retain their exact meaning.
             from rea_usage_measurement import reasoning_measurement
-            exact,measurement=reasoning_measurement(saved['terminal'])
+            exact,measurement=reasoning_measurement(terminal)
             if exact is None:reasoning_complete=False
             else:totals['reasoning_tokens']+=exact
             if measurement is not None:measurements.append(dict(request=request,measurement=measurement))
+            if terminal.get('provider')=='api_provider':
+                cost_obj=terminal.get('cost') if isinstance(terminal.get('cost'),dict) else {}
+                c_status=cost_obj.get('cost_status','unknown_pricing')
+                api_cost_statuses.append(c_status)
+                if c_status=='computed' and type(cost_obj.get('cost_usd_micros')) is int:
+                    api_cost_micros+=cost_obj['cost_usd_micros']
+                api_requests.append(dict(
+                    request=request,
+                    provider_instance_id=terminal.get('provider_instance_id'),
+                    account_id=terminal.get('account_id'),
+                    requested_model=terminal.get('requested_model'),
+                    response_observed_model=terminal.get('response_observed_model'),
+                    attested_model=terminal.get('attested_model'),
+                    actual_model_verified=terminal.get('actual_model_verified',False),
+                    usage_status=terminal.get('usage_status'),
+                    usage=dict(usage),
+                    cost=dict(cost_obj),
+                    coordinator_reserved_tokens=terminal.get('coordinator_reserved_tokens'),
+                ))
         elif task['state']=='completed':
             status=journal.receipt(run,key).get('status')
             if status=='not_sent':not_sent.append(request)
             elif status=='provider_rejected':rejected.append(request)
             elif task['attempts']:unknown.append(request)
         elif task['attempts']:unknown.append(request)
+    for name,is_complete in complete_totals.items():
+        if not is_complete:totals[name]=None
     if not reasoning_complete:totals['reasoning_tokens']=None
+    extra={}
+    if rejected:
+        extra['provider_rejected']=rejected
+    if measurements:
+        extra['usage_measurement_schema']='rea.usage-measurement/1'
+        extra['measurements']=measurements
+    if api_requests:
+        all_computed=bool(api_cost_statuses) and all(s=='computed' for s in api_cost_statuses)
+        if all_computed:
+            agg_cost_status='computed'
+            agg_cost_micros=api_cost_micros
+        elif len(set(api_cost_statuses))==1:
+            agg_cost_status=api_cost_statuses[0]
+            agg_cost_micros=None
+        else:
+            agg_cost_status='mixed_incomplete'
+            agg_cost_micros=None
+        extra['api_provider_accounting']=dict(
+            schema='ankare.api-provider-accounting/1',
+            known_token_subtotals=known_subtotals,
+            cost_status=agg_cost_status,
+            cost_usd_micros=agg_cost_micros,
+            currency='USD',
+            per_request=api_requests,
+        )
     return dict(schema=SCHEMA,verified_terminal_count=len(verified),verified_requests=verified,
         actual_usage=totals,not_sent=not_sent,unknown=unknown,reservations=journal.run(run)['consumed'],
-        **(dict(provider_rejected=rejected) if rejected else {}),
-        **(dict(usage_measurement_schema='rea.usage-measurement/1',measurements=measurements) if measurements else {}))
+        **extra)
 
 
 def binding_for(meter,messages,schema,admission_identity=None):
@@ -190,7 +284,7 @@ def complete(meter,messages,schema,check,timeout,admission,admission_identity):
             return bool(has_seq and getattr(a,'_dispatch_seq',None)==seq_before)
         def observed(event):
             nonlocal handoff
-            if isinstance(event,dict) and event.get('phase') in ('mcp_dispatch_unresolved','mcp_dispatch_rejected'):
+            if isinstance(event,dict) and event.get('phase') in ('mcp_dispatch_unresolved','mcp_dispatch_rejected','unresolved'):
                 from rea_quality_routing import _publish_stop_evidence
                 _publish_stop_evidence(ctx,'model_provider_event',event)
                 return
@@ -232,6 +326,14 @@ def complete(meter,messages,schema,check,timeout,admission,admission_identity):
             if _is_proven_pre_dispatch(stop_exc):
                 raise PreDispatchAborted(stop_exc,stage='routing_v2_pre_dispatch') from stop_exc
             raise
+        except ModelOutputError as exc:
+            if a.identity.get('provider')!='api_provider':
+                raise
+            witness=p.journal.load_checkpoint(p.run_id,prefix+'/terminal')
+            if witness is None:
+                raise InferenceUnresolved('API provider output rejection lacks validated terminal witness') from exc
+            outcome=dict(schema=SCHEMA,ok=False,status='terminal_rejected',kind='negative',decision_accepted=False,
+                error=str(exc),response=exc.response,terminal=witness['result']['terminal'])
         except NegativeInference as exc:
             witness=p.journal.load_checkpoint(p.run_id,prefix+'/terminal')
             if witness is None:raise InferenceUnresolved('Negative result lacks validated terminal witness') from exc
@@ -239,16 +341,45 @@ def complete(meter,messages,schema,check,timeout,admission,admission_identity):
                 error=str(exc),response=exc.response,terminal=witness['result']['terminal'])
         except InferenceNotSent as exc:
             outcome=dict(schema=SCHEMA,ok=False,status='not_sent',kind='not_sent',decision_accepted=False,error=str(exc),terminal=None)
+            if a.identity.get('provider')=='api_provider' and getattr(a,'last_receipt',None) is not None:
+                outcome['provenance']=dict(request_sent=False,receipt=a.last_receipt)
         except ProviderRejected as exc:
             if not a.identity.get('definite_provider_rejection_receipt'):raise
             provenance=exc.provenance
             status=provenance.get('http_status')
+            is_api_provider=a.identity.get('provider')=='api_provider'
+            api_pre_send_reject=bool(
+                is_api_provider
+                and provenance.get('phase')=='prepared'
+                and provenance.get('request_sent') is False
+                and (provenance.get('error_code')=='secret_unavailable' or provenance.get('revoked') is True)
+            )
+            api_http_reject=bool(
+                is_api_provider
+                and provenance.get('phase')=='rejected'
+                and type(status) is int
+                and (300<=status<400 or 400<=status<600)
+            )
+            api_identity_mismatch=bool(
+                is_api_provider
+                and provenance.get('phase')=='completed'
+                and provenance.get('error_code')=='model_identity_mismatch'
+            )
             if (not (provenance.get('phase')=='rejected' and type(status) is int and 400<=status<500)
                     and not (provenance.get('phase')=='terminal_failure'
-                        and provenance.get('terminal_event') in ('response.failed','response.incomplete'))):
+                        and provenance.get('terminal_event') in ('response.failed','response.incomplete'))
+                    and not api_pre_send_reject
+                    and not api_http_reject
+                    and not api_identity_mismatch):
                 raise InferenceUnresolved('Provider rejection lacks a definite terminal witness',provenance) from exc
+            term_val=None
+            if api_identity_mismatch:
+                witness=p.journal.load_checkpoint(p.run_id,prefix+'/terminal')
+                if witness is None:
+                    raise InferenceUnresolved('Model identity mismatch lacks validated terminal witness',provenance) from exc
+                term_val=witness['result']['terminal']
             outcome=dict(schema=SCHEMA,ok=False,status='provider_rejected',kind='negative',
-                         decision_accepted=False,error=str(exc),terminal=None,provenance=provenance)
+                         decision_accepted=False,error=str(exc),terminal=term_val,provenance=provenance)
         save('outcome',dict(outcome=outcome))
         return outcome
     charges={} if meter.reserved else dict(model_calls=1,tokens=meter.context+meter.output_tokens,cost_micros=meter.profile['cost_per_call_micros'])
@@ -263,4 +394,7 @@ def complete(meter,messages,schema,check,timeout,admission,admission_identity):
         if 'response' not in saved:
             raise RecoveryRequired('Malformed v2 inference receipt: missing response')
         return saved['response']
-    raise NegativeInference(saved.get('error','negative_inference'),dict(outcome=saved,provenance=dict(terminal_receipt=saved.get('terminal'))))
+    neg_prov=dict(terminal_receipt=saved.get('terminal'))
+    if isinstance(saved.get('provenance'),dict):
+        neg_prov=dict(saved['provenance'],terminal_receipt=saved.get('terminal'))
+    raise NegativeInference(saved.get('error','negative_inference'),dict(outcome=saved,provenance=neg_prov))

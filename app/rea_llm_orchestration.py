@@ -1008,8 +1008,11 @@ class LlmAnalysis:
                 inputs,schema=copy.deepcopy(dynamic_context['inputs']),copy.deepcopy(dynamic_context['schema'])
             else:
                 repair_headroom = 640 if self.x64dbg_gui_enabled else 0
-                assigned_ctx = self.model.expected(role).context if hasattr(self.model, 'expected') else self.model.context
-                budget = assigned_ctx - self.model.output_tokens - 256 - repair_headroom
+                assigned_adapter = self.model.expected(role) if hasattr(self.model, 'expected') else self.model
+                assigned_ctx = assigned_adapter.context
+                assigned_out = getattr(assigned_adapter, 'output_tokens', self.model.output_tokens)
+                assigned_safety = max(256, getattr(assigned_adapter, 'safety_reserve_tokens', 256))
+                budget = assigned_ctx - assigned_out - assigned_safety - repair_headroom
                 def constrain_citations():
                     snap_ids=[e['id'] for e in snapshot]
                     c_refs=None
@@ -2709,7 +2712,9 @@ def main(argv=None, *, static_ui=False):
             registry=registry_for(tools,model,decision_policy=stage_policy)
             if role_document is not None or engineer_policy_doc is not None:
                 from rea_quality_routing import register_routing_operations
-                register_routing_operations(registry)
+                from rea_api_provider_runtime import policy_uses_v2_receipts
+                rv = 2 if policy_uses_v2_receipts(role_document, engineer_policy_doc, model) else 1
+                register_routing_operations(registry, receipt_version=rv)
             if engineer_policy_doc is not None and engineer_policy_doc.get('mode') == 'scoped_code_edit':
                 from rea_engineer_code_edit import register_engineer_code_edit_operations
                 register_engineer_code_edit_operations(registry)

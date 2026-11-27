@@ -253,9 +253,9 @@ def register_engineer_privilege_operations(registry):
         ),
     ))
 
-CLOUD_PROVIDERS = frozenset(('chatgpt', 'gemini', 'antigravity'))
+CLOUD_PROVIDERS = frozenset(('chatgpt', 'gemini', 'antigravity', 'api_provider'))
 LOCAL_PROVIDERS = frozenset(('lmstudio', 'ollama'))
-SUPPORTED_ENGINEER_PROVIDERS = frozenset(('lmstudio', 'ollama', 'chatgpt', 'gemini', 'antigravity'))
+SUPPORTED_ENGINEER_PROVIDERS = frozenset(('lmstudio', 'ollama', 'chatgpt', 'gemini', 'antigravity', 'api_provider'))
 
 MAX_INVOCATIONS_MIN = 1
 MAX_INVOCATIONS_MAX = 8
@@ -376,6 +376,17 @@ ENGINEER_PROVIDER_CONTRACTS = {
         'auto_fallback_allowed': False,
         'requires_cloud_consent': True,
         'wire_contract': 'Hash-pinned local stdio MCP bridge -> official agy CLI (actual_model_verified=False)',
+        'thinking_wire_verified': False,
+        'supported': True,
+    },
+    'api_provider': {
+        'provider': 'api_provider',
+        'kind': 'cloud',
+        'zero_ambient_tools': True,
+        'auto_load_allowed': False,
+        'auto_fallback_allowed': False,
+        'requires_cloud_consent': True,
+        'wire_contract': 'OpenAI-Compatible Chat Completions (explicit structured_output_mode, tools=None, actual_model_verified=False)',
         'thinking_wire_verified': False,
         'supported': True,
     },

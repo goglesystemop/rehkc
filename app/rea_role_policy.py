@@ -10,7 +10,8 @@ SCHEMA='rea.role-policy/2'
 ASSURED_SCHEMA='rea.role-policy/3'
 ROLES=('planner','analyst','analyst-review','critic','semantic','critic-final')
 ACTIVE_FALLBACK_ROLES=('planner','analyst','analyst-review','critic')
-CLOUD_PROVIDERS=frozenset(('chatgpt','gemini','antigravity'))
+CLOUD_PROVIDERS=frozenset(('chatgpt','gemini','antigravity','api_provider'))
+API_PROVIDERS=frozenset(('api_provider',))
 LOCAL_PROVIDERS=frozenset(('lmstudio','ollama'))
 AUTHORITY={'mode':'existing-static-authority','full_intervention':False}
 NATIVE_DISPATCH_LIMIT=2
@@ -362,6 +363,17 @@ def antigravity_catalog(bridge_path=None, *, expected_account=None):
     return result
 
 
+def api_provider_catalog(registry_dir=None, *, registry=None, safety_reserve_tokens=512, include_inadmissible=False):
+    """Read-only enumeration of configured dynamic API provider role candidates (zero network, zero secrets)."""
+    from rea_api_provider_runtime import api_provider_catalog as _enumerate
+    return _enumerate(
+        registry_dir=registry_dir,
+        registry=registry,
+        safety_reserve_tokens=safety_reserve_tokens,
+        include_inadmissible=include_inadmissible,
+    )
+
+
 def cloud_proof(path,auth_directory,run_id=None,evidence_id=None):
     """Read-only integrity-checked successful inference receipt, not cached model/list."""
     from rehkc_reference_state import _reader,_evidence
@@ -456,6 +468,9 @@ def _validate_profile_entry(profile, *, modern=True, transfer=None):
             raise ValueError('Antigravity expected_account doğrulaması v5 köprüsü gerektirir; eski köprü desteklemez')
         if transfer is not None and (not transfer['allow_goal'] or not transfer['allow_task_scope']):
             raise ValueError('Antigravity cloud transfer requires explicit scope grant')
+    elif prov=='api_provider':
+        from rea_api_provider_runtime import validate_api_provider_profile
+        validate_api_provider_profile(profile,modern=modern,transfer=transfer)
     else:raise ValueError('Unverified provider; Codex CLI disabled')
     if modern:
         from rea_model_capabilities import validate_profile
@@ -612,6 +627,9 @@ def build_role_adapter(profile, target, transfer, *, modern=True, reasoning=None
             bridge_path=profile['bridge_path'],expected_digest=profile['bridge_sha256'],
             max_calls=24,context=profile['context'],decision_binding=binding,
             expected_account=profile.get('expected_account'))
+    if prov=='api_provider':
+        from rea_api_provider_runtime import build_api_provider_adapter
+        return build_api_provider_adapter(profile,target,transfer,decision_binding=binding,max_calls=24)
     from rea_chatgpt import ChatGPTStore
     proof=profile['proof']
     if proof is not None:
@@ -638,7 +656,7 @@ def test_model_connection(profile, *, target_sha256=None, transfer=None, allow_o
           {'role':'user','content':json.dumps(dict(target_sha256=sha,goal='Connection readiness test',
               role='planner',instruction='Return ready=true.',evidence=[]))}]
     try:
-        if prov in ('chatgpt','gemini','antigravity'):
+        if prov in ('chatgpt','gemini','antigravity','api_provider'):
             prep=adapter.prepare()
         elif prov=='ollama':
             tags=adapter.request('/api/tags',None,timeout=10)['models']
@@ -726,6 +744,8 @@ def reassign_role_model(state_path, run_id, role, new_profile, *, reason='operat
                 profile_sha256=fingerprint(previous_profile),
                 **({'expected_account': copy.deepcopy(previous_profile['expected_account'])}
                    if previous_profile.get('expected_account') is not None else {}),
+                **({k: previous_profile[k] for k in ('instance_id','account_id','secret_ref_id','secret_ref_version','endpoint_binding_sha256','structured_output_mode') if k in previous_profile}
+                   if previous_profile.get('provider') == 'api_provider' else {}),
             ),
             new_model=dict(
                 provider=normalized['provider'],
@@ -737,6 +757,8 @@ def reassign_role_model(state_path, run_id, role, new_profile, *, reason='operat
                 profile_sha256=fingerprint(normalized),
                 **({'expected_account': copy.deepcopy(normalized['expected_account'])}
                    if normalized.get('expected_account') is not None else {}),
+                **({k: normalized[k] for k in ('instance_id','account_id','secret_ref_id','secret_ref_version','endpoint_binding_sha256','structured_output_mode') if k in normalized}
+                   if normalized.get('provider') == 'api_provider' else {}),
             ),
             reason=reason.strip(),
             operator_authorized=True,
@@ -836,7 +858,7 @@ def make_roles(document,target):
                 res=adapter.prepare(check=check) if 'check' in inspect.signature(adapter.prepare).parameters else adapter.prepare()
             check()
             return res
-        if selected['provider'] in ('chatgpt','gemini'):
+        if selected['provider'] in ('chatgpt','gemini','api_provider'):
             res=adapter.prepare(check=check) if 'check' in inspect.signature(adapter.prepare).parameters else adapter.prepare()
             check()
             return res
@@ -1002,7 +1024,8 @@ def admit_pinned_guarantees(coordinator,role,scope,*,production=True):
 def inspect_provider_health(*, lmstudio_base='http://127.0.0.1:1234', lmstudio_state=None,
                             ollama_base='http://127.0.0.1:11434', auth_directory=None,
                             api_key_env='GEMINI_API_KEY', transfer=None,
-                            antigravity_state=None, antigravity_expected_account=None):
+                            antigravity_state=None, antigravity_expected_account=None,
+                            api_provider_registry=None, api_provider_registry_dir=None):
     """Pure read-only provider capability & authorization health summary.
 
     Zero network calls, zero billable inference, zero token refreshes, zero secret/PII dumps,
@@ -1340,6 +1363,78 @@ def inspect_provider_health(*, lmstudio_base='http://127.0.0.1:1234', lmstudio_s
         thinking_wire_verified=False,
         onboarding=codex.get('reason'),
     )
+    # 7. Dynamic API Providers (strictly read-only when explicitly provided; zero network, zero keyring)
+    if api_provider_registry is not None or api_provider_registry_dir is not None:
+        try:
+            from rea_api_provider_registry import ApiProviderRegistry
+            from rea_api_provider_runtime import inspect_api_provider_diagnostics
+            reg = (
+                api_provider_registry
+                if api_provider_registry is not None
+                else ApiProviderRegistry(directory=Path(api_provider_registry_dir))
+            )
+            diag = inspect_api_provider_diagnostics(reg)
+            admissible_n = diag['admissible_role_models']
+            avail = admissible_n > 0
+            st = (
+                'ready_api_provider_models_available' if (avail and cloud_consent_ok)
+                else 'ready_api_provider_consent_needed' if avail
+                else 'no_admissible_api_provider_models'
+            )
+            providers['api_provider'] = dict(
+                provider='api_provider',
+                kind='cloud',
+                transport='openai_chat_completions',
+                auth_mode='bound_bearer_api_key_ref',
+                configured=diag['instances_total'] > 0 and diag['accounts_total'] > 0,
+                available=avail,
+                state=st,
+                cloud_consent_ok=cloud_consent_ok,
+                instances_total=diag['instances_total'],
+                accounts_total=diag['accounts_total'],
+                admissible_models_count=admissible_n,
+                reconciliation_clean=diag['reconciliation']['all_clean'],
+                reconciliation_uncertain_count=diag['reconciliation']['uncertain_count'],
+                attested_model=None,
+                actual_model_verified=False,
+                thinking_wire_verified=False,
+                thinking_note='Yalnız açık model yeteneği tanımlıysa reasoning_effort gönderilir; tahmin edilmez',
+                onboarding=(
+                    f"{admissible_n} doğrulanmış/onaylı dinamik API modeli rol seçimine hazır."
+                    if avail else
+                    'Henüz rol seçimine uygun doğrulanmış dinamik API modeli yok; Ayarlar > API Sağlayıcıları bölümünden yapılandırın.'
+                ),
+            )
+        except Exception as exc:
+            providers['api_provider'] = dict(
+                provider='api_provider',
+                kind='cloud',
+                transport='openai_chat_completions',
+                auth_mode='bound_bearer_api_key_ref',
+                configured=False,
+                available=False,
+                state='blocked_registry_error',
+                cloud_consent_ok=cloud_consent_ok,
+                attested_model=None,
+                actual_model_verified=False,
+                thinking_wire_verified=False,
+                onboarding='Dinamik API sağlayıcı kaydı okunamadı: ' + type(exc).__name__,
+            )
+    else:
+        providers['api_provider'] = dict(
+            provider='api_provider',
+            kind='cloud',
+            transport='openai_chat_completions',
+            auth_mode='bound_bearer_api_key_ref',
+            configured=False,
+            available=False,
+            state='registry_not_specified_read_only',
+            cloud_consent_ok=cloud_consent_ok,
+            attested_model=None,
+            actual_model_verified=False,
+            thinking_wire_verified=False,
+            onboarding='Dinamik API sağlayıcıları salt-okunur tanılaması için açık kayıt dizini verilmelidir.',
+        )
     return dict(
         schema='rea.provider-health/1',
         secret_leaks=False,
@@ -1400,6 +1495,18 @@ def profile_capability_summary(profile, *, entry_metadata=None, transfer=None, a
         else:
             account_identity = f'ESKİ PROFİL (beklenen hesap yok!) · köprü#{bsha}'
         wire_contract = 'MCP stdio JSON-RPC (json-schema · SSH/T3 izole)'
+    elif prov == 'api_provider':
+        endpoint_identity = str(profile.get('base') or '—')
+        inst_id = str(profile.get('instance_id') or '—')
+        acct_id = str(profile.get('account_id') or '—')
+        sec_id = str(profile.get('secret_ref_id') or '—')
+        sec_ver = profile.get('secret_ref_version')
+        account_identity = (
+            f'instance={inst_id} · account={acct_id} · secret={sec_id}:v{sec_ver} '
+            '(anahtar gizli · kriptografik model kanıtı yok)'
+        )
+        so_mode = str(profile.get('structured_output_mode') or 'unknown')
+        wire_contract = f'OpenAI-Compatible Chat Completions ({so_mode} · tools=None)'
     else:
         endpoint_identity = '—'
         account_identity = 'desteklenmiyor'
@@ -1411,7 +1518,7 @@ def profile_capability_summary(profile, *, entry_metadata=None, transfer=None, a
         quant = f"{q_snap['name']} ({bpw} bpw)" if bpw is not None else str(q_snap['name'])
     elif meta.get('quantization'):
         quant = str(meta['quantization'])
-    elif prov in ('chatgpt', 'gemini', 'antigravity'):
+    elif prov in ('chatgpt', 'gemini', 'antigravity', 'api_provider'):
         quant = 'bulut (sağlayıcı gizli)'
     else:
         quant = 'bilinmiyor'
@@ -1466,12 +1573,17 @@ def profile_capability_summary(profile, *, entry_metadata=None, transfer=None, a
             'tahmini effort parametresi gönderilmez.'
         )
     inf_state = ((snap.get('inference') or {}).get('state')) or 'not_verified'
-    is_cloud = prov in ('chatgpt', 'gemini', 'antigravity')
-    if prov not in ('lmstudio', 'ollama', 'chatgpt', 'gemini', 'antigravity'):
+    is_cloud = prov in ('chatgpt', 'gemini', 'antigravity', 'api_provider')
+    if prov not in ('lmstudio', 'ollama', 'chatgpt', 'gemini', 'antigravity', 'api_provider'):
         warnings.append(f'Desteklenmeyen sağlayıcı ({prov}); Codex CLI kapalı')
     if is_cloud and isinstance(transfer, dict):
         if not transfer.get('allow_goal') or not transfer.get('allow_task_scope'):
             warnings.append('Bulut veri aktarım izni KAPALI (amaç + kapsam izni gerekli)')
+    if prov == 'api_provider':
+        pricing_prov = ((profile.get('pricing') or {}).get('pricing_provenance')) or 'unknown'
+        if pricing_prov == 'unknown':
+            warnings.append('API sağlayıcı birim fiyatı bilinmiyor (maliyet null kalır, ücretsiz varsayılmaz)')
+        warnings.append('Harici OpenAI-uyumlu API: gerçek sunucu ağırlığı bağımsız doğrulanmaz')
     if prov == 'ollama' and meta.get('running') is False and not allow_ollama_load:
         warnings.append('Ollama modeli RAM’de yüklü değil (otomatik yükleme kapalı)')
     if prov == 'lmstudio' and isinstance(snap.get('loaded_context'), int) and isinstance(ctx, int) and ctx > snap['loaded_context']:
@@ -1490,7 +1602,7 @@ def profile_capability_summary(profile, *, entry_metadata=None, transfer=None, a
         model=model,
         model_family=ag_meta['family'] if ag_meta else None,
         catalog_effort=ag_meta['catalog_effort'] if ag_meta else None,
-        actual_model_verified=False if prov == 'antigravity' else None,
+        actual_model_verified=False if prov in ('antigravity', 'api_provider') else None,
         attested_model=None,
         quantization=quant,
         context=ctx,
