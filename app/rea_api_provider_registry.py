@@ -25,15 +25,18 @@ import time
 from typing import Any, Callable, Iterator, Mapping, Protocol, Sequence
 
 from rea_api_secrets import (
+    PreparedSecretWrite,
     SecretBindingMismatchError,
     SecretLease,
     SecretRef,
+    SecretRefIdentity,
     SecretStore,
     SecretStoreError,
     SecretValidationError,
     validate_secret_value,
 )
 from rea_api_url_policy import (
+    ApprovedEndpointBinding,
     DEFAULT_CHAT_COMPLETIONS_PATH,
     DEFAULT_MODELS_PATH,
     EndpointPaths,
@@ -41,6 +44,7 @@ from rea_api_url_policy import (
     UrlPolicyError,
     ValidatedEndpoint,
     validate_base_url,
+    validate_canonical_origin,
 )
 from rehkc_paths import config_dir
 
@@ -48,10 +52,13 @@ REGISTRY_SCHEMA = "ankare.api-provider-registry/1"
 REGISTRY_SCHEMA_PREFIX = "ankare.api-provider-registry/"
 REGISTRY_SCHEMA_MAJOR = 1
 EXPORT_TEMPLATE_SCHEMA = "ankare.api-provider-export/1"
+JOURNAL_SCHEMA = "ankare.api-provider-reconciliation-journal/1"
+JOURNAL_SCHEMA_PREFIX = "ankare.api-provider-reconciliation-journal/"
 
 REGISTRY_DIR_NAME = "api_providers"
 REGISTRY_FILE_NAME = "registry.json"
 REGISTRY_LOCK_NAME = "registry.lock"
+JOURNAL_FILE_NAME = "reconciliation_journal.json"
 
 # Bounded collection limits (evaluated & justified in Phase 1A ADR)
 MAX_PROVIDER_INSTANCES = 32
@@ -62,6 +69,10 @@ MAX_TOTAL_CATALOG_ENTRIES = 2048
 MAX_ENABLED_MODELS_FOR_ROLES = 64
 MAX_RETAINED_SECRET_VERSIONS_PER_ACCOUNT = 16
 MAX_REGISTRY_BYTES = 4 * 1024 * 1024
+MAX_JOURNAL_BYTES = 1 * 1024 * 1024
+MAX_JOURNAL_ENTRIES = 128
+MAX_JSON_DEPTH = 64
+DEFAULT_SAFETY_MARGIN_TOKENS = 256
 
 MAX_DISPLAY_NAME_CHARS = 80
 MAX_MODEL_DISPLAY_NAME_CHARS = 120
@@ -85,7 +96,33 @@ VALID_HEALTH_STATES = frozenset((
     "endpoint_unreachable",
     "secret_missing",
     "origin_rebind_required",
+    "endpoint_rebind_required",
 ))
+VALID_POLICY_COMPATIBILITY_STATES = frozenset((
+    "compatible",
+    "policy_exceeds_remote_capacity",
+))
+VALID_JOURNAL_OPERATION_KINDS = frozenset((
+    "create_account",
+    "rotate_account_secret",
+    "delete_secret_cleanup",
+    "purge_retained_secret",
+))
+VALID_JOURNAL_PHASES = frozenset((
+    "intent_recorded",
+    "secret_written",
+    "secret_write_failed",
+    "compensation_failed",
+    "registry_replace_ambiguous",
+    "pending_secret_delete",
+    "cleanup_failed",
+))
+VALID_JOURNAL_CERTAINTIES = frozenset((
+    "confirmed_committed",
+    "known_uncommitted",
+    "uncertain",
+))
+_OPERATION_ID_RE = re.compile(r"^op_[0-9a-f]{32}$")
 VALID_DISCOVERY_SOURCES = frozenset(("remote_models_endpoint", "manual_exact_id"))
 VALID_AVAILABILITY_STATES = frozenset((
     "discovered_live",
@@ -243,6 +280,178 @@ class PendingSecretReconciliation:
     secret_ref: SecretRef
     reason: str
     error_code: str | None = None
+    operation_id: str | None = None
+
+
+@dataclass(frozen=True)
+class ReconciliationJournalEntry:
+    """Secret-free, fingerprint-free durable write-ahead intent/reconciliation journal entry."""
+
+    operation_id: str
+    operation_kind: str
+    expected_revision: int
+    target_revision: int
+    instance_id: str
+    account_id: str | None
+    bound_origin: str | None
+    bound_endpoint_sha256: str | None
+    old_secret_ref: SecretRefIdentity | None
+    new_secret_ref: SecretRefIdentity | None
+    delete_secret_refs: tuple[SecretRefIdentity, ...]
+    phase: str
+    commit_certainty: str
+    created_at_utc: str
+    updated_at_utc: str
+    last_error_code: str | None = None
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.operation_id, str) or not _OPERATION_ID_RE.fullmatch(self.operation_id):
+            raise RegistryValidationError("invalid_operation_id", "operation_id must match '^op_[0-9a-f]{32}$'")
+        if self.operation_kind not in VALID_JOURNAL_OPERATION_KINDS:
+            raise RegistryValidationError("invalid_journal_entry", f"Unsupported operation_kind {self.operation_kind!r}")
+        _require_int(self.expected_revision, "expected_revision", minimum=0)
+        _require_int(self.target_revision, "target_revision", minimum=1)
+        if not isinstance(self.instance_id, str) or not _INSTANCE_ID_RE.fullmatch(self.instance_id):
+            raise RegistryValidationError("invalid_instance_id", "journal instance_id format is invalid")
+        if self.account_id is not None and (not isinstance(self.account_id, str) or not _ACCOUNT_ID_RE.fullmatch(self.account_id)):
+            raise RegistryValidationError("invalid_account_id", "journal account_id format is invalid")
+        if self.bound_origin is not None:
+            try:
+                validate_canonical_origin(self.bound_origin)
+            except UrlPolicyError as exc:
+                raise RegistryValidationError("invalid_bound_origin", exc.message) from None
+        if self.bound_endpoint_sha256 is not None:
+            if not isinstance(self.bound_endpoint_sha256, str) or not re.fullmatch(r"^[0-9a-f]{64}$", self.bound_endpoint_sha256):
+                raise RegistryValidationError("invalid_endpoint_binding", "journal bound_endpoint_sha256 is invalid")
+        if self.old_secret_ref is not None and not isinstance(self.old_secret_ref, SecretRefIdentity):
+            raise RegistryValidationError("invalid_journal_entry", "old_secret_ref must be SecretRefIdentity or None")
+        if self.new_secret_ref is not None and not isinstance(self.new_secret_ref, SecretRefIdentity):
+            raise RegistryValidationError("invalid_journal_entry", "new_secret_ref must be SecretRefIdentity or None")
+        del_refs = tuple(self.delete_secret_refs)
+        object.__setattr__(self, "delete_secret_refs", del_refs)
+        if any(not isinstance(r, SecretRefIdentity) for r in del_refs):
+            raise RegistryValidationError("invalid_journal_entry", "delete_secret_refs must contain SecretRefIdentity")
+        if self.phase not in VALID_JOURNAL_PHASES:
+            raise RegistryValidationError("invalid_journal_entry", f"Unsupported journal phase {self.phase!r}")
+        if self.commit_certainty not in VALID_JOURNAL_CERTAINTIES:
+            raise RegistryValidationError("invalid_journal_entry", f"Unsupported commit_certainty {self.commit_certainty!r}")
+        _require_iso_utc(self.created_at_utc, "created_at_utc")
+        _require_iso_utc(self.updated_at_utc, "updated_at_utc")
+        _require_error_code(self.last_error_code, "last_error_code")
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "operation_id": self.operation_id,
+            "operation_kind": self.operation_kind,
+            "expected_revision": self.expected_revision,
+            "target_revision": self.target_revision,
+            "instance_id": self.instance_id,
+            "account_id": self.account_id,
+            "bound_origin": self.bound_origin,
+            "bound_endpoint_sha256": self.bound_endpoint_sha256,
+            "old_secret_ref": None if self.old_secret_ref is None else self.old_secret_ref.to_dict(),
+            "new_secret_ref": None if self.new_secret_ref is None else self.new_secret_ref.to_dict(),
+            "delete_secret_refs": [r.to_dict() for r in self.delete_secret_refs],
+            "phase": self.phase,
+            "commit_certainty": self.commit_certainty,
+            "created_at_utc": self.created_at_utc,
+            "updated_at_utc": self.updated_at_utc,
+            "last_error_code": self.last_error_code,
+        }
+
+    @classmethod
+    def from_dict(cls, raw: Mapping[str, Any]) -> "ReconciliationJournalEntry":
+        if not isinstance(raw, Mapping):
+            raise RegistryValidationError("invalid_journal_entry", "Journal entry must be a mapping")
+        expected = {
+            "operation_id",
+            "operation_kind",
+            "expected_revision",
+            "target_revision",
+            "instance_id",
+            "account_id",
+            "bound_origin",
+            "bound_endpoint_sha256",
+            "old_secret_ref",
+            "new_secret_ref",
+            "delete_secret_refs",
+            "phase",
+            "commit_certainty",
+            "created_at_utc",
+            "updated_at_utc",
+            "last_error_code",
+        }
+        if set(raw.keys()) != expected:
+            raise RegistryValidationError("invalid_journal_entry", "Journal entry has missing or unexpected fields")
+        del_raw = raw["delete_secret_refs"]
+        if not isinstance(del_raw, list):
+            raise RegistryValidationError("invalid_journal_entry", "delete_secret_refs must be a list")
+        try:
+            old_ref = None if raw["old_secret_ref"] is None else SecretRefIdentity.from_dict(raw["old_secret_ref"])
+            new_ref = None if raw["new_secret_ref"] is None else SecretRefIdentity.from_dict(raw["new_secret_ref"])
+            del_refs = tuple(SecretRefIdentity.from_dict(item) for item in del_raw)
+        except SecretValidationError as exc:
+            raise RegistryValidationError(exc.code, exc.message) from None
+        return cls(
+            operation_id=raw["operation_id"],
+            operation_kind=raw["operation_kind"],
+            expected_revision=raw["expected_revision"],
+            target_revision=raw["target_revision"],
+            instance_id=raw["instance_id"],
+            account_id=raw["account_id"],
+            bound_origin=raw["bound_origin"],
+            bound_endpoint_sha256=raw["bound_endpoint_sha256"],
+            old_secret_ref=old_ref,
+            new_secret_ref=new_ref,
+            delete_secret_refs=del_refs,
+            phase=raw["phase"],
+            commit_certainty=raw["commit_certainty"],
+            created_at_utc=raw["created_at_utc"],
+            updated_at_utc=raw["updated_at_utc"],
+            last_error_code=raw["last_error_code"],
+        )
+
+
+@dataclass(frozen=True)
+class ReconciliationEntryAssessment:
+    """Read-only diagnostic proof assessment of one durable journal entry against registry.json."""
+
+    entry: ReconciliationJournalEntry
+    proven_state: str  # "confirmed_committed" | "known_uncommitted" | "uncertain"
+    proof_reason: str
+    safe_for_destructive_cleanup: bool
+    operator_status: str
+    recommended_next_step: str
+
+
+@dataclass(frozen=True)
+class ReconciliationReport:
+    """Read-only Phase 1D diagnostics contract for durable crash/reconciliation journal inspection."""
+
+    schema: str
+    journal_exists: bool
+    registry_revision: int
+    entries: tuple[ReconciliationEntryAssessment, ...]
+    confirmed_committed_count: int
+    known_uncommitted_count: int
+    uncertain_count: int
+    all_clean: bool
+    operator_summary: str
+
+
+@dataclass(frozen=True)
+class ReconciliationOutcome:
+    """Honest result of explicit idempotent journal reconciliation (never claims complete if uncertain)."""
+
+    finalized_committed_ids: tuple[str, ...] = ()
+    purged_uncommitted_refs: tuple[SecretRefIdentity, ...] = ()
+    purged_deleted_refs: tuple[SecretRefIdentity, ...] = ()
+    blocked_by_reference_guard_ids: tuple[str, ...] = ()
+    uncertain_entry_ids: tuple[str, ...] = ()
+    failed_cleanup_ids: tuple[str, ...] = ()
+    remaining_entries: tuple[ReconciliationEntryAssessment, ...] = ()
+    recovery_complete: bool = True
+    operator_summary: str = "no_pending_entries"
 
 
 class RegistryCommitError(RegistryError):
@@ -441,6 +650,69 @@ def _require_error_code(val: Any, field_name: str) -> str | None:
     return val
 
 
+def _sanitize_remote_display_name(raw_name: Any, *, fallback_raw_model_id: str) -> str:
+    """Safely sanitize and bound a remote catalog display_name without EVER mutating raw_model_id."""
+    if isinstance(raw_name, str):
+        cleaned = "".join(" " if (ord(ch) < 0x20 or ord(ch) == 0x7F) else ch for ch in raw_name)
+        cleaned = re.sub(r"\s+", " ", cleaned).strip()
+        if cleaned:
+            return cleaned[:MAX_MODEL_DISPLAY_NAME_CHARS]
+    return fallback_raw_model_id[:MAX_MODEL_DISPLAY_NAME_CHARS]
+
+
+def _check_json_depth(value: Any, *, max_depth: int, _depth: int = 0) -> None:
+    if _depth > max_depth:
+        raise RegistryCorruptError(
+            "json_depth_exceeded",
+            f"JSON nesting depth exceeds maximum allowed limit ({max_depth}).",
+        )
+    if isinstance(value, dict):
+        for v in value.values():
+            _check_json_depth(v, max_depth=max_depth, _depth=_depth + 1)
+    elif isinstance(value, list):
+        for item in value:
+            _check_json_depth(item, max_depth=max_depth, _depth=_depth + 1)
+
+
+def strict_json_loads(raw_data: bytes | str, *, max_depth: int = MAX_JSON_DEPTH) -> Any:
+    """Parse JSON strictly: rejects duplicate keys at every nesting level, NaN/Infinity, and excessive depth."""
+    if isinstance(raw_data, bytes):
+        try:
+            text = raw_data.decode("utf-8")
+        except UnicodeDecodeError:
+            raise RegistryCorruptError("corrupt_json", "File is not valid UTF-8 JSON.") from None
+    elif isinstance(raw_data, str):
+        text = raw_data
+    else:
+        raise RegistryCorruptError("corrupt_json", "Expected UTF-8 bytes or string for JSON parsing.")
+
+    def _reject_duplicates(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+        obj: dict[str, Any] = {}
+        for key, val in pairs:
+            if key in obj:
+                raise RegistryCorruptError("duplicate_json_key", f"Duplicate JSON object key {key!r} rejected.")
+            obj[key] = val
+        return obj
+
+    def _reject_constant(token: str) -> Any:
+        raise RegistryCorruptError("nonstandard_json_constant", f"Nonstandard JSON constant {token!r} rejected.")
+
+    try:
+        parsed = json.loads(text, object_pairs_hook=_reject_duplicates, parse_constant=_reject_constant)
+    except RegistryCorruptError:
+        raise
+    except RecursionError:
+        raise RegistryCorruptError(
+            "json_depth_exceeded",
+            f"JSON nesting depth exceeds maximum allowed limit ({max_depth}).",
+        ) from None
+    except json.JSONDecodeError:
+        raise RegistryCorruptError("corrupt_json", "File is corrupt or truncated JSON.") from None
+
+    _check_json_depth(parsed, max_depth=max_depth)
+    return parsed
+
+
 # ---------------------------------------------------------------------------
 # Immutable Domain Dataclasses
 # ---------------------------------------------------------------------------
@@ -489,27 +761,33 @@ class CatalogRefreshState:
     last_success_at_utc: str | None = None
     last_generation: int = 0
     last_error_code: str | None = None
+    last_catalog_complete: bool = True
 
     def __post_init__(self) -> None:
         _require_iso_utc(self.last_attempt_at_utc, "last_attempt_at_utc", allow_none=True)
         _require_iso_utc(self.last_success_at_utc, "last_success_at_utc", allow_none=True)
         _require_int(self.last_generation, "last_generation", minimum=0)
         _require_error_code(self.last_error_code, "last_error_code")
+        _require_bool(self.last_catalog_complete, "last_catalog_complete")
 
     def to_dict(self) -> dict[str, Any]:
-        return {
+        out: dict[str, Any] = {
             "last_attempt_at_utc": self.last_attempt_at_utc,
             "last_success_at_utc": self.last_success_at_utc,
             "last_generation": self.last_generation,
             "last_error_code": self.last_error_code,
         }
+        if not self.last_catalog_complete:
+            out["last_catalog_complete"] = False
+        return out
 
     @classmethod
     def from_dict(cls, raw: Mapping[str, Any]) -> "CatalogRefreshState":
         if not isinstance(raw, Mapping):
             raise RegistryValidationError("invalid_refresh_state", "catalog_refresh_state must be a mapping")
-        expected = {"last_attempt_at_utc", "last_success_at_utc", "last_generation", "last_error_code"}
-        if set(raw.keys()) != expected:
+        base_keys = {"last_attempt_at_utc", "last_success_at_utc", "last_generation", "last_error_code"}
+        keys = set(raw.keys())
+        if keys != base_keys and keys != (base_keys | {"last_catalog_complete"}):
             raise RegistryValidationError(
                 "invalid_refresh_state", "catalog_refresh_state has missing or unexpected fields"
             )
@@ -518,6 +796,7 @@ class CatalogRefreshState:
             last_success_at_utc=raw["last_success_at_utc"],
             last_generation=raw["last_generation"],
             last_error_code=raw["last_error_code"],
+            last_catalog_complete=raw.get("last_catalog_complete", True),
         )
 
 
@@ -578,11 +857,11 @@ class ModelCapabilities:
         if (
             self.context_window_tokens is not None
             and self.max_output_tokens is not None
-            and self.max_output_tokens > self.context_window_tokens
+            and self.max_output_tokens >= self.context_window_tokens
         ):
             raise RegistryValidationError(
                 "contradictory_capacity",
-                "max_output_tokens cannot exceed context_window_tokens",
+                "max_output_tokens must be strictly less than context_window_tokens",
             )
 
         if self.structured_output_provenance not in VALID_CAPABILITY_PROVENANCES:
@@ -706,6 +985,15 @@ class ModelPolicyLimits:
                 "max_output_tokens_policy",
                 minimum=MIN_OUTPUT_TOKENS,
                 maximum=MAX_OUTPUT_TOKENS,
+            )
+        if (
+            self.max_input_tokens_policy is not None
+            and self.max_output_tokens_policy is not None
+            and self.max_output_tokens_policy >= self.max_input_tokens_policy
+        ):
+            raise RegistryValidationError(
+                "contradictory_policy_limits",
+                "max_output_tokens_policy must be strictly less than max_input_tokens_policy",
             )
 
     def to_dict(self) -> dict[str, int | None]:
@@ -842,6 +1130,19 @@ class ProviderInstance:
         _require_iso_utc(self.created_at_utc, "created_at_utc")
         _require_iso_utc(self.updated_at_utc, "updated_at_utc")
 
+    @property
+    def base_path(self) -> str:
+        return self.base_url[len(self.canonical_origin) :]
+
+    @property
+    def approved_endpoint_binding(self) -> ApprovedEndpointBinding:
+        return ApprovedEndpointBinding(
+            canonical_origin=self.canonical_origin,
+            base_path=self.base_path,
+            endpoint_paths=self.endpoint_paths,
+            network_policy=self.network_policy,
+        )
+
     def to_dict(self) -> dict[str, Any]:
         return {
             "instance_id": self.instance_id,
@@ -912,6 +1213,7 @@ class ProviderAccount:
     catalog_refresh_state: CatalogRefreshState
     created_at_utc: str
     updated_at_utc: str
+    bound_endpoint: ApprovedEndpointBinding | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.account_id, str) or not _ACCOUNT_ID_RE.fullmatch(self.account_id):
@@ -922,10 +1224,18 @@ class ProviderAccount:
         object.__setattr__(self, "display_label", clean_label)
         if self.auth_kind not in SUPPORTED_AUTH_KINDS:
             raise RegistryValidationError("unsupported_auth_kind", f"Unsupported auth_kind {self.auth_kind!r}")
-        if not isinstance(self.bound_origin, str) or not (
-            self.bound_origin.startswith("https://") or self.bound_origin.startswith("http://")
-        ):
-            raise RegistryValidationError("invalid_bound_origin", "bound_origin must be a canonical http(s) origin")
+        try:
+            validate_canonical_origin(self.bound_origin)
+        except UrlPolicyError as exc:
+            raise RegistryValidationError("invalid_bound_origin", exc.message) from None
+        if self.bound_endpoint is not None:
+            if not isinstance(self.bound_endpoint, ApprovedEndpointBinding):
+                raise RegistryValidationError("invalid_endpoint_binding", "bound_endpoint must be an ApprovedEndpointBinding")
+            if self.bound_endpoint.canonical_origin != self.bound_origin:
+                raise RegistryValidationError(
+                    "secret_account_binding_mismatch",
+                    "bound_endpoint canonical_origin does not match account bound_origin",
+                )
         if self.binding_state not in VALID_BINDING_STATES:
             raise RegistryValidationError("invalid_binding_state", f"Invalid binding_state {self.binding_state!r}")
         if not isinstance(self.secret_ref, SecretRef):
@@ -938,6 +1248,18 @@ class ProviderAccount:
             raise RegistryValidationError(
                 "secret_account_binding_mismatch",
                 "secret_ref binding does not match account's (instance_id, account_id, bound_origin)",
+            )
+        if self.bound_endpoint is not None:
+            expected_sha = self.bound_endpoint.binding_sha256()
+            if self.secret_ref.bound_endpoint_sha256 != expected_sha:
+                raise RegistryValidationError(
+                    "secret_account_binding_mismatch",
+                    "secret_ref bound_endpoint_sha256 does not match account bound_endpoint",
+                )
+        elif self.secret_ref.bound_endpoint_sha256 is not None:
+            raise RegistryValidationError(
+                "secret_account_binding_mismatch",
+                "secret_ref carries bound_endpoint_sha256 while account bound_endpoint is missing",
             )
         retained = tuple(self.retained_secret_refs)
         object.__setattr__(self, "retained_secret_refs", retained)
@@ -984,7 +1306,7 @@ class ProviderAccount:
         return None
 
     def to_dict(self) -> dict[str, Any]:
-        return {
+        out: dict[str, Any] = {
             "account_id": self.account_id,
             "instance_id": self.instance_id,
             "display_label": self.display_label,
@@ -1000,12 +1322,15 @@ class ProviderAccount:
             "created_at_utc": self.created_at_utc,
             "updated_at_utc": self.updated_at_utc,
         }
+        if self.bound_endpoint is not None:
+            out["bound_endpoint"] = self.bound_endpoint.to_dict()
+        return out
 
     @classmethod
     def from_dict(cls, raw: Mapping[str, Any]) -> "ProviderAccount":
         if not isinstance(raw, Mapping):
             raise RegistryValidationError("invalid_account", "account entry must be a mapping")
-        expected = {
+        base_keys = {
             "account_id",
             "instance_id",
             "display_label",
@@ -1021,7 +1346,8 @@ class ProviderAccount:
             "created_at_utc",
             "updated_at_utc",
         }
-        if set(raw.keys()) != expected:
+        keys = set(raw.keys())
+        if keys != base_keys and keys != (base_keys | {"bound_endpoint"}):
             raise RegistryValidationError("invalid_account", "account entry has missing or unexpected fields")
         retained_raw = raw["retained_secret_refs"]
         if not isinstance(retained_raw, list):
@@ -1029,7 +1355,12 @@ class ProviderAccount:
         try:
             secret_ref = SecretRef.from_dict(raw["secret_ref"])
             retained_refs = tuple(SecretRef.from_dict(item) for item in retained_raw)
-        except SecretValidationError as exc:
+            bound_ep = (
+                ApprovedEndpointBinding.from_dict(raw["bound_endpoint"])
+                if "bound_endpoint" in raw and raw["bound_endpoint"] is not None
+                else None
+            )
+        except (SecretValidationError, UrlPolicyError) as exc:
             raise RegistryValidationError(exc.code, exc.message) from None
         return cls(
             account_id=raw["account_id"],
@@ -1037,6 +1368,7 @@ class ProviderAccount:
             display_label=raw["display_label"],
             auth_kind=raw["auth_kind"],
             bound_origin=raw["bound_origin"],
+            bound_endpoint=bound_ep,
             binding_state=raw["binding_state"],
             secret_ref=secret_ref,
             retained_secret_refs=retained_refs,
@@ -1068,6 +1400,7 @@ class ModelCatalogEntry:
     pricing: ModelPricing
     first_observed_at_utc: str
     last_observed_at_utc: str | None
+    policy_compatibility_state: str = "compatible"
 
     def __post_init__(self) -> None:
         if not isinstance(self.catalog_entry_id, str) or not _CATALOG_ID_RE.fullmatch(self.catalog_entry_id):
@@ -1087,6 +1420,11 @@ class ModelCatalogEntry:
             raise RegistryValidationError(
                 "invalid_availability_state", f"Invalid availability_state {self.availability_state!r}"
             )
+        if self.policy_compatibility_state not in VALID_POLICY_COMPATIBILITY_STATES:
+            raise RegistryValidationError(
+                "invalid_policy_compatibility_state",
+                f"Invalid policy_compatibility_state {self.policy_compatibility_state!r}",
+            )
         _require_int(self.discovery_generation, "discovery_generation", minimum=0)
         _require_bool(self.manual_override, "manual_override")
         _require_bool(self.enabled_for_roles, "enabled_for_roles")
@@ -1096,24 +1434,28 @@ class ModelCatalogEntry:
             raise RegistryValidationError("invalid_policy_limits", "policy_limits must be ModelPolicyLimits")
         if not isinstance(self.pricing, ModelPricing):
             raise RegistryValidationError("invalid_pricing", "pricing must be ModelPricing")
-        # Policy ceiling cannot silently claim more than known actual model capacity
-        if (
+        input_exceeds = (
             self.capabilities.context_window_tokens is not None
             and self.policy_limits.max_input_tokens_policy is not None
             and self.policy_limits.max_input_tokens_policy > self.capabilities.context_window_tokens
-        ):
-            raise RegistryValidationError(
-                "policy_exceeds_model_capacity",
-                "max_input_tokens_policy cannot exceed model context_window_tokens",
-            )
-        if (
+        )
+        output_exceeds = (
             self.capabilities.max_output_tokens is not None
             and self.policy_limits.max_output_tokens_policy is not None
             and self.policy_limits.max_output_tokens_policy > self.capabilities.max_output_tokens
-        ):
+        )
+        if input_exceeds or output_exceeds:
+            if self.policy_compatibility_state != "policy_exceeds_remote_capacity":
+                msg = (
+                    "max_input_tokens_policy cannot exceed model context_window_tokens"
+                    if input_exceeds
+                    else "max_output_tokens_policy cannot exceed model max_output_tokens"
+                )
+                raise RegistryValidationError("policy_exceeds_model_capacity", msg)
+        elif self.policy_compatibility_state != "compatible":
             raise RegistryValidationError(
-                "policy_exceeds_model_capacity",
-                "max_output_tokens_policy cannot exceed model max_output_tokens",
+                "contradictory_policy_compatibility_state",
+                "policy_compatibility_state must be 'compatible' when policy_limits fit model capabilities",
             )
         _require_iso_utc(self.first_observed_at_utc, "first_observed_at_utc")
         _require_iso_utc(self.last_observed_at_utc, "last_observed_at_utc", allow_none=True)
@@ -1123,7 +1465,7 @@ class ModelCatalogEntry:
         return (self.instance_id, self.account_id, self.raw_model_id)
 
     def to_dict(self) -> dict[str, Any]:
-        return {
+        out: dict[str, Any] = {
             "catalog_entry_id": self.catalog_entry_id,
             "instance_id": self.instance_id,
             "account_id": self.account_id,
@@ -1140,12 +1482,15 @@ class ModelCatalogEntry:
             "first_observed_at_utc": self.first_observed_at_utc,
             "last_observed_at_utc": self.last_observed_at_utc,
         }
+        if self.policy_compatibility_state != "compatible":
+            out["policy_compatibility_state"] = self.policy_compatibility_state
+        return out
 
     @classmethod
     def from_dict(cls, raw: Mapping[str, Any]) -> "ModelCatalogEntry":
         if not isinstance(raw, Mapping):
             raise RegistryValidationError("invalid_catalog_entry", "catalog entry must be a mapping")
-        expected = {
+        base_keys = {
             "catalog_entry_id",
             "instance_id",
             "account_id",
@@ -1162,7 +1507,8 @@ class ModelCatalogEntry:
             "first_observed_at_utc",
             "last_observed_at_utc",
         }
-        if set(raw.keys()) != expected:
+        keys = set(raw.keys())
+        if keys != base_keys and keys != (base_keys | {"policy_compatibility_state"}):
             raise RegistryValidationError("invalid_catalog_entry", "catalog entry has missing or unexpected fields")
         return cls(
             catalog_entry_id=raw["catalog_entry_id"],
@@ -1180,6 +1526,7 @@ class ModelCatalogEntry:
             pricing=ModelPricing.from_dict(raw["pricing"]),
             first_observed_at_utc=raw["first_observed_at_utc"],
             last_observed_at_utc=raw["last_observed_at_utc"],
+            policy_compatibility_state=raw.get("policy_compatibility_state", "compatible"),
         )
 
 
@@ -1229,12 +1576,15 @@ class RegistrySnapshot:
             return ()
         if not inst.enabled or not acct.enabled or acct.binding_state != "bound":
             return ()
+        if acct.bound_endpoint is None or acct.bound_endpoint != inst.approved_endpoint_binding:
+            return ()
         return tuple(
             e
             for e in self.catalog
             if e.instance_id == instance_id
             and e.account_id == account_id
             and e.enabled_for_roles
+            and e.policy_compatibility_state == "compatible"
             and e.availability_state not in ("disabled_by_user", "missing_from_remote")
         )
 
@@ -1258,18 +1608,24 @@ class AdmissionReadiness:
     warnings: tuple[str, ...]
     effective_context_tokens: int | None
     effective_output_tokens: int | None
+    safety_reserve_tokens: int = DEFAULT_SAFETY_MARGIN_TOKENS
+    effective_input_budget_tokens: int | None = None
 
 
 def evaluate_production_run_admission(
     entry: ModelCatalogEntry,
     instance: ProviderInstance,
     account: ProviderAccount,
+    *,
+    safety_reserve_tokens: int = DEFAULT_SAFETY_MARGIN_TOKENS,
 ) -> AdmissionReadiness:
-    """Fail-closed production run admission contract for Phase 1C (Jale Correction A).
+    """Fail-closed production run admission contract for Phase 1C (Jale Correction A + FINDING-P1A-02/03).
 
     Unknown models can be listed and edited in the catalog, but cannot be admitted to a
-    production run until capacity and structured output mode are explicitly declared or verified.
+    production run until capacity, output budget (< context with safety reserve), endpoint
+    binding, and structured output mode are explicitly declared or verified.
     """
+    _require_int(safety_reserve_tokens, "safety_reserve_tokens", minimum=0)
     blockers: list[str] = []
     warnings: list[str] = []
 
@@ -1283,12 +1639,21 @@ def evaluate_production_run_admission(
         blockers.append("account_disabled")
     if account.binding_state != "bound" or account.bound_origin != instance.canonical_origin:
         blockers.append("account_origin_rebind_required")
+    elif account.bound_endpoint is None or account.secret_ref.bound_endpoint_sha256 is None:
+        blockers.append("account_endpoint_binding_rebind_required")
+    elif (
+        account.bound_endpoint != instance.approved_endpoint_binding
+        or account.secret_ref.bound_endpoint_sha256 != instance.approved_endpoint_binding.binding_sha256()
+    ):
+        blockers.append("account_endpoint_binding_mismatch")
     if not entry.enabled_for_roles:
         blockers.append("model_not_enabled_for_roles")
     if entry.availability_state == "disabled_by_user":
         blockers.append("model_disabled_by_user")
     if entry.availability_state == "missing_from_remote":
         blockers.append("model_missing_from_remote")
+    if entry.policy_compatibility_state != "compatible":
+        blockers.append("policy_exceeds_model_capacity")
 
     caps = entry.capabilities
     if caps.context_window_tokens is None or caps.context_window_provenance == "unknown":
@@ -1297,6 +1662,21 @@ def evaluate_production_run_admission(
         blockers.append("unknown_max_output_capacity")
     if caps.structured_output_mode is None or caps.structured_output_provenance in ("unknown", "unsupported"):
         blockers.append("unknown_or_unsupported_structured_output_mode")
+
+    if (
+        caps.context_window_tokens is not None
+        and entry.policy_limits.max_input_tokens_policy is not None
+        and entry.policy_limits.max_input_tokens_policy > caps.context_window_tokens
+        and "policy_exceeds_model_capacity" not in blockers
+    ):
+        blockers.append("policy_exceeds_model_capacity")
+    if (
+        caps.max_output_tokens is not None
+        and entry.policy_limits.max_output_tokens_policy is not None
+        and entry.policy_limits.max_output_tokens_policy > caps.max_output_tokens
+        and "policy_exceeds_model_capacity" not in blockers
+    ):
+        blockers.append("policy_exceeds_model_capacity")
 
     if caps.context_window_provenance in ("remote_declared", "user_declared"):
         warnings.append("context_window_not_probe_verified")
@@ -1317,12 +1697,25 @@ def evaluate_production_run_admission(
         if entry.policy_limits.max_output_tokens_policy is not None:
             eff_out = min(eff_out, entry.policy_limits.max_output_tokens_policy)
 
+    eff_input_budget: int | None = None
+    if eff_ctx is not None and eff_out is not None:
+        if eff_out >= eff_ctx:
+            blockers.append("effective_output_exceeds_or_equals_context")
+        else:
+            remaining = eff_ctx - eff_out - safety_reserve_tokens
+            if remaining <= 0:
+                blockers.append("insufficient_input_budget_after_output_and_safety")
+            else:
+                eff_input_budget = remaining
+
     return AdmissionReadiness(
         admissible=len(blockers) == 0,
         blocking_reasons=tuple(blockers),
         warnings=tuple(warnings),
         effective_context_tokens=eff_ctx,
         effective_output_tokens=eff_out,
+        safety_reserve_tokens=safety_reserve_tokens,
+        effective_input_budget_tokens=eff_input_budget,
     )
 
 
@@ -1655,8 +2048,8 @@ def _validate_posix_directory_security(directory: Path, *, create: bool) -> None
         )
 
 
-def _read_bounded_posix_file(path: Path) -> bytes:
-    """Read registry file securely with O_NOFOLLOW, owner/mode/single-link check, and 4 MiB cap."""
+def _read_bounded_posix_file(path: Path, *, max_bytes: int = MAX_REGISTRY_BYTES, label: str = "Registry") -> bytes:
+    """Read a private 0600 file securely with O_NOFOLLOW, owner/mode/single-link check, and byte cap."""
     from rea_lab_platform_posix import PosixStorage
 
     storage = PosixStorage()
@@ -1666,27 +2059,25 @@ def _read_bounded_posix_file(path: Path) -> bytes:
         raise
     except OSError as exc:
         if getattr(exc, "errno", None) == 40:  # ELOOP (symlink with O_NOFOLLOW)
-            raise RegistryCorruptError("unsafe_file_symlink", "Registry file must not be a symlink") from None
-        raise RegistryCorruptError("registry_file_unreadable", f"Unable to open registry file safely: {exc.strerror}") from None
+            raise RegistryCorruptError("unsafe_file_symlink", f"{label} file must not be a symlink") from None
+        raise RegistryCorruptError("registry_file_unreadable", f"Unable to open {label.lower()} file safely: {exc.strerror}") from None
     except ValueError as exc:
         raise RegistryCorruptError("unsafe_file_permissions", str(exc)) from None
 
     with os.fdopen(fd, "rb") as stream:
-        raw = stream.read(MAX_REGISTRY_BYTES + 1)
-    if len(raw) > MAX_REGISTRY_BYTES:
+        raw = stream.read(max_bytes + 1)
+    if len(raw) > max_bytes:
+        code = "registry_file_too_large" if label == "Registry" else "journal_file_too_large"
         raise RegistryCorruptError(
-            "registry_file_too_large",
-            f"Registry file exceeds maximum allowed size ({MAX_REGISTRY_BYTES} bytes).",
+            code,
+            f"{label} file exceeds maximum allowed size ({max_bytes} bytes).",
         )
     return raw
 
 
 def _parse_and_validate_document(raw_bytes: bytes) -> RegistrySnapshot:
     """Parse raw JSON bytes strictly into a validated immutable `RegistrySnapshot`."""
-    try:
-        doc = json.loads(raw_bytes.decode("utf-8"))
-    except (UnicodeDecodeError, json.JSONDecodeError):
-        raise RegistryCorruptError("corrupt_json", "Registry file is corrupt or truncated JSON.") from None
+    doc = strict_json_loads(raw_bytes, max_depth=MAX_JSON_DEPTH)
 
     if not isinstance(doc, dict):
         raise RegistryCorruptError("corrupt_schema", "Registry root must be a JSON object.")
@@ -1772,6 +2163,15 @@ def _validate_snapshot_invariants(snapshot: RegistrySnapshot) -> None:
                 "account_origin_binding_mismatch",
                 "Bound account origin does not match provider instance canonical_origin",
             )
+        if (
+            acct.binding_state == "bound"
+            and acct.bound_endpoint is not None
+            and acct.bound_endpoint != inst.approved_endpoint_binding
+        ):
+            raise RegistryValidationError(
+                "account_endpoint_binding_mismatch",
+                "Bound account endpoint tuple does not match provider instance approved endpoint",
+            )
         accounts_by_id[acct.account_id] = acct
         accounts_per_instance[acct.instance_id] = accounts_per_instance.get(acct.instance_id, 0) + 1
         if accounts_per_instance[acct.instance_id] > MAX_ACCOUNTS_PER_INSTANCE:
@@ -1825,6 +2225,185 @@ def _validate_snapshot_invariants(snapshot: RegistrySnapshot) -> None:
         )
 
 
+def _parse_and_validate_journal(raw_bytes: bytes) -> tuple[ReconciliationJournalEntry, ...]:
+    """Parse raw reconciliation_journal.json strictly (rejects duplicates, tampering, unknown versions)."""
+    doc = strict_json_loads(raw_bytes, max_depth=MAX_JSON_DEPTH)
+    if not isinstance(doc, dict):
+        raise RegistryCorruptError("corrupt_journal_schema", "Reconciliation journal root must be a JSON object.")
+    schema_val = doc.get("schema")
+    if not isinstance(schema_val, str) or not schema_val:
+        raise RegistryCorruptError("corrupt_journal_schema", "Reconciliation journal missing valid 'schema' field.")
+    if schema_val != JOURNAL_SCHEMA:
+        if schema_val.startswith(JOURNAL_SCHEMA_PREFIX):
+            raise RegistryUnsupportedVersionError(
+                "unsupported_journal_version",
+                f"Reconciliation journal schema {schema_val!r} is unsupported (expected {JOURNAL_SCHEMA!r}); refusing to overwrite.",
+            )
+        raise RegistryUnsupportedVersionError(
+            "unsupported_journal_schema",
+            f"Unrecognized reconciliation journal schema {schema_val!r}; refusing to read or overwrite.",
+        )
+    expected_top = {"schema", "updated_at_utc", "entries"}
+    if set(doc.keys()) != expected_top:
+        raise RegistryCorruptError("corrupt_journal_schema", "Reconciliation journal has missing or unexpected fields.")
+    try:
+        _require_iso_utc(doc["updated_at_utc"], "updated_at_utc")
+        raw_entries = doc["entries"]
+        if not isinstance(raw_entries, list):
+            raise RegistryValidationError("invalid_journal_entry", "Journal 'entries' must be a list.")
+        if len(raw_entries) > MAX_JOURNAL_ENTRIES:
+            raise RegistryLimitError(
+                "journal_entry_limit_exceeded",
+                f"Reconciliation journal entries ({len(raw_entries)}) exceed max {MAX_JOURNAL_ENTRIES}.",
+            )
+        seen_ops: set[str] = set()
+        entries: list[ReconciliationJournalEntry] = []
+        for item in raw_entries:
+            entry = ReconciliationJournalEntry.from_dict(item)
+            if entry.operation_id in seen_ops:
+                raise RegistryConflictError("duplicate_journal_operation_id", f"Duplicate operation_id {entry.operation_id}")
+            seen_ops.add(entry.operation_id)
+            entries.append(entry)
+        return tuple(entries)
+    except (RegistryValidationError, RegistryLimitError, RegistryConflictError) as exc:
+        raise RegistryCorruptError("corrupt_journal_invariants", f"Journal invariants violated: {exc.message}") from None
+
+
+def _registry_references_secret(snapshot: RegistrySnapshot, identity: SecretRefIdentity) -> bool:
+    for acct in snapshot.accounts:
+        for ref in acct.all_secret_refs():
+            if (
+                ref.secret_id == identity.secret_id
+                and ref.version == identity.version
+                and ref.instance_id == identity.instance_id
+                and ref.account_id == identity.account_id
+                and ref.bound_origin == identity.bound_origin
+                and ref.bound_endpoint_sha256 == identity.bound_endpoint_sha256
+            ):
+                return True
+    return False
+
+
+def _assess_journal_entry(
+    entry: ReconciliationJournalEntry,
+    snapshot: RegistrySnapshot,
+) -> ReconciliationEntryAssessment:
+    """Derive an exact, fail-closed proof classification for one journal entry against `registry.json`."""
+    if entry.operation_kind in ("create_account", "rotate_account_secret"):
+        new_ref = entry.new_secret_ref
+        if new_ref is None:
+            return ReconciliationEntryAssessment(
+                entry=entry,
+                proven_state="uncertain",
+                proof_reason="journal_missing_new_secret_ref_identity",
+                safe_for_destructive_cleanup=False,
+                operator_status="manual_inspection_required",
+                recommended_next_step="Inspect reconciliation_journal.json and registry.json manually; do not delete any keyring entry automatically.",
+            )
+        if _registry_references_secret(snapshot, new_ref):
+            return ReconciliationEntryAssessment(
+                entry=entry,
+                proven_state="confirmed_committed",
+                proof_reason="new_secret_ref_present_in_registry_snapshot",
+                safe_for_destructive_cleanup=False,
+                operator_status="committed_journal_finalization_pending",
+                recommended_next_step="Run reconcile_journal() to finalize and clear the committed journal entry without deleting any secret.",
+            )
+        # new_ref is NOT present in registry.json
+        if entry.phase == "registry_replace_ambiguous":
+            return ReconciliationEntryAssessment(
+                entry=entry,
+                proven_state="uncertain",
+                proof_reason="ambiguous_post_replace_registry_lacks_new_ref",
+                safe_for_destructive_cleanup=False,
+                operator_status="uncertain_ambiguous_commit_manual_review_required",
+                recommended_next_step="Commit outcome after os.replace was ambiguous and registry.json does not reference the new secret; verify filesystem/backup state and active runs before manual reconciliation.",
+            )
+        if entry.phase == "secret_write_failed" and entry.commit_certainty == "uncertain":
+            return ReconciliationEntryAssessment(
+                entry=entry,
+                proven_state="uncertain",
+                proof_reason="secret_backend_write_outcome_uncertain",
+                safe_for_destructive_cleanup=False,
+                operator_status="uncertain_secret_backend_state",
+                recommended_next_step="Keyring write timed out or failed ambiguously before registry commit; verify keyring state and authoritative run references before cleanup.",
+            )
+        # Verify whether registry state proves uncommitted cleanly:
+        if entry.operation_kind == "create_account":
+            acct_present = entry.account_id is not None and snapshot.get_account(entry.account_id) is not None
+            if not acct_present:
+                return ReconciliationEntryAssessment(
+                    entry=entry,
+                    proven_state="known_uncommitted",
+                    proof_reason="create_account_not_in_registry_snapshot",
+                    safe_for_destructive_cleanup=True,
+                    operator_status="uncommitted_potential_orphan_secret",
+                    recommended_next_step="Run reconcile_journal(purge_uncommitted_orphans=True) with an authoritative SecretReferenceGuard to clean up the uncommitted version if present in keyring.",
+                )
+            return ReconciliationEntryAssessment(
+                entry=entry,
+                proven_state="uncertain",
+                proof_reason="account_id_present_with_different_secret_ref",
+                safe_for_destructive_cleanup=False,
+                operator_status="uncertain_concurrent_account_state",
+                recommended_next_step="Account exists with a different secret_ref than recorded in journal; inspect manually before any secret deletion.",
+            )
+        # rotate_account_secret
+        acct = snapshot.get_account(entry.account_id) if entry.account_id is not None else None
+        if (
+            acct is not None
+            and entry.old_secret_ref is not None
+            and _registry_references_secret(snapshot, entry.old_secret_ref)
+            and acct.secret_ref.version < new_ref.version
+            and snapshot.revision == entry.expected_revision
+        ):
+            return ReconciliationEntryAssessment(
+                entry=entry,
+                proven_state="known_uncommitted",
+                proof_reason="rotation_not_committed_registry_at_expected_revision",
+                safe_for_destructive_cleanup=True,
+                operator_status="uncommitted_rotation_potential_orphan_secret",
+                recommended_next_step="Existing prior secret remains intact; run reconcile_journal(purge_uncommitted_orphans=True) with an authoritative SecretReferenceGuard or retry rotation.",
+            )
+        return ReconciliationEntryAssessment(
+            entry=entry,
+            proven_state="uncertain",
+            proof_reason="registry_diverged_after_rotation_intent",
+            safe_for_destructive_cleanup=False,
+            operator_status="uncertain_concurrent_or_diverged_rotation",
+            recommended_next_step="Registry revision or account state diverged from the rotation intent (e.g. subsequent rotation or deletion); inspect manually and do not auto-delete.",
+        )
+
+    # delete_secret_cleanup / purge_retained_secret
+    still_referenced = [ref for ref in entry.delete_secret_refs if _registry_references_secret(snapshot, ref)]
+    if still_referenced:
+        return ReconciliationEntryAssessment(
+            entry=entry,
+            proven_state="uncertain",
+            proof_reason="delete_cleanup_target_still_referenced_in_registry",
+            safe_for_destructive_cleanup=False,
+            operator_status="uncertain_delete_target_still_active",
+            recommended_next_step="Registry still references one or more secrets scheduled for deletion; refusing destructive cleanup until inspected.",
+        )
+    if entry.phase in ("pending_secret_delete", "cleanup_failed") and entry.commit_certainty == "confirmed_committed":
+        return ReconciliationEntryAssessment(
+            entry=entry,
+            proven_state="known_uncommitted",
+            proof_reason="registry_committed_without_deleted_refs_keyring_cleanup_pending",
+            safe_for_destructive_cleanup=True,
+            operator_status="pending_post_delete_keyring_cleanup",
+            recommended_next_step="Run reconcile_journal(retry_pending_deletes=True) with an authoritative SecretReferenceGuard once keyring is unlocked.",
+        )
+    return ReconciliationEntryAssessment(
+        entry=entry,
+        proven_state="uncertain",
+        proof_reason="delete_cleanup_commit_certainty_unproven",
+        safe_for_destructive_cleanup=False,
+        operator_status="uncertain_delete_cleanup_state",
+        recommended_next_step="Inspect registry and keyring state manually before retrying secret deletion.",
+    )
+
+
 # ---------------------------------------------------------------------------
 # Main Registry Manager
 # ---------------------------------------------------------------------------
@@ -1846,6 +2425,7 @@ class ApiProviderRegistry:
         # Resolve dynamically if not explicitly provided; zero disk I/O during __init__
         self._directory = Path(directory) if directory is not None else default_registry_dir()
         self._registry_path = self._directory / REGISTRY_FILE_NAME
+        self._journal_path = self._directory / JOURNAL_FILE_NAME
         self._lock_path = self._directory / REGISTRY_LOCK_NAME
         self._secret_store = secret_store
         self._reference_guard: SecretReferenceGuard = (
@@ -1862,6 +2442,10 @@ class ApiProviderRegistry:
     @property
     def registry_path(self) -> Path:
         return self._registry_path
+
+    @property
+    def journal_path(self) -> Path:
+        return self._journal_path
 
     def _require_secret_store(self) -> SecretStore:
         if self._secret_store is None:
@@ -1925,8 +2509,89 @@ class ApiProviderRegistry:
             raise RegistryCorruptError("unsafe_file_symlink", "Registry file must not be a symlink")
         if not self._registry_path.exists():
             return self._empty_snapshot(), False
-        raw = _read_bounded_posix_file(self._registry_path)
+        raw = _read_bounded_posix_file(self._registry_path, max_bytes=MAX_REGISTRY_BYTES, label="Registry")
         return _parse_and_validate_document(raw), True
+
+    def _read_journal_unlocked(self) -> tuple[tuple[ReconciliationJournalEntry, ...], bool]:
+        """Read reconciliation_journal.json if present without creating any files."""
+        _validate_posix_directory_security(self._directory, create=False)
+        if not self._directory.exists():
+            return (), False
+        if self._journal_path.is_symlink():
+            raise RegistryCorruptError("unsafe_file_symlink", "Reconciliation journal file must not be a symlink")
+        if not self._journal_path.exists():
+            return (), False
+        raw = _read_bounded_posix_file(self._journal_path, max_bytes=MAX_JOURNAL_BYTES, label="Journal")
+        return _parse_and_validate_journal(raw), True
+
+    def _atomic_write_journal_unlocked(self, entries: Sequence[ReconciliationJournalEntry]) -> None:
+        """Atomically persist the secret-free reconciliation journal (mode 0600, fsync, replace, dir fsync)."""
+        from rea_lab_platform_posix import PosixStorage
+
+        storage = PosixStorage()
+        _validate_posix_directory_security(self._directory, create=True)
+        if self._journal_path.exists() or self._journal_path.is_symlink():
+            self._read_journal_unlocked()
+        if len(entries) > MAX_JOURNAL_ENTRIES:
+            raise RegistryLimitError(
+                "journal_entry_limit_exceeded",
+                f"Reconciliation journal entries ({len(entries)}) exceed max {MAX_JOURNAL_ENTRIES}.",
+            )
+        doc = {
+            "schema": JOURNAL_SCHEMA,
+            "updated_at_utc": self._clock(),
+            "entries": [e.to_dict() for e in entries],
+        }
+        serialized = (json.dumps(doc, indent=2, sort_keys=True) + "\n").encode("utf-8")
+        if len(serialized) > MAX_JOURNAL_BYTES:
+            raise RegistryLimitError(
+                "journal_size_limit_exceeded",
+                f"Serialized reconciliation journal ({len(serialized)} bytes) exceeds {MAX_JOURNAL_BYTES}-byte budget.",
+            )
+        temp_path = self._directory / f".journal-{secrets.token_hex(12)}.tmp"
+        try:
+            fd = os.open(str(temp_path), os.O_CREAT | os.O_EXCL | os.O_WRONLY | os.O_NOFOLLOW, 0o600)
+            with os.fdopen(fd, "wb") as stream:
+                stream.write(serialized)
+                storage.flush_file(stream)
+            storage.atomic_replace(temp_path, self._journal_path)
+            storage.flush_directory(self._directory)
+        finally:
+            try:
+                if temp_path.exists() and not temp_path.is_symlink():
+                    temp_path.unlink()
+            except OSError:
+                pass
+
+    def _upsert_journal_entry_unlocked(self, entry: ReconciliationJournalEntry) -> None:
+        existing, _ = self._read_journal_unlocked()
+        replaced = False
+        updated: list[ReconciliationJournalEntry] = []
+        for item in existing:
+            if item.operation_id == entry.operation_id:
+                updated.append(entry)
+                replaced = True
+            else:
+                updated.append(item)
+        if not replaced:
+            updated.append(entry)
+        self._atomic_write_journal_unlocked(updated)
+
+    def _remove_journal_entry_unlocked(self, operation_id: str) -> None:
+        existing, existed = self._read_journal_unlocked()
+        if not existed:
+            return
+        remaining = [item for item in existing if item.operation_id != operation_id]
+        if len(remaining) == len(existing):
+            return
+        self._atomic_write_journal_unlocked(remaining)
+
+    def _invoke_optional_hook(self, hook_name: str, *args: Any) -> None:
+        if self._commit_fault_hook is None:
+            return
+        fn = getattr(self._commit_fault_hook, hook_name, None)
+        if callable(fn):
+            fn(*args)
 
     def _atomic_commit_unlocked(
         self,
@@ -1967,15 +2632,13 @@ class ApiProviderRegistry:
                 stream.write(serialized)
                 storage.flush_file(stream)
 
-            if self._commit_fault_hook is not None:
-                self._commit_fault_hook.before_temp_replace(temp_path, self._registry_path)
+            self._invoke_optional_hook("before_temp_replace", temp_path, self._registry_path)
 
             storage.atomic_replace(temp_path, self._registry_path)
             if pre_replace_sentinel is not None:
                 pre_replace_sentinel[:] = ["replaced"]
 
-            if self._commit_fault_hook is not None:
-                self._commit_fault_hook.after_replace_before_dir_sync(self._registry_path)
+            self._invoke_optional_hook("after_replace_before_dir_sync", self._registry_path)
 
             storage.flush_directory(self._directory)
             if pre_replace_sentinel is not None:
@@ -2019,10 +2682,206 @@ class ApiProviderRegistry:
 
     def load_snapshot(self) -> RegistrySnapshot:
         """Load an immutable snapshot. Missing registry returns empty revision-0 snapshot without disk writes."""
-        if not self._directory.exists() and not self._directory.is_symlink():
-            return self._empty_snapshot()
         snapshot, _ = self._read_current_unlocked()
         return snapshot
+
+    def inspect_reconciliation_status(self) -> ReconciliationReport:
+        """Strictly READ-ONLY Phase 1D diagnostics inspecting durable journal vs registry.json.
+
+        Performs zero disk writes and zero OS keyring calls. Distinguishes `confirmed_committed`,
+        `known_uncommitted`, and `uncertain` entries with explicit operator next steps.
+        """
+        snapshot, _ = self._read_current_unlocked()
+        entries, journal_exists = self._read_journal_unlocked()
+        assessments = tuple(_assess_journal_entry(entry, snapshot) for entry in entries)
+        confirmed = sum(1 for a in assessments if a.proven_state == "confirmed_committed")
+        uncommitted = sum(1 for a in assessments if a.proven_state == "known_uncommitted")
+        uncertain = sum(1 for a in assessments if a.proven_state == "uncertain")
+        all_clean = len(assessments) == 0
+        if all_clean:
+            summary = "clean_no_pending_reconciliation"
+        elif uncertain > 0:
+            summary = f"uncertain_manual_review_required(uncertain={uncertain},uncommitted={uncommitted},confirmed={confirmed})"
+        else:
+            summary = f"reconciliation_pending(uncommitted={uncommitted},confirmed={confirmed})"
+        return ReconciliationReport(
+            schema=JOURNAL_SCHEMA,
+            journal_exists=journal_exists,
+            registry_revision=snapshot.revision,
+            entries=assessments,
+            confirmed_committed_count=confirmed,
+            known_uncommitted_count=uncommitted,
+            uncertain_count=uncertain,
+            all_clean=all_clean,
+            operator_summary=summary,
+        )
+
+    def reconcile_journal(
+        self,
+        *,
+        purge_uncommitted_orphans: bool = False,
+        retry_pending_deletes: bool = False,
+    ) -> ReconciliationOutcome:
+        """Safe, idempotent journal reconciliation.
+
+        - Finalizes `confirmed_committed` entries without deleting any secrets.
+        - NEVER deletes secrets for `uncertain` entries and NEVER claims `recovery_complete=True`
+          while any uncertain, blocked, failed, or unpurged entry remains.
+        - Refuses destructive cleanup of uncommitted/deleted refs unless an authoritative
+          `SecretReferenceGuard` confirms `verified=True, in_use=False`.
+        - Never enumerates unknown keyring items or auto-deletes legacy keys.
+        """
+        _require_bool(purge_uncommitted_orphans, "purge_uncommitted_orphans")
+        _require_bool(retry_pending_deletes, "retry_pending_deletes")
+        with self._locked():
+            snapshot, _ = self._read_current_unlocked()
+            entries, journal_exists = self._read_journal_unlocked()
+            if not journal_exists or not entries:
+                return ReconciliationOutcome(recovery_complete=True, operator_summary="clean_no_pending_reconciliation")
+
+            finalized_ids: list[str] = []
+            purged_uncommitted: list[SecretRefIdentity] = []
+            purged_deleted: list[SecretRefIdentity] = []
+            blocked_ids: list[str] = []
+            uncertain_ids: list[str] = []
+            failed_ids: list[str] = []
+            kept_entries: list[ReconciliationJournalEntry] = []
+            now = self._clock()
+
+            for entry in entries:
+                assessment = _assess_journal_entry(entry, snapshot)
+                if assessment.proven_state == "confirmed_committed":
+                    finalized_ids.append(entry.operation_id)
+                    continue
+
+                if assessment.proven_state == "uncertain":
+                    uncertain_ids.append(entry.operation_id)
+                    kept_entries.append(entry)
+                    continue
+
+                # known_uncommitted
+                if entry.operation_kind in ("create_account", "rotate_account_secret"):
+                    if not purge_uncommitted_orphans or entry.new_secret_ref is None:
+                        kept_entries.append(entry)
+                        continue
+                    target = entry.new_secret_ref
+                    ver_check = self._reference_guard.is_secret_version_in_use(target.secret_id, target.version)
+                    if not ver_check.verified or ver_check.in_use:
+                        blocked_ids.append(entry.operation_id)
+                        kept_entries.append(entry)
+                        continue
+                    store = self._require_secret_store()
+                    try:
+                        store.delete_secret_by_identity(
+                            target,
+                            expected_instance_id=target.instance_id,
+                            expected_account_id=target.account_id,
+                            expected_origin=target.bound_origin,
+                            expected_endpoint_sha256=target.bound_endpoint_sha256,
+                        )
+                        purged_uncommitted.append(target)
+                    except SecretStoreError as exc:
+                        failed_ids.append(entry.operation_id)
+                        kept_entries.append(
+                            ReconciliationJournalEntry(
+                                operation_id=entry.operation_id,
+                                operation_kind=entry.operation_kind,
+                                expected_revision=entry.expected_revision,
+                                target_revision=entry.target_revision,
+                                instance_id=entry.instance_id,
+                                account_id=entry.account_id,
+                                bound_origin=entry.bound_origin,
+                                bound_endpoint_sha256=entry.bound_endpoint_sha256,
+                                old_secret_ref=entry.old_secret_ref,
+                                new_secret_ref=entry.new_secret_ref,
+                                delete_secret_refs=entry.delete_secret_refs,
+                                phase="compensation_failed",
+                                commit_certainty="known_uncommitted",
+                                created_at_utc=entry.created_at_utc,
+                                updated_at_utc=now,
+                                last_error_code=exc.code,
+                            )
+                        )
+                    continue
+
+                # Pending post-delete secret cleanup
+                if not (retry_pending_deletes or purge_uncommitted_orphans):
+                    kept_entries.append(entry)
+                    continue
+                store = self._require_secret_store()
+                remaining_del_refs: list[SecretRefIdentity] = []
+                entry_blocked = False
+                entry_failed_code: str | None = None
+                for target in entry.delete_secret_refs:
+                    ver_check = self._reference_guard.is_secret_version_in_use(target.secret_id, target.version)
+                    if not ver_check.verified or ver_check.in_use:
+                        entry_blocked = True
+                        remaining_del_refs.append(target)
+                        continue
+                    try:
+                        store.delete_secret_by_identity(
+                            target,
+                            expected_instance_id=target.instance_id,
+                            expected_account_id=target.account_id,
+                            expected_origin=target.bound_origin,
+                            expected_endpoint_sha256=target.bound_endpoint_sha256,
+                        )
+                        purged_deleted.append(target)
+                    except SecretStoreError as exc:
+                        entry_failed_code = exc.code
+                        remaining_del_refs.append(target)
+                if remaining_del_refs:
+                    if entry_blocked:
+                        blocked_ids.append(entry.operation_id)
+                    if entry_failed_code is not None:
+                        failed_ids.append(entry.operation_id)
+                    kept_entries.append(
+                        ReconciliationJournalEntry(
+                            operation_id=entry.operation_id,
+                            operation_kind=entry.operation_kind,
+                            expected_revision=entry.expected_revision,
+                            target_revision=entry.target_revision,
+                            instance_id=entry.instance_id,
+                            account_id=entry.account_id,
+                            bound_origin=entry.bound_origin,
+                            bound_endpoint_sha256=entry.bound_endpoint_sha256,
+                            old_secret_ref=entry.old_secret_ref,
+                            new_secret_ref=entry.new_secret_ref,
+                            delete_secret_refs=tuple(remaining_del_refs),
+                            phase="cleanup_failed" if entry_failed_code is not None else "pending_secret_delete",
+                            commit_certainty=entry.commit_certainty,
+                            created_at_utc=entry.created_at_utc,
+                            updated_at_utc=now,
+                            last_error_code=entry_failed_code or entry.last_error_code,
+                        )
+                    )
+
+            if len(kept_entries) != len(entries) or kept_entries != list(entries):
+                self._atomic_write_journal_unlocked(kept_entries)
+
+            remaining_assessments = tuple(_assess_journal_entry(e, snapshot) for e in kept_entries)
+            recovery_complete = len(remaining_assessments) == 0
+            if recovery_complete:
+                summary = "reconciliation_complete_all_entries_resolved"
+            elif uncertain_ids:
+                summary = "reconciliation_incomplete_uncertain_entries_require_manual_review"
+            elif blocked_ids:
+                summary = "reconciliation_incomplete_authoritative_reference_guard_required"
+            elif failed_ids:
+                summary = "reconciliation_incomplete_keyring_cleanup_failed"
+            else:
+                summary = "reconciliation_incomplete_uncommitted_entries_awaiting_explicit_purge"
+            return ReconciliationOutcome(
+                finalized_committed_ids=tuple(finalized_ids),
+                purged_uncommitted_refs=tuple(purged_uncommitted),
+                purged_deleted_refs=tuple(purged_deleted),
+                blocked_by_reference_guard_ids=tuple(blocked_ids),
+                uncertain_entry_ids=tuple(uncertain_ids),
+                failed_cleanup_ids=tuple(failed_ids),
+                remaining_entries=remaining_assessments,
+                recovery_complete=recovery_complete,
+                operator_summary=summary,
+            )
 
     # -----------------------------------------------------------------------
     # Provider Instance CRUD
@@ -2084,16 +2943,26 @@ class ApiProviderRegistry:
         enabled: bool | None = None,
         notes: str | None = None,
         allow_origin_change_invalidating_bindings: bool = False,
+        allow_endpoint_change_invalidating_bindings: bool = False,
         expected_revision: int | None = None,
     ) -> tuple[ProviderInstance, RegistrySnapshot]:
         """Update provider instance while preserving opaque `instance_id`.
 
-        Origin change protection (Jale Correction C):
-        Changing `base_url` to a different `canonical_origin` when accounts exist is REFUSED
-        unless `allow_origin_change_invalidating_bindings=True`. When explicitly allowed, all
-        existing accounts on the instance are disabled and marked `binding_state='rebind_required'`
-        so old credentials can NEVER be silently sent to the new origin.
+        Approved endpoint tuple binding protection (Jale Correction C + FINDING-P1A-02):
+        Changing ANY part of `(canonical_origin, base_path, endpoint_paths, network_policy)`
+        when accounts exist is REFUSED unless explicit invalidation is authorized. When
+        explicitly allowed, all existing accounts on the instance are disabled and marked
+        `binding_state='rebind_required'` so old credentials can NEVER be silently sent to
+        a new origin, tenant base_path, endpoint path, or network scope. Old keys are NOT
+        deleted.
         """
+        _require_bool(allow_origin_change_invalidating_bindings, "allow_origin_change_invalidating_bindings")
+        _require_bool(allow_endpoint_change_invalidating_bindings, "allow_endpoint_change_invalidating_bindings")
+        if enabled is not None:
+            _require_bool(enabled, "enabled")
+        rebind_invalidation_authorized = bool(
+            allow_origin_change_invalidating_bindings or allow_endpoint_change_invalidating_bindings
+        )
         with self._locked():
             current, _ = self._read_current_unlocked()
             self._check_expected_revision(current, expected_revision)
@@ -2106,15 +2975,26 @@ class ApiProviderRegistry:
             raw_url = existing.base_url if base_url is None else base_url
             try:
                 validated = validate_base_url(raw_url, new_policy)
+                new_binding = ApprovedEndpointBinding.from_validated(
+                    validated,
+                    endpoint_paths=new_paths,
+                    network_policy=new_policy,
+                )
             except UrlPolicyError as exc:
                 raise RegistryValidationError(exc.code, exc.message) from None
 
             origin_changed = validated.canonical_origin != existing.canonical_origin
+            endpoint_changed = new_binding != existing.approved_endpoint_binding
             inst_accounts = current.accounts_for_instance(instance_id)
-            if origin_changed and inst_accounts and not allow_origin_change_invalidating_bindings:
+            if endpoint_changed and inst_accounts and not rebind_invalidation_authorized:
+                if origin_changed:
+                    raise RegistryConflictError(
+                        "origin_change_requires_explicit_rebind",
+                        "Changing base_url origin with bound accounts requires explicit allow_origin_change_invalidating_bindings=True and credential rebinding.",
+                    )
                 raise RegistryConflictError(
-                    "origin_change_requires_explicit_rebind",
-                    "Changing base_url origin with bound accounts requires explicit allow_origin_change_invalidating_bindings=True and credential rebinding.",
+                    "endpoint_binding_change_requires_explicit_rebind",
+                    "Changing base_path, endpoint_paths, or network_policy with bound accounts requires explicit allow_endpoint_change_invalidating_bindings=True and credential rebinding.",
                 )
 
             now = self._clock()
@@ -2135,7 +3015,7 @@ class ApiProviderRegistry:
             new_instances = tuple(updated if i.instance_id == instance_id else i for i in current.instances)
             new_accounts: list[ProviderAccount] = []
             for acct in current.accounts:
-                if acct.instance_id == instance_id and origin_changed:
+                if acct.instance_id == instance_id and endpoint_changed:
                     new_accounts.append(
                         ProviderAccount(
                             account_id=acct.account_id,
@@ -2143,15 +3023,20 @@ class ApiProviderRegistry:
                             display_label=acct.display_label,
                             auth_kind=acct.auth_kind,
                             bound_origin=acct.bound_origin,
+                            bound_endpoint=acct.bound_endpoint,
                             binding_state="rebind_required",
                             secret_ref=acct.secret_ref,
                             retained_secret_refs=acct.retained_secret_refs,
                             enabled=False,
                             is_default_for_instance=acct.is_default_for_instance,
                             health_status=AccountHealthStatus(
-                                state="origin_rebind_required",
+                                state="origin_rebind_required" if origin_changed else "endpoint_rebind_required",
                                 last_checked_at_utc=now,
-                                last_error_code="origin_changed_rebind_required",
+                                last_error_code=(
+                                    "origin_changed_rebind_required"
+                                    if origin_changed
+                                    else "endpoint_binding_changed_rebind_required"
+                                ),
                                 cooldown_until_utc=None,
                             ),
                             catalog_refresh_state=acct.catalog_refresh_state,
@@ -2232,8 +3117,24 @@ class ApiProviderRegistry:
                 catalog=tuple(c for c in current.catalog if c.instance_id != instance_id),
             )
             self._atomic_commit_unlocked(nxt)
+            cleanup_op_id: str | None = None
+            if purge_secrets and all_refs:
+                cleanup_op_id = self._record_pending_delete_journal_unlocked(
+                    operation_kind="delete_secret_cleanup",
+                    expected_revision=current.revision,
+                    target_revision=nxt.revision,
+                    instance_id=instance_id,
+                    account_id=None,
+                    bound_origin=existing.canonical_origin,
+                    bound_endpoint_sha256=existing.approved_endpoint_binding.binding_sha256(),
+                    refs=tuple(all_refs),
+                )
 
-        outcome = self._execute_post_delete_cleanup(tuple(all_refs), purge_secrets=purge_secrets)
+        outcome = self._execute_post_delete_cleanup(
+            tuple(all_refs),
+            purge_secrets=purge_secrets,
+            cleanup_op_id=cleanup_op_id,
+        )
         return outcome, nxt
 
     # -----------------------------------------------------------------------
@@ -2243,27 +3144,120 @@ class ApiProviderRegistry:
     def _coordinated_secret_commit(
         self,
         *,
-        create_new_secret_fn: Callable[[], SecretRef],
+        operation_kind: str,
+        instance_id: str,
+        account_id: str,
+        bound_origin: str,
+        bound_endpoint_sha256: str | None,
+        old_secret_ref: SecretRef | None,
+        prepare_new_secret_fn: Callable[[], PreparedSecretWrite],
         build_next_snapshot_fn: Callable[[RegistrySnapshot, SecretRef], RegistrySnapshot],
         current: RegistrySnapshot,
     ) -> tuple[SecretRef, RegistrySnapshot]:
-        """Execute secret store write + atomic registry commit with safe partial-save handling.
+        """Crash-consistent secret write + durable reconciliation journal + atomic registry commit.
 
-        - Definite pre-replace failure: safely compensates ONLY the brand-new orphan secret version
-          (never touches any existing secret version). If compensation fails, reports pending reconciliation.
-        - Ambiguous post-replace failure (e.g. dir_fsync failure after os.replace): NEVER blindly deletes
-          the new secret, because registry.json may already reference it; raises RegistryCommitError with
-          `commit_outcome='ambiguous'` and explicit pending reconciliation metadata.
+        Crash-consistent ordering under `registry.lock` (FINDING-P1A-05):
+        1. Stage `new_ref` metadata in memory (zero keyring I/O yet) & validate `nxt` snapshot invariants.
+        2. Persist secret-free durable journal intent (`phase='intent_recorded'`, `commit_certainty='known_uncommitted'`).
+        3. Commit `prepared` secret to OS keyring; update journal to `phase='secret_written'`.
+        4. Atomically write + fsync + `os.replace` + dir fsync `registry.json`.
+        5. Finalize/remove committed journal entry.
+        - Definite pre-replace failure: compensates ONLY the brand-new orphan secret version
+          (never touches `old_secret_ref`), updates/clears journal accordingly.
+        - Ambiguous post-replace failure: NEVER blindly deletes the new secret; records
+          `phase='registry_replace_ambiguous'`, `commit_certainty='uncertain'` durably in journal.
         """
         store = self._require_secret_store()
-        new_ref = create_new_secret_fn()
+        prepared = prepare_new_secret_fn()
+        new_ref = prepared.secret_ref
         nxt = build_next_snapshot_fn(current, new_ref)
+        _validate_snapshot_invariants(nxt)
+
+        op_id = f"op_{secrets.token_hex(16)}"
+        now = self._clock()
+        intent_entry = ReconciliationJournalEntry(
+            operation_id=op_id,
+            operation_kind=operation_kind,
+            expected_revision=current.revision,
+            target_revision=nxt.revision,
+            instance_id=instance_id,
+            account_id=account_id,
+            bound_origin=bound_origin,
+            bound_endpoint_sha256=bound_endpoint_sha256,
+            old_secret_ref=None if old_secret_ref is None else old_secret_ref.to_identity(),
+            new_secret_ref=new_ref.to_identity(),
+            delete_secret_refs=(),
+            phase="intent_recorded",
+            commit_certainty="known_uncommitted",
+            created_at_utc=now,
+            updated_at_utc=now,
+            last_error_code=None,
+        )
+        self._upsert_journal_entry_unlocked(intent_entry)
+        self._invoke_optional_hook("after_journal_intent_before_secret_write", intent_entry)
+
+        try:
+            store.commit_prepared_secret(prepared)
+        except SecretStoreError as sec_exc:
+            prepared.discard()
+            # Timeouts/runner failures have uncertain keyring write state; definite pre-write failures do not.
+            uncertain_backend = sec_exc.code in ("backend_timeout", "backend_runner_error")
+            failed_entry = ReconciliationJournalEntry(
+                operation_id=op_id,
+                operation_kind=operation_kind,
+                expected_revision=current.revision,
+                target_revision=nxt.revision,
+                instance_id=instance_id,
+                account_id=account_id,
+                bound_origin=bound_origin,
+                bound_endpoint_sha256=bound_endpoint_sha256,
+                old_secret_ref=intent_entry.old_secret_ref,
+                new_secret_ref=intent_entry.new_secret_ref,
+                delete_secret_refs=(),
+                phase="secret_write_failed",
+                commit_certainty="uncertain" if uncertain_backend else "known_uncommitted",
+                created_at_utc=now,
+                updated_at_utc=self._clock(),
+                last_error_code=sec_exc.code,
+            )
+            if uncertain_backend:
+                self._upsert_journal_entry_unlocked(failed_entry)
+            else:
+                self._remove_journal_entry_unlocked(op_id)
+            raise
+        except BaseException:
+            prepared.discard()
+            raise
+
+        self._invoke_optional_hook("after_secret_write_before_journal_update", intent_entry)
+        written_entry = ReconciliationJournalEntry(
+            operation_id=op_id,
+            operation_kind=operation_kind,
+            expected_revision=current.revision,
+            target_revision=nxt.revision,
+            instance_id=instance_id,
+            account_id=account_id,
+            bound_origin=bound_origin,
+            bound_endpoint_sha256=bound_endpoint_sha256,
+            old_secret_ref=intent_entry.old_secret_ref,
+            new_secret_ref=intent_entry.new_secret_ref,
+            delete_secret_refs=(),
+            phase="secret_written",
+            commit_certainty="known_uncommitted",
+            created_at_utc=now,
+            updated_at_utc=self._clock(),
+            last_error_code=None,
+        )
+        self._upsert_journal_entry_unlocked(written_entry)
+
         phase: list[str] = ["before_replace"]
         try:
             self._atomic_commit_unlocked(nxt, pre_replace_sentinel=phase)
+            self._invoke_optional_hook("after_registry_sync_before_journal_finalize", written_entry)
+            self._remove_journal_entry_unlocked(op_id)
             return new_ref, nxt
         except BaseException as exc:
-            if isinstance(exc, KeyboardInterrupt):
+            if isinstance(exc, (KeyboardInterrupt, SystemExit)):
                 raise
             commit_phase = phase[0] if phase else "before_replace"
             if commit_phase == "before_replace":
@@ -2274,7 +3268,9 @@ class ApiProviderRegistry:
                         expected_instance_id=new_ref.instance_id,
                         expected_account_id=new_ref.account_id,
                         expected_origin=new_ref.bound_origin,
+                        expected_endpoint_sha256=new_ref.bound_endpoint_sha256,
                     )
+                    self._remove_journal_entry_unlocked(op_id)
                     raise RegistryCommitError(
                         "commit_failed_pre_replace_compensated",
                         "Registry commit failed before replace; newly created orphan secret version was safely removed.",
@@ -2285,6 +3281,25 @@ class ApiProviderRegistry:
                 except RegistryCommitError:
                     raise
                 except SecretStoreError as comp_exc:
+                    comp_failed_entry = ReconciliationJournalEntry(
+                        operation_id=op_id,
+                        operation_kind=operation_kind,
+                        expected_revision=current.revision,
+                        target_revision=nxt.revision,
+                        instance_id=instance_id,
+                        account_id=account_id,
+                        bound_origin=bound_origin,
+                        bound_endpoint_sha256=bound_endpoint_sha256,
+                        old_secret_ref=intent_entry.old_secret_ref,
+                        new_secret_ref=intent_entry.new_secret_ref,
+                        delete_secret_refs=(),
+                        phase="compensation_failed",
+                        commit_certainty="known_uncommitted",
+                        created_at_utc=now,
+                        updated_at_utc=self._clock(),
+                        last_error_code=comp_exc.code,
+                    )
+                    self._upsert_journal_entry_unlocked(comp_failed_entry)
                     raise RegistryCommitError(
                         "commit_failed_pre_replace_orphan_uncompensated",
                         "Registry commit failed before replace and orphan secret compensation failed; reconciliation required.",
@@ -2295,10 +3310,34 @@ class ApiProviderRegistry:
                                 secret_ref=new_ref,
                                 reason="orphan_secret_compensation_failed",
                                 error_code=comp_exc.code,
+                                operation_id=op_id,
                             ),
                         ),
                     ) from None
             # Commit outcome is ambiguous (replace happened or indeterminate); NEVER blindly delete new secret!
+            err_code = _require_error_code(
+                getattr(exc, "code", None) or re.sub(r"[^a-z0-9._-]", "_", type(exc).__name__.lower())[:64] or "commit_error",
+                "error_code",
+            )
+            ambig_entry = ReconciliationJournalEntry(
+                operation_id=op_id,
+                operation_kind=operation_kind,
+                expected_revision=current.revision,
+                target_revision=nxt.revision,
+                instance_id=instance_id,
+                account_id=account_id,
+                bound_origin=bound_origin,
+                bound_endpoint_sha256=bound_endpoint_sha256,
+                old_secret_ref=intent_entry.old_secret_ref,
+                new_secret_ref=intent_entry.new_secret_ref,
+                delete_secret_refs=(),
+                phase="registry_replace_ambiguous",
+                commit_certainty="uncertain",
+                created_at_utc=now,
+                updated_at_utc=self._clock(),
+                last_error_code=err_code,
+            )
+            self._upsert_journal_entry_unlocked(ambig_entry)
             raise RegistryCommitError(
                 "commit_outcome_ambiguous",
                 "Registry commit failed with ambiguous post-replace durability outcome; secret was NOT blindly deleted.",
@@ -2308,7 +3347,8 @@ class ApiProviderRegistry:
                     PendingSecretReconciliation(
                         secret_ref=new_ref,
                         reason="ambiguous_post_replace_commit",
-                        error_code=getattr(exc, "code", type(exc).__name__.lower()),
+                        error_code=err_code,
+                        operation_id=op_id,
                     ),
                 ),
             ) from None
@@ -2328,6 +3368,8 @@ class ApiProviderRegistry:
         validate_secret_value(raw_secret)
         _require_printable_text(display_label, "display_label", min_len=1, max_len=MAX_DISPLAY_NAME_CHARS)
         _require_bool(enabled, "enabled")
+        if is_default_for_instance is not None:
+            _require_bool(is_default_for_instance, "is_default_for_instance")
         if auth_kind not in SUPPORTED_AUTH_KINDS:
             raise RegistryValidationError("unsupported_auth_kind", f"Unsupported auth_kind {auth_kind!r}")
 
@@ -2350,15 +3392,17 @@ class ApiProviderRegistry:
                 )
 
             account_id = f"acct_{secrets.token_hex(16)}"
-            make_default = (len(existing_for_inst) == 0) if is_default_for_instance is None else bool(is_default_for_instance)
+            make_default = (len(existing_for_inst) == 0) if is_default_for_instance is None else is_default_for_instance
             now = self._clock()
+            binding = instance.approved_endpoint_binding
             created_account_holder: list[ProviderAccount] = []
 
-            def _create_secret() -> SecretRef:
-                return store.create_secret(
+            def _prepare_secret() -> PreparedSecretWrite:
+                return store.prepare_secret_create(
                     instance_id=instance.instance_id,
                     account_id=account_id,
                     bound_origin=instance.canonical_origin,
+                    bound_endpoint=binding,
                     raw_secret=raw_secret,
                 )
 
@@ -2369,6 +3413,7 @@ class ApiProviderRegistry:
                     display_label=display_label,
                     auth_kind=auth_kind,
                     bound_origin=instance.canonical_origin,
+                    bound_endpoint=binding,
                     binding_state="bound",
                     secret_ref=sec_ref,
                     retained_secret_refs=(),
@@ -2390,6 +3435,7 @@ class ApiProviderRegistry:
                                 display_label=existing_acct.display_label,
                                 auth_kind=existing_acct.auth_kind,
                                 bound_origin=existing_acct.bound_origin,
+                                bound_endpoint=existing_acct.bound_endpoint,
                                 binding_state=existing_acct.binding_state,
                                 secret_ref=existing_acct.secret_ref,
                                 retained_secret_refs=existing_acct.retained_secret_refs,
@@ -2407,7 +3453,13 @@ class ApiProviderRegistry:
                 return self._next_snapshot(cur, accounts=tuple(updated_accounts))
 
             _, nxt = self._coordinated_secret_commit(
-                create_new_secret_fn=_create_secret,
+                operation_kind="create_account",
+                instance_id=instance.instance_id,
+                account_id=account_id,
+                bound_origin=instance.canonical_origin,
+                bound_endpoint_sha256=binding.binding_sha256(),
+                old_secret_ref=None,
+                prepare_new_secret_fn=_prepare_secret,
                 build_next_snapshot_fn=_build_next,
                 current=current,
             )
@@ -2424,6 +3476,10 @@ class ApiProviderRegistry:
         expected_revision: int | None = None,
     ) -> tuple[ProviderAccount, RegistrySnapshot]:
         """Update non-secret account fields without changing `account_id` or deleting any secret version."""
+        if enabled is not None:
+            _require_bool(enabled, "enabled")
+        if is_default_for_instance is not None:
+            _require_bool(is_default_for_instance, "is_default_for_instance")
         with self._locked():
             current, _ = self._read_current_unlocked()
             self._check_expected_revision(current, expected_revision)
@@ -2432,13 +3488,14 @@ class ApiProviderRegistry:
                 raise RegistryNotFoundError("account_not_found", f"Account {account_id!r} not found.")
 
             now = self._clock()
-            new_default = existing.is_default_for_instance if is_default_for_instance is None else bool(is_default_for_instance)
+            new_default = existing.is_default_for_instance if is_default_for_instance is None else is_default_for_instance
             updated = ProviderAccount(
                 account_id=existing.account_id,
                 instance_id=existing.instance_id,
                 display_label=existing.display_label if display_label is None else display_label,
                 auth_kind=existing.auth_kind,
                 bound_origin=existing.bound_origin,
+                bound_endpoint=existing.bound_endpoint,
                 binding_state=existing.binding_state,
                 secret_ref=existing.secret_ref,
                 retained_secret_refs=existing.retained_secret_refs,
@@ -2461,6 +3518,7 @@ class ApiProviderRegistry:
                             display_label=acct.display_label,
                             auth_kind=acct.auth_kind,
                             bound_origin=acct.bound_origin,
+                            bound_endpoint=acct.bound_endpoint,
                             binding_state=acct.binding_state,
                             secret_ref=acct.secret_ref,
                             retained_secret_refs=acct.retained_secret_refs,
@@ -2485,6 +3543,7 @@ class ApiProviderRegistry:
         *,
         new_raw_secret: str,
         allow_origin_rebind: bool = False,
+        allow_endpoint_rebind: bool = False,
         enable_after_rebind: bool = False,
         expected_revision: int | None = None,
     ) -> tuple[ProviderAccount, RegistrySnapshot]:
@@ -2492,10 +3551,16 @@ class ApiProviderRegistry:
 
         - NEVER deletes the previous secret version automatically (previous ref moves to
           `retained_secret_refs` so active/retained Phase 1C runs remain resolvable).
-        - If the instance's `canonical_origin` changed, requires explicit `allow_origin_rebind=True`.
+        - If the instance's `canonical_origin` or approved endpoint tuple changed (or
+          upgrading a legacy Phase 1A account lacking `bound_endpoint`), requires explicit
+          `allow_origin_rebind=True` or `allow_endpoint_rebind=True`.
         """
         store = self._require_secret_store()
         validate_secret_value(new_raw_secret)
+        _require_bool(allow_origin_rebind, "allow_origin_rebind")
+        _require_bool(allow_endpoint_rebind, "allow_endpoint_rebind")
+        _require_bool(enable_after_rebind, "enable_after_rebind")
+        rebind_authorized = bool(allow_origin_rebind or allow_endpoint_rebind)
 
         with self._locked():
             current, _ = self._read_current_unlocked()
@@ -2507,10 +3572,21 @@ class ApiProviderRegistry:
             if instance is None:
                 raise RegistryCorruptError("dangling_account_instance", "Account's provider instance is missing.")
 
-            if existing.bound_origin != instance.canonical_origin and not allow_origin_rebind:
+            binding = instance.approved_endpoint_binding
+            origin_differs = existing.bound_origin != instance.canonical_origin
+            endpoint_differs = (
+                existing.bound_endpoint != binding
+                or existing.secret_ref.bound_endpoint_sha256 != binding.binding_sha256()
+            )
+            if origin_differs and not rebind_authorized:
                 raise RegistryConflictError(
                     "origin_rebind_not_authorized",
                     "Account bound_origin differs from instance canonical_origin; pass allow_origin_rebind=True explicitly.",
+                )
+            if endpoint_differs and not rebind_authorized:
+                raise RegistryConflictError(
+                    "endpoint_rebind_not_authorized",
+                    "Account approved endpoint binding differs from instance endpoint tuple; pass allow_endpoint_rebind=True explicitly.",
                 )
             if len(existing.retained_secret_refs) >= MAX_RETAINED_SECRET_VERSIONS_PER_ACCOUNT:
                 raise RegistryLimitError(
@@ -2521,24 +3597,27 @@ class ApiProviderRegistry:
             now = self._clock()
             updated_holder: list[ProviderAccount] = []
 
-            def _rotate_secret() -> SecretRef:
-                return store.rotate_secret(
+            def _prepare_rotate() -> PreparedSecretWrite:
+                return store.prepare_secret_rotate(
                     previous_ref=existing.secret_ref,
                     expected_instance_id=instance.instance_id,
                     expected_account_id=existing.account_id,
                     bound_origin=instance.canonical_origin,
+                    bound_endpoint=binding,
                     new_raw_secret=new_raw_secret,
                     allow_origin_rebind=allow_origin_rebind,
+                    allow_endpoint_rebind=allow_endpoint_rebind,
                 )
 
             def _build_next(cur: RegistrySnapshot, new_ref: SecretRef) -> RegistrySnapshot:
-                new_enabled = True if (allow_origin_rebind and enable_after_rebind) else existing.enabled
+                new_enabled = True if (rebind_authorized and enable_after_rebind) else existing.enabled
                 updated = ProviderAccount(
                     account_id=existing.account_id,
                     instance_id=existing.instance_id,
                     display_label=existing.display_label,
                     auth_kind=existing.auth_kind,
                     bound_origin=instance.canonical_origin,
+                    bound_endpoint=binding,
                     binding_state="bound",
                     secret_ref=new_ref,
                     retained_secret_refs=(*existing.retained_secret_refs, existing.secret_ref),
@@ -2559,7 +3638,13 @@ class ApiProviderRegistry:
                 return self._next_snapshot(cur, accounts=new_accounts)
 
             _, nxt = self._coordinated_secret_commit(
-                create_new_secret_fn=_rotate_secret,
+                operation_kind="rotate_account_secret",
+                instance_id=instance.instance_id,
+                account_id=existing.account_id,
+                bound_origin=instance.canonical_origin,
+                bound_endpoint_sha256=binding.binding_sha256(),
+                old_secret_ref=existing.secret_ref,
+                prepare_new_secret_fn=_prepare_rotate,
                 build_next_snapshot_fn=_build_next,
                 current=current,
             )
@@ -2618,8 +3703,24 @@ class ApiProviderRegistry:
                 catalog=tuple(c for c in current.catalog if c.account_id != account_id),
             )
             self._atomic_commit_unlocked(nxt)
+            cleanup_op_id: str | None = None
+            if purge_secrets and all_refs:
+                cleanup_op_id = self._record_pending_delete_journal_unlocked(
+                    operation_kind="delete_secret_cleanup",
+                    expected_revision=current.revision,
+                    target_revision=nxt.revision,
+                    instance_id=existing.instance_id,
+                    account_id=existing.account_id,
+                    bound_origin=existing.bound_origin,
+                    bound_endpoint_sha256=existing.secret_ref.bound_endpoint_sha256,
+                    refs=all_refs,
+                )
 
-        outcome = self._execute_post_delete_cleanup(all_refs, purge_secrets=purge_secrets)
+        outcome = self._execute_post_delete_cleanup(
+            all_refs,
+            purge_secrets=purge_secrets,
+            cleanup_op_id=cleanup_op_id,
+        )
         return outcome, nxt
 
     def purge_retained_secret_version(
@@ -2663,6 +3764,7 @@ class ApiProviderRegistry:
                 display_label=existing.display_label,
                 auth_kind=existing.auth_kind,
                 bound_origin=existing.bound_origin,
+                bound_endpoint=existing.bound_endpoint,
                 binding_state=existing.binding_state,
                 secret_ref=existing.secret_ref,
                 retained_secret_refs=tuple(
@@ -2680,6 +3782,16 @@ class ApiProviderRegistry:
                 accounts=tuple(updated if a.account_id == account_id else a for a in current.accounts),
             )
             self._atomic_commit_unlocked(nxt)
+            cleanup_op_id = self._record_pending_delete_journal_unlocked(
+                operation_kind="purge_retained_secret",
+                expected_revision=current.revision,
+                target_revision=nxt.revision,
+                instance_id=target_ref.instance_id,
+                account_id=target_ref.account_id,
+                bound_origin=target_ref.bound_origin,
+                bound_endpoint_sha256=target_ref.bound_endpoint_sha256,
+                refs=(target_ref,),
+            )
 
         # Delete ONLY this exact bound version from SecretStore
         try:
@@ -2688,9 +3800,13 @@ class ApiProviderRegistry:
                 expected_instance_id=target_ref.instance_id,
                 expected_account_id=target_ref.account_id,
                 expected_origin=target_ref.bound_origin,
+                expected_endpoint_sha256=target_ref.bound_endpoint_sha256,
             )
+            with self._locked():
+                self._remove_journal_entry_unlocked(cleanup_op_id)
             return CleanupOutcome(status="purged", purged_refs=(target_ref,)), nxt
         except SecretStoreError as exc:
+            self._mark_delete_journal_failed(cleanup_op_id, remaining_refs=(target_ref,), error_code=exc.code)
             return (
                 CleanupOutcome(
                     status="cleanup_failed_reconciliation_required",
@@ -2699,17 +3815,86 @@ class ApiProviderRegistry:
                             secret_ref=target_ref,
                             reason="secret_delete_failed_after_registry_commit",
                             error_code=exc.code,
+                            operation_id=cleanup_op_id,
                         ),
                     ),
                 ),
                 nxt,
             )
 
+    def _record_pending_delete_journal_unlocked(
+        self,
+        *,
+        operation_kind: str,
+        expected_revision: int,
+        target_revision: int,
+        instance_id: str,
+        account_id: str | None,
+        bound_origin: str | None,
+        bound_endpoint_sha256: str | None,
+        refs: tuple[SecretRef, ...],
+    ) -> str:
+        op_id = f"op_{secrets.token_hex(16)}"
+        now = self._clock()
+        entry = ReconciliationJournalEntry(
+            operation_id=op_id,
+            operation_kind=operation_kind,
+            expected_revision=expected_revision,
+            target_revision=target_revision,
+            instance_id=instance_id,
+            account_id=account_id,
+            bound_origin=bound_origin,
+            bound_endpoint_sha256=bound_endpoint_sha256,
+            old_secret_ref=None,
+            new_secret_ref=None,
+            delete_secret_refs=tuple(r.to_identity() for r in refs),
+            phase="pending_secret_delete",
+            commit_certainty="confirmed_committed",
+            created_at_utc=now,
+            updated_at_utc=now,
+            last_error_code=None,
+        )
+        self._upsert_journal_entry_unlocked(entry)
+        return op_id
+
+    def _mark_delete_journal_failed(
+        self,
+        operation_id: str,
+        *,
+        remaining_refs: tuple[SecretRef, ...],
+        error_code: str,
+    ) -> None:
+        with self._locked():
+            existing, _ = self._read_journal_unlocked()
+            target = next((e for e in existing if e.operation_id == operation_id), None)
+            if target is None:
+                return
+            updated = ReconciliationJournalEntry(
+                operation_id=target.operation_id,
+                operation_kind=target.operation_kind,
+                expected_revision=target.expected_revision,
+                target_revision=target.target_revision,
+                instance_id=target.instance_id,
+                account_id=target.account_id,
+                bound_origin=target.bound_origin,
+                bound_endpoint_sha256=target.bound_endpoint_sha256,
+                old_secret_ref=None,
+                new_secret_ref=None,
+                delete_secret_refs=tuple(r.to_identity() for r in remaining_refs),
+                phase="cleanup_failed",
+                commit_certainty=target.commit_certainty,
+                created_at_utc=target.created_at_utc,
+                updated_at_utc=self._clock(),
+                last_error_code=error_code,
+            )
+            self._upsert_journal_entry_unlocked(updated)
+
     def _execute_post_delete_cleanup(
         self,
         refs: tuple[SecretRef, ...],
         *,
         purge_secrets: bool,
+        cleanup_op_id: str | None = None,
     ) -> CleanupOutcome:
         if not refs:
             return CleanupOutcome(status="purged")
@@ -2718,6 +3903,8 @@ class ApiProviderRegistry:
         store = self._require_secret_store()
         purged: list[SecretRef] = []
         pending: list[PendingSecretReconciliation] = []
+        remaining_refs: list[SecretRef] = []
+        last_error_code: str | None = None
         for ref in refs:
             try:
                 store.delete_secret_version(
@@ -2725,22 +3912,35 @@ class ApiProviderRegistry:
                     expected_instance_id=ref.instance_id,
                     expected_account_id=ref.account_id,
                     expected_origin=ref.bound_origin,
+                    expected_endpoint_sha256=ref.bound_endpoint_sha256,
                 )
                 purged.append(ref)
             except SecretStoreError as exc:
+                last_error_code = exc.code
+                remaining_refs.append(ref)
                 pending.append(
                     PendingSecretReconciliation(
                         secret_ref=ref,
                         reason="post_delete_secret_cleanup_failed",
                         error_code=exc.code,
+                        operation_id=cleanup_op_id,
                     )
                 )
         if pending:
+            if cleanup_op_id is not None and last_error_code is not None:
+                self._mark_delete_journal_failed(
+                    cleanup_op_id,
+                    remaining_refs=tuple(remaining_refs),
+                    error_code=last_error_code,
+                )
             return CleanupOutcome(
                 status="cleanup_failed_reconciliation_required",
                 purged_refs=tuple(purged),
                 pending_reconciliation=tuple(pending),
             )
+        if cleanup_op_id is not None:
+            with self._locked():
+                self._remove_journal_entry_unlocked(cleanup_op_id)
         return CleanupOutcome(status="purged", purged_refs=tuple(purged))
 
     def resolve_account_secret(
@@ -2749,9 +3949,10 @@ class ApiProviderRegistry:
         instance_id: str,
         account_id: str,
         expected_origin: str | None = None,
+        expected_endpoint: ApprovedEndpointBinding | None = None,
         snapshot: RegistrySnapshot | None = None,
     ) -> SecretLease:
-        """Resolve an active account's secret ONLY after strict instance/account/origin verification."""
+        """Resolve an active account's secret ONLY after strict instance/account/endpoint-tuple verification."""
         store = self._require_secret_store()
         snap = snapshot if snapshot is not None else self.load_snapshot()
         instance = snap.get_instance(instance_id)
@@ -2768,17 +3969,38 @@ class ApiProviderRegistry:
                 "account_origin_rebind_required",
                 "Account credential is not bound to the instance's current origin; explicit rebind required.",
             )
+        inst_binding = instance.approved_endpoint_binding
+        if account.bound_endpoint is None or account.secret_ref.bound_endpoint_sha256 is None:
+            raise SecretBindingMismatchError(
+                "account_endpoint_binding_rebind_required",
+                "Legacy account credential lacks full approved endpoint tuple binding; explicit rebind required.",
+            )
+        if (
+            account.bound_endpoint != inst_binding
+            or account.secret_ref.bound_endpoint_sha256 != inst_binding.binding_sha256()
+        ):
+            raise SecretBindingMismatchError(
+                "account_endpoint_binding_mismatch",
+                "Account credential binding does not match instance approved endpoint tuple; explicit rebind required.",
+            )
         target_origin = instance.canonical_origin if expected_origin is None else expected_origin
         if target_origin != instance.canonical_origin:
             raise SecretBindingMismatchError(
                 "origin_mismatch",
                 "Requested origin does not match provider instance canonical_origin.",
             )
+        target_endpoint = inst_binding if expected_endpoint is None else expected_endpoint
+        if target_endpoint != inst_binding:
+            raise SecretBindingMismatchError(
+                "endpoint_binding_mismatch",
+                "Requested approved endpoint binding does not match provider instance endpoint tuple.",
+            )
         return store.lookup_secret(
             account.secret_ref,
             expected_instance_id=instance.instance_id,
             expected_account_id=account.account_id,
             expected_origin=target_origin,
+            expected_endpoint=target_endpoint,
             expected_version=account.secret_ref.version,
         )
 
@@ -2790,9 +4012,11 @@ class ApiProviderRegistry:
         secret_id: str,
         version: int,
         pinned_origin: str,
+        pinned_endpoint: ApprovedEndpointBinding | None = None,
+        pinned_endpoint_sha256: str | None = None,
         snapshot: RegistrySnapshot | None = None,
     ) -> SecretLease:
-        """Phase 1C contract: resolve a specific pinned secret version (active or retained) for its exact origin."""
+        """Phase 1C contract: resolve a specific pinned secret version (active or retained) for its exact endpoint."""
         store = self._require_secret_store()
         snap = snapshot if snapshot is not None else self.load_snapshot()
         account = snap.get_account(account_id)
@@ -2812,6 +4036,8 @@ class ApiProviderRegistry:
             expected_instance_id=instance_id,
             expected_account_id=account_id,
             expected_origin=pinned_origin,
+            expected_endpoint=pinned_endpoint,
+            expected_endpoint_sha256=pinned_endpoint_sha256,
             expected_version=version,
         )
 
@@ -2899,6 +4125,13 @@ class ApiProviderRegistry:
             elif capabilities is not None or policy_limits is not None or pricing is not None or display_name is not None:
                 new_override = True
 
+            new_caps = existing.capabilities if capabilities is None else capabilities
+            new_policy = existing.policy_limits if policy_limits is None else policy_limits
+            if capabilities is None and policy_limits is None:
+                next_compat = existing.policy_compatibility_state
+            else:
+                next_compat = "compatible"
+
             updated = ModelCatalogEntry(
                 catalog_entry_id=existing.catalog_entry_id,
                 instance_id=existing.instance_id,
@@ -2910,11 +4143,12 @@ class ApiProviderRegistry:
                 discovery_generation=existing.discovery_generation,
                 manual_override=new_override,
                 enabled_for_roles=existing.enabled_for_roles if enabled_for_roles is None else enabled_for_roles,
-                capabilities=existing.capabilities if capabilities is None else capabilities,
-                policy_limits=existing.policy_limits if policy_limits is None else policy_limits,
+                capabilities=new_caps,
+                policy_limits=new_policy,
                 pricing=existing.pricing if pricing is None else pricing,
                 first_observed_at_utc=existing.first_observed_at_utc,
                 last_observed_at_utc=existing.last_observed_at_utc,
+                policy_compatibility_state=next_compat,
             )
             nxt = self._next_snapshot(
                 current,
@@ -2948,18 +4182,26 @@ class ApiProviderRegistry:
         account_id: str,
         observations: Sequence[DiscoveredModelObservation],
         observed_at_utc: str | None = None,
+        catalog_complete: bool = True,
         expected_revision: int | None = None,
     ) -> RegistrySnapshot:
         """Offline merge contract for Phase 1B `GET /models` discovery results (scoped to one account).
 
         Invariants:
-        - Preserves exact case-sensitive `raw_model_id`.
+        - Preserves exact case-sensitive `raw_model_id` (NEVER truncated or case-folded).
+        - Sanitizes & bounds remote `display_name` safely to `MAX_MODEL_DISPLAY_NAME_CHARS`.
         - Never auto-populates fake 16384/1024 capacities or 0 pricing when omitted by remote.
-        - Preserves `user_declared` / `probe_verified` capabilities and `manual_override` across refreshes.
-        - Marks previously discovered models absent from `observations` as `missing_from_remote`
-          without deleting or auto-replacing them.
+        - Preserves `user_declared` / `probe_verified` capabilities, `manual_override`, and user
+          `policy_limits` across refreshes: if remote lowers a capability limit below an existing
+          policy limit, does NOT fail the entire catalog batch or silently mutate user policy;
+          stores the lowered remote limit + `policy_compatibility_state='policy_exceeds_remote_capacity'`
+          so production admission fails closed.
+        - When `catalog_complete=True`, marks previously discovered models absent from `observations`
+          as `missing_from_remote` without deleting or auto-replacing them. When `catalog_complete=False`
+          (e.g. unsupported/truncated pagination), preserves existing models without marking them missing.
         - Leaves `manual_exact_id` entries untouched by remote absence.
         """
+        _require_bool(catalog_complete, "catalog_complete")
         ts = self._clock() if observed_at_utc is None else observed_at_utc
         _require_iso_utc(ts, "observed_at_utc")
         assert ts is not None
@@ -2986,6 +4228,7 @@ class ApiProviderRegistry:
                 display_label=acct.display_label,
                 auth_kind=acct.auth_kind,
                 bound_origin=acct.bound_origin,
+                bound_endpoint=acct.bound_endpoint,
                 binding_state=acct.binding_state,
                 secret_ref=acct.secret_ref,
                 retained_secret_refs=acct.retained_secret_refs,
@@ -2997,6 +4240,7 @@ class ApiProviderRegistry:
                     last_success_at_utc=ts,
                     last_generation=new_gen,
                     last_error_code=None,
+                    last_catalog_complete=catalog_complete,
                 ),
                 created_at_utc=acct.created_at_utc,
                 updated_at_utc=ts,
@@ -3018,17 +4262,19 @@ class ApiProviderRegistry:
                     next_avail = entry.availability_state
                     if next_avail in ("missing_from_remote", "manual_unverified"):
                         next_avail = "discovered_live"
+                    next_compat = _compute_policy_compatibility_state(merged_caps, entry.policy_limits)
+                    safe_display_name = (
+                        entry.display_name
+                        if entry.manual_override or not obs.display_name
+                        else _sanitize_remote_display_name(obs.display_name, fallback_raw_model_id=entry.raw_model_id)
+                    )
                     new_catalog.append(
                         ModelCatalogEntry(
                             catalog_entry_id=entry.catalog_entry_id,
                             instance_id=entry.instance_id,
                             account_id=entry.account_id,
                             raw_model_id=entry.raw_model_id,
-                            display_name=(
-                                entry.display_name
-                                if entry.manual_override or not obs.display_name
-                                else obs.display_name
-                            ),
+                            display_name=safe_display_name,
                             discovery_source=entry.discovery_source,
                             availability_state=next_avail,
                             discovery_generation=new_gen,
@@ -3039,14 +4285,17 @@ class ApiProviderRegistry:
                             pricing=merged_pricing,
                             first_observed_at_utc=entry.first_observed_at_utc,
                             last_observed_at_utc=ts,
+                            policy_compatibility_state=next_compat,
                         )
                     )
                 else:
                     # Absent from remote refresh: NEVER auto-delete or auto-replace!
+                    # Only mark missing_from_remote when the remote catalog snapshot was complete.
                     next_avail = entry.availability_state
-                    if entry.discovery_source == "remote_models_endpoint" and next_avail not in (
-                        "disabled_by_user",
-                        "missing_from_remote",
+                    if (
+                        catalog_complete
+                        and entry.discovery_source == "remote_models_endpoint"
+                        and next_avail not in ("disabled_by_user", "missing_from_remote")
                     ):
                         next_avail = "missing_from_remote"
                     new_catalog.append(
@@ -3066,6 +4315,7 @@ class ApiProviderRegistry:
                             pricing=entry.pricing,
                             first_observed_at_utc=entry.first_observed_at_utc,
                             last_observed_at_utc=entry.last_observed_at_utc,
+                            policy_compatibility_state=entry.policy_compatibility_state,
                         )
                     )
 
@@ -3074,13 +4324,14 @@ class ApiProviderRegistry:
                     continue
                 caps = _merge_remote_capabilities(ModelCapabilities(), obs)
                 prc = _merge_remote_pricing(ModelPricing(), obs)
+                safe_display_name = _sanitize_remote_display_name(obs.display_name, fallback_raw_model_id=raw_id)
                 new_catalog.append(
                     ModelCatalogEntry(
                         catalog_entry_id=f"cat_{secrets.token_hex(16)}",
                         instance_id=instance_id,
                         account_id=account_id,
                         raw_model_id=raw_id,
-                        display_name=obs.display_name or raw_id[:MAX_MODEL_DISPLAY_NAME_CHARS],
+                        display_name=safe_display_name,
                         discovery_source="remote_models_endpoint",
                         availability_state="discovered_live",
                         discovery_generation=new_gen,
@@ -3132,6 +4383,7 @@ class ApiProviderRegistry:
                 display_label=acct.display_label,
                 auth_kind=acct.auth_kind,
                 bound_origin=acct.bound_origin,
+                bound_endpoint=acct.bound_endpoint,
                 binding_state=acct.binding_state,
                 secret_ref=acct.secret_ref,
                 retained_secret_refs=acct.retained_secret_refs,
@@ -3143,6 +4395,7 @@ class ApiProviderRegistry:
                     last_success_at_utc=acct.catalog_refresh_state.last_success_at_utc,
                     last_generation=acct.catalog_refresh_state.last_generation,
                     last_error_code=safe_code,
+                    last_catalog_complete=acct.catalog_refresh_state.last_catalog_complete,
                 ),
                 created_at_utc=acct.created_at_utc,
                 updated_at_utc=ts,
@@ -3155,19 +4408,56 @@ class ApiProviderRegistry:
             return nxt
 
 
+def _compute_policy_compatibility_state(caps: ModelCapabilities, policy: ModelPolicyLimits) -> str:
+    if (
+        caps.context_window_tokens is not None
+        and policy.max_input_tokens_policy is not None
+        and policy.max_input_tokens_policy > caps.context_window_tokens
+    ):
+        return "policy_exceeds_remote_capacity"
+    if (
+        caps.max_output_tokens is not None
+        and policy.max_output_tokens_policy is not None
+        and policy.max_output_tokens_policy > caps.max_output_tokens
+    ):
+        return "policy_exceeds_remote_capacity"
+    return "compatible"
+
+
 def _merge_remote_capabilities(existing: ModelCapabilities, obs: DiscoveredModelObservation) -> ModelCapabilities:
-    """Apply remote-declared limits ONLY when existing provenance is weaker ('unknown' or 'remote_declared')."""
+    """Apply remote-declared limits ONLY when existing provenance is weaker ('unknown' or 'remote_declared').
+
+    Ignores invalid/contradictory remote optional capacity fields (keeping existing/unknown safely)
+    instead of letting one malformed remote metadata value abort the entire discovery batch.
+    """
     ctx = existing.context_window_tokens
     ctx_prov = existing.context_window_provenance
-    if obs.context_window_tokens is not None and ctx_prov in ("unknown", "remote_declared"):
+    if (
+        type(obs.context_window_tokens) is int
+        and MIN_CONTEXT_TOKENS <= obs.context_window_tokens <= MAX_CONTEXT_TOKENS
+        and ctx_prov in ("unknown", "remote_declared")
+    ):
         ctx = obs.context_window_tokens
         ctx_prov = "remote_declared"
 
     out = existing.max_output_tokens
     out_prov = existing.max_output_provenance
-    if obs.max_output_tokens is not None and out_prov in ("unknown", "remote_declared"):
+    if (
+        type(obs.max_output_tokens) is int
+        and MIN_OUTPUT_TOKENS <= obs.max_output_tokens <= MAX_OUTPUT_TOKENS
+        and out_prov in ("unknown", "remote_declared")
+    ):
         out = obs.max_output_tokens
         out_prov = "remote_declared"
+
+    # If remote metadata produces contradictory output >= context, do not trust the contradictory remote value.
+    if ctx is not None and out is not None and out >= ctx:
+        if out_prov == "remote_declared":
+            out = existing.max_output_tokens if existing.max_output_provenance != "remote_declared" else None
+            out_prov = existing.max_output_provenance if out is not None else "unknown"
+        if ctx is not None and out is not None and out >= ctx and ctx_prov == "remote_declared":
+            ctx = existing.context_window_tokens if existing.context_window_provenance != "remote_declared" else None
+            ctx_prov = existing.context_window_provenance if ctx is not None else "unknown"
 
     return ModelCapabilities(
         context_window_tokens=ctx,
@@ -3189,13 +4479,15 @@ def _merge_remote_pricing(existing: ModelPricing, obs: DiscoveredModelObservatio
     """Apply remote-declared pricing ONLY when existing provenance is 'unknown' or 'remote_declared'."""
     if existing.pricing_provenance not in ("unknown", "remote_declared"):
         return existing
-    if obs.input_per_million_micros is None and obs.output_per_million_micros is None:
+    in_p = obs.input_per_million_micros if (type(obs.input_per_million_micros) is int and obs.input_per_million_micros >= 0) else None
+    out_p = obs.output_per_million_micros if (type(obs.output_per_million_micros) is int and obs.output_per_million_micros >= 0) else None
+    if in_p is None and out_p is None:
         return existing
     return ModelPricing(
         pricing_provenance="remote_declared",
         currency="USD",
-        input_per_million_micros=obs.input_per_million_micros,
-        output_per_million_micros=obs.output_per_million_micros,
+        input_per_million_micros=in_p,
+        output_per_million_micros=out_p,
         cache_read_per_million_micros=existing.cache_read_per_million_micros,
         reasoning_per_million_micros=existing.reasoning_per_million_micros,
     )

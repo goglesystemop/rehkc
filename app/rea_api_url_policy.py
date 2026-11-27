@@ -14,7 +14,9 @@ Phase 1A scope and honest security boundary:
 from __future__ import annotations
 
 from dataclasses import dataclass
+import hashlib
 import ipaddress
+import json
 import re
 from typing import Any, Mapping
 from urllib.parse import urlsplit
@@ -72,6 +74,7 @@ _DENIED_IPV4_RESERVED = (
     ipaddress.IPv4Network("100.64.0.0/10"),   # Shared CGNAT (RFC 6598)
     ipaddress.IPv4Network("192.0.0.0/24"),    # IETF protocol assignments
     ipaddress.IPv4Network("192.0.2.0/24"),    # TEST-NET-1
+    ipaddress.IPv4Network("192.88.99.0/24"),  # Deprecated 6to4 relay anycast (RFC 7526)
     ipaddress.IPv4Network("198.18.0.0/15"),   # Benchmarking
     ipaddress.IPv4Network("198.51.100.0/24"), # TEST-NET-2
     ipaddress.IPv4Network("203.0.113.0/24"),  # TEST-NET-3
@@ -87,16 +90,24 @@ _DENIED_IPV6_METADATA = (
     ipaddress.IPv6Network("fe80::/10"),        # Link-local
     ipaddress.IPv6Network("fd00:ec2::254/128"),  # AWS IMDSv2 IPv6 endpoint
 )
+_IPV6_DEPRECATED_V4_COMPAT = ipaddress.IPv6Network("::/96")          # RFC 4291 deprecated IPv4-compatible (checked after ::/128 and ::1/128)
+_IPV6_SIIT_V4_TRANSLATED = ipaddress.IPv6Network("::ffff:0:0:0/96")  # RFC 2765 SIIT IPv4-translated
+_IPV6_GLOBAL_UNICAST = ipaddress.IPv6Network("2000::/3")             # IANA global unicast allocation only
 _DENIED_IPV6_RESERVED = (
-    ipaddress.IPv6Network("::/128"),          # Unspecified
-    ipaddress.IPv6Network("64:ff9b::/96"),    # NAT64 well-known prefix
-    ipaddress.IPv6Network("64:ff9b:1::/48"),  # NAT64 local-use
-    ipaddress.IPv6Network("100::/64"),        # Discard-only
-    ipaddress.IPv6Network("2001::/32"),       # Teredo
-    ipaddress.IPv6Network("2001:2::/48"),     # Benchmarking
-    ipaddress.IPv6Network("2001:db8::/32"),   # Documentation
-    ipaddress.IPv6Network("2002::/16"),       # 6to4
-    ipaddress.IPv6Network("fec0::/10"),       # Deprecated site-local
+    _IPV6_DEPRECATED_V4_COMPAT,
+    _IPV6_SIIT_V4_TRANSLATED,
+    ipaddress.IPv6Network("64:ff9b::/96"),    # NAT64 well-known prefix (RFC 6052)
+    ipaddress.IPv6Network("64:ff9b:1::/48"),  # NAT64 local-use (RFC 8215)
+    ipaddress.IPv6Network("100::/64"),        # Discard-only (RFC 6666)
+    ipaddress.IPv6Network("2001::/32"),       # Teredo (RFC 4380)
+    ipaddress.IPv6Network("2001:2::/48"),     # Benchmarking (RFC 5180)
+    ipaddress.IPv6Network("2001:10::/28"),    # Deprecated ORCHID (RFC 4843)
+    ipaddress.IPv6Network("2001:20::/28"),    # ORCHIDv2 (RFC 7343)
+    ipaddress.IPv6Network("2001:db8::/32"),   # Documentation (RFC 3849)
+    ipaddress.IPv6Network("3fff::/20"),       # Documentation (RFC 9637)
+    ipaddress.IPv6Network("2002::/16"),       # 6to4 (RFC 3056)
+    ipaddress.IPv6Network("5f00::/16"),       # SRv6 (RFC 9602)
+    ipaddress.IPv6Network("fec0::/10"),       # Deprecated site-local (RFC 3879)
 )
 _PRIVATE_LAN_IPV6 = (
     ipaddress.IPv6Network("fc00::/7"),        # RFC 4193 ULA (excluding fd00:ec2::254 checked above)
@@ -276,6 +287,82 @@ class ValidatedEndpoint:
     ip_classification: IpClassification | None
 
 
+@dataclass(frozen=True)
+class ApprovedEndpointBinding:
+    """Canonical approved endpoint tuple for credential binding and transport pinning.
+
+    Binds credentials to the complete security scope `(canonical_origin, base_path,
+    endpoint_paths, network_policy)` so changing host, port, scheme, tenant base_path,
+    endpoint_paths, or local/TLS scope requires explicit rebinding.
+    """
+
+    canonical_origin: str
+    base_path: str
+    endpoint_paths: EndpointPaths
+    network_policy: NetworkPolicy
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.endpoint_paths, EndpointPaths):
+            raise UrlPolicyError("invalid_endpoint_paths", "endpoint_paths must be an EndpointPaths instance")
+        if not isinstance(self.network_policy, NetworkPolicy):
+            raise UrlPolicyError("invalid_network_policy", "network_policy must be a NetworkPolicy instance")
+        canon_origin = validate_canonical_origin(self.canonical_origin)
+        norm_base_path = _validate_and_normalize_path(self.base_path, field_name="base_path", allow_empty=True)
+        if self.base_path != norm_base_path:
+            raise UrlPolicyError("noncanonical_endpoint_binding", "base_path must already be normalized")
+        validated = validate_base_url(f"{canon_origin}{norm_base_path}", self.network_policy)
+        if validated.canonical_origin != canon_origin or validated.base_path != norm_base_path:
+            raise UrlPolicyError(
+                "noncanonical_endpoint_binding",
+                "ApprovedEndpointBinding does not match canonical validated endpoint",
+            )
+
+    @property
+    def canonical_base_url(self) -> str:
+        return f"{self.canonical_origin}{self.base_path}"
+
+    def binding_sha256(self) -> str:
+        canonical_json = json.dumps(self.to_dict(), sort_keys=True, separators=(",", ":"))
+        return hashlib.sha256(f"ankare-endpoint-binding-v1:{canonical_json}".encode("utf-8")).hexdigest()
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "canonical_origin": self.canonical_origin,
+            "base_path": self.base_path,
+            "endpoint_paths": self.endpoint_paths.to_dict(),
+            "network_policy": self.network_policy.to_dict(),
+        }
+
+    @classmethod
+    def from_dict(cls, raw: Mapping[str, Any]) -> "ApprovedEndpointBinding":
+        if not isinstance(raw, Mapping):
+            raise UrlPolicyError("invalid_endpoint_binding", "bound_endpoint must be a mapping")
+        expected = {"canonical_origin", "base_path", "endpoint_paths", "network_policy"}
+        if set(raw.keys()) != expected:
+            raise UrlPolicyError("invalid_endpoint_binding", "bound_endpoint has missing or unexpected fields")
+        return cls(
+            canonical_origin=raw["canonical_origin"],
+            base_path=raw["base_path"],
+            endpoint_paths=EndpointPaths.from_dict(raw["endpoint_paths"]),
+            network_policy=NetworkPolicy.from_dict(raw["network_policy"]),
+        )
+
+    @classmethod
+    def from_validated(
+        cls,
+        validated: ValidatedEndpoint,
+        *,
+        endpoint_paths: EndpointPaths,
+        network_policy: NetworkPolicy,
+    ) -> "ApprovedEndpointBinding":
+        return cls(
+            canonical_origin=validated.canonical_origin,
+            base_path=validated.base_path,
+            endpoint_paths=endpoint_paths,
+            network_policy=network_policy,
+        )
+
+
 def _reject_control_and_unsafe_chars(raw: str, *, field_name: str) -> None:
     if not isinstance(raw, str) or not raw:
         raise UrlPolicyError("invalid_url_type", f"{field_name} must be a non-empty string")
@@ -447,33 +534,66 @@ def classify_ip_address(value: str | ipaddress.IPv4Address | ipaddress.IPv6Addre
             return IpClassification(canonical, "ipv6", "denied_metadata", was_mapped, "link_local_or_metadata_denied")
     if addr.is_unspecified:
         return IpClassification(canonical, "ipv6", "denied_unspecified", was_mapped, "unspecified_address_denied")
+    # Legitimate IPv6 loopback (::1/128) MUST be checked before deprecated IPv4-compatible ::/96.
+    if addr.is_loopback:
+        return IpClassification(canonical, "ipv6", "loopback", was_mapped, None)
     if addr.is_multicast:
         return IpClassification(canonical, "ipv6", "denied_multicast", was_mapped, "multicast_address_denied")
+    if addr in _IPV6_DEPRECATED_V4_COMPAT:
+        return IpClassification(
+            canonical, "ipv6", "denied_reserved", was_mapped, "deprecated_ipv4_compatible_ipv6_denied"
+        )
+    if addr in _IPV6_SIIT_V4_TRANSLATED:
+        return IpClassification(
+            canonical, "ipv6", "denied_reserved", was_mapped, "ipv4_translated_ipv6_denied"
+        )
     for net in _DENIED_IPV6_RESERVED:
         if addr in net:
             return IpClassification(canonical, "ipv6", "denied_reserved", was_mapped, "reserved_address_denied")
-    if addr.is_loopback:
-        return IpClassification(canonical, "ipv6", "loopback", was_mapped, None)
     for net in _PRIVATE_LAN_IPV6:
         if addr in net:
             return IpClassification(canonical, "ipv6", "private_lan", was_mapped, None)
-    if addr.is_global:
+    if addr in _IPV6_GLOBAL_UNICAST and addr.is_global:
         return IpClassification(canonical, "ipv6", "public", was_mapped, None)
     return IpClassification(canonical, "ipv6", "denied_reserved", was_mapped, "non_global_address_denied")
 
 
-def _enforce_ip_policy(classification: IpClassification, *, scheme: str, policy: NetworkPolicy) -> None:
+def _enforce_ip_policy(
+    classification: IpClassification,
+    *,
+    scheme: str,
+    policy: NetworkPolicy,
+    host_kind: str | None = None,
+    allow_ipv4_mapped: bool = False,
+) -> None:
     if classification.is_denied:
         raise UrlPolicyError(
             classification.deny_reason or "unsafe_ip_denied",
             f"Target IP category '{classification.category}' is unconditionally denied.",
         )
 
-    if classification.category == "loopback":
-        if policy.local_access_scope not in (LOCAL_ACCESS_SCOPE_LOOPBACK, LOCAL_ACCESS_SCOPE_PRIVATE_LAN):
+    if classification.was_ipv4_mapped and not allow_ipv4_mapped:
+        raise UrlPolicyError(
+            "ipv4_mapped_ipv6_denied",
+            "IPv4-mapped IPv6 peer address is rejected; canonical IPv4 or native IPv6 is required.",
+        )
+
+    if host_kind == "localhost" and classification.category != "loopback":
+        raise UrlPolicyError(
+            "localhost_must_resolve_to_loopback",
+            "Localhost hostname must resolve exclusively to a loopback IP address.",
+        )
+
+    if policy.local_access_scope == LOCAL_ACCESS_SCOPE_LOOPBACK:
+        if classification.category != "loopback":
+            if scheme == "http" and classification.category == "public":
+                raise UrlPolicyError(
+                    "public_http_denied",
+                    "Cleartext HTTP is unconditionally denied for public targets; HTTPS is required.",
+                )
             raise UrlPolicyError(
-                "local_access_not_permitted",
-                "Loopback target requires explicit local_access_scope ('loopback_only' or 'loopback_and_private_lan').",
+                "loopback_only_scope_violation",
+                "local_access_scope='loopback_only' permits loopback targets only (for both HTTP and HTTPS).",
             )
         if scheme == "http" and not policy.local_http_opt_in:
             raise UrlPolicyError(
@@ -482,20 +602,37 @@ def _enforce_ip_policy(classification: IpClassification, *, scheme: str, policy:
             )
         return
 
-    if classification.category == "private_lan":
-        if policy.local_access_scope != LOCAL_ACCESS_SCOPE_PRIVATE_LAN:
+    if policy.local_access_scope == LOCAL_ACCESS_SCOPE_PRIVATE_LAN:
+        if classification.category == "public":
+            if scheme == "http":
+                raise UrlPolicyError(
+                    "public_http_denied",
+                    "Cleartext HTTP is unconditionally denied for public targets; HTTPS is required.",
+                )
             raise UrlPolicyError(
-                "private_lan_access_not_permitted",
-                "Private LAN target requires explicit local_access_scope='loopback_and_private_lan'.",
+                "public_target_not_permitted_by_local_scope",
+                "local_access_scope='loopback_and_private_lan' permits loopback and private LAN targets only.",
             )
-        if scheme == "http" and not policy.local_http_opt_in:
-            raise UrlPolicyError(
-                "https_required",
-                "Cleartext HTTP to private LAN requires explicit local_http_opt_in=True.",
-            )
-        return
+        if classification.category in ("loopback", "private_lan"):
+            if scheme == "http" and not policy.local_http_opt_in:
+                raise UrlPolicyError(
+                    "https_required",
+                    "Cleartext HTTP to loopback/private LAN requires explicit local_http_opt_in=True.",
+                )
+            return
+        raise UrlPolicyError("unsafe_ip_denied", f"Unapproved IP category '{classification.category}'.")
 
-    # Public IP
+    # Public-only scope (local_access_scope == LOCAL_ACCESS_SCOPE_NONE)
+    if classification.category == "loopback":
+        raise UrlPolicyError(
+            "local_access_not_permitted",
+            "Loopback target requires explicit local_access_scope ('loopback_only' or 'loopback_and_private_lan').",
+        )
+    if classification.category == "private_lan":
+        raise UrlPolicyError(
+            "private_lan_access_not_permitted",
+            "Private LAN target requires explicit local_access_scope='loopback_and_private_lan'.",
+        )
     if scheme != "https":
         raise UrlPolicyError(
             "public_http_denied",
@@ -508,13 +645,66 @@ def validate_resolved_peer_ip(
     *,
     scheme: str,
     policy: NetworkPolicy,
+    host_kind: str | None = None,
 ) -> IpClassification:
     """Phase 1B runtime contract helper: validate every DNS-resolved and connected peer IP."""
     if scheme not in ("https", "http"):
         raise UrlPolicyError("unsupported_scheme", "Only 'https' and opt-in local 'http' schemes are supported")
     classification = classify_ip_address(ip_value)
-    _enforce_ip_policy(classification, scheme=scheme, policy=policy)
+    _enforce_ip_policy(classification, scheme=scheme, policy=policy, host_kind=host_kind)
     return classification
+
+
+def validate_canonical_origin(raw_origin: str) -> str:
+    """Validate that `raw_origin` is an exact canonical `scheme://host[:port]` with zero path/query/fragment/userinfo."""
+    _reject_control_and_unsafe_chars(raw_origin, field_name="bound_origin")
+    if len(raw_origin) > MAX_BASE_URL_CHARS:
+        raise UrlPolicyError("origin_too_long", f"bound_origin exceeds {MAX_BASE_URL_CHARS} characters")
+    if "?" in raw_origin:
+        raise UrlPolicyError("query_rejected", "bound_origin must not contain a query string")
+    if "#" in raw_origin:
+        raise UrlPolicyError("fragment_rejected", "bound_origin must not contain a fragment")
+    if "://" not in raw_origin:
+        raise UrlPolicyError("missing_scheme", "bound_origin must start with 'https://' or 'http://'")
+    raw_scheme, remainder = raw_origin.split("://", 1)
+    if raw_scheme not in ("https", "http"):
+        raise UrlPolicyError("unsupported_scheme", "bound_origin must use lowercase 'https' or 'http' scheme")
+    if "/" in remainder:
+        raise UrlPolicyError("path_rejected_in_origin", "bound_origin must not include a path or trailing '/'")
+    parts = urlsplit(raw_origin)
+    if parts.scheme != raw_scheme or parts.netloc != remainder or parts.path or parts.query or parts.fragment:
+        raise UrlPolicyError("malformed_origin", "Malformed or ambiguous canonical origin")
+
+    host, explicit_port, host_kind, ip_cls = _parse_authority(remainder)
+    if ip_cls is not None and ip_cls.is_denied:
+        raise UrlPolicyError(
+            ip_cls.deny_reason or "unsafe_ip_denied",
+            f"bound_origin IP category '{ip_cls.category}' is unconditionally denied.",
+        )
+    if raw_scheme == "http":
+        if ip_cls is not None:
+            if ip_cls.category not in ("loopback", "private_lan"):
+                raise UrlPolicyError("public_http_denied", "Cleartext HTTP origin is denied for public IP targets.")
+        elif host_kind != "localhost":
+            raise UrlPolicyError(
+                "public_or_ambiguous_http_hostname_denied",
+                "Cleartext HTTP origin is denied for non-localhost DNS hostnames.",
+            )
+
+    default_port = 443 if raw_scheme == "https" else 80
+    effective_port = default_port if explicit_port is None else explicit_port
+    host_for_origin = f"[{host}]" if host_kind == "ipv6" else host
+    expected_origin = (
+        f"{raw_scheme}://{host_for_origin}"
+        if effective_port == default_port
+        else f"{raw_scheme}://{host_for_origin}:{effective_port}"
+    )
+    if raw_origin != expected_origin:
+        raise UrlPolicyError(
+            "noncanonical_origin",
+            "bound_origin must already be in exact canonical lowercase scheme://host[:port] form without default port.",
+        )
+    return expected_origin
 
 
 def _looks_like_noncanonical_ip_literal(host: str) -> bool:
@@ -683,7 +873,7 @@ def validate_base_url(
         )
 
     if ip_cls is not None:
-        _enforce_ip_policy(ip_cls, scheme=scheme, policy=eff_policy)
+        _enforce_ip_policy(ip_cls, scheme=scheme, policy=eff_policy, host_kind=host_kind)
     elif host_kind == "localhost":
         if eff_policy.local_access_scope not in (LOCAL_ACCESS_SCOPE_LOOPBACK, LOCAL_ACCESS_SCOPE_PRIVATE_LAN):
             raise UrlPolicyError(
@@ -697,6 +887,11 @@ def validate_base_url(
             )
     else:
         # Arbitrary DNS hostname
+        if eff_policy.local_access_scope == LOCAL_ACCESS_SCOPE_LOOPBACK:
+            raise UrlPolicyError(
+                "loopback_only_scope_violation",
+                "local_access_scope='loopback_only' permits loopback literals or localhost only.",
+            )
         if scheme == "http":
             raise UrlPolicyError(
                 "public_or_ambiguous_http_hostname_denied",

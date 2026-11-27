@@ -420,11 +420,12 @@ class TestApiProviderRegistry(unittest.TestCase):
             inst, _ = reg.create_provider_instance(display_name="Provider A", base_url="https://origin-1.example.test/v1")
             acct, _ = reg.create_account(instance_id=inst.instance_id, display_label="Acct 1", raw_secret=CANARY_KEY_A1)
 
-            # Path change on SAME origin is allowed without invalidating credentials
-            same_origin_inst, _ = reg.update_provider_instance(
-                inst.instance_id, base_url="https://origin-1.example.test/v2"
-            )
-            self.assertEqual(same_origin_inst.canonical_origin, "https://origin-1.example.test")
+            # FINDING-P1A-02 strengthened contract: same-origin base_path change (/v1 -> /v2)
+            # MUST also refuse silent credential reuse without explicit invalidation/rebind!
+            old_binding = inst.approved_endpoint_binding
+            with self.assertRaises(RegistryConflictError) as ctx_path:
+                reg.update_provider_instance(inst.instance_id, base_url="https://origin-1.example.test/v2")
+            self.assertEqual(ctx_path.exception.code, "endpoint_binding_change_requires_explicit_rebind")
 
             # Origin change without explicit opt-in is REFUSED
             with self.assertRaises(RegistryConflictError) as ctx:
@@ -455,15 +456,17 @@ class TestApiProviderRegistry(unittest.TestCase):
                     secret_id=acct.secret_ref.secret_id,
                     version=1,
                     pinned_origin="https://origin-2.example.test",
+                    pinned_endpoint=changed_inst.approved_endpoint_binding,
                 )
 
-            # Historical pinned run on OLD origin can STILL resolve v1!
+            # Historical pinned run on OLD origin + OLD approved endpoint tuple can STILL resolve v1!
             with reg.resolve_pinned_secret_version(
                 instance_id=inst.instance_id,
                 account_id=acct.account_id,
                 secret_id=acct.secret_ref.secret_id,
                 version=1,
                 pinned_origin="https://origin-1.example.test",
+                pinned_endpoint=old_binding,
             ) as old_lease:
                 self.assertEqual(old_lease.reveal(), CANARY_KEY_A1)
 

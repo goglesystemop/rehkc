@@ -39,6 +39,12 @@ import threading
 import time
 from typing import Any, Callable, Mapping, Protocol, Sequence
 
+from rea_api_url_policy import (
+    ApprovedEndpointBinding,
+    UrlPolicyError,
+    validate_canonical_origin,
+)
+
 SECRET_REF_SCHEMA = "ankare.secret-ref/1"
 BACKEND_OS_KEYRING_LIBSECRET = "os_keyring_libsecret"
 BACKEND_OS_KEYRING_WIN_DPAPI = "os_keyring_win_dpapi"
@@ -144,11 +150,50 @@ def build_masked_hint(raw_secret: str) -> str:
     return f"****{tail}"
 
 
+def _require_canonical_origin(raw_origin: Any) -> str:
+    if not isinstance(raw_origin, str) or not raw_origin:
+        raise SecretValidationError("invalid_bound_origin", "bound_origin must be a canonical http(s) origin")
+    try:
+        return validate_canonical_origin(raw_origin)
+    except UrlPolicyError as exc:
+        raise SecretValidationError("invalid_bound_origin", f"bound_origin rejected: {exc.message}") from None
+
+
+def _resolve_endpoint_sha256(
+    *,
+    bound_origin: str,
+    bound_endpoint: ApprovedEndpointBinding | None = None,
+    bound_endpoint_sha256: str | None = None,
+) -> str | None:
+    if bound_endpoint is not None:
+        if not isinstance(bound_endpoint, ApprovedEndpointBinding):
+            raise SecretValidationError("invalid_endpoint_binding", "bound_endpoint must be an ApprovedEndpointBinding")
+        if bound_endpoint.canonical_origin != bound_origin:
+            raise SecretBindingMismatchError(
+                "secret_origin_mismatch",
+                "ApprovedEndpointBinding canonical_origin does not match bound_origin.",
+            )
+        computed = bound_endpoint.binding_sha256()
+        if bound_endpoint_sha256 is not None and bound_endpoint_sha256 != computed:
+            raise SecretBindingMismatchError(
+                "secret_endpoint_binding_mismatch",
+                "Provided bound_endpoint_sha256 does not match ApprovedEndpointBinding digest.",
+            )
+        return computed
+    if bound_endpoint_sha256 is not None:
+        if not isinstance(bound_endpoint_sha256, str) or not _SHA256_RE.fullmatch(bound_endpoint_sha256):
+            raise SecretValidationError(
+                "invalid_endpoint_binding",
+                "bound_endpoint_sha256 must be 64 lowercase hex characters.",
+            )
+        return bound_endpoint_sha256
+    return None
+
+
 def origin_binding_sha256(canonical_origin: str) -> str:
     """Deterministic SHA-256 digest of a canonical origin for keyring attribute binding."""
-    if not isinstance(canonical_origin, str) or not canonical_origin:
-        raise SecretValidationError("invalid_bound_origin", "bound_origin must be a non-empty canonical origin")
-    return hashlib.sha256(f"ankare-origin-v1:{canonical_origin}".encode("utf-8")).hexdigest()
+    canon = _require_canonical_origin(canonical_origin)
+    return hashlib.sha256(f"ankare-origin-v1:{canon}".encode("utf-8")).hexdigest()
 
 
 def compute_salted_secret_fingerprint(
@@ -158,6 +203,7 @@ def compute_salted_secret_fingerprint(
     bound_origin: str,
     raw_secret: str,
     fingerprint_salt: str,
+    bound_endpoint_sha256: str | None = None,
 ) -> str:
     """Compute a per-secret-version salted SHA-256 fingerprint for rotation/receipt attestation.
 
@@ -166,9 +212,14 @@ def compute_salted_secret_fingerprint(
     raw keys or allowing cross-registry unsalted hash correlation. This value is NEVER
     included in secret-free exports.
     """
-    payload = (
-        f"ankare-secret-fp-v1:{secret_id}:{version}:{bound_origin}:{fingerprint_salt}:{raw_secret}"
-    ).encode("utf-8")
+    if bound_endpoint_sha256 is None:
+        payload = (
+            f"ankare-secret-fp-v1:{secret_id}:{version}:{bound_origin}:{fingerprint_salt}:{raw_secret}"
+        ).encode("utf-8")
+    else:
+        payload = (
+            f"ankare-secret-fp-v2:{secret_id}:{version}:{bound_origin}:{bound_endpoint_sha256}:{fingerprint_salt}:{raw_secret}"
+        ).encode("utf-8")
     return hashlib.sha256(payload).hexdigest()
 
 
@@ -255,6 +306,83 @@ class SecretLease:
 
 
 @dataclass(frozen=True)
+class SecretRefIdentity:
+    """Secret-free, fingerprint-free opaque identity for durable reconciliation journal and exact delete."""
+
+    secret_id: str
+    version: int
+    backend: str
+    service_name: str
+    instance_id: str
+    account_id: str
+    bound_origin: str
+    bound_endpoint_sha256: str | None = None
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.secret_id, str) or not _SECRET_ID_RE.fullmatch(self.secret_id):
+            raise SecretValidationError("invalid_secret_id", "secret_id must match '^sec_[0-9a-f]{32}$'")
+        if type(self.version) is not int or self.version < 1:
+            raise SecretValidationError("invalid_secret_version", "secret version must be an integer >= 1")
+        if not isinstance(self.backend, str) or self.backend not in KNOWN_BACKEND_IDS:
+            raise SecretValidationError("unsupported_secret_backend", f"Unknown secret backend {self.backend!r}")
+        if not isinstance(self.service_name, str) or not _SERVICE_NAME_RE.fullmatch(self.service_name):
+            raise SecretValidationError("invalid_service_name", "service_name format is invalid")
+        if not isinstance(self.instance_id, str) or not _INSTANCE_ID_RE.fullmatch(self.instance_id):
+            raise SecretValidationError("invalid_instance_id", "instance_id format is invalid")
+        if not isinstance(self.account_id, str) or not _ACCOUNT_ID_RE.fullmatch(self.account_id):
+            raise SecretValidationError("invalid_account_id", "account_id format is invalid")
+        _require_canonical_origin(self.bound_origin)
+        if self.bound_endpoint_sha256 is not None:
+            if not isinstance(self.bound_endpoint_sha256, str) or not _SHA256_RE.fullmatch(self.bound_endpoint_sha256):
+                raise SecretValidationError(
+                    "invalid_endpoint_binding",
+                    "bound_endpoint_sha256 must be 64 lowercase hex chars or None",
+                )
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "secret_id": self.secret_id,
+            "version": self.version,
+            "backend": self.backend,
+            "service_name": self.service_name,
+            "instance_id": self.instance_id,
+            "account_id": self.account_id,
+            "bound_origin": self.bound_origin,
+            "bound_endpoint_sha256": self.bound_endpoint_sha256,
+        }
+
+    @classmethod
+    def from_dict(cls, raw: Mapping[str, Any]) -> "SecretRefIdentity":
+        if not isinstance(raw, Mapping):
+            raise SecretValidationError("invalid_secret_ref_identity", "secret_ref identity must be a mapping")
+        expected = {
+            "secret_id",
+            "version",
+            "backend",
+            "service_name",
+            "instance_id",
+            "account_id",
+            "bound_origin",
+            "bound_endpoint_sha256",
+        }
+        if set(raw.keys()) != expected:
+            raise SecretValidationError(
+                "invalid_secret_ref_identity",
+                "secret_ref identity has missing or unexpected fields",
+            )
+        return cls(
+            secret_id=raw["secret_id"],
+            version=raw["version"],
+            backend=raw["backend"],
+            service_name=raw["service_name"],
+            instance_id=raw["instance_id"],
+            account_id=raw["account_id"],
+            bound_origin=raw["bound_origin"],
+            bound_endpoint_sha256=raw["bound_endpoint_sha256"],
+        )
+
+
+@dataclass(frozen=True)
 class SecretRef:
     """Immutable, non-secret pointer persisted in registry.json (`ankare.secret-ref/1`)."""
 
@@ -270,6 +398,7 @@ class SecretRef:
     key_fingerprint_sha256: str
     created_at_utc: str
     schema: str = SECRET_REF_SCHEMA
+    bound_endpoint_sha256: str | None = None
 
     def __post_init__(self) -> None:
         if self.schema != SECRET_REF_SCHEMA:
@@ -286,10 +415,13 @@ class SecretRef:
             raise SecretValidationError("invalid_instance_id", "instance_id format is invalid")
         if not isinstance(self.account_id, str) or not _ACCOUNT_ID_RE.fullmatch(self.account_id):
             raise SecretValidationError("invalid_account_id", "account_id format is invalid")
-        if not isinstance(self.bound_origin, str) or not (
-            self.bound_origin.startswith("https://") or self.bound_origin.startswith("http://")
-        ):
-            raise SecretValidationError("invalid_bound_origin", "bound_origin must be a canonical http(s) origin")
+        _require_canonical_origin(self.bound_origin)
+        if self.bound_endpoint_sha256 is not None:
+            if not isinstance(self.bound_endpoint_sha256, str) or not _SHA256_RE.fullmatch(self.bound_endpoint_sha256):
+                raise SecretValidationError(
+                    "invalid_endpoint_binding",
+                    "bound_endpoint_sha256 must be 64 lowercase hex chars or None",
+                )
         if not isinstance(self.masked_hint, str) or not (
             self.masked_hint == "****REDACTED"
             or (
@@ -306,8 +438,20 @@ class SecretRef:
         if not isinstance(self.created_at_utc, str) or not self.created_at_utc:
             raise SecretValidationError("invalid_timestamp", "created_at_utc must be a non-empty string")
 
+    def to_identity(self) -> SecretRefIdentity:
+        return SecretRefIdentity(
+            secret_id=self.secret_id,
+            version=self.version,
+            backend=self.backend,
+            service_name=self.service_name,
+            instance_id=self.instance_id,
+            account_id=self.account_id,
+            bound_origin=self.bound_origin,
+            bound_endpoint_sha256=self.bound_endpoint_sha256,
+        )
+
     def to_dict(self) -> dict[str, Any]:
-        return {
+        out: dict[str, Any] = {
             "schema": self.schema,
             "secret_id": self.secret_id,
             "version": self.version,
@@ -321,12 +465,15 @@ class SecretRef:
             "key_fingerprint_sha256": self.key_fingerprint_sha256,
             "created_at_utc": self.created_at_utc,
         }
+        if self.bound_endpoint_sha256 is not None:
+            out["bound_endpoint_sha256"] = self.bound_endpoint_sha256
+        return out
 
     @classmethod
     def from_dict(cls, raw: Mapping[str, Any]) -> "SecretRef":
         if not isinstance(raw, Mapping):
             raise SecretValidationError("invalid_secret_ref", "secret_ref must be a mapping")
-        expected_keys = {
+        base_keys = {
             "schema",
             "secret_id",
             "version",
@@ -340,7 +487,8 @@ class SecretRef:
             "key_fingerprint_sha256",
             "created_at_utc",
         }
-        if set(raw.keys()) != expected_keys:
+        keys = set(raw.keys())
+        if keys != base_keys and keys != (base_keys | {"bound_endpoint_sha256"}):
             raise SecretValidationError("invalid_secret_ref", "secret_ref has missing or unexpected fields")
         return cls(
             schema=raw["schema"],
@@ -351,11 +499,49 @@ class SecretRef:
             instance_id=raw["instance_id"],
             account_id=raw["account_id"],
             bound_origin=raw["bound_origin"],
+            bound_endpoint_sha256=raw.get("bound_endpoint_sha256"),
             masked_hint=raw["masked_hint"],
             fingerprint_salt=raw["fingerprint_salt"],
             key_fingerprint_sha256=raw["key_fingerprint_sha256"],
             created_at_utc=raw["created_at_utc"],
         )
+
+
+class PreparedSecretWrite:
+    """In-memory staged secret write separating opaque ID/ref generation from OS keyring I/O.
+
+    Allows durable write-ahead intent recording BEFORE the backend store call executes.
+    `__repr__`/`__str__` NEVER reveal the raw secret value.
+    """
+
+    __slots__ = ("secret_ref", "_raw_secret", "_committed")
+
+    def __init__(self, secret_ref: SecretRef, raw_secret: str):
+        self.secret_ref = secret_ref
+        self._raw_secret: str | None = raw_secret
+        self._committed = False
+
+    def consume_raw_secret(self) -> str:
+        if self._committed or self._raw_secret is None:
+            raise SecretValidationError("prepared_write_consumed", "PreparedSecretWrite has already been committed or cleared.")
+        raw = self._raw_secret
+        self._raw_secret = None
+        self._committed = True
+        return raw
+
+    def discard(self) -> None:
+        self._raw_secret = None
+        self._committed = True
+
+    def __repr__(self) -> str:
+        state = "consumed" if self._committed else "staged"
+        return (
+            f"<PreparedSecretWrite secret_id={self.secret_ref.secret_id!r} "
+            f"version={self.secret_ref.version} state={state} value=[REDACTED]>"
+        )
+
+    def __str__(self) -> str:
+        return self.__repr__()
 
 
 @dataclass(frozen=True)
@@ -413,6 +599,7 @@ class SecretBackend(Protocol):
         instance_id: str,
         account_id: str,
         bound_origin: str,
+        bound_endpoint_sha256: str | None = None,
         raw_secret: str,
         label: str,
         cancel_event: threading.Event | None = None,
@@ -428,6 +615,7 @@ class SecretBackend(Protocol):
         instance_id: str,
         account_id: str,
         bound_origin: str,
+        bound_endpoint_sha256: str | None = None,
         cancel_event: threading.Event | None = None,
     ) -> str:
         ...
@@ -441,6 +629,7 @@ class SecretBackend(Protocol):
         instance_id: str,
         account_id: str,
         bound_origin: str,
+        bound_endpoint_sha256: str | None = None,
         cancel_event: threading.Event | None = None,
     ) -> None:
         ...
@@ -779,8 +968,9 @@ class LinuxLibsecretBackend:
         instance_id: str,
         account_id: str,
         bound_origin: str,
+        bound_endpoint_sha256: str | None = None,
     ) -> list[str]:
-        return [
+        attrs = [
             "service",
             service_name,
             "secret_id",
@@ -794,6 +984,9 @@ class LinuxLibsecretBackend:
             "origin_sha256",
             origin_binding_sha256(bound_origin),
         ]
+        if bound_endpoint_sha256 is not None:
+            attrs.extend(("endpoint_binding_sha256", bound_endpoint_sha256))
+        return attrs
 
     def store(
         self,
@@ -804,6 +997,7 @@ class LinuxLibsecretBackend:
         instance_id: str,
         account_id: str,
         bound_origin: str,
+        bound_endpoint_sha256: str | None = None,
         raw_secret: str,
         label: str,
         cancel_event: threading.Event | None = None,
@@ -822,6 +1016,7 @@ class LinuxLibsecretBackend:
                 instance_id=instance_id,
                 account_id=account_id,
                 bound_origin=bound_origin,
+                bound_endpoint_sha256=bound_endpoint_sha256,
             ),
         ]
         try:
@@ -853,6 +1048,7 @@ class LinuxLibsecretBackend:
         instance_id: str,
         account_id: str,
         bound_origin: str,
+        bound_endpoint_sha256: str | None = None,
         cancel_event: threading.Event | None = None,
     ) -> str:
         exe, env = self._require_ready_env()
@@ -866,6 +1062,7 @@ class LinuxLibsecretBackend:
                 instance_id=instance_id,
                 account_id=account_id,
                 bound_origin=bound_origin,
+                bound_endpoint_sha256=bound_endpoint_sha256,
             ),
         ]
         try:
@@ -920,6 +1117,7 @@ class LinuxLibsecretBackend:
         instance_id: str,
         account_id: str,
         bound_origin: str,
+        bound_endpoint_sha256: str | None = None,
         cancel_event: threading.Event | None = None,
     ) -> None:
         exe, env = self._require_ready_env()
@@ -933,6 +1131,7 @@ class LinuxLibsecretBackend:
                 instance_id=instance_id,
                 account_id=account_id,
                 bound_origin=bound_origin,
+                bound_endpoint_sha256=bound_endpoint_sha256,
             ),
         ]
         try:
@@ -1061,6 +1260,110 @@ class SecretStore:
     def availability(self) -> BackendAvailability:
         return self._backend.check_availability()
 
+    def prepare_secret_create(
+        self,
+        *,
+        instance_id: str,
+        account_id: str,
+        bound_origin: str,
+        raw_secret: str,
+        bound_endpoint: ApprovedEndpointBinding | None = None,
+        bound_endpoint_sha256: str | None = None,
+    ) -> PreparedSecretWrite:
+        """Stage a brand-new version-1 SecretRef WITHOUT touching the OS keyring yet."""
+        validate_secret_value(raw_secret)
+        canon_origin = _require_canonical_origin(bound_origin)
+        ep_sha = _resolve_endpoint_sha256(
+            bound_origin=canon_origin,
+            bound_endpoint=bound_endpoint,
+            bound_endpoint_sha256=bound_endpoint_sha256,
+        )
+        secret_id = f"sec_{secrets.token_hex(16)}"
+        return self._prepare_version(
+            secret_id=secret_id,
+            version=1,
+            instance_id=instance_id,
+            account_id=account_id,
+            bound_origin=canon_origin,
+            bound_endpoint_sha256=ep_sha,
+            raw_secret=raw_secret,
+        )
+
+    def prepare_secret_rotate(
+        self,
+        *,
+        previous_ref: SecretRef,
+        expected_instance_id: str,
+        expected_account_id: str,
+        bound_origin: str,
+        new_raw_secret: str,
+        bound_endpoint: ApprovedEndpointBinding | None = None,
+        bound_endpoint_sha256: str | None = None,
+        allow_origin_rebind: bool = False,
+        allow_endpoint_rebind: bool = False,
+    ) -> PreparedSecretWrite:
+        """Stage a new immutable version (`version + 1`) WITHOUT touching the OS keyring yet."""
+        validate_secret_value(new_raw_secret)
+        if not isinstance(previous_ref, SecretRef):
+            raise SecretValidationError("invalid_secret_ref", "previous_ref must be a SecretRef")
+        canon_origin = _require_canonical_origin(bound_origin)
+        ep_sha = _resolve_endpoint_sha256(
+            bound_origin=canon_origin,
+            bound_endpoint=bound_endpoint,
+            bound_endpoint_sha256=bound_endpoint_sha256,
+        )
+        if previous_ref.instance_id != expected_instance_id or previous_ref.account_id != expected_account_id:
+            raise SecretBindingMismatchError(
+                "secret_binding_mismatch",
+                "Cannot rotate secret: previous_ref does not belong to expected instance/account.",
+            )
+        rebind_authorized = bool(allow_origin_rebind or allow_endpoint_rebind)
+        if previous_ref.bound_origin != canon_origin and not rebind_authorized:
+            raise SecretBindingMismatchError(
+                "origin_rebind_not_authorized",
+                "Cannot rotate secret across different origin without explicit allow_origin_rebind=True.",
+            )
+        if previous_ref.bound_endpoint_sha256 != ep_sha and not rebind_authorized:
+            raise SecretBindingMismatchError(
+                "endpoint_rebind_not_authorized",
+                "Cannot rotate secret across different approved endpoint binding without explicit rebind authorization.",
+            )
+        return self._prepare_version(
+            secret_id=previous_ref.secret_id,
+            version=previous_ref.version + 1,
+            instance_id=expected_instance_id,
+            account_id=expected_account_id,
+            bound_origin=canon_origin,
+            bound_endpoint_sha256=ep_sha,
+            raw_secret=new_raw_secret,
+        )
+
+    def commit_prepared_secret(
+        self,
+        prepared: PreparedSecretWrite,
+        *,
+        cancel_event: threading.Event | None = None,
+    ) -> SecretRef:
+        """Persist a previously staged `PreparedSecretWrite` into the OS keyring."""
+        if not isinstance(prepared, PreparedSecretWrite):
+            raise SecretValidationError("invalid_prepared_write", "Expected PreparedSecretWrite instance.")
+        ref = prepared.secret_ref
+        raw_secret = prepared.consume_raw_secret()
+        label = f"AnkaRe API Provider ({ref.secret_id} v{ref.version})"
+        self._backend.store(
+            service_name=ref.service_name,
+            secret_id=ref.secret_id,
+            version=ref.version,
+            instance_id=ref.instance_id,
+            account_id=ref.account_id,
+            bound_origin=ref.bound_origin,
+            bound_endpoint_sha256=ref.bound_endpoint_sha256,
+            raw_secret=raw_secret,
+            label=label,
+            cancel_event=cancel_event,
+        )
+        return ref
+
     def create_secret(
         self,
         *,
@@ -1068,20 +1371,20 @@ class SecretStore:
         account_id: str,
         bound_origin: str,
         raw_secret: str,
+        bound_endpoint: ApprovedEndpointBinding | None = None,
+        bound_endpoint_sha256: str | None = None,
         cancel_event: threading.Event | None = None,
     ) -> SecretRef:
         """Create a new cryptographically random opaque secret_id at version 1."""
-        validate_secret_value(raw_secret)
-        secret_id = f"sec_{secrets.token_hex(16)}"
-        return self._store_version(
-            secret_id=secret_id,
-            version=1,
+        prepared = self.prepare_secret_create(
             instance_id=instance_id,
             account_id=account_id,
             bound_origin=bound_origin,
             raw_secret=raw_secret,
-            cancel_event=cancel_event,
+            bound_endpoint=bound_endpoint,
+            bound_endpoint_sha256=bound_endpoint_sha256,
         )
+        return self.commit_prepared_secret(prepared, cancel_event=cancel_event)
 
     def rotate_secret(
         self,
@@ -1091,38 +1394,31 @@ class SecretStore:
         expected_account_id: str,
         bound_origin: str,
         new_raw_secret: str,
+        bound_endpoint: ApprovedEndpointBinding | None = None,
+        bound_endpoint_sha256: str | None = None,
         allow_origin_rebind: bool = False,
+        allow_endpoint_rebind: bool = False,
         cancel_event: threading.Event | None = None,
     ) -> SecretRef:
         """Store a new immutable version (`version + 1`) without deleting `previous_ref`.
 
-        If `bound_origin` differs from `previous_ref.bound_origin`, `allow_origin_rebind=True`
-        is required so origin changes cannot silently rebind credentials.
+        If `bound_origin` or `bound_endpoint` differs from `previous_ref`, explicit
+        `allow_origin_rebind=True` / `allow_endpoint_rebind=True` is required.
         """
-        validate_secret_value(new_raw_secret)
-        if not isinstance(previous_ref, SecretRef):
-            raise SecretValidationError("invalid_secret_ref", "previous_ref must be a SecretRef")
-        if previous_ref.instance_id != expected_instance_id or previous_ref.account_id != expected_account_id:
-            raise SecretBindingMismatchError(
-                "secret_binding_mismatch",
-                "Cannot rotate secret: previous_ref does not belong to expected instance/account.",
-            )
-        if previous_ref.bound_origin != bound_origin and not allow_origin_rebind:
-            raise SecretBindingMismatchError(
-                "origin_rebind_not_authorized",
-                "Cannot rotate secret across different origin without explicit allow_origin_rebind=True.",
-            )
-        return self._store_version(
-            secret_id=previous_ref.secret_id,
-            version=previous_ref.version + 1,
-            instance_id=expected_instance_id,
-            account_id=expected_account_id,
+        prepared = self.prepare_secret_rotate(
+            previous_ref=previous_ref,
+            expected_instance_id=expected_instance_id,
+            expected_account_id=expected_account_id,
             bound_origin=bound_origin,
-            raw_secret=new_raw_secret,
-            cancel_event=cancel_event,
+            new_raw_secret=new_raw_secret,
+            bound_endpoint=bound_endpoint,
+            bound_endpoint_sha256=bound_endpoint_sha256,
+            allow_origin_rebind=allow_origin_rebind,
+            allow_endpoint_rebind=allow_endpoint_rebind,
         )
+        return self.commit_prepared_secret(prepared, cancel_event=cancel_event)
 
-    def _store_version(
+    def _prepare_version(
         self,
         *,
         secret_id: str,
@@ -1130,9 +1426,9 @@ class SecretStore:
         instance_id: str,
         account_id: str,
         bound_origin: str,
+        bound_endpoint_sha256: str | None,
         raw_secret: str,
-        cancel_event: threading.Event | None = None,
-    ) -> SecretRef:
+    ) -> PreparedSecretWrite:
         salt = secrets.token_hex(16)
         ref = SecretRef(
             secret_id=secret_id,
@@ -1142,30 +1438,20 @@ class SecretStore:
             instance_id=instance_id,
             account_id=account_id,
             bound_origin=bound_origin,
+            bound_endpoint_sha256=bound_endpoint_sha256,
             masked_hint=build_masked_hint(raw_secret),
             fingerprint_salt=salt,
             key_fingerprint_sha256=compute_salted_secret_fingerprint(
                 secret_id=secret_id,
                 version=version,
                 bound_origin=bound_origin,
+                bound_endpoint_sha256=bound_endpoint_sha256,
                 raw_secret=raw_secret,
                 fingerprint_salt=salt,
             ),
             created_at_utc=self._clock(),
         )
-        label = f"AnkaRe API Provider ({secret_id} v{version})"
-        self._backend.store(
-            service_name=ref.service_name,
-            secret_id=ref.secret_id,
-            version=ref.version,
-            instance_id=ref.instance_id,
-            account_id=ref.account_id,
-            bound_origin=ref.bound_origin,
-            raw_secret=raw_secret,
-            label=label,
-            cancel_event=cancel_event,
-        )
-        return ref
+        return PreparedSecretWrite(ref, raw_secret)
 
     def lookup_secret(
         self,
@@ -1174,15 +1460,19 @@ class SecretStore:
         expected_instance_id: str,
         expected_account_id: str,
         expected_origin: str,
+        expected_endpoint: ApprovedEndpointBinding | None = None,
+        expected_endpoint_sha256: str | None = None,
         expected_version: int | None = None,
         cancel_event: threading.Event | None = None,
     ) -> SecretLease:
-        """Resolve a versioned secret ONLY after strict binding verification."""
+        """Resolve a versioned secret ONLY after strict origin and endpoint-tuple binding verification."""
         self._verify_ref_binding(
             secret_ref,
             expected_instance_id=expected_instance_id,
             expected_account_id=expected_account_id,
             expected_origin=expected_origin,
+            expected_endpoint=expected_endpoint,
+            expected_endpoint_sha256=expected_endpoint_sha256,
             expected_version=expected_version,
         )
         raw = self._backend.lookup(
@@ -1192,12 +1482,14 @@ class SecretStore:
             instance_id=secret_ref.instance_id,
             account_id=secret_ref.account_id,
             bound_origin=secret_ref.bound_origin,
+            bound_endpoint_sha256=secret_ref.bound_endpoint_sha256,
             cancel_event=cancel_event,
         )
         observed_fp = compute_salted_secret_fingerprint(
             secret_id=secret_ref.secret_id,
             version=secret_ref.version,
             bound_origin=secret_ref.bound_origin,
+            bound_endpoint_sha256=secret_ref.bound_endpoint_sha256,
             raw_secret=raw,
             fingerprint_salt=secret_ref.fingerprint_salt,
         )
@@ -1220,23 +1512,52 @@ class SecretStore:
         expected_instance_id: str,
         expected_account_id: str,
         expected_origin: str,
+        expected_endpoint: ApprovedEndpointBinding | None = None,
+        expected_endpoint_sha256: str | None = None,
         cancel_event: threading.Event | None = None,
     ) -> None:
         """Delete ONE exact, fully-bound secret version. Never enumerates or wildcard-deletes."""
-        self._verify_ref_binding(
-            secret_ref,
+        if not isinstance(secret_ref, SecretRef):
+            raise SecretValidationError("invalid_secret_ref", "secret_ref must be a SecretRef instance.")
+        self.delete_secret_by_identity(
+            secret_ref.to_identity(),
             expected_instance_id=expected_instance_id,
             expected_account_id=expected_account_id,
             expected_origin=expected_origin,
-            expected_version=secret_ref.version,
+            expected_endpoint=expected_endpoint,
+            expected_endpoint_sha256=expected_endpoint_sha256 if expected_endpoint_sha256 is not None else secret_ref.bound_endpoint_sha256,
+            cancel_event=cancel_event,
+        )
+
+    def delete_secret_by_identity(
+        self,
+        identity: SecretRefIdentity,
+        *,
+        expected_instance_id: str,
+        expected_account_id: str,
+        expected_origin: str,
+        expected_endpoint: ApprovedEndpointBinding | None = None,
+        expected_endpoint_sha256: str | None = None,
+        cancel_event: threading.Event | None = None,
+    ) -> None:
+        """Delete ONE exact secret version using its secret-free, fingerprint-free `SecretRefIdentity`."""
+        self._verify_identity_binding(
+            identity,
+            expected_instance_id=expected_instance_id,
+            expected_account_id=expected_account_id,
+            expected_origin=expected_origin,
+            expected_endpoint=expected_endpoint,
+            expected_endpoint_sha256=expected_endpoint_sha256,
+            expected_version=identity.version if isinstance(identity, SecretRefIdentity) else None,
         )
         self._backend.delete(
-            service_name=secret_ref.service_name,
-            secret_id=secret_ref.secret_id,
-            version=secret_ref.version,
-            instance_id=secret_ref.instance_id,
-            account_id=secret_ref.account_id,
-            bound_origin=secret_ref.bound_origin,
+            service_name=identity.service_name,
+            secret_id=identity.secret_id,
+            version=identity.version,
+            instance_id=identity.instance_id,
+            account_id=identity.account_id,
+            bound_origin=identity.bound_origin,
+            bound_endpoint_sha256=identity.bound_endpoint_sha256,
             cancel_event=cancel_event,
         )
 
@@ -1247,37 +1568,84 @@ class SecretStore:
         expected_instance_id: str,
         expected_account_id: str,
         expected_origin: str,
+        expected_endpoint: ApprovedEndpointBinding | None = None,
+        expected_endpoint_sha256: str | None = None,
         expected_version: int | None,
     ) -> None:
         if not isinstance(secret_ref, SecretRef):
             raise SecretValidationError("invalid_secret_ref", "secret_ref must be a SecretRef instance.")
-        if secret_ref.backend != self._backend.backend_id:
+        self._verify_identity_binding(
+            secret_ref.to_identity(),
+            expected_instance_id=expected_instance_id,
+            expected_account_id=expected_account_id,
+            expected_origin=expected_origin,
+            expected_endpoint=expected_endpoint,
+            expected_endpoint_sha256=expected_endpoint_sha256,
+            expected_version=expected_version,
+        )
+
+    def _verify_identity_binding(
+        self,
+        identity: SecretRefIdentity,
+        *,
+        expected_instance_id: str,
+        expected_account_id: str,
+        expected_origin: str,
+        expected_endpoint: ApprovedEndpointBinding | None = None,
+        expected_endpoint_sha256: str | None = None,
+        expected_version: int | None,
+    ) -> None:
+        if not isinstance(identity, SecretRefIdentity):
+            raise SecretValidationError("invalid_secret_ref_identity", "Expected a SecretRefIdentity instance.")
+        canon_origin = _require_canonical_origin(expected_origin)
+        expected_ep_sha = _resolve_endpoint_sha256(
+            bound_origin=canon_origin,
+            bound_endpoint=expected_endpoint,
+            bound_endpoint_sha256=expected_endpoint_sha256,
+        )
+        if identity.backend != self._backend.backend_id:
             raise SecretBindingMismatchError(
                 "secret_backend_mismatch",
-                f"SecretRef backend {secret_ref.backend!r} does not match active backend {self._backend.backend_id!r}.",
+                f"SecretRef backend {identity.backend!r} does not match active backend {self._backend.backend_id!r}.",
             )
-        if secret_ref.service_name != self._service_name:
+        if identity.service_name != self._service_name:
             raise SecretBindingMismatchError(
                 "secret_service_mismatch",
                 "SecretRef service_name does not match this SecretStore channel.",
             )
-        if secret_ref.instance_id != expected_instance_id:
+        if identity.instance_id != expected_instance_id:
             raise SecretBindingMismatchError(
                 "secret_instance_mismatch",
                 "SecretRef is bound to a different provider instance.",
             )
-        if secret_ref.account_id != expected_account_id:
+        if identity.account_id != expected_account_id:
             raise SecretBindingMismatchError(
                 "secret_account_mismatch",
                 "SecretRef is bound to a different account.",
             )
-        if secret_ref.bound_origin != expected_origin:
+        if identity.bound_origin != canon_origin:
             raise SecretBindingMismatchError(
                 "secret_origin_mismatch",
                 "SecretRef is bound to a different canonical origin; explicit rebind required.",
             )
-        if expected_version is not None and secret_ref.version != expected_version:
+        if expected_ep_sha is not None:
+            if identity.bound_endpoint_sha256 is None:
+                raise SecretBindingMismatchError(
+                    "secret_endpoint_binding_rebind_required",
+                    "Legacy SecretRef lacks full approved endpoint tuple binding; explicit rebind required.",
+                )
+            if identity.bound_endpoint_sha256 != expected_ep_sha:
+                raise SecretBindingMismatchError(
+                    "secret_endpoint_binding_mismatch",
+                    "SecretRef is bound to a different approved endpoint tuple (path/scope/policy); explicit rebind required.",
+                )
+        elif identity.bound_endpoint_sha256 is not None:
+            raise SecretBindingMismatchError(
+                "secret_endpoint_binding_required",
+                "Endpoint-bound SecretRef requires matching expected_endpoint or expected_endpoint_sha256.",
+            )
+        if expected_version is not None and identity.version != expected_version:
             raise SecretBindingMismatchError(
                 "secret_version_mismatch",
-                f"SecretRef version {secret_ref.version} does not match expected version {expected_version}.",
+                f"SecretRef version {identity.version} does not match expected version {expected_version}.",
             )
