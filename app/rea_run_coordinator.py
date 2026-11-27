@@ -78,8 +78,12 @@ class RunCoordinator:
         evidence.run_limits[self.run_id]=(4096,64*1024**2)
         if run_id is None:
             if not 1 <= wall_seconds <= 30*86400:raise ValueError('Wall budget must be 1 second–30 days')
-            self.journal.create(self.run_id,self.master.digest,
-                dict(path=str(self.master.path),wall_seconds=wall_seconds,configuration=config),self.config,budgets or {})
+            from rea_api_provider_runtime import coordinate_run_creation_with_api_registry
+            coordinate_run_creation_with_api_registry(
+                configuration,
+                lambda: self.journal.create(self.run_id,self.master.digest,
+                    dict(path=str(self.master.path),wall_seconds=wall_seconds,configuration=config),self.config,budgets or {}),
+            )
         else:
             row = self.journal.run(run_id)
             if row['state'] == 'cancelled':

@@ -3063,22 +3063,26 @@ class ApiProviderRegistry:
         Refuses deletion if `reference_guard` reports an active/retained run using the instance.
         Refuses destructive OS keyring deletion (`purge_secrets=True`) unless `reference_guard`
         authoritatively confirms `verified=True, in_use=False`.
+        Holds `registry.lock` across reference verification, registry commit, and secret cleanup
+        to prevent cross-process new-run pin races (GATE-1C-03).
         """
-        ref_check = self._reference_guard.is_instance_in_use(instance_id)
-        if ref_check.in_use:
-            raise RegistryActiveReferenceError(
-                "instance_in_use_by_run",
-                "Cannot delete provider instance while referenced by an active or retained run.",
-                active_run_ids=ref_check.active_run_ids,
-                retained_run_ids=ref_check.retained_run_ids,
-            )
-
+        from contextlib import nullcontext
+        scope_fn = getattr(self._reference_guard, "deleting_scope", None)
         with self._locked():
             current, _ = self._read_current_unlocked()
             self._check_expected_revision(current, expected_revision)
             existing = current.get_instance(instance_id)
             if existing is None:
                 raise RegistryNotFoundError("instance_not_found", f"Provider instance {instance_id!r} not found.")
+
+            ref_check = self._reference_guard.is_instance_in_use(instance_id)
+            if ref_check.in_use:
+                raise RegistryActiveReferenceError(
+                    "instance_in_use_by_run",
+                    "Cannot delete provider instance while referenced by an active or retained run.",
+                    active_run_ids=ref_check.active_run_ids,
+                    retained_run_ids=ref_check.retained_run_ids,
+                )
 
             inst_accounts = current.accounts_for_instance(instance_id)
             all_refs: list[SecretRef] = []
@@ -3100,15 +3104,16 @@ class ApiProviderRegistry:
                         "unverified_reference_guard",
                         "Destructive secret cleanup requires an authoritative verified reference guard.",
                     )
-                for ref in all_refs:
-                    ver_check = self._reference_guard.is_secret_version_in_use(ref.secret_id, ref.version)
-                    if not ver_check.verified or ver_check.in_use:
-                        raise RegistryActiveReferenceError(
-                            "secret_version_in_use_or_unverified",
-                            "Cannot purge secret version without verified non-use check.",
-                            active_run_ids=ver_check.active_run_ids,
-                            retained_run_ids=ver_check.retained_run_ids,
-                        )
+                with (scope_fn(instance_id=instance_id) if callable(scope_fn) else nullcontext()):
+                    for ref in all_refs:
+                        ver_check = self._reference_guard.is_secret_version_in_use(ref.secret_id, ref.version)
+                        if not ver_check.verified or ver_check.in_use:
+                            raise RegistryActiveReferenceError(
+                                "secret_version_in_use_or_unverified",
+                                "Cannot purge secret version without verified non-use check.",
+                                active_run_ids=ver_check.active_run_ids,
+                                retained_run_ids=ver_check.retained_run_ids,
+                            )
 
             nxt = self._next_snapshot(
                 current,
@@ -3129,12 +3134,11 @@ class ApiProviderRegistry:
                     bound_endpoint_sha256=existing.approved_endpoint_binding.binding_sha256(),
                     refs=tuple(all_refs),
                 )
-
-        outcome = self._execute_post_delete_cleanup(
-            tuple(all_refs),
-            purge_secrets=purge_secrets,
-            cleanup_op_id=cleanup_op_id,
-        )
+            outcome = self._execute_post_delete_cleanup_unlocked(
+                tuple(all_refs),
+                purge_secrets=purge_secrets,
+                cleanup_op_id=cleanup_op_id,
+            )
         return outcome, nxt
 
     # -----------------------------------------------------------------------
@@ -3662,7 +3666,11 @@ class ApiProviderRegistry:
         - Blocked if `reference_guard` reports active/retained run usage.
         - Does NOT destructively delete OS keyring secrets unless `purge_secrets=True` AND
           an authoritative `reference_guard` confirms `verified=True, in_use=False`.
+        - Holds `registry.lock` across reference verification, registry commit, and secret cleanup
+          to prevent cross-process new-run pin races (GATE-1C-03).
         """
+        from contextlib import nullcontext
+        scope_fn = getattr(self._reference_guard, "deleting_scope", None)
         with self._locked():
             current, _ = self._read_current_unlocked()
             self._check_expected_revision(current, expected_revision)
@@ -3687,15 +3695,16 @@ class ApiProviderRegistry:
                         "unverified_reference_guard",
                         "Destructive secret cleanup requires an authoritative verified reference guard.",
                     )
-                for ref in all_refs:
-                    ver_check = self._reference_guard.is_secret_version_in_use(ref.secret_id, ref.version)
-                    if not ver_check.verified or ver_check.in_use:
-                        raise RegistryActiveReferenceError(
-                            "secret_version_in_use_or_unverified",
-                            "Cannot purge secret version without verified non-use check.",
-                            active_run_ids=ver_check.active_run_ids,
-                            retained_run_ids=ver_check.retained_run_ids,
-                        )
+                with (scope_fn(instance_id=existing.instance_id, account_id=account_id) if callable(scope_fn) else nullcontext()):
+                    for ref in all_refs:
+                        ver_check = self._reference_guard.is_secret_version_in_use(ref.secret_id, ref.version)
+                        if not ver_check.verified or ver_check.in_use:
+                            raise RegistryActiveReferenceError(
+                                "secret_version_in_use_or_unverified",
+                                "Cannot purge secret version without verified non-use check.",
+                                active_run_ids=ver_check.active_run_ids,
+                                retained_run_ids=ver_check.retained_run_ids,
+                            )
 
             nxt = self._next_snapshot(
                 current,
@@ -3715,12 +3724,11 @@ class ApiProviderRegistry:
                     bound_endpoint_sha256=existing.secret_ref.bound_endpoint_sha256,
                     refs=all_refs,
                 )
-
-        outcome = self._execute_post_delete_cleanup(
-            all_refs,
-            purge_secrets=purge_secrets,
-            cleanup_op_id=cleanup_op_id,
-        )
+            outcome = self._execute_post_delete_cleanup_unlocked(
+                all_refs,
+                purge_secrets=purge_secrets,
+                cleanup_op_id=cleanup_op_id,
+            )
         return outcome, nxt
 
     def purge_retained_secret_version(
@@ -3731,17 +3739,12 @@ class ApiProviderRegistry:
         version: int,
         expected_revision: int | None = None,
     ) -> tuple[CleanupOutcome, RegistrySnapshot]:
-        """Explicitly purge ONE retained (non-active) secret version after authoritative reference check."""
-        store = self._require_secret_store()
-        ver_check = self._reference_guard.is_secret_version_in_use(secret_id, version)
-        if not ver_check.verified or ver_check.in_use:
-            raise RegistryActiveReferenceError(
-                "secret_version_in_use_or_unverified",
-                "Cannot purge retained secret version while referenced or without verified reference guard.",
-                active_run_ids=ver_check.active_run_ids,
-                retained_run_ids=ver_check.retained_run_ids,
-            )
+        """Explicitly purge ONE retained (non-active) secret version after authoritative reference check.
 
+        Holds `registry.lock` across reference verification, registry commit, and secret deletion
+        to prevent cross-process concurrent run pinning races (GATE-1C-03).
+        """
+        store = self._require_secret_store()
         with self._locked():
             current, _ = self._read_current_unlocked()
             self._check_expected_revision(current, expected_revision)
@@ -3756,6 +3759,15 @@ class ApiProviderRegistry:
             )
             if target_ref is None:
                 raise RegistryNotFoundError("retained_secret_not_found", "Retained secret version not found on account.")
+
+            ver_check = self._reference_guard.is_secret_version_in_use(secret_id, version)
+            if not ver_check.verified or ver_check.in_use:
+                raise RegistryActiveReferenceError(
+                    "secret_version_in_use_or_unverified",
+                    "Cannot purge retained secret version while referenced or without verified reference guard.",
+                    active_run_ids=ver_check.active_run_ids,
+                    retained_run_ids=ver_check.retained_run_ids,
+                )
 
             now = self._clock()
             updated = ProviderAccount(
@@ -3793,34 +3805,37 @@ class ApiProviderRegistry:
                 refs=(target_ref,),
             )
 
-        # Delete ONLY this exact bound version from SecretStore
-        try:
-            store.delete_secret_version(
-                target_ref,
-                expected_instance_id=target_ref.instance_id,
-                expected_account_id=target_ref.account_id,
-                expected_origin=target_ref.bound_origin,
-                expected_endpoint_sha256=target_ref.bound_endpoint_sha256,
-            )
-            with self._locked():
+            # Delete ONLY this exact bound version from SecretStore while still holding registry.lock
+            try:
+                store.delete_secret_version(
+                    target_ref,
+                    expected_instance_id=target_ref.instance_id,
+                    expected_account_id=target_ref.account_id,
+                    expected_origin=target_ref.bound_origin,
+                    expected_endpoint_sha256=target_ref.bound_endpoint_sha256,
+                )
                 self._remove_journal_entry_unlocked(cleanup_op_id)
-            return CleanupOutcome(status="purged", purged_refs=(target_ref,)), nxt
-        except SecretStoreError as exc:
-            self._mark_delete_journal_failed(cleanup_op_id, remaining_refs=(target_ref,), error_code=exc.code)
-            return (
-                CleanupOutcome(
-                    status="cleanup_failed_reconciliation_required",
-                    pending_reconciliation=(
-                        PendingSecretReconciliation(
-                            secret_ref=target_ref,
-                            reason="secret_delete_failed_after_registry_commit",
-                            error_code=exc.code,
-                            operation_id=cleanup_op_id,
+                return CleanupOutcome(status="purged", purged_refs=(target_ref,)), nxt
+            except SecretStoreError as exc:
+                self._mark_delete_journal_failed_unlocked(
+                    cleanup_op_id,
+                    remaining_refs=(target_ref,),
+                    error_code=exc.code,
+                )
+                return (
+                    CleanupOutcome(
+                        status="cleanup_failed_reconciliation_required",
+                        pending_reconciliation=(
+                            PendingSecretReconciliation(
+                                secret_ref=target_ref,
+                                reason="secret_delete_failed_after_registry_commit",
+                                error_code=exc.code,
+                                operation_id=cleanup_op_id,
+                            ),
                         ),
                     ),
-                ),
-                nxt,
-            )
+                    nxt,
+                )
 
     def _record_pending_delete_journal_unlocked(
         self,
@@ -3857,6 +3872,37 @@ class ApiProviderRegistry:
         self._upsert_journal_entry_unlocked(entry)
         return op_id
 
+    def _mark_delete_journal_failed_unlocked(
+        self,
+        operation_id: str,
+        *,
+        remaining_refs: tuple[SecretRef, ...],
+        error_code: str,
+    ) -> None:
+        existing, _ = self._read_journal_unlocked()
+        target = next((e for e in existing if e.operation_id == operation_id), None)
+        if target is None:
+            return
+        updated = ReconciliationJournalEntry(
+            operation_id=target.operation_id,
+            operation_kind=target.operation_kind,
+            expected_revision=target.expected_revision,
+            target_revision=target.target_revision,
+            instance_id=target.instance_id,
+            account_id=target.account_id,
+            bound_origin=target.bound_origin,
+            bound_endpoint_sha256=target.bound_endpoint_sha256,
+            old_secret_ref=None,
+            new_secret_ref=None,
+            delete_secret_refs=tuple(r.to_identity() for r in remaining_refs),
+            phase="cleanup_failed",
+            commit_certainty=target.commit_certainty,
+            created_at_utc=target.created_at_utc,
+            updated_at_utc=self._clock(),
+            last_error_code=error_code,
+        )
+        self._upsert_journal_entry_unlocked(updated)
+
     def _mark_delete_journal_failed(
         self,
         operation_id: str,
@@ -3865,31 +3911,13 @@ class ApiProviderRegistry:
         error_code: str,
     ) -> None:
         with self._locked():
-            existing, _ = self._read_journal_unlocked()
-            target = next((e for e in existing if e.operation_id == operation_id), None)
-            if target is None:
-                return
-            updated = ReconciliationJournalEntry(
-                operation_id=target.operation_id,
-                operation_kind=target.operation_kind,
-                expected_revision=target.expected_revision,
-                target_revision=target.target_revision,
-                instance_id=target.instance_id,
-                account_id=target.account_id,
-                bound_origin=target.bound_origin,
-                bound_endpoint_sha256=target.bound_endpoint_sha256,
-                old_secret_ref=None,
-                new_secret_ref=None,
-                delete_secret_refs=tuple(r.to_identity() for r in remaining_refs),
-                phase="cleanup_failed",
-                commit_certainty=target.commit_certainty,
-                created_at_utc=target.created_at_utc,
-                updated_at_utc=self._clock(),
-                last_error_code=error_code,
+            self._mark_delete_journal_failed_unlocked(
+                operation_id,
+                remaining_refs=remaining_refs,
+                error_code=error_code,
             )
-            self._upsert_journal_entry_unlocked(updated)
 
-    def _execute_post_delete_cleanup(
+    def _execute_post_delete_cleanup_unlocked(
         self,
         refs: tuple[SecretRef, ...],
         *,
@@ -3928,7 +3956,7 @@ class ApiProviderRegistry:
                 )
         if pending:
             if cleanup_op_id is not None and last_error_code is not None:
-                self._mark_delete_journal_failed(
+                self._mark_delete_journal_failed_unlocked(
                     cleanup_op_id,
                     remaining_refs=tuple(remaining_refs),
                     error_code=last_error_code,
@@ -3939,9 +3967,22 @@ class ApiProviderRegistry:
                 pending_reconciliation=tuple(pending),
             )
         if cleanup_op_id is not None:
-            with self._locked():
-                self._remove_journal_entry_unlocked(cleanup_op_id)
+            self._remove_journal_entry_unlocked(cleanup_op_id)
         return CleanupOutcome(status="purged", purged_refs=tuple(purged))
+
+    def _execute_post_delete_cleanup(
+        self,
+        refs: tuple[SecretRef, ...],
+        *,
+        purge_secrets: bool,
+        cleanup_op_id: str | None = None,
+    ) -> CleanupOutcome:
+        with self._locked():
+            return self._execute_post_delete_cleanup_unlocked(
+                refs,
+                purge_secrets=purge_secrets,
+                cleanup_op_id=cleanup_op_id,
+            )
 
     def resolve_account_secret(
         self,
