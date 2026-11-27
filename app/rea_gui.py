@@ -1668,11 +1668,24 @@ class ReaMainWindow(QMainWindow):
 
         layout.addStretch()
 
-        # Model Selector Dropdown (Defaults to Electra Nano)
+        # Model Selector Dropdown (Scoped explicitly to main-window Copilot chat)
+        lbl_chat_prov = QLabel("Sohbet:")
+        lbl_chat_prov.setStyleSheet("font-weight: 600; color: #475569;")
+        lbl_chat_prov.setToolTip(
+            "Ana pencere Electra AI Copilot sohbet sağlayıcısı. "
+            "Antigravity CLI, Gemini API ve çoklu rol atamaları için "
+            "'Otonom analiz → Sağlayıcı ve hesap yönetimi…' penceresini kullanın."
+        )
+        layout.addWidget(lbl_chat_prov)
+
         self.combo_provider = QComboBox()
         self.combo_provider.addItem("LM Studio", "lmstudio")
         self.combo_provider.addItem("Ollama", "ollama")
         self.combo_provider.addItem("Bulut · ChatGPT planı", "chatgpt")
+        self.combo_provider.setToolTip(
+            "Ana pencere Copilot sohbet sağlayıcısı (LM Studio / Ollama / ChatGPT). "
+            "Antigravity hesap ve oturum yönetimi için 'Otonom analiz → Sağlayıcı ve hesap yönetimi…' menüsünü açın."
+        )
         self.combo_provider.setCurrentIndex(self.combo_provider.findData(self.settings["provider"]))
         self.combo_provider.currentIndexChanged.connect(self._on_provider_changed)
         layout.addWidget(self.combo_provider)
