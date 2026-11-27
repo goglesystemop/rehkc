@@ -28,6 +28,9 @@ from PyQt5.QtWidgets import (
     QDialog,
     QPushButton,
     QScrollArea,
+    QStyle,
+    QStyleOptionSpinBox,
+    QWidget,
 )
 
 from rea_antigravity_accounts import AntigravityAccountStore, account_sha256
@@ -70,6 +73,45 @@ def _mock_ollama_entry(model: str = 'qwen3:8b', base: str = 'http://127.0.0.1:11
         'digest': 'sha256:synth-ollama',
     })
     return {'id': fingerprint(prof), 'label': f'{model} — Ollama (sentetik)', 'profile': prof}
+
+
+def _mock_ag_entry(model: str = 'gemini-3-pro-high') -> dict:
+    prof = enrich_profile({
+        'provider': 'antigravity',
+        'model': model,
+        'context': 32768,
+        'thinking_level': 'high',
+        'bridge_sha256': 'a' * 64,
+        'bridge_path': '/synthetic/antigravity_bridge.py',
+        'bridge_version': '5.0.0',
+    })
+    return {'id': fingerprint(prof), 'label': f'{model} — Antigravity (sentetik)', 'profile': prof}
+
+
+def _find_sibling_overlaps(parent: QWidget, window: QWidget) -> list[dict]:
+    """Recursively detect any visible direct sibling widgets whose mapped rectangles intersect."""
+    overlaps = []
+    children = [
+        c for c in parent.findChildren(QWidget, options=Qt.FindDirectChildrenOnly)
+        if c.isVisible() and c.width() > 2 and c.height() > 2
+    ]
+    for i in range(len(children)):
+        w1 = children[i]
+        r1 = QRect(w1.mapTo(window, w1.rect().topLeft()), w1.size())
+        for j in range(i + 1, len(children)):
+            w2 = children[j]
+            r2 = QRect(w2.mapTo(window, w2.rect().topLeft()), w2.size())
+            inter = r1.intersected(r2)
+            if inter.width() > 1 and inter.height() > 1:
+                overlaps.append({
+                    'parent': parent.objectName() or type(parent).__name__,
+                    'a': w1.objectName() or type(w1).__name__,
+                    'b': w2.objectName() or type(w2).__name__,
+                    'intersection': [inter.x(), inter.y(), inter.width(), inter.height()],
+                })
+    for c in children:
+        overlaps.extend(_find_sibling_overlaps(c, window))
+    return overlaps
 
 
 class GuiWorkspaceLayoutTests(unittest.TestCase):
@@ -514,6 +556,288 @@ class GuiWorkspaceLayoutTests(unittest.TestCase):
             w_rol = win.goal_dialog.role_assignments_window
             self.assertFalse(w_prv.dynamic_provider_extension_host.isVisible())
             self.assertFalse(w_rol.role_presets_extension_host.isVisible())
+
+    def test_07_aud_r1_01_monitor_table_zero_overlap_and_all_roles_accessible_across_resolutions(self):
+        """AUD-GUI-R1-01: role_monitor_table never overlaps role_detail_label; all 4 roles are visible or scrollable."""
+        dlg = self._make_dialog()
+        gs = WorkspaceGeometryStore()
+        for scr_name, avail, expect_all_visible in (
+            ('2560x1440', QRect(0, 0, 2560, 1440), True),
+            ('1920x1080', QRect(0, 0, 1920, 1080), True),
+            ('1536x864_hidpi125', QRect(0, 0, 1536, 864), True),
+            ('1280x720', QRect(0, 0, 1280, 720), True),
+            ('1024x768', QRect(0, 0, 1024, 768), True),
+            ('960x540_hidpi200', QRect(0, 0, 960, 540), False),
+        ):
+            clamped = gs.apply_to_widget('goal_workspace', dlg, force_default=True, available=avail)
+            dlg.resize(clamped.width(), clamped.height())
+            dlg.show()
+            self.app.processEvents()
+            overlaps = _find_sibling_overlaps(dlg, dlg)
+            self.assertEqual(overlaps, [], f'{scr_name}: unexpected sibling overlaps {overlaps}')
+            tbl = dlg.role_monitor_table
+            vp = tbl.viewport()
+            row3_y = tbl.rowViewportPosition(3)
+            row3_h = tbl.rowHeight(3)
+            row3_visible = (row3_y >= 0) and (row3_y + row3_h <= vp.height())
+            vscroll_active = tbl.verticalScrollBar().isVisible() and tbl.verticalScrollBar().maximum() > 0
+            if expect_all_visible:
+                self.assertTrue(row3_visible, f'{scr_name}: 4th role row (critic) not fully visible')
+            else:
+                self.assertTrue(
+                    row3_visible or vscroll_active,
+                    f'{scr_name}: 4th role row neither visible nor vertically scrollable',
+                )
+            self.assertEqual(tbl.horizontalScrollBar().maximum(), 0, f'{scr_name}: monitor table hscroll active')
+
+    def test_08_aud_r1_02_x_close_escape_and_cancel_consistency_and_snapshot_integrity(self):
+        """AUD-GUI-R1-02: [X] closeEvent, Escape reject(), and Cancel consistently revert unapplied/rejected edits."""
+        dlg = self._make_dialog()
+        dlg.base.setText('http://127.0.0.1:1234')
+        dlg.goal_edit.setText('Temiz başlangıç amacı')
+        dlg.role_panel.set_catalog([_mock_lm_entry('alpha-model'), _mock_lm_entry('beta-model')])
+        dlg.role_panel.apply_default()
+
+        # 1. ProviderAccountsWindow: invalid Apply -> [X] close reverts & reopen keeps clean snapshot
+        w_prv = dlg.provider_accounts_window
+        dlg.show_provider_accounts()
+        dlg.base.setText('http://remote-untrusted.example.invalid:9999')
+        self.assertFalse(w_prv.apply_changes())
+        self.assertTrue(w_prv.validation_frame.isVisible())
+        w_prv.close()
+        self.app.processEvents()
+        self.assertFalse(w_prv.isVisible())
+        self.assertEqual(dlg.base.text(), 'http://127.0.0.1:1234')
+        dlg.show_provider_accounts()
+        self.assertEqual(w_prv._snapshot['base'], 'http://127.0.0.1:1234')
+        self.assertFalse(w_prv.validation_frame.isVisible())
+        w_prv.close()
+
+        # 2. AnalysisSettingsWindow: valid Apply commits new baseline; subsequent unapplied edit + [X]/Escape reverts only post-Apply edit
+        w_set = dlg.analysis_settings_window
+        dlg.show_analysis_settings()
+        dlg.goal_edit.setText('Onaylanmış amaç v1')
+        self.assertTrue(w_set.apply_changes())
+        dlg.goal_edit.setText('Uygulanmamış geçici amaç')
+        w_set.close()
+        self.app.processEvents()
+        self.assertEqual(dlg.goal_edit.text(), 'Onaylanmış amaç v1')
+        dlg.show_analysis_settings()
+        dlg.goal_edit.setText('Escape ile geri alınacak')
+        w_set.reject()
+        self.app.processEvents()
+        self.assertEqual(dlg.goal_edit.text(), 'Onaylanmış amaç v1')
+
+        # 3. RoleAssignmentsWindow: unapplied edit + [X] reverts; valid Tamam persists across reopen
+        w_rol = dlg.role_assignments_window
+        an_row = dlg.role_panel.rows['analyst']
+        dlg.show_role_assignments()
+        an_row['pin'].setChecked(True)
+        w_rol.close()
+        self.app.processEvents()
+        self.assertFalse(an_row['pin'].isChecked())
+        dlg.show_role_assignments()
+        an_row['pin'].setChecked(True)
+        self.assertTrue(w_rol.accept_and_hide())
+        dlg.show_role_assignments()
+        self.assertTrue(an_row['pin'].isChecked())
+        w_rol.close()
+
+        # 4. Locked state: [X] hides without mutating locked fields
+        dlg.job_dir = self.root / 'locked_job'
+        dlg._controls()
+        dlg.show_analysis_settings()
+        w_set.close()
+        self.app.processEvents()
+        self.assertFalse(w_set.isVisible())
+        self.assertEqual(dlg.goal_edit.text(), 'Onaylanmış amaç v1')
+
+    def test_09_aud_r1_03_hidden_expandable_sections_relayout_zero_overlap(self):
+        """AUD-GUI-R1-03: Expanding collapsible groups while windows are hidden yields 0 overlaps on reopen."""
+        dlg = self._make_dialog()
+        w_set = dlg.analysis_settings_window
+        w_rol = dlg.role_assignments_window
+        gs = WorkspaceGeometryStore()
+
+        # Prime & hide both windows
+        for key, win in (('analysis_settings', w_set), ('role_assignments', w_rol)):
+            win.show_and_focus(tab_index=0)
+            r = gs.apply_to_widget(key, win, force_default=True, available=QRect(0, 0, 1280, 720))
+            win.resize(r.width(), r.height())
+            for t in range(win.tabs.count()):
+                win.tabs.setCurrentIndex(t)
+                self.app.processEvents()
+            win.hide()
+            self.app.processEvents()
+
+        # Toggle expandable sections while windows are hidden (simulating open_record / programmatic updates)
+        dlg.tool_allowlist_group.setChecked(True)
+        dlg.legacy_contract_group.setChecked(True)
+        dlg.privilege_panel.lab_advanced_attestation_checkbox.setChecked(True)
+        idx_sc = dlg.engineer_mode_combo.findData('scoped_code_edit')
+        if idx_sc >= 0:
+            dlg.engineer_mode_combo.setCurrentIndex(idx_sc)
+
+        # Reopen and sweep every tab -> strictly 0 overlaps!
+        for win in (w_set, w_rol):
+            win.show_and_focus(tab_index=0)
+            self.app.processEvents()
+            for t in range(win.tabs.count()):
+                win.tabs.setCurrentIndex(t)
+                self.app.processEvents()
+                ovs = _find_sibling_overlaps(win, win)
+                self.assertEqual(ovs, [], f'{win.objectName()} tab {t} overlaps after hidden expand: {ovs}')
+            win.hide()
+
+    def test_10_aud_r1_04_complete_snapshot_restore_lab_policy_model_edited_and_sibling_isolation(self):
+        """AUD-GUI-R1-04: LAB selection, routing_policy, and _model_user_edited restore cleanly without clobbering siblings."""
+        dlg = self._make_dialog()
+        fake_lab = {
+            'profile': {'id': 'win-lab-1', 'name': 'Windows 11 Reverse Lab'},
+            'binding': {'id': 'win-lab-1', 'lab_id': 'win-lab-1', 'worker': {'os': 'Windows-11-x64'}},
+        }
+        fake_ida = {'host': '192.168.122.50', 'port': 13337}
+        fake_hv = {'provider': 'proxmox', 'node': 'pve1', 'vmid': 115}
+        with patch.object(dlg, '_sync_privilege_target_context'):
+            dlg._set_lab(fake_lab, ida=fake_ida, hypervisor=fake_hv)
+            dlg.ida_procedure.setText('sub_140001000')
+            dlg.ida_open.setChecked(True)
+        fake_policy = {'schema': 'rea.decision-routing/1', 'primary': {'provider': 'lmstudio'}}
+        dlg.routing_policy = fake_policy
+        dlg.policy_summary.setText('Sentetik aktif politika')
+        dlg._controls()
+
+        # 1. AnalysisSettingsWindow: lab_clear + Cancel restores LAB, IDA profile, hypervisor, and ida_procedure
+        dlg.show_analysis_settings()
+        dlg.lab_clear.click()
+        self.assertIsNone(dlg.lab_selection)
+        self.assertEqual(dlg.ida_procedure.text(), '')
+        dlg.analysis_settings_window.cancel_button.click()
+        self.assertIsNotNone(dlg.lab_selection)
+        self.assertEqual(dlg.lab_ida_profile, fake_ida)
+        self.assertEqual(dlg.lab_hypervisor, fake_hv)
+        self.assertEqual(dlg.ida_procedure.text(), 'sub_140001000')
+        self.assertTrue(dlg.ida_open.isChecked())
+
+        # 2. RoleAssignmentsWindow: policy_clear + Cancel restores routing_policy (local mode where policy_clear is enabled)
+        dlg_pol = self._make_dialog()
+        dlg_pol.routing_policy = fake_policy
+        dlg_pol.policy_summary.setText('Sentetik aktif politika')
+        dlg_pol._controls()
+        dlg_pol.show_role_assignments(tab_index=1)
+        self.assertTrue(dlg_pol.policy_clear.isEnabled())
+        dlg_pol.policy_clear.click()
+        self.assertIsNone(dlg_pol.routing_policy)
+        dlg_pol.role_assignments_window.cancel_button.click()
+        self.assertEqual(dlg_pol.routing_policy, fake_policy)
+
+        # 3. ProviderAccountsWindow: typing temp model + Cancel leaves _model_user_edited False
+        dlg2 = self._make_dialog()
+        self.assertFalse(dlg2._model_user_edited)
+        dlg2.show_provider_accounts(tab_index=1)
+        dlg2.model.setText('temp-model-cancelled')
+        self.assertTrue(dlg2._model_user_edited)
+        dlg2.provider_accounts_window.cancel_button.click()
+        self.assertEqual(dlg2.model.text(), '')
+        self.assertFalse(dlg2._model_user_edited)
+
+        # 4. Simultaneously open sibling windows never clobber each other's committed edits
+        dlg2.role_panel.set_catalog([_mock_lm_entry('alpha-model'), _mock_lm_entry('beta-model')])
+        dlg2.show_analysis_settings()
+        dlg2.show_role_assignments()
+        dlg2.show_provider_accounts()
+        # Apply valid edit in AnalysisSettingsWindow while sibling windows remain open
+        dlg2.goal_edit.setText('Eşzamanlı pencere onaylı amaç')
+        self.assertTrue(dlg2.analysis_settings_window.apply_changes())
+        # Edit and cancel RoleAssignmentsWindow + ProviderAccountsWindow -> Analysis edit stays intact!
+        dlg2.role_panel.rows['critic']['calls'].setValue(12)
+        dlg2.role_assignments_window.close()
+        dlg2.base.setText('http://127.0.0.1:9999')
+        dlg2.provider_accounts_window.cancel_button.click()
+        self.assertEqual(dlg2.goal_edit.text(), 'Eşzamanlı pencere onaylı amaç')
+        self.assertEqual(dlg2.role_panel.rows['critic']['calls'].value(), 4)
+        self.assertEqual(dlg2.base.text(), 'http://127.0.0.1:1234')
+
+        # External Antigravity account store selection stays independent of form Cancel
+        store2 = dlg2.role_panel.antigravity_account_store
+        acct = store2.add_account('Normal Test', SYNTH_NORMAL_EMAIL, kind='normal', select=False)
+        dlg2.role_panel.reload_antigravity_accounts()
+        dlg2.show_provider_accounts(tab_index=0)
+        dlg2.role_panel.select_antigravity_account(acct['id'])
+        dlg2.provider_accounts_window.cancel_button.click()
+        self.assertIsNotNone(dlg2.role_panel.selected_antigravity_account())
+
+    def test_11_aud_r1_05_role_table_responsive_columns_and_spinbox_visible_arrows(self):
+        """AUD-GUI-R1-05: RolePanel.table fits cleanly without horizontal scroll and QSpinBox arrows render visibly."""
+        dlg = self._make_dialog()
+        dlg.role_panel.set_catalog([_mock_lm_entry('gemma-4-12b-it-q4'), _mock_ag_entry('gemini-3-pro-high')])
+        dlg.role_panel.enabled_box.setChecked(True)
+        c_row = dlg.role_panel.rows['critic']
+        c_row['mode'].setCurrentIndex(c_row['mode'].findData('manual'))
+        c_row['provider'].setCurrentIndex(c_row['provider'].findData('antigravity'))
+        c_row['model'].setCurrentIndex(c_row['model'].findText('gemini-3-pro-high'))
+
+        gs = WorkspaceGeometryStore()
+        w_rol = dlg.role_assignments_window
+        w_rol.show_and_focus(tab_index=0)
+        for scr_name, avail in (
+            ('1920x1080', QRect(0, 0, 1920, 1080)),
+            ('1280x720', QRect(0, 0, 1280, 720)),
+            ('1024x768', QRect(0, 0, 1024, 768)),
+            ('960x540_hidpi200', QRect(0, 0, 960, 540)),
+        ):
+            rect = gs.apply_to_widget('role_assignments', w_rol, force_default=True, available=avail)
+            w_rol.resize(rect.width(), rect.height())
+            self.app.processEvents()
+            tbl = dlg.role_panel.table
+            self.assertEqual(tbl.horizontalScrollBar().maximum(), 0, f'{scr_name}: RolePanel.table hscroll active')
+            self.assertGreaterEqual(tbl.columnWidth(9), 100, f'{scr_name}: Yetenek/Durum column too narrow')
+            self.assertTrue(bool(c_row['mode'].toolTip()))
+            self.assertTrue(bool(c_row['provider'].toolTip()))
+            self.assertTrue(bool(c_row['model'].toolTip()))
+
+        # Verify QSpinBox up/down arrow pixels render visibly AND stepUp/stepDown work
+        w_set = dlg.analysis_settings_window
+        w_set.show_and_focus(tab_index=1)
+        self.app.processEvents()
+        for spin in (dlg.native_dispatch_spin, dlg.role_panel.rows['planner']['calls']):
+            img = spin.grab().toImage()
+            opt = QStyleOptionSpinBox()
+            spin.initStyleOption(opt)
+            up_r = spin.style().subControlRect(QStyle.CC_SpinBox, opt, QStyle.SC_SpinBoxUp, spin)
+            dn_r = spin.style().subControlRect(QStyle.CC_SpinBox, opt, QStyle.SC_SpinBoxDown, spin)
+            def _dark_px(im, r):
+                cnt = 0
+                for x in range(max(0, r.left() + 2), min(im.width(), r.right() - 1)):
+                    for y in range(max(0, r.top() + 2), min(im.height(), r.bottom() - 1)):
+                        col = im.pixelColor(x, y)
+                        if (col.red() + col.green() + col.blue()) // 3 < 150:
+                            cnt += 1
+                return cnt
+            self.assertGreaterEqual(_dark_px(img, up_r), 6, f'{spin} up-arrow invisible')
+            self.assertGreaterEqual(_dark_px(img, dn_r), 6, f'{spin} down-arrow invisible')
+            v0 = spin.value()
+            spin.stepUp()
+            self.assertEqual(spin.value(), v0 + 1)
+            spin.stepDown()
+            self.assertEqual(spin.value(), v0)
+
+    def test_12_keyboard_shortcuts_focus_and_accessibility_smoke(self):
+        """Keyboard shortcuts (Ctrl+1/2/3), Escape reject, accessible names, and tooltips work across all 4 windows."""
+        dlg = self._make_dialog()
+        self.assertEqual(dlg.action_open_analysis_settings.shortcut().toString(), 'Ctrl+1')
+        self.assertEqual(dlg.action_open_role_assignments.shortcut().toString(), 'Ctrl+2')
+        self.assertEqual(dlg.action_open_provider_accounts.shortcut().toString(), 'Ctrl+3')
+        dlg.action_open_analysis_settings.trigger()
+        dlg.action_open_role_assignments.trigger()
+        dlg.action_open_provider_accounts.trigger()
+        self.app.processEvents()
+        for win in (dlg.analysis_settings_window, dlg.role_assignments_window, dlg.provider_accounts_window):
+            self.assertTrue(win.isVisible(), win.objectName())
+            self.assertTrue(bool(win.accessibleName()), win.objectName())
+            win.reject()
+            self.app.processEvents()
+            self.assertFalse(win.isVisible(), win.objectName())
 
 
 if __name__ == '__main__':

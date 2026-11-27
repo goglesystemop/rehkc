@@ -3,8 +3,8 @@ import copy
 import json
 from pathlib import Path
 import threading
-from PyQt5.QtCore import Qt,QThread,QTimer,pyqtSignal
-from PyQt5.QtWidgets import (QGroupBox,QVBoxLayout,QHBoxLayout,QCheckBox,QPushButton,QLabel,
+from PyQt5.QtCore import QEvent,Qt,QThread,QTimer,pyqtSignal
+from PyQt5.QtWidgets import (QApplication,QGroupBox,QVBoxLayout,QHBoxLayout,QCheckBox,QPushButton,QLabel,
     QTableWidget,QTableWidgetItem,QComboBox,QSpinBox,QFileDialog,QDialog,QPlainTextEdit,
     QDialogButtonBox,QLineEdit,QFormLayout,QListWidget,QListWidgetItem)
 from rea_antigravity_accounts import (
@@ -414,18 +414,26 @@ class RolePanel(QGroupBox):
         self.notice=QLabel('Otomatik seçenek: formdaki mevcut yerel modeli kullanır. Başarı/performans seçicisi değildir.');self.notice.setWordWrap(True);self.notice.setTextFormat(Qt.PlainText)
         if not self._workspace_mode:
             layout.addWidget(self.notice)
-        self.table=QTableWidget(len(ROLES),10);self.table.setHorizontalHeaderLabels(['Karar rolü','Atama','Sağlayıcı','Model','Thinking','Çağrı\nbütçesi','Seçim\nkilidi','LAB geniş\nyetkisi','Bağlam / Kuant.','Yetenek / Durum'])
+        self.table=QTableWidget(len(ROLES),10);self.table.setHorizontalHeaderLabels(['Karar rolü','Atama','Sağlayıcı','Model','Thinking','Çağrı\nbütçesi','Seçim\nkilidi','LAB geniş\nyetkisi','Bağlam /\nKuant.','Yetenek / Durum'])
         self.table.verticalHeader().setVisible(False)
         self.table.verticalHeader().setDefaultSectionSize(34)
         self.table.setAlternatingRowColors(True)
+        self.table.setHorizontalScrollBarPolicy(Qt.ScrollBarAsNeeded)
         self.table.horizontalHeader().setStretchLastSection(True)
         self.table.setMinimumHeight(260);layout.addWidget(self.table,1 if self._workspace_mode else 0)
+        self._user_resized_table_cols=False
+        self._syncing_table_cols=False
+        self.table.horizontalHeader().sectionResized.connect(self._on_table_column_resized)
+        self.table.viewport().installEventFilter(self)
         for i,role in enumerate(ROLES):
             label=QTableWidgetItem(role+(' *' if role in ('semantic','critic-final') else ''))
             label.setToolTip('Mevcut karar rolü; bu statik akışta çağrılmaz.' if role in ('semantic','critic-final') else role)
             label.setFlags(label.flags() & ~Qt.ItemIsEditable);self.table.setItem(i,0,label)
             mode=QComboBox();mode.addItem('Varsayılan kural','default');mode.addItem('Manuel','manual')
             provider=QComboBox();model=QComboBox();thinking=QComboBox();thinking.addItem('Varsayılan',None);thinking.setEnabled(False)
+            for cb_cell in (mode,provider,model,thinking):
+                cb_cell.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+                cb_cell.setMinimumContentsLength(4)
             calls=QSpinBox();calls.setRange(1,24);calls.setValue(4 if role=='critic' else 2)
             pin=QCheckBox('Sabitle');authority=QCheckBox('LAB geniş');authority.setEnabled(role not in ('semantic','critic-final'))
             authority.setToolTip(
@@ -436,6 +444,8 @@ class RolePanel(QGroupBox):
                 'PowerShell/CMD/araç çalıştırma LAB VM içinde OS sandbox garantisi vermez.')
             thinking.setToolTip('Yerel adaptör reasoning=off; OAuth modelinin seçilebilir Thinking seviyeleri doğrulanmadı. Tahmini seçenek sunulmaz.')
             context_opt=QComboBox();context_opt.addItem('—',None);context_opt.setEnabled(False)
+            context_opt.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+            context_opt.setMinimumContentsLength(4)
             context_opt.setToolTip('Bağlam bütçesi ve kuantizasyon bilgisi. Ollama manuel seçiminde bağlam ayarlanabilir; LM Studio yüklü örnek bağlamına sabitlenir.')
             cap_item=QTableWidgetItem('—');cap_item.setFlags(cap_item.flags() & ~Qt.ItemIsEditable)
             self.table.setItem(i,9,cap_item)
@@ -449,7 +459,7 @@ class RolePanel(QGroupBox):
             pin.toggled.connect(lambda _:self._update_notice())
             authority.toggled.connect(lambda _:self._update_notice())
             provider.addItem('LM Studio','lmstudio')
-        for column,width in enumerate((100,112,108,150,92,66,76,92,116,170)):self.table.setColumnWidth(column,width)
+        self._apply_role_table_column_widths(1184)
         footnote=QLabel('* semantic ve critic-final bu statik akışta çağrılmaz. Aktif akış: planner → analyst → analyst-review → critic. LAB geniş KAPALI iken salt-okunur / varsayılan 2-dispatch sınırı korunur; AÇIK iken yalnız seçili uzak LAB VM üzerinde tipli terminal (PowerShell/CMD), dosya sistemi ve kurulu RE araçları açılır.')
         footnote.setWordWrap(True);footnote.setTextFormat(Qt.PlainText)
         layout.addWidget(footnote)
@@ -510,6 +520,57 @@ class RolePanel(QGroupBox):
         self._refresh_role_capabilities()
         self.refresh_button.clicked.connect(self.refresh);self.ollama_button.clicked.connect(self.refresh_ollama);self.chatgpt_button.clicked.connect(self.refresh_chatgpt);self.gemini_button.clicked.connect(self.refresh_gemini);self.default_button.clicked.connect(lambda:self.apply_default());self.proof_button.clicked.connect(self.choose_proof);self.antigravity_button.clicked.connect(self.refresh_antigravity);self.test_models_button.clicked.connect(self.test_connections)
 
+    _ROLE_COL_MIN=(80,96,96,120,90,58,66,82,90,110)
+    _ROLE_COL_IDEAL=(96,128,134,164,138,60,70,84,132,178)
+
+    def _on_table_column_resized(self,index,_old,_new):
+        if not getattr(self,'_syncing_table_cols',False) and index!=9 and QApplication.mouseButtons()!=Qt.NoButton:
+            self._user_resized_table_cols=True
+
+    def eventFilter(self,obj,event):  # noqa: N802
+        if hasattr(self,'table') and obj is self.table.viewport() and event.type()==QEvent.Resize:
+            self._apply_role_table_column_widths(self.table.viewport().width())
+        return super().eventFilter(obj,event)
+
+    def _apply_role_table_column_widths(self,vp_w):
+        if not hasattr(self,'table') or getattr(self,'_user_resized_table_cols',False):
+            return
+        if vp_w<320:
+            return
+        min_sum=sum(self._ROLE_COL_MIN)
+        ideal_sum=sum(self._ROLE_COL_IDEAL)
+        self._syncing_table_cols=True
+        try:
+            used=0
+            if vp_w>=ideal_sum:
+                for col in range(9):
+                    w=self._ROLE_COL_IDEAL[col]
+                    self.table.setColumnWidth(col,w)
+                    used+=w
+            elif vp_w>=min_sum:
+                ratio=(vp_w-min_sum)/float(ideal_sum-min_sum)
+                for col in range(9):
+                    w=int(round(self._ROLE_COL_MIN[col]+(self._ROLE_COL_IDEAL[col]-self._ROLE_COL_MIN[col])*ratio))
+                    self.table.setColumnWidth(col,w)
+                    used+=w
+            else:
+                scale=vp_w/float(min_sum)
+                for col in range(9):
+                    w=max(46,int(self._ROLE_COL_MIN[col]*scale))
+                    self.table.setColumnWidth(col,w)
+                    used+=w
+            self.table.setColumnWidth(9,max(84,vp_w-used))
+        finally:
+            self._syncing_table_cols=False
+
+    def showEvent(self,event):  # noqa: N802
+        super().showEvent(event)
+        self._apply_role_table_column_widths(self.table.viewport().width())
+
+    def resizeEvent(self,event):  # noqa: N802
+        super().resizeEvent(event)
+        self._apply_role_table_column_widths(self.table.viewport().width())
+
     def _dialog_parent(self,anchor=None):
         """Resolve visible host window for modal sub-dialogs in both standalone and multi-window modes."""
         if anchor is not None:
@@ -524,6 +585,9 @@ class RolePanel(QGroupBox):
     def _manual(self,role):
         row=self.rows[role];manual=row['mode'].currentData()=='manual' and not self.locked
         row['provider'].setEnabled(manual);row['model'].setEnabled(manual)
+        row['mode'].setToolTip(row['mode'].currentText())
+        row['provider'].setToolTip(row['provider'].currentText())
+        row['model'].setToolTip(row['model'].currentText() or 'Model seçilmedi')
         self._update_role_capability_row(role)
         self._update_notice()
 

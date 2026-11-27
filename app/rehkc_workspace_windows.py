@@ -19,7 +19,7 @@ import json
 import os
 from pathlib import Path
 
-from PyQt5.QtCore import QRect, Qt, QTimer
+from PyQt5.QtCore import QEvent, QRect, Qt, QTimer
 from PyQt5.QtGui import QFontMetrics
 from PyQt5.QtWidgets import (
     QApplication,
@@ -30,6 +30,7 @@ from PyQt5.QtWidgets import (
     QGroupBox,
     QHBoxLayout,
     QLabel,
+    QLayout,
     QPlainTextEdit,
     QPushButton,
     QScrollArea,
@@ -48,7 +49,7 @@ LAYOUT_FILENAME = 'workspace_layout_v1.json'
 DEFAULT_WINDOW_SPECS = {
     'goal_workspace': {'width': 1320, 'height': 860, 'min_w': 880, 'min_h': 560},
     'analysis_settings': {'width': 980, 'height': 720, 'min_w': 720, 'min_h': 500},
-    'role_assignments': {'width': 1180, 'height': 740, 'min_w': 760, 'min_h': 520},
+    'role_assignments': {'width': 1240, 'height': 740, 'min_w': 760, 'min_h': 520},
     'provider_accounts': {'width': 980, 'height': 720, 'min_w': 720, 'min_h': 500},
 }
 
@@ -239,9 +240,22 @@ QCheckBox {
     color: #0F172A;
 }
 
-QTableWidget QLineEdit, QTableWidget QComboBox, QTableWidget QSpinBox {
-    padding: 2px 6px;
+QTableWidget QLineEdit {
+    padding: 2px 5px;
     min-height: 18px;
+}
+
+QTableWidget QComboBox {
+    padding: 1px 4px;
+    min-height: 18px;
+}
+
+QTableWidget QComboBox::drop-down {
+    width: 16px;
+}
+
+QTableWidget QSpinBox {
+    min-height: 22px;
 }
 
 QPushButton {
@@ -322,7 +336,7 @@ QPushButton[variant="danger"]:disabled {
     border-color: #E2E8F0;
 }
 
-QLineEdit, QPlainTextEdit, QSpinBox, QComboBox {
+QLineEdit, QPlainTextEdit, QComboBox {
     background-color: #FFFFFF;
     color: #0F172A;
     border: 1px solid #CBD5E1;
@@ -331,7 +345,11 @@ QLineEdit, QPlainTextEdit, QSpinBox, QComboBox {
     min-height: 20px;
 }
 
-QLineEdit:focus, QPlainTextEdit:focus, QSpinBox:focus, QComboBox:focus {
+QSpinBox {
+    min-height: 26px;
+}
+
+QLineEdit:focus, QPlainTextEdit:focus, QComboBox:focus {
     border: 1px solid #2563EB;
 }
 
@@ -618,16 +636,88 @@ class WorkspaceGeometryStore:
         return clamped
 
 
+class _VerticalScrollArea(QScrollArea):
+    """Vertical-only QScrollArea that recomputes height-for-width cleanly on show, resize, and dynamic section toggles."""
+
+    def __init__(self, content_widget: QWidget, parent=None):
+        super().__init__(parent)
+        self._refreshing = False
+        self.setWidgetResizable(True)
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.setVerticalScrollBarPolicy(Qt.ScrollBarAsNeeded)
+        self.setFrameShape(QFrame.NoFrame)
+        content_widget.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
+        self.setWidget(content_widget)
+        content_widget.installEventFilter(self)
+
+    @staticmethod
+    def _invalidate_tree(widget: QWidget) -> None:
+        for child in widget.findChildren(QWidget):
+            lay = child.layout()
+            if lay is not None:
+                lay.invalidate()
+            child.updateGeometry()
+        lay = widget.layout()
+        if lay is not None:
+            lay.invalidate()
+        widget.updateGeometry()
+
+    def refresh_content_layout(self) -> None:
+        if self._refreshing:
+            return
+        content = self.widget()
+        if content is None:
+            return
+        self._refreshing = True
+        try:
+            self._invalidate_tree(content)
+            content.setMinimumHeight(0)
+            lay = content.layout()
+            vw = self.viewport().width()
+            if vw < 120:
+                vw = max(240, self.width() - 16)
+            if lay is not None:
+                lay.activate()
+                if lay.hasHeightForWidth():
+                    needed_h = lay.totalHeightForWidth(vw)
+                else:
+                    needed_h = max(lay.totalSizeHint().height(), lay.totalMinimumSize().height())
+                needed_h = max(needed_h, lay.totalMinimumSize().height(), content.sizeHint().height())
+            else:
+                needed_h = content.sizeHint().height()
+            vp_h = max(0, self.viewport().height())
+            target_h = max(vp_h, int(needed_h))
+            content.setMinimumHeight(int(needed_h))
+            if content.width() != vw or content.height() != target_h:
+                content.resize(vw, target_h)
+            if lay is not None:
+                lay.activate()
+            for child in content.findChildren(QWidget):
+                clay = child.layout()
+                if clay is not None and not child.isHidden():
+                    clay.activate()
+            self.updateGeometry()
+            self.viewport().updateGeometry()
+        finally:
+            self._refreshing = False
+
+    def eventFilter(self, obj, event) -> bool:  # noqa: N802
+        if obj is self.widget() and event.type() in (QEvent.LayoutRequest, QEvent.Show):
+            self.refresh_content_layout()
+        return super().eventFilter(obj, event)
+
+    def showEvent(self, event) -> None:  # noqa: N802
+        super().showEvent(event)
+        self.refresh_content_layout()
+
+    def resizeEvent(self, event) -> None:  # noqa: N802
+        super().resizeEvent(event)
+        self.refresh_content_layout()
+
+
 def make_vertical_scroll_page(content_widget: QWidget) -> QScrollArea:
     """Wrap a settings page in a vertical-only QScrollArea (no horizontal scrolling)."""
-    scroll = QScrollArea()
-    scroll.setWidgetResizable(True)
-    scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-    scroll.setVerticalScrollBarPolicy(Qt.ScrollBarAsNeeded)
-    scroll.setFrameShape(QFrame.NoFrame)
-    content_widget.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
-    scroll.setWidget(content_widget)
-    return scroll
+    return _VerticalScrollArea(content_widget)
 
 
 class ElidedLabel(QLabel):
@@ -709,6 +799,7 @@ class ManagedWorkspaceWindow(QDialog):
         # Main tab widget
         self.tabs = QTabWidget()
         self.tabs.setDocumentMode(False)
+        self.tabs.currentChanged.connect(self._on_tab_changed)
         self._root_layout.addWidget(self.tabs, 1)
 
         # Inline validation / status banner
@@ -766,6 +857,19 @@ class ManagedWorkspaceWindow(QDialog):
         self.ok_button.setVisible(not self._locked)
         self.cancel_button.setText('Kapat' if self._locked else 'İptal')
 
+    def _on_tab_changed(self, _index: int = -1) -> None:
+        self.refresh_scroll_pages()
+
+    def refresh_scroll_pages(self) -> None:
+        for idx in range(self.tabs.count()):
+            page = self.tabs.widget(idx)
+            if isinstance(page, _VerticalScrollArea):
+                page.refresh_content_layout()
+
+    def showEvent(self, event) -> None:  # noqa: N802
+        super().showEvent(event)
+        self.refresh_scroll_pages()
+
     def show_and_focus(self, *, tab_index: int | None = None) -> None:
         was_visible = self.isVisible()
         if not self._geometry_initialized:
@@ -779,6 +883,7 @@ class ManagedWorkspaceWindow(QDialog):
             self.tabs.setCurrentIndex(tab_index)
         self.refresh_view()
         self.show()
+        self.refresh_scroll_pages()
         self.setWindowState(self.windowState() & ~Qt.WindowMinimized)
         self.raise_()
         self.activateWindow()
@@ -850,12 +955,12 @@ class ManagedWorkspaceWindow(QDialog):
         self.cancel_and_revert()
 
     def closeEvent(self, event) -> None:  # noqa: N802
-        self.save_geometry()
         if self._allow_real_close:
+            self.save_geometry()
             event.accept()
             return
         event.ignore()
-        self.hide()
+        self.cancel_and_revert()
 
     def force_close_for_shutdown(self) -> None:
         self.save_geometry()
@@ -987,6 +1092,11 @@ class AnalysisSettingsWindow(ManagedWorkspaceWindow):
         t3_lay.addStretch(1)
         self.tabs.addTab(make_vertical_scroll_page(tab3), 'Yetkiler ve Ön Hazırlık')
 
+        # Keep scroll pages cleanly laid out whenever expandable sections toggle.
+        goal_dialog.legacy_contract_group.toggled.connect(lambda _: self.refresh_scroll_pages())
+        goal_dialog.tool_allowlist_group.toggled.connect(lambda _: self.refresh_scroll_pages())
+        goal_dialog.privilege_panel.lab_advanced_attestation_checkbox.toggled.connect(lambda _: self.refresh_scroll_pages())
+
     def capture_snapshot(self) -> dict:
         g = self.goal_dialog
         tf_rows = []
@@ -997,6 +1107,13 @@ class AnalysisSettingsWindow(ManagedWorkspaceWindow):
             'target': g.target_edit.text(),
             'goal': g.goal_edit.text(),
             'engine': g.engine_edit.text(),
+            'lab_selection': copy.deepcopy(g.lab_selection),
+            'lab_ida_profile': copy.deepcopy(getattr(g, 'lab_ida_profile', None)),
+            'lab_discovered_tools': copy.deepcopy(getattr(g, 'lab_discovered_tools', None)),
+            'lab_x64dbg_gui': copy.deepcopy(getattr(g, 'lab_x64dbg_gui', None)),
+            'lab_hypervisor': copy.deepcopy(getattr(g, 'lab_hypervisor', None)),
+            'lab_guest_os': copy.deepcopy(getattr(g, 'lab_guest_os', None)),
+            'lab_status_text': g.lab_status.text(),
             'ida_procedure': g.ida_procedure.text(),
             'ida_open': g.ida_open.isChecked(),
             'x64dbg_gui_enable': g.x64dbg_gui_enable.isChecked(),
@@ -1016,6 +1133,23 @@ class AnalysisSettingsWindow(ManagedWorkspaceWindow):
         g.target_edit.setText(snap.get('target', ''))
         g.goal_edit.setText(snap.get('goal', ''))
         g.engine_edit.setText(snap.get('engine', ''))
+        lab_sel = copy.deepcopy(snap.get('lab_selection'))
+        lab_ida = copy.deepcopy(snap.get('lab_ida_profile'))
+        lab_tools = copy.deepcopy(snap.get('lab_discovered_tools'))
+        lab_x64 = copy.deepcopy(snap.get('lab_x64dbg_gui'))
+        lab_hv = copy.deepcopy(snap.get('lab_hypervisor'))
+        lab_gos = copy.deepcopy(snap.get('lab_guest_os'))
+        if (
+            g.lab_selection != lab_sel
+            or getattr(g, 'lab_ida_profile', None) != lab_ida
+            or getattr(g, 'lab_discovered_tools', None) != lab_tools
+            or getattr(g, 'lab_x64dbg_gui', None) != lab_x64
+            or getattr(g, 'lab_hypervisor', None) != lab_hv
+            or getattr(g, 'lab_guest_os', None) != lab_gos
+        ):
+            g._set_lab(lab_sel, lab_ida, lab_tools, lab_x64, hypervisor=lab_hv, guest_os=lab_gos)
+            if lab_sel is not None and snap.get('lab_status_text'):
+                g.lab_status.setText(snap['lab_status_text'])
         g.ida_procedure.setText(snap.get('ida_procedure', ''))
         g.ida_open.setChecked(bool(snap.get('ida_open', False)))
         g.x64dbg_gui_enable.setChecked(bool(snap.get('x64dbg_gui_enable', False)))
@@ -1044,6 +1178,7 @@ class AnalysisSettingsWindow(ManagedWorkspaceWindow):
         g.task_form.changed()
         g._on_tool_permissions_changed()
         g._controls()
+        self.refresh_scroll_pages()
 
     def validate_window(self) -> tuple[bool, str, QWidget | None, int | None]:
         g = self.goal_dialog
@@ -1173,6 +1308,9 @@ class RoleAssignmentsWindow(ManagedWorkspaceWindow):
         t3_lay.addStretch(1)
         self.tabs.addTab(make_vertical_scroll_page(tab3), 'Yardımcı Mühendis')
 
+        goal_dialog.engineer_mode_combo.currentIndexChanged.connect(lambda _: self.refresh_scroll_pages())
+        goal_dialog.engineer_project_kind_combo.currentIndexChanged.connect(lambda _: self.refresh_scroll_pages())
+
     def register_role_preset_widget(self, widget: QWidget) -> None:
         """Extension hook for future saved role/model profile selectors (Phase 1D+)."""
         self.role_presets_extension_layout.addWidget(widget)
@@ -1220,6 +1358,8 @@ class RoleAssignmentsWindow(ManagedWorkspaceWindow):
             'auto_fallback': rp.auto_fallback.isChecked(),
             'fallback_slots': [c.currentData() for c in rp.fallback_slots],
             'role_fallback_preferences': copy.deepcopy(rp.role_fallback_preferences),
+            'routing_policy': copy.deepcopy(g.routing_policy),
+            'policy_summary_text': g.policy_summary.text(),
             'engineer_mode': g.engineer_mode_combo.currentData(),
             'engineer_provider': g.engineer_provider_combo.currentData(),
             'engineer_model': g.engineer_model_combo.currentData(),
@@ -1280,6 +1420,19 @@ class RoleAssignmentsWindow(ManagedWorkspaceWindow):
         rp._refresh_role_capabilities()
         rp._update_notice()
 
+        # Restore legacy routing policy cleanly (handles both full policies and synthetic pre-set dicts)
+        rp_pol = copy.deepcopy(snap.get('routing_policy'))
+        if g.routing_policy != rp_pol:
+            if rp_pol is None:
+                g.set_policy(None)
+            else:
+                try:
+                    g.set_policy(rp_pol)
+                except (ValueError, TypeError, KeyError):
+                    g.routing_policy = rp_pol
+                    g.policy_summary.setText(snap.get('policy_summary_text', ''))
+                    g.cloud_model.setEnabled(False)
+
         # Restore Assistant Engineer setup
         idx_em = g.engineer_mode_combo.findData(snap.get('engineer_mode'))
         g.engineer_mode_combo.blockSignals(True)
@@ -1304,6 +1457,7 @@ class RoleAssignmentsWindow(ManagedWorkspaceWindow):
         g.engineer_allowed_files_edit.setText(snap.get('engineer_allowed_files', ''))
         g._on_engineer_setup_changed()
         g._controls()
+        self.refresh_scroll_pages()
 
     def validate_window(self) -> tuple[bool, str, QWidget | None, int | None]:
         g = self.goal_dialog
@@ -1598,6 +1752,7 @@ class ProviderAccountsWindow(ManagedWorkspaceWindow):
             'provider': g.provider.currentText(),
             'base': g.base.text(),
             'model': g.model.text(),
+            'model_user_edited': bool(getattr(g, '_model_user_edited', False)),
             'cloud_model': g.cloud_model.text(),
             'allow_ollama_load': rp.allow_ollama_load.isChecked(),
             'goal_grant': rp.goal_grant.isChecked(),
@@ -1613,7 +1768,8 @@ class ProviderAccountsWindow(ManagedWorkspaceWindow):
         g.provider.setCurrentText(snap.get('provider', 'lmstudio'))
         g.provider.blockSignals(False)
         g.base.setText(snap.get('base', 'http://127.0.0.1:1234'))
-        g.model.setText(snap.get('model', ''))
+        g._set_model_text_programmatic(snap.get('model', ''))
+        g._model_user_edited = bool(snap.get('model_user_edited', False))
         g.cloud_model.setText(snap.get('cloud_model', ''))
         rp.allow_ollama_load.setChecked(bool(snap.get('allow_ollama_load', False)))
         rp.goal_grant.setChecked(bool(snap.get('goal_grant', False)))
@@ -1624,6 +1780,7 @@ class ProviderAccountsWindow(ManagedWorkspaceWindow):
         rp._refresh_role_capabilities()
         rp._update_notice()
         g._controls()
+        self.refresh_scroll_pages()
 
     def validate_window(self) -> tuple[bool, str, QWidget | None, int | None]:
         g = self.goal_dialog

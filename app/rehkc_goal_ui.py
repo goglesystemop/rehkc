@@ -6,7 +6,7 @@ import re
 import sys
 import uuid
 from PyQt5.QtWidgets import (
-    QComboBox, QDialog, QDialogButtonBox, QFormLayout, QFrame, QGridLayout, QLineEdit, QLabel, QFileDialog,
+    QApplication, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QFrame, QGridLayout, QLineEdit, QLabel, QFileDialog,
     QMenuBar, QSplitter, QTableWidget, QTableWidgetItem, QPushButton, QPlainTextEdit, QHBoxLayout, QGroupBox,
     QVBoxLayout, QWidget, QScrollArea, QSpinBox, QHeaderView, QCheckBox,
 )
@@ -204,15 +204,22 @@ class GoalDialog(ReferenceDialog):
             ev_lay.removeWidget(self.evidence_table)
             ev_lay.removeWidget(self.evidence_text)
             ev_split=QSplitter(Qt.Vertical)
+            self.evidence_table.setMinimumHeight(40)
+            self.evidence_text.setMinimumHeight(40)
             ev_split.addWidget(self.evidence_table)
             ev_split.addWidget(self.evidence_text)
             ev_split.setSizes([180,260])
             ev_lay.addWidget(ev_split)
 
+        self.report_text.setMinimumHeight(40)
+        if hasattr(self,'log_text'):
+            self.log_text.setMinimumHeight(40)
         self.routing_text=QPlainTextEdit()
         self.routing_text.setReadOnly(True)
+        self.routing_text.setMinimumHeight(40)
         self.drilldown_text=QPlainTextEdit()
         self.drilldown_text.setReadOnly(True)
+        self.drilldown_text.setMinimumHeight(40)
         tabs.insertTab(1,self.drilldown_text,'İddia && Kanıt İnceleme')
 
         # Dedicated Assistant Engineer (Yardımcı Mühendis) interactive tab backed strictly by SQLite + QProcess.
@@ -259,6 +266,7 @@ class GoalDialog(ReferenceDialog):
         self.engineer_proposals_table.setSelectionBehavior(QTableWidget.SelectRows)
         self.engineer_proposals_table.setSelectionMode(QTableWidget.SingleSelection)
         self.engineer_proposals_table.horizontalHeader().setStretchLastSection(True)
+        self.engineer_proposals_table.setMinimumHeight(40)
         self.engineer_proposals_table.setMaximumHeight(175)
         self.engineer_proposals_table.itemSelectionChanged.connect(self._update_engineer_action_buttons)
         eng_tab_layout.addWidget(self.engineer_proposals_table)
@@ -280,6 +288,7 @@ class GoalDialog(ReferenceDialog):
         self.engineer_diff_preview=QPlainTextEdit()
         self.engineer_diff_preview.setObjectName('engineer_diff_preview')
         self.engineer_diff_preview.setReadOnly(True)
+        self.engineer_diff_preview.setMinimumHeight(40)
         self.engineer_diff_preview.setMaximumHeight(165)
         self.engineer_diff_preview.setPlaceholderText(
             'Kapsamlı kaynak düzenleme (scoped_code_edit) modunda seçili yamanın unified diff önizlemesi, '
@@ -289,14 +298,25 @@ class GoalDialog(ReferenceDialog):
         eng_tab_layout.addWidget(self.engineer_diff_preview)
         self.engineer_trail_text=QPlainTextEdit()
         self.engineer_trail_text.setReadOnly(True)
+        self.engineer_trail_text.setMinimumHeight(40)
         eng_tab_layout.addWidget(self.engineer_trail_text,1)
-        tabs.insertTab(2,eng_tab,'Yardımcı Mühendis')
+        eng_scroll=QScrollArea()
+        eng_scroll.setWidgetResizable(True)
+        eng_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        eng_scroll.setVerticalScrollBarPolicy(Qt.ScrollBarAsNeeded)
+        eng_scroll.setFrameShape(QFrame.NoFrame)
+        eng_scroll.setMinimumHeight(48)
+        eng_scroll.setWidget(eng_tab)
+        tabs.insertTab(2,eng_scroll,'Yardımcı Mühendis')
         tabs.addTab(self.routing_text,'Model geçişleri')
         self.events_text=QPlainTextEdit()
         self.events_text.setReadOnly(True)
+        self.events_text.setMinimumHeight(40)
         tabs.addTab(self.events_text,'SQLite olayları')
-        self.stages.setFixedHeight(16777215)
+        self.stages.setMinimumHeight(40)
+        self.stages.setMaximumHeight(16777215)
         tabs.addTab(self.stages,'Görev adımları')
+        tabs.setMinimumHeight(84)
         self.status_label.setText('Hedef, amaç ve model ayarları için yukarıdaki yönetim pencerelerini kullanın veya Başlat ile devam edin.')
 
         # Cooperative safe-step pause + durable cancel buttons.
@@ -577,12 +597,17 @@ class GoalDialog(ReferenceDialog):
         self.role_monitor_table.setSelectionMode(QTableWidget.SingleSelection)
         self.role_monitor_table.setAlternatingRowColors(True)
         self.role_monitor_table.verticalHeader().setVisible(False)
-        self.role_monitor_table.verticalHeader().setDefaultSectionSize(28)
+        self.role_monitor_table.verticalHeader().setDefaultSectionSize(26)
+        self.role_monitor_table.setVerticalScrollBarPolicy(Qt.ScrollBarAsNeeded)
+        self.role_monitor_table.setHorizontalScrollBarPolicy(Qt.ScrollBarAsNeeded)
         hdr=self.role_monitor_table.horizontalHeader()
         hdr.setSectionResizeMode(QHeaderView.Interactive)
         hdr.setStretchLastSection(True)
-        self.role_monitor_table.setMinimumHeight(148)
-        for col_i,w_px in enumerate((98,108,220,195,205,365)):
+        self.role_monitor_table.setMinimumHeight(56)
+        self._monitor_user_resized_cols=False
+        self._syncing_monitor_cols=False
+        hdr.sectionResized.connect(self._on_monitor_column_resized)
+        for col_i,w_px in enumerate((96,96,200,185,185,320)):
             self.role_monitor_table.setColumnWidth(col_i,w_px)
         self.role_monitor_table.itemSelectionChanged.connect(self._on_role_monitor_selected)
         self._role_monitor_rows={}
@@ -721,18 +746,22 @@ class GoalDialog(ReferenceDialog):
 
         # 6. Spacious Vertical Splitter: Role Monitor Table (top) + Evidence/Report Tabs (bottom)
         self.workspace_splitter=QSplitter(Qt.Vertical)
+        self.workspace_splitter.setChildrenCollapsible(False)
         monitor_pane=QWidget()
+        monitor_pane.setObjectName('role_monitor_pane')
         mon_lay=QVBoxLayout(monitor_pane)
-        mon_lay.setContentsMargins(0,0,0,4)
-        mon_lay.setSpacing(4)
+        mon_lay.setContentsMargins(0,0,0,2)
+        mon_lay.setSpacing(3)
         mon_lay.addWidget(self.monitor_budget_label)
         mon_lay.addWidget(self.role_monitor_table,1)
         mon_lay.addWidget(self.role_detail_label)
         self.workspace_splitter.addWidget(monitor_pane)
         self.workspace_splitter.addWidget(tabs)
-        self.workspace_splitter.setStretchFactor(0,2)
-        self.workspace_splitter.setStretchFactor(1,5)
-        self.workspace_splitter.setSizes([255,425])
+        self.workspace_splitter.setStretchFactor(0,0)
+        self.workspace_splitter.setStretchFactor(1,1)
+        self._user_dragged_splitter=False
+        self.workspace_splitter.splitterMoved.connect(self._on_workspace_splitter_moved)
+        self.workspace_splitter.setSizes([192,316])
         root_lay.addWidget(self.workspace_splitter,1)
 
         # 7. Compact Footer
@@ -767,6 +796,58 @@ class GoalDialog(ReferenceDialog):
         self._controls()
         self._sync_workspace_views()
         self._schedule_startup_catalog_refresh()
+
+    def _on_workspace_splitter_moved(self,_pos,_index):
+        self._user_dragged_splitter=True
+
+    def _sync_workspace_splitter_sizes(self):
+        if not hasattr(self,'workspace_splitter') or getattr(self,'_user_dragged_splitter',False):
+            return
+        total=self.workspace_splitter.height()
+        if total<140:
+            return
+        # Ideal 4-row monitor height: budget label + header + 4*26px rows + detail label (1-2 lines on narrow screens)
+        detail_lines=2 if self.width()<1060 else 1
+        ideal_top=192 if detail_lines==1 else 208
+        if total>=ideal_top+110:
+            top=ideal_top
+        else:
+            top=max(106,min(ideal_top,total-92))
+        bot=max(84,total-top-self.workspace_splitter.handleWidth())
+        self.workspace_splitter.setSizes([top,bot])
+
+    def _on_monitor_column_resized(self,index,_old,_new):
+        if not getattr(self,'_syncing_monitor_cols',False) and index!=5 and QApplication.mouseButtons()!=Qt.NoButton:
+            self._monitor_user_resized_cols=True
+
+    def _sync_monitor_table_columns(self):
+        if not hasattr(self,'role_monitor_table') or getattr(self,'_monitor_user_resized_cols',False):
+            return
+        vp_w=self.role_monitor_table.viewport().width()
+        if vp_w<300:
+            return
+        weights=(0.09,0.09,0.18,0.17,0.17,0.30)
+        mins=(82,76,130,125,125,160)
+        self._syncing_monitor_cols=True
+        try:
+            used=0
+            for idx in range(5):
+                w=max(mins[idx],int(vp_w*weights[idx]))
+                self.role_monitor_table.setColumnWidth(idx,w)
+                used+=w
+            self.role_monitor_table.setColumnWidth(5,max(mins[5],vp_w-used))
+        finally:
+            self._syncing_monitor_cols=False
+
+    def showEvent(self,event):  # noqa: N802
+        super().showEvent(event)
+        self._sync_workspace_splitter_sizes()
+        self._sync_monitor_table_columns()
+
+    def resizeEvent(self,event):  # noqa: N802
+        super().resizeEvent(event)
+        self._sync_workspace_splitter_sizes()
+        self._sync_monitor_table_columns()
 
     def _active_dialog_parent(self,anchor=None):
         if anchor is not None:
@@ -1219,12 +1300,16 @@ class GoalDialog(ReferenceDialog):
             self.x64dbg_gui_enable.setChecked(False)
         label='Yerel motor'
         if selection is not None:
-            binding=selection['binding']
-            os_disp = binding['worker']['os']
+            binding=selection.get('binding') if isinstance(selection,dict) else {}
+            if not isinstance(binding,dict):
+                binding={}
+            worker=binding.get('worker') if isinstance(binding.get('worker'),dict) else {}
+            os_disp = worker.get('os','?')
             if isinstance(guest_os, dict) and guest_os.get('trusted'):
                 from rea_lab_os_context import format_guest_os_summary
                 os_disp = format_guest_os_summary(guest_os)
-            label='LAB '+binding['lab_id']+' · '+os_disp
+            lab_id_disp=binding.get('lab_id') or binding.get('id') or '?'
+            label='LAB '+str(lab_id_disp)+' · '+str(os_disp)
             if isinstance(hypervisor,dict) and hypervisor.get('provider')=='proxmox':
                 label+=f" · Proxmox {hypervisor.get('node','?')}/{hypervisor.get('vmid','?')}"
             if ida:label+=' · IDA MCP'
