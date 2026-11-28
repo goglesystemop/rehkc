@@ -1,5 +1,5 @@
 """Operator role configuration; no model evaluation, automatic inference or authority grants."""
-import copy,json
+import copy,json,re
 from pathlib import Path
 from rea_operations import fingerprint
 from rea_task_store import RecoveryRequired
@@ -233,7 +233,9 @@ def ollama_catalog(base='http://127.0.0.1:11434'):
             label=f'{name} — Ollama ({q_part}{status})',
             profile=p,
             running=is_running,
-            metadata=dict(quantization=quant,parameter_size=param_size,max_context=details.get('context_length'),running=is_running),
+            metadata=dict(quantization=quant,parameter_size=param_size,
+                          max_context=details['context_length'] if type(details.get('context_length')) is int else None,
+                          running=is_running),
         ))
     return result
 
@@ -563,33 +565,72 @@ def cloud_proof(path,auth_directory,run_id=None,evidence_id=None):
 def _validate_profile_entry(profile, *, modern=True, transfer=None):
     if not isinstance(profile,dict):raise ValueError('Missing selected model profile')
     prov=profile.get('provider')
+    model=profile.get('model')
+    context=profile.get('context')
+    if not isinstance(model, str) or not model.strip() or '\0' in model:
+        raise ValueError('Invalid profile model identifier')
+    if type(context) is not int or (prov != 'api_provider' and context < 4096):
+        raise ValueError('Invalid profile context budget')
     if prov=='lmstudio':
         from rea_model_adapter import LocalModelAdapter
         fields={'provider','base','model','context','runtime'}
         if modern:fields|={'transport','capability_snapshot','capability_sha256'}
         if set(profile)!=fields:raise ValueError('Invalid local profile')
-        LocalModelAdapter('lmstudio',profile['base'],profile['model'],context=profile['context'])
+        if not isinstance(profile['base'], str):raise ValueError('Invalid local profile base')
+        LocalModelAdapter('lmstudio',profile['base'],model,context=context)
         runtime = profile['runtime']
         if not isinstance(runtime, dict) or runtime.get('id') != profile['model']:
             raise ValueError('Local runtime identity missing')
+        if 'config' in runtime:
+            config=runtime['config']
+            if (not isinstance(config, dict) or
+                    ('context_length' in config and
+                     (type(config['context_length']) is not int or config['context_length'] < 4096))):
+                raise ValueError('Invalid local runtime config/context_length')
     elif prov=='ollama':
         from rea_model_adapter import LocalModelAdapter
         fields={'provider','base','model','context','digest'}
         if modern:fields|={'transport','capability_snapshot','capability_sha256'}
         if set(profile)!=fields:raise ValueError('Invalid Ollama profile')
-        LocalModelAdapter('ollama',profile['base'],profile['model'],context=profile['context'])
+        if not isinstance(profile['base'], str):raise ValueError('Invalid Ollama profile base')
+        if profile['digest'] is not None and not isinstance(profile['digest'], str):
+            raise ValueError('Invalid Ollama profile digest')
+        LocalModelAdapter('ollama',profile['base'],model,context=context)
     elif prov=='chatgpt':
         fields={'provider','base','model','context','account','auth_directory','proof'}
         if modern:fields|={'transport','capability_snapshot','capability_sha256'}
         if set(profile)!=fields:raise ValueError('Invalid cloud profile')
-        if profile['base'] is not None or not Path(profile['auth_directory']).is_absolute():raise ValueError('Invalid OAuth profile')
-        if profile['proof'] is not None and not isinstance(profile['proof'],dict):raise ValueError('Invalid OAuth proof')
+        auth_dir=profile['auth_directory']
+        if (profile['base'] is not None or not isinstance(auth_dir, str) or '\0' in auth_dir
+                or not Path(auth_dir).is_absolute() or context > 128000):
+            raise ValueError('Invalid OAuth profile')
+        account=profile['account']
+        account_text=('account_id','client_id','issuer','resource','host_id','subject_sha256','plan_type')
+        if (not isinstance(account, dict) or 'account_id' not in account
+                or any(not isinstance(account[key], str) or not account[key].strip()
+                       for key in account_text if key in account)
+                or ('plan_enabled' in account and type(account['plan_enabled']) is not bool)):
+            raise ValueError('Invalid OAuth account binding')
+        proof=profile['proof']
+        if proof is not None and (
+            not isinstance(proof, dict)
+            or any(not isinstance(proof.get(key), str) or not proof[key].strip() or '\0' in proof[key]
+                   for key in ('state','run_id'))
+            or type(proof.get('evidence_id')) is not int or proof['evidence_id'] < 1
+            or ('receipt_id' in proof and (type(proof['receipt_id']) is not int or proof['receipt_id'] < 1))
+            or ('response_sha256' in proof and not isinstance(proof['response_sha256'], str))
+        ):
+            raise ValueError('Invalid OAuth proof')
         if transfer is not None and (not transfer['allow_goal'] or not transfer['allow_task_scope']):
             raise ValueError('Cloud goal/task/schema transfer not authorized')
     elif prov=='gemini':
         fields={'provider','base','model','context','api_key_env'}
         if modern:fields|={'transport','capability_snapshot','capability_sha256'}
-        if set(profile)!=fields or profile['base'] is not None:raise ValueError('Invalid Gemini profile')
+        if (set(profile)!=fields or profile['base'] is not None or context > 1048576
+                or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{0,127}', model)
+                or not isinstance(profile['api_key_env'], str)
+                or not re.fullmatch(r'[A-Z][A-Z0-9_]{0,63}', profile['api_key_env'])):
+            raise ValueError('Invalid Gemini profile')
         if transfer is not None and (not transfer['allow_goal'] or not transfer['allow_task_scope']):
             raise ValueError('Gemini cloud transfer requires explicit scope grant')
     elif prov=='antigravity':
@@ -598,13 +639,22 @@ def _validate_profile_entry(profile, *, modern=True, transfer=None):
         if has_expected:
             fields.add('expected_account')
         if modern:fields|={'transport','capability_snapshot','capability_sha256'}
-        if set(profile)!=fields or profile['base'] is not None:
+        if set(profile)!=fields or profile['base'] is not None or context > 32768 or len(model) > 120:
             raise ValueError('Invalid Antigravity profile')
         from rea_antigravity_adapter import trusted_bridge, bridge_digest, is_account_verifying_bridge
-        resolved_bridge=trusted_bridge(profile['bridge_path'])
-        if (not Path(profile['bridge_path']).is_absolute()
-                or str(resolved_bridge)!=profile['bridge_path']
-                or profile['bridge_sha256']!=bridge_digest(profile['bridge_path'])):
+        bridge_path=profile['bridge_path']
+        if not isinstance(bridge_path, str) or '\0' in bridge_path or not Path(bridge_path).is_absolute():
+            raise ValueError('Invalid Antigravity bridge path')
+        if not isinstance(profile['bridge_sha256'], str):
+            raise ValueError('Invalid Antigravity bridge digest')
+        try:
+            resolved_bridge=trusted_bridge(bridge_path)
+            digest=bridge_digest(resolved_bridge)
+        except RecoveryRequired:
+            raise
+        except (OSError, RuntimeError) as exc:
+            raise ValueError('Pinned Antigravity MCP bridge unavailable or changed') from exc
+        if str(resolved_bridge)!=bridge_path or profile['bridge_sha256']!=digest:
             raise ValueError('Pinned Antigravity MCP bridge unavailable or changed')
         if is_account_verifying_bridge(resolved_bridge):
             if not has_expected or profile['expected_account'] is None:
@@ -644,11 +694,24 @@ def _per_role_fallback_map(fb):
 
 
 def validate_policy(document,target=None,*,required_roles=None):
-    p=copy.deepcopy(document)
+    if not isinstance(document, dict):
+        raise ValueError('Invalid role policy: expected a JSON object')
+    try:
+        p=copy.deepcopy(document)
+    except RecursionError as exc:
+        raise ValueError('Role policy nesting is too deep') from exc
     allowed_keys={'schema','target_sha256','roles','profiles','authority','transfer'}
     if 'fallback' in p:allowed_keys.add('fallback')
     if set(p)!=allowed_keys or p['schema'] not in (LEGACY_SCHEMA,SCHEMA):
         raise ValueError('Invalid role policy')
+    roles=p['roles']
+    profiles=p['profiles']
+    if not isinstance(roles, dict):
+        raise ValueError('roles: expected a JSON object')
+    if not isinstance(profiles, dict):
+        raise ValueError('profiles: expected a JSON object')
+    if not 1 <= len(profiles) <= 64 or any(not isinstance(pid, str) or not pid.strip() for pid in profiles):
+        raise ValueError('profiles: expected 1 to 64 named profiles')
     fb_ids=[]
     per_role_fb={}
     per_role_ids=[]
@@ -672,7 +735,7 @@ def validate_policy(document,target=None,*,required_roles=None):
                     raise ValueError('Invalid ordered fallback bench configuration')
                 if len(fb['profiles'])>MAX_FALLBACK_BENCH:
                     raise ValueError(f'En fazla {MAX_FALLBACK_BENCH} sıralı yedek model seçilebilir')
-                if any(not isinstance(pid,str) or pid not in p['profiles'] for pid in fb['profiles']):
+                if any(not isinstance(pid,str) or pid not in profiles for pid in fb['profiles']):
                     raise ValueError('Fallback profile not in policy profiles')
                 if len(fb['profiles'])!=len(set(fb['profiles'])):
                     raise ValueError('Yedek listesinde aynı model birden fazla kez seçilemez')
@@ -688,7 +751,7 @@ def validate_policy(document,target=None,*,required_roles=None):
                         raise ValueError(f'Geçersiz rol yedek listesi: {r_name}')
                     if len(r_list)>MAX_FALLBACK_BENCH:
                         raise ValueError(f'{r_name}: en fazla {MAX_FALLBACK_BENCH} sıralı yedek seçilebilir')
-                    if any(not isinstance(pid,str) or pid not in p['profiles'] for pid in r_list):
+                    if any(not isinstance(pid,str) or pid not in profiles for pid in r_list):
                         raise ValueError(f'{r_name}: yedek profili politika profillerinde bulunamadı')
                     if len(r_list)!=len(set(r_list)):
                         raise ValueError(f'{r_name}: aynı model birden fazla yedek sırasında seçilemez')
@@ -701,9 +764,10 @@ def validate_policy(document,target=None,*,required_roles=None):
             if 'allow_ollama_load' in fb:
                 if type(fb['allow_ollama_load']) is not bool:raise ValueError('Invalid Ollama load authorization flag')
                 allowed_fb.add('allow_ollama_load')
-            if (set(fb)!=allowed_fb
-                    or (fb['profile'] is not None and fb['profile'] not in p['profiles'])):
+            if set(fb)!=allowed_fb:
                 raise ValueError('Invalid fallback configuration')
+            if fb['profile'] is not None and (not isinstance(fb['profile'], str) or fb['profile'] not in profiles):
+                raise ValueError('Fallback profile not in policy profiles')
             if auto_fb and fb['profile'] is None:
                 raise ValueError('Auto fallback requires an explicitly selected fallback profile')
             if fb['profile'] is not None:fb_ids=[fb['profile']]
@@ -720,20 +784,17 @@ def validate_policy(document,target=None,*,required_roles=None):
     CloudConsent(p['target_sha256'],**p['transfer'])
     if target is not None and p['target_sha256']!=target:raise RecoveryRequired('Role policy target changed')
     req_roles=set(ACTIVE_STATIC_ROLES) if required_roles is None else set(required_roles)
-    if not isinstance(p.get('roles'),dict):
-        raise ValueError('Explicit bindings required for all active decision roles')
-    role_keys=set(p['roles'])
-    if (not role_keys.issubset(set(ROLES))
-            or not req_roles.issubset(role_keys)
-            or not 1<=len(p['profiles'])<=64):
+    role_keys=set(roles)
+    if not role_keys.issubset(ROLES) or not req_roles.issubset(role_keys):
         raise ValueError('Explicit bindings required for all decision roles')
-    referenced={r['profile'] for r in p['roles'].values()} | set(fb_ids) | set(per_role_ids)
-    if p['schema']==SCHEMA and set(p['profiles'])!=referenced:
-        raise ValueError('Unbound capability profiles are not part of a v2 role policy')
-    total=0
-    for role,row in p['roles'].items():
-        if set(row)!={'profile','mode','locked','reasoning','calls','full_intervention','rule'}:raise ValueError('Invalid role row')
-        modern=p['schema']==SCHEMA
+    modern=p['schema']==SCHEMA
+    calls_by_profile={}
+    for role,row in roles.items():
+        if not isinstance(row, dict) or set(row)!={'profile','mode','locked','reasoning','calls','full_intervention','rule'}:
+            raise ValueError(f'roles.{role}: invalid role row')
+        pid=row['profile']
+        if not isinstance(pid, str) or pid not in profiles:
+            raise ValueError(f'roles.{role}.profile: expected a named policy profile')
         if modern:
             from rea_model_capabilities import preference
             preference(row['reasoning'],admit=True)
@@ -744,18 +805,19 @@ def validate_policy(document,target=None,*,required_roles=None):
             raise ValueError('Unverified reasoning, authority or call budget')
         if row['rule']!=('manual-pinned' if row['mode']=='manual' else 'current-local-form-model'):
             raise ValueError('Unknown automatic assignment rule')
-        profile=p['profiles'].get(row['profile'])
-        _validate_profile_entry(profile,modern=modern,transfer=p['transfer'])
-        total+=row['calls']
-    fb_transfer=p['transfer'] if auto_fb else None
-    for fb_id in dict.fromkeys([*fb_ids,*per_role_ids]):
-        _validate_profile_entry(p['profiles'][fb_id],modern=p['schema']==SCHEMA,transfer=fb_transfer)
-    for key,profile in p['profiles'].items():
-        if profile['provider']=='chatgpt' and sum(row['calls'] for row in p['roles'].values() if row['profile']==key)>12:
+        calls_by_profile[pid]=calls_by_profile.get(pid,0)+row['calls']
+    fallback_ids=set(fb_ids)|set(per_role_ids)
+    referenced_profiles=calls_by_profile.keys() | fallback_ids
+    if modern and set(profiles) != referenced_profiles:
+        raise ValueError('Unbound capability profiles are not part of a v2 role policy')
+    for pid,profile in profiles.items():
+        transfer=p['transfer'] if pid in calls_by_profile or (auto_fb and pid in fallback_ids) else None
+        _validate_profile_entry(profile,modern=modern,transfer=transfer)
+        if profile['provider']=='chatgpt' and calls_by_profile.get(pid,0)>12:
             raise ValueError('Shared OAuth adapter limit is 12 calls; lower selected role budgets')
-    if grant['full_intervention']!=any(v['full_intervention'] for v in p['roles'].values()):
+    if grant['full_intervention']!=any(v['full_intervention'] for v in roles.values()):
         raise ValueError('Full LAB intervention grant must match explicit role switches')
-    if total>24:raise ValueError('Shared maximum 24 model calls exceeded')
+    if sum(calls_by_profile.values())>24:raise ValueError('Shared maximum 24 model calls exceeded')
     return p
 
 
@@ -1680,6 +1742,14 @@ def profile_capability_summary(profile, *, entry_metadata=None, transfer=None, a
     model = str(profile.get('model') or '')
     snap = profile.get('capability_snapshot') if isinstance(profile.get('capability_snapshot'), dict) else {}
     meta = entry_metadata if isinstance(entry_metadata, dict) else {}
+    invalid_meta = [
+        key for key, expected in (('quantization', str), ('display_label', str), ('max_context', int), ('running', bool))
+        if meta.get(key) is not None and type(meta[key]) is not expected
+    ]
+    if entry_metadata is not None and not isinstance(entry_metadata, dict):
+        invalid_meta.append('metadata')
+    if invalid_meta:
+        meta = {}
     warnings = []
     identity_invalid = False
     # Safe endpoint / account identity (never leaks secrets or raw PII).
@@ -1811,12 +1881,14 @@ def profile_capability_summary(profile, *, entry_metadata=None, transfer=None, a
 
     if identity_invalid:
         _add_finding('error', 'invalid_account_identity', 'Hesap kimliği geçersiz')
+    if invalid_meta:
+        _add_finding('error', 'invalid_catalog_metadata', 'Geçersiz katalog bilgisi: ' + ', '.join(invalid_meta))
     if reasoning_options_invalid:
         _add_finding('error', 'invalid_reasoning_options', 'Thinking seçenekleri bir metin listesi olmalıdır')
     if prov not in ('lmstudio', 'ollama', 'chatgpt', 'gemini', 'antigravity', 'api_provider'):
         _add_finding('error', 'unsupported_provider', f'Desteklenmeyen sağlayıcı ({prov}); Codex CLI kapalı')
     if is_cloud and isinstance(transfer, dict):
-        if not transfer.get('allow_goal') or not transfer.get('allow_task_scope'):
+        if transfer.get('allow_goal') is not True or transfer.get('allow_task_scope') is not True:
             _add_finding('error', 'cloud_transfer_consent_denied', 'Bulut veri aktarım izni KAPALI (amaç + kapsam izni gerekli)')
     if prov == 'api_provider':
         pricing_obj = profile.get('pricing') if isinstance(profile.get('pricing'), dict) else {}
@@ -1905,7 +1977,7 @@ def evaluate_role_map_diagnostics(document, *, target_sha256=None, lab_context=N
         )
     try:
         validated = validate_policy(document, target=target_sha256)
-    except (ValueError, TypeError, KeyError, RecoveryRequired) as exc:
+    except (ValueError, RecoveryRequired) as exc:
         _record('error', 'policy_validation_failed', None, str(exc))
         validated = document
     raw_roles = validated.get('roles')
@@ -1924,10 +1996,17 @@ def evaluate_role_map_diagnostics(document, *, target_sha256=None, lab_context=N
     transfer = raw_transfer if isinstance(raw_transfer, dict) else {}
 
     fb = validated.get('fallback') if isinstance(validated.get('fallback'), dict) else {}
-    allow_ollama_load = bool(fb.get('allow_ollama_load', False))
+    allow_ollama_load = fb.get('allow_ollama_load') is True
     meta_map = catalog_metadata if isinstance(catalog_metadata, dict) else {}
-    has_lab = lab_context is not None
-    gos = (lab_context.get('guest_os') if isinstance(lab_context, dict) else None) or {}
+    if catalog_metadata is not None and not isinstance(catalog_metadata, dict):
+        _record('error', 'invalid_catalog_metadata', None, 'catalog_metadata: expected a JSON object')
+    has_lab = isinstance(lab_context, dict)
+    if lab_context is not None and not has_lab:
+        _record('error', 'invalid_lab_context', None, 'lab_context: expected a JSON object')
+    gos = lab_context.get('guest_os') if has_lab else None
+    if gos is not None and (not isinstance(gos, dict) or
+                            ('family' in gos and not isinstance(gos['family'], str))):
+        _record('error', 'invalid_lab_context', None, 'lab_context.guest_os: invalid guest OS metadata')
     is_linux_lab = isinstance(gos, dict) and gos.get('family') == 'linux'
 
     # Reject unknown role names explicitly (fail-closed)
@@ -1992,7 +2071,7 @@ def evaluate_role_map_diagnostics(document, *, target_sha256=None, lab_context=N
         from rea_codex_intervention import validate_codex_intervention_policy
         try:
             validate_codex_intervention_policy(codex_intervention, target_sha256=target_sha256)
-        except Exception as exc:
+        except (ValueError, TypeError, RecoveryRequired) as exc:
             _record('error', 'codex_intervention_invalid', 'codex/bican', str(exc))
 
     return dict(

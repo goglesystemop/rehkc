@@ -36,6 +36,13 @@ from rea_api_provider_registry import (
     RegistryError,
     RegistrySnapshot,
     ReferenceCheckResult,
+    VALID_AVAILABILITY_STATES,
+    VALID_CAPABILITY_PROVENANCES,
+    VALID_CAPACITY_PROVENANCES,
+    VALID_DISCOVERY_SOURCES,
+    VALID_PRICING_PROVENANCES,
+    VALID_REASONING_EFFORTS,
+    VALID_REASONING_MODES,
     evaluate_production_run_admission,
     strict_json_loads,
 )
@@ -455,7 +462,7 @@ def pin_from_api_provider_profile(profile: Mapping[str, Any]) -> ApiProviderEndp
             raise ValueError(f"Invalid api_provider profile field {key!r}")
 
     reg_dir = profile.get("registry_dir")
-    if not isinstance(reg_dir, str) or not reg_dir or not Path(reg_dir).is_absolute():
+    if not isinstance(reg_dir, str) or not reg_dir or "\0" in reg_dir or not Path(reg_dir).is_absolute():
         raise ValueError("api_provider profile requires an absolute registry_dir")
     if type(profile.get("registry_revision")) is not int or profile["registry_revision"] < 1:
         raise ValueError("api_provider profile requires registry_revision >= 1")
@@ -478,31 +485,51 @@ def pin_from_api_provider_profile(profile: Mapping[str, Any]) -> ApiProviderEndp
     raw_pricing = profile.get("pricing")
     if not isinstance(raw_pricing, Mapping):
         raise ValueError("api_provider profile missing pricing")
+    if not isinstance(raw_pricing.get("pricing_provenance"), str):
+        raise ValueError("Invalid api_provider pricing_provenance")
     try:
         pricing = ModelPricing.from_dict(raw_pricing)
     except (RegistryError, ValueError, TypeError) as exc:
         raise ValueError(f"Invalid api_provider pricing: {exc}") from None
 
     raw_efforts = profile.get("reasoning_allowed_efforts")
-    if not isinstance(raw_efforts, list) or any(not isinstance(e, str) for e in raw_efforts):
-        raise ValueError("api_provider reasoning_allowed_efforts must be a list of strings")
+    if (not isinstance(raw_efforts, list)
+            or any(not isinstance(e, str) or e not in VALID_REASONING_EFFORTS for e in raw_efforts)
+            or len(set(raw_efforts)) != len(raw_efforts)):
+        raise ValueError("Invalid api_provider reasoning_allowed_efforts")
+    reasoning_mode = profile.get("reasoning_mode")
+    if reasoning_mode is not None and (not isinstance(reasoning_mode, str) or reasoning_mode not in VALID_REASONING_MODES):
+        raise ValueError("Invalid api_provider reasoning_mode")
+    if raw_efforts and reasoning_mode != "openai_reasoning_effort":
+        raise ValueError("api_provider reasoning_allowed_efforts requires openai_reasoning_effort")
+    if profile.get("reasoning_effort") is not None and not isinstance(profile["reasoning_effort"], str):
+        raise ValueError("Invalid api_provider reasoning_effort")
+    if not isinstance(profile.get("structured_output_mode"), str):
+        raise ValueError("Invalid api_provider structured_output_mode")
+    temp = profile.get("temperature")
+    if temp is not None and (type(temp) not in (int, float) or not 0 <= temp <= 2):
+        raise ValueError("Invalid api_provider temperature")
 
     temp_supported = profile.get("temperature_supported")
     if temp_supported is not None and type(temp_supported) is not bool:
         raise ValueError("api_provider temperature_supported must be bool or None")
 
     cap_prov = profile.get("capability_provenance")
-    expected_prov_keys = frozenset((
-        "context_window_provenance",
-        "max_output_provenance",
-        "structured_output_provenance",
-        "reasoning_provenance",
-        "pricing_provenance",
-        "availability_state",
-        "discovery_source",
-    ))
-    if not isinstance(cap_prov, Mapping) or set(cap_prov) != expected_prov_keys:
+    provenance_values = {
+        "context_window_provenance": VALID_CAPACITY_PROVENANCES,
+        "max_output_provenance": VALID_CAPACITY_PROVENANCES,
+        "structured_output_provenance": VALID_CAPABILITY_PROVENANCES,
+        "reasoning_provenance": VALID_CAPABILITY_PROVENANCES,
+        "pricing_provenance": VALID_PRICING_PROVENANCES,
+        "availability_state": VALID_AVAILABILITY_STATES,
+        "discovery_source": VALID_DISCOVERY_SOURCES,
+    }
+    if not isinstance(cap_prov, Mapping) or set(cap_prov) != set(provenance_values):
         raise ValueError("api_provider capability_provenance is incomplete or invalid")
+    for key, allowed in provenance_values.items():
+        value = cap_prov[key]
+        if not isinstance(value, str) or value not in allowed:
+            raise ValueError(f"Invalid api_provider capability_provenance.{key}")
     if cap_prov["context_window_provenance"] == "unknown":
         raise ValueError("api_provider profile cannot admit unknown context_window_provenance")
     if cap_prov["max_output_provenance"] == "unknown":

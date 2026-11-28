@@ -150,21 +150,29 @@ def enrich_profile(profile):
 
 
 def validate_profile(p):
-    s=p['capability_snapshot']
-    if fingerprint(s)!=p['capability_sha256']:raise ValueError('Capability snapshot hash mismatch')
+    s=p.get('capability_snapshot')
+    if not isinstance(s, dict):
+        raise ValueError('Invalid capability_snapshot: expected a JSON object')
+    digest=fingerprint(s)
+    if digest!=p.get('capability_sha256'):raise ValueError('Capability snapshot hash mismatch')
     if p['provider']=='lmstudio':
-        if p['model']!=p['runtime']['id'] or p['model']!=s['instance_id']:raise ValueError('Model/instance mismatch')
-        d=s['declared_reasoning']
-        raw=None if d['state']=='unknown' else dict(allowed_options=d['allowed_options'],default=d['default'])
-        expected=local_snapshot(s['model_key'],p['runtime'],s['quantization'],s['max_context'],raw,s['source'])
-        if p['context']!=min(s['loaded_context'],16384):raise ValueError('Client context binding mismatch')
+        runtime=p.get('runtime')
+        if not isinstance(runtime, dict) or p['model']!=runtime.get('id') or p['model']!=s.get('instance_id'):
+            raise ValueError('Model/instance mismatch')
+        d=s.get('declared_reasoning')
+        if not isinstance(d, dict) or d.get('state') not in ('unknown','declared'):
+            raise ValueError('Malformed reasoning metadata')
+        raw=dict(allowed_options=d.get('allowed_options'),default=d.get('default')) if d['state']=='declared' else None
+        expected=local_snapshot(s.get('model_key'),runtime,s.get('quantization'),s.get('max_context'),raw,s.get('source'))
+        if p['context']!=min(expected['loaded_context'],16384):raise ValueError('Client context binding mismatch')
     elif p['provider']=='ollama':expected=ollama_snapshot(p)
     elif p['provider']=='chatgpt':expected=cloud_snapshot(p)
     elif p['provider']=='gemini':expected=gemini_snapshot(p)
     elif p['provider']=='antigravity':expected=antigravity_snapshot(p)
     elif p['provider']=='api_provider':expected=api_provider_snapshot(p)
     else:raise ValueError('Unsupported capability provider')
-    if s!=expected or p['transport']!=s['transport']:raise ValueError('Capability/provider/instance binding mismatch')
+    if digest!=fingerprint(expected) or p.get('transport')!=expected['transport']:
+        raise ValueError('Capability/provider/instance binding mismatch')
 
 
 def adapter_key(profile,reasoning):

@@ -22,11 +22,12 @@ from rea_role_policy import (ROLES,ACTIVE_STATIC_ROLES,OPTIONAL_LEGACY_ROLES,ACT
                              SCHEMA,LEGACY_SCHEMA,AUTHORITY,validate_policy,local_catalog,
                              ollama_catalog,chatgpt_catalog,gemini_catalog,cloud_proof,antigravity_catalog,
                              api_provider_catalog,test_model_connection,profile_capability_summary,
-                             evaluate_role_map_diagnostics,validate_role_map_preview,inspect_provider_health,
+                             evaluate_role_map_diagnostics,inspect_provider_health,
                              parse_antigravity_model_meta,summarize_antigravity_catalog_counts,
                              format_antigravity_catalog_counts)
 from rea_model_capabilities import LEGACY,enrich_profile
 from rea_operations import fingerprint
+from rea_task_store import RecoveryRequired
 _workers=set()
 
 
@@ -1900,7 +1901,7 @@ class RolePanel(QGroupBox):
 
         def _on_validate():
             try:_parse_and_validate()
-            except Exception as exc:status.setText('Doğrulama hatası: '+str(exc))
+            except (ValueError, RecursionError) as exc:status.setText('Doğrulama hatası: '+str(exc))
 
         def _on_import():
             path,_=QFileDialog.getOpenFileName(dlg,'Rol haritası JSON seç','','JSON (*.json)')
@@ -1925,7 +1926,7 @@ class RolePanel(QGroupBox):
                 if validated is None:return
                 self.set_document(validated)
                 dlg.accept()
-            except Exception as exc:
+            except (ValueError, OSError, RecoveryRequired, RecursionError) as exc:
                 status.setText('Uygulanamadı: '+str(exc))
 
         validate_btn.clicked.connect(_on_validate)
