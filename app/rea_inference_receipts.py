@@ -232,6 +232,7 @@ def complete(meter,messages,schema,check,timeout,admission,admission_identity):
     existing_v2=p.journal.tasks(p.run_id).get(task_key)
     prepared_outside=False
     prep_error=None
+    reservation=None
     if existing_v2 is None or (existing_v2.get('state')=='waiting' and not existing_v2.get('attempts')):
         def pre_guard():p.master.check();check()
         # Run read-only preparation BEFORE claiming routing.inference.v2 so a
@@ -239,6 +240,7 @@ def complete(meter,messages,schema,check,timeout,admission,admission_identity):
         # failed/unknown/approval_required lock on resume.
         try:
             pre_guard()
+            reservation=meter.request_reservation(messages,schema)
             meter.prepare(a,dict(meter.profile,allow_load=False),pre_guard)
             pre_guard()
             prepared_outside=True
@@ -313,7 +315,8 @@ def complete(meter,messages,schema,check,timeout,admission,admission_identity):
             guard()
             dispatch_entered=True
             with a.observing(observed):
-                response=a.complete(messages,schema,check=guard,timeout=min(timeout or meter.request_timeout,max(.01,p.master.deadline-time.monotonic())))
+                response=meter.dispatch(messages,schema,check=guard,reservation=reservation,task_key=task_key,
+                    timeout=min(timeout or meter.request_timeout,max(.01,p.master.deadline-time.monotonic())))
             if response['model']!=meter.model or response['transport']!=meter.identity:raise RecoveryRequired('Response identity mismatch')
             if admission:
                 # Trusted, deterministic, local validation only; no external I/O.
@@ -383,7 +386,10 @@ def complete(meter,messages,schema,check,timeout,admission,admission_identity):
         save('outcome',dict(outcome=outcome))
         return outcome
     charges={} if meter.reserved else dict(model_calls=1,tokens=meter.context+meter.output_tokens,cost_micros=meter.profile['cost_per_call_micros'])
-    saved=p.execute(task_key,invocation,handler=execute,charges=charges)
+    if reservation is not None:
+        charges=meter.request_charges(reservation)
+    saved=p.execute(task_key,invocation,handler=execute,charges=charges,
+                    **({'request_budget': reservation} if reservation is not None else {}))
     if not isinstance(saved,dict) or saved.get('schema')!=SCHEMA:raise RecoveryRequired('Unexpected inference receipt version')
     if saved.get('superseded_pre_dispatch') is True:
         raise RecoveryRequired('Superseded pre-dispatch v2 inference receipt is terminal and not a model response')

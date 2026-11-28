@@ -1279,6 +1279,16 @@ class OpenAICompatibleApiAdapter:
 
         return payload
 
+    def describe_decision_request(self, messages, schema):
+        projected = self.consent.project(list(messages), schema)
+        payload = self._build_request_payload(projected, schema)
+        body = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        if len(body) > self.pin.input_budget_tokens:
+            raise ValueError(
+                f"API provider input budget exceeded ({len(body)} > {self.pin.input_budget_tokens})"
+            )
+        return body, payload["max_tokens"], self.safety_reserve_tokens
+
     def _build_receipt(
         self,
         *,
@@ -1341,6 +1351,12 @@ class OpenAICompatibleApiAdapter:
             "cost": cost_dict,
             "has_separate_reasoning_text": has_separate_reasoning_text,
         }
+        from rea_request_budget import wire_reservation
+        reservation = wire_reservation(request_sha256, self.provider)
+        if reservation is not None:
+            receipt["coordinator_reserved_tokens"] = reservation["tokens"]
+            receipt["requested_max_output_tokens"] = reservation["requested_output_tokens"]
+            receipt["budget_reservation"] = dict(reservation)
         if self._connection_test_mode:
             receipt["connection_test_mode"] = True
             receipt["requested_max_output_tokens"] = self._wire_max_output_tokens
@@ -1374,16 +1390,11 @@ class OpenAICompatibleApiAdapter:
         check()
 
         # Project strictly through existing CloudConsent boundary (never forwards arbitrary messages)
-        projected = self.consent.project(list(messages), schema)
-        payload = self._build_request_payload(projected, schema)
-        raw_body = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        raw_body, _, _ = self.describe_decision_request(messages, schema)
         request_sha256 = hashlib.sha256(raw_body).hexdigest()
 
-        # Conservative pre-dispatch byte budget (aligns with 14848 = 16384 - 1024 - 512 ceiling)
-        if len(raw_body) > self.pin.input_budget_tokens:
-            raise ValueError(
-                f"API provider input budget exceeded ({len(raw_body)} > {self.pin.input_budget_tokens})"
-            )
+        from rea_request_budget import wire_reservation
+        wire_reservation(request_sha256, self.provider)
 
         while not self.gate.acquire(timeout=0.05):
             check()

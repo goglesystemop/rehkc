@@ -36,6 +36,10 @@ class RunCoordinator:
         self.started = time.monotonic()
         self.closing = threading.Event()
         self._safe_pause_reason = None
+        from rea_request_budget import POLICY as REQUEST_BUDGET_POLICY
+        self.model_request_budget = (configuration or {}).get('model_request_budget')
+        if self.model_request_budget not in (None, REQUEST_BUDGET_POLICY):
+            raise RecoveryRequired('Unknown model request reservation policy')
         config = dict(registry=registry.manifest, authority=authority.document(),
                       configuration=configuration or {}, code_identity=code_identity())
         self.config = fingerprint(config)
@@ -224,8 +228,9 @@ class RunCoordinator:
         )
         raise SafePauseReached(self._safe_pause_reason)
 
-    def execute(self, task, invocation, *, dependencies=(), handler=None, charges=None):
+    def execute(self, task, invocation, *, dependencies=(), handler=None, charges=None, request_budget=None):
         is_inference_op = invocation.operation in ('routing.inference', 'routing.inference.v2')
+        reserved_amounts = dict(attempts=1, **(charges or {}))
         def _record_pre_claim_if_unstarted(stop_exc):
             if not is_inference_op or self.fence is None:
                 return
@@ -285,16 +290,27 @@ class RunCoordinator:
         except (AnalysisStopped, BudgetExhausted, SafePauseReached) as pre_claim_stop:
             _record_pre_claim_if_unstarted(pre_claim_stop)
             raise
-        if not self.journal.claim(self.run_id,task,self.owner,self.fence):
+        try:
+            if request_budget is None:
+                claimed = self.journal.claim(self.run_id,task,self.owner,self.fence)
+            else:
+                if not is_inference_op:
+                    raise ValueError('Request reservation requires an inference task')
+                claimed = self.journal.claim(self.run_id,task,self.owner,self.fence,
+                                             request_budget=request_budget,charges=reserved_amounts)
+        except BudgetExhausted as stop_exc:
+            _record_pre_claim_if_unstarted(stop_exc)
+            raise
+        if not claimed:
             raise RecoveryRequired('Task/resource reserved by another operation; refusing overlap')
         prior_identity=getattr(self.local,'operation_identity',None)
         is_abortable_op = is_inference_op or invocation.operation == 'agent.decision'
-        reserved_amounts = dict(attempts=1, **(charges or {}))
-        reserved_ok = False
+        reserved_ok = request_budget is not None
         handler_started = False
         try:
-            self.journal.reserve(self.run_id,self.owner,self.fence,**reserved_amounts)
-            reserved_ok = True
+            if not reserved_ok:
+                self.journal.reserve(self.run_id,self.owner,self.fence,**reserved_amounts)
+                reserved_ok = True
             ctx = Context(self.master,task)
             ctx.operation_identity = dict(run=self.run_id,task=task,idempotency_key=spec['invocation']['idempotency_key'] or task,
                                           fence=self.fence,machine=invocation.machine)
@@ -388,7 +404,7 @@ class RunCoordinator:
             raise RecoveryRequired('Incomplete durable stage: '+canonical(report['tasks']))
         return report
 
-    def once(self, key, callback, *, charges=None):
+    def once(self, key, callback, *, charges=None, request_budget=None):
         """Atomic local control/evidence checkpoint; callback MUST NOT perform external I/O.
 
         Used for workflow bookkeeping/comparisons, not analysis tool execution.
@@ -397,7 +413,7 @@ class RunCoordinator:
             self.journal._owned(self.run_id,self.owner,self.fence)
             saved = self.journal.load_checkpoint(self.run_id,key)
             if saved is not None:return saved['result']
-            if charges:self.journal._reserve(self.run_id,self.owner,self.fence,**charges)
+            if charges:self.journal._reserve(self.run_id,self.owner,self.fence,request_budget=request_budget,**charges)
             result = callback()
             envelope = dict(run=self.run_id,target=self.master.digest,config=self.config,key=key,
                             revision=1,state=dict(result=result))

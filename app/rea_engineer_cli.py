@@ -248,6 +248,8 @@ def _reconstruct_coordinator(job_dir, *, timeout=180, trust_store=None):
     if stage_policy:
         configuration['decision_routing'] = stage_policy
     configuration['workflow'] = 'rea.goal-static/1'
+    if 'model_request_budget' in saved_cfg:
+        configuration['model_request_budget'] = saved_cfg['model_request_budget']
 
     authority = local_authority(registry, lab_binding['worker']['machine_id'] if lab_binding else None)
     store = EvidenceStore(state_path)

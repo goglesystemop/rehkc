@@ -1242,6 +1242,11 @@ class LlmAnalysis:
                 inputs['instruction']=instruction+'\nRegenerate the decision once. Validation feedback: '+json.dumps(feedback)
                 if not self.context_policy:
                     hard_budget = self.model.context - self.model.output_tokens - 256
+                    if c is not None and c.model_request_budget:
+                        from rea_context import adapter_for
+                        assigned = adapter_for(self.model, role)
+                        hard_budget = assigned.context - assigned.output_tokens - max(
+                            256, getattr(assigned, 'safety_reserve_tokens', 256))
                     for cap in (220, 120, 64):
                         if len(json.dumps(messages()).encode()) + len(json.dumps(schema).encode()) <= hard_budget:
                             break
@@ -1365,7 +1370,11 @@ class LlmAnalysis:
                         token_charge=factor*(
                             frozen['context_manifest']['budget']['client_context']+frozen['context_manifest']['budget']['output_reservation']
                             if self.context_policy else self.model.context+self.model.output_tokens)
-                        if carried_charges == 'legacy_match':
+                        request_metering = c is not None and c.model_request_budget and metered_inspect is not None
+                        if request_metering:
+                            effective_charges={}
+                            tracked_charges={}
+                        elif carried_charges == 'legacy_match':
                             effective_charges={}
                             tracked_charges=dict(model_calls=call_factor,tokens=token_charge)
                         elif isinstance(carried_charges,dict):
@@ -1582,9 +1591,15 @@ class LlmAnalysis:
             enough=True
             if self.coordinator:
                 run=self.coordinator.journal.run(self.master.run_id)
-                enough=run['consumed']['tokens']+2*factor*(self.model.context+self.model.output_tokens)<=run['budgets']['tokens']
+                if self.coordinator.model_request_budget:
+                    # The follow-up and its optional repair have different envelopes.
+                    # Each is checked against the actual selected transport on dispatch.
+                    limit=min(limit,run['budgets']['model_calls'])
+                else:
+                    enough=run['consumed']['tokens']+2*factor*(self.model.context+self.model.output_tokens)<=run['budgets']['tokens']
             admission=dict(issues=issues,required_refs=list(dict.fromkeys([critic_id,*issues[-6:]])),
-                eligible=bool(issues) and calls+2<=limit and enough and self.master.deadline-time.monotonic()>=1)
+                eligible=bool(issues) and calls+(1 if self.coordinator and self.coordinator.model_request_budget else 2)<=limit
+                    and enough and self.master.deadline-time.monotonic()>=1)
             if self.coordinator:
                 # Include no-review/ineligible decisions: later evidence or changed
                 # remaining budget must not alter this workflow point on resume.
@@ -2757,7 +2772,17 @@ def main(argv=None, *, static_ui=False):
                 configuration['engineer_policy']=engineer_policy_doc
             if stage_policy:configuration['decision_routing']=stage_policy
             if a.functional_only:configuration['purpose']='functional_validation'
-            if static_ui:configuration['workflow']='rea.goal-static/1'
+            if static_ui:
+                configuration['workflow']='rea.goal-static/1'
+                if role_document is not None and not a.allow_cloud:
+                    from rea_request_budget import POLICY as REQUEST_BUDGET_POLICY
+                    from rea_task_store import TaskStore
+                    budget_policy=REQUEST_BUDGET_POLICY
+                    if a.resume is not None:
+                        saved=TaskStore(store).run(a.resume)['document']['configuration']['configuration']
+                        budget_policy=saved.get('model_request_budget')
+                    if budget_policy is not None:
+                        configuration['model_request_budget']=budget_policy
             budgets={'tokens':1048576,'active_ms':14400000}
             if role_document is not None:budgets['model_calls']=model.max_calls
             if stage_policy:budgets.update({k:v for k,v in stage_policy['limits'].items() if k in ('model_calls','tokens','cost_micros')})

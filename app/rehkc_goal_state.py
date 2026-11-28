@@ -170,6 +170,7 @@ def read_state(path, *, with_report=True):
                 target_sha256=run['target'],
                 configuration=workflow,
                 linked_runs=linked,
+                budgets=json.loads(run['budgets']),
                 consumed=json.loads(run['consumed']),
                 state=run['state'],
                 tasks=tasks,
@@ -1596,6 +1597,31 @@ def build_blocked_guidance(state):
             actions=['Yeni bir analiz başlatmak için "Yeni analiz" düğmesini kullanın.'],
         )
     if run_state in ('paused', 'approval_required', 'failed', 'unknown'):
+        last_model_event = next((row for row in reversed(evidence)
+            if row.get('kind') in ('model_budget_blocked', 'agent_decision', 'model_failure')), None)
+        if last_model_event and last_model_event['kind'] == 'model_budget_blocked':
+            budget = last_model_event.get('payload') or {}
+            request = budget.get('request') or {}
+            names = {'tokens': 'token', 'model_calls': 'model çağrısı',
+                     'cost_micros': 'mikro USD', 'attempts': 'işlem denemesi'}
+            resource = budget.get('resource')
+            if resource in names and all(type(budget.get(k)) is int for k in ('required', 'remaining', 'limit')):
+                unit = names[resource]
+                reason = (f"Kalıcı görev bütçesi ({request.get('slot', '?')}, {unit}). "
+                          f"Bu istek için gereken {budget['required']:,}, kalan {budget['remaining']:,}, "
+                          f"toplam sınır {budget['limit']:,}.")
+                if resource == 'tokens' and type(request.get('requested_output_tokens')) is int:
+                    reason += f" İstek çıkış tavanı {request['requested_output_tokens']:,} token."
+                actions = ['Yeni analiz için rol çağrı sayısını ve açıkça yapılandırılan çıktı sınırını gözden geçirin.']
+                return dict(blocked=True, reason=reason, actions=actions)
+        if any('Persistent tokens budget exhausted' in str(t.get('error') or '') for t in tasks.values()):
+            limit = (state.get('budgets') or {}).get('tokens')
+            used = (state.get('consumed') or {}).get('tokens')
+            reason = 'Kalıcı görev token bütçesi mevcut rezervasyonu karşılamadı.'
+            if type(limit) is int and type(used) is int:
+                reason += f' Kalan {limit-used:,}, toplam sınır {limit:,}.'
+            return dict(blocked=True, reason=reason,
+                        actions=['Yeni analiz için rol çağrı sayısını ve çıktı sınırını gözden geçirin.'])
         reasons = []
         pause_req = state.get('pause_request')
         if run_state == 'paused' and isinstance(pause_req, dict) and pause_req.get('acknowledged'):

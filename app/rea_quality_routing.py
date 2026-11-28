@@ -283,6 +283,36 @@ class MeteredAdapter:
     def identity(self):return self.adapter.identity
     @property
     def calls(self):return self.adapter.calls
+
+    def request_reservation(self, messages, schema):
+        if not self.reserved or not getattr(self.parent, 'model_request_budget', None):
+            return None
+        from rea_request_budget import plan
+        reservation = plan(self.adapter, messages, schema, self.profile['id'])
+        amounts = dict(attempts=1, **self.request_charges(reservation))
+        self.parent.journal.check_request_budget(self.parent.run_id, amounts, reservation)
+        return reservation
+
+    def request_charges(self, reservation):
+        return dict(model_calls=1, tokens=reservation['tokens'],
+                    cost_micros=self.profile['cost_per_call_micros'])
+
+    def dispatch(self, messages, schema, *, check, timeout, reservation, task_key):
+        if reservation is None:
+            if self.reserved and getattr(self.parent, 'model_request_budget', None):
+                raise RecoveryRequired('Fenced request reservation missing; dispatch refused')
+            return self.adapter.complete(messages, schema, check=check, timeout=timeout)
+        from rea_request_budget import reservation_scope
+        options = {}
+        if reservation['provider'] == 'ollama' and reservation['basis'] == 'serialized_utf8_upper_estimate':
+            def admit_retry():
+                retry = dict(reservation, transport_attempt=2)
+                self.parent.once('request-budget-retry/' + task_key, lambda: retry,
+                                 charges=self.request_charges(reservation), request_budget=retry)
+            options['retry_admit'] = admit_retry
+        with reservation_scope(reservation):
+            return self.adapter.complete(messages, schema, check=check, timeout=timeout, **options)
+
     def inspect_dispatch_state(self,messages,schema,*,admission_identity=None,fence=None):
         """Read-only inspection of the durable ledger state for this exact logical inference."""
         from rea_inference_receipts import enabled,binding_for
@@ -372,6 +402,15 @@ class MeteredAdapter:
             state=self.parent.journal.tasks(self.parent.run_id)[key]['state']
         return state=='completed' and self._is_non_superseded_completed(key)
     def complete(self,messages,schema=None,*,tools=None,check=lambda:None,timeout=None,admission=None,admission_identity=None):
+        try:
+            return self._complete(messages,schema,tools=tools,check=check,timeout=timeout,
+                                  admission=admission,admission_identity=admission_identity)
+        except BudgetExhausted as exc:
+            if exc.budget is not None:
+                self.parent.master.record('coordinator','model_budget_blocked',exc.budget)
+            raise
+
+    def _complete(self,messages,schema=None,*,tools=None,check=lambda:None,timeout=None,admission=None,admission_identity=None):
         from rea_inference_receipts import enabled,complete
         if enabled(self.adapter):
             if tools:raise RecoveryRequired('No native tools allowed')
@@ -387,6 +426,7 @@ class MeteredAdapter:
             raise RecoveryRequired('Superseded pre-dispatch inference task is terminal and cannot be re-executed: '+task_key)
         prepared_outside=False
         prep_error=None
+        reservation=None
         if existing is None or (existing.get('state')=='waiting' and not existing.get('attempts')):
             def pre_guard():p.master.check();check()
             # Run read-only model preparation BEFORE claiming routing.inference so a
@@ -394,6 +434,7 @@ class MeteredAdapter:
             # failed/unknown durable inference attempt.
             try:
                 pre_guard()
+                reservation=self.request_reservation(messages,schema)
                 self.prepare(self.adapter,dict(self.profile,allow_load=False),pre_guard)
                 pre_guard()
                 prepared_outside=True
@@ -447,7 +488,7 @@ class MeteredAdapter:
                         ctx.publish('model_provider_event',event)
                 dispatch_entered=True
                 with observer(_observe_provider) if observer else nullcontext():
-                    response=self.adapter.complete(messages,schema,check=guard,
+                    response=self.dispatch(messages,schema,check=guard,reservation=reservation,task_key=task_key,
                         timeout=min(timeout or self.request_timeout,max(.01,p.master.deadline-time.monotonic())))
                 if response['model']!=self.model or response['transport']!=self.identity:
                     raise RecoveryRequired('Actual response model identity mismatch')
@@ -482,7 +523,10 @@ class MeteredAdapter:
         charges={} if self.reserved else dict(
             model_calls=factor,tokens=factor*(self.context+self.output_tokens),
             cost_micros=self.profile['cost_per_call_micros'])
-        saved=p.execute('routing-call/'+request,invocation,handler=execute,charges=charges)
+        if reservation is not None:
+            charges=self.request_charges(reservation)
+        saved=p.execute(task_key,invocation,handler=execute,charges=charges,
+                        **({'request_budget': reservation} if reservation is not None else {}))
         if not isinstance(saved,dict):
             raise RecoveryRequired('Malformed durable inference receipt')
         if saved.get('ok') is True:

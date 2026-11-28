@@ -256,8 +256,10 @@ def build(loop,role,key,inputs,schema,required):
     manifest=dict(schema=SCHEMA if modern else 'rea.context-manifest/1',policy=pol,role=role,run=c.run_id,target_sha256=loop.master.digest,
         task=key,task_contract_sha256=loop.contract.digest if loop.contract else None,
         high_water=max((e['id'] for e in entries),default=0),budget=budget,
-        reservation=dict(model_calls=1,tokens=(4 if getattr(loop.model,'cloud',None) is not None else 2)*
-            (budget['client_context']+budget['output_reservation']),source='existing decision issue checkpoint; not an extra reservation'),
+        reservation=(dict(policy=c.model_request_budget,source='each serialized metered provider request')
+            if c.model_request_budget else
+            dict(model_calls=1,tokens=(4 if getattr(loop.model,'cloud',None) is not None else 2)*
+                (budget['client_context']+budget['output_reservation']),source='existing decision issue checkpoint; not an extra reservation')),
         used_input_bytes=cost(loop.policy,body,sch),serialized_input_sha256=fingerprint(dict(messages=messages(loop.policy,body),schema=sch)),
         evidence=[dict(id=r['entry']['id'],source_sha256=r['entry']['source_sha256'],parents=r['entry']['parents'],
             score=r['score'],reasons=r['reasons'],mandatory=r['mandatory'],

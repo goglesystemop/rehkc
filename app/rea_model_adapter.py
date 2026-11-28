@@ -1,4 +1,5 @@
 """Local-only, bounded model interface. No ambient credentials or cloud transport."""
+import hashlib
 import http.client
 import copy
 import ipaddress
@@ -156,7 +157,7 @@ class LocalModelAdapter:
             connection.close()
             watcher.join(timeout=1)
 
-    def complete(self, messages, schema=None, *, tools=None, check=lambda:None, timeout=None):
+    def complete(self, messages, schema=None, *, tools=None, check=lambda:None, timeout=None, retry_admit=None):
         timeout = self.request_timeout if timeout is None else timeout
         queued = time.monotonic()
         while not self.gate.acquire(timeout=.05):
@@ -165,28 +166,49 @@ class LocalModelAdapter:
                 raise TimeoutError(f'{self.provider} model queue deadline expired')
         try:
             check()
-            result = self._complete(messages, schema, tools=tools, check=check, timeout=timeout)
+            result = self._complete(messages, schema, tools=tools, check=check, timeout=timeout,
+                                    **({'retry_admit': retry_admit} if retry_admit is not None else {}))
             result['queue_seconds'] = max(0,round(time.monotonic()-queued-result['elapsed'], 3))
             return result
         finally:
             self.gate.release()
 
-    def _complete(self, messages, schema=None, *, tools=None, check=lambda:None, timeout=120):
+    def _completion_payload(self, messages, schema, tools=None):
+        if self.provider == 'ollama':
+            payload = {'model': self.model, 'messages': messages, 'stream': False, 'think': False,
+                       'options': {'temperature': 0, 'num_predict': self.output_tokens, 'num_ctx': self.context},
+                       'keep_alive': '5m'}
+            if schema:
+                payload['format'] = schema
+            if tools:
+                payload['tools'] = tools
+            return payload
+        payload = {'model': self.model, 'messages': messages, 'stream': False,
+                   'temperature': 0, 'max_tokens': self.output_tokens, 'reasoning_effort': 'none'}
+        if schema:
+            payload['response_format'] = {'type': 'json_schema', 'json_schema': {
+                'name': 'rea_decision', 'strict': True, 'schema': schema}}
+        if tools:
+            payload.update(tools=tools, tool_choice='required')
+        return payload
+
+    def describe_decision_request(self, messages, schema):
+        return json.dumps(self._completion_payload(messages, schema)).encode(), self.output_tokens, 256
+
+    def _complete(self, messages, schema=None, *, tools=None, check=lambda:None, timeout=120, retry_admit=None):
         started = time.monotonic()
         # Byte bound conservatively limits input; exact tokenizer limits remain model-specific.
         if len(json.dumps(messages).encode()) + len(json.dumps(schema or tools).encode()) > self.context - self.output_tokens - 256:
             raise ValueError('Model input byte budget exceeded')
+        payload = self._completion_payload(messages, schema, tools)
+        from rea_request_budget import wire_reservation
+        wire_reservation(hashlib.sha256(json.dumps(payload).encode()).hexdigest(), self.provider)
         with self.lock:
             if self.calls >= self.max_calls:
                 raise ValueError('Model call/token reservation budget exhausted')
             self.calls += 1
             call = self.calls
         if self.provider == 'ollama':
-            payload = {'model':self.model, 'messages':messages, 'stream':False, 'think':False,
-                'options':{'temperature':0, 'num_predict':self.output_tokens, 'num_ctx':self.context},
-                'keep_alive':'5m'}
-            if schema: payload['format'] = schema
-            if tools: payload['tools'] = tools
             transport_retries = 0
             try:
                 data = self.request('/api/chat', payload, check, timeout)
@@ -198,19 +220,21 @@ class LocalModelAdapter:
                 if remaining <= 0:raise TimeoutError('Ollama inference deadline expired after disconnect')
                 with self.lock:
                     if self.calls >= self.max_calls:raise ValueError('Model retry call budget exhausted')
+                    if retry_admit is not None:
+                        retry_admit()
                     self.calls += 1
                 transport_retries = 1
-                data = self.request('/api/chat', payload, check, remaining)
+                from rea_inference import InferenceNotSent, InferenceUnresolved
+                try:
+                    data = self.request('/api/chat', payload, check, remaining)
+                except InferenceNotSent as exc:
+                    if retry_admit is None:
+                        raise
+                    raise InferenceUnresolved('Initial Ollama dispatch is unresolved after a pre-send retry failure') from exc
             message = data.get('message', {})
             usage = {'prompt_tokens':data.get('prompt_eval_count'), 'completion_tokens':data.get('eval_count')}
             finish = data.get('done_reason')
         else:
-            payload = {'model':self.model, 'messages':messages, 'stream':False,
-                       'temperature':0, 'max_tokens':self.output_tokens, 'reasoning_effort':'none'}
-            if schema:
-                payload['response_format'] = {'type':'json_schema', 'json_schema':{
-                    'name':'rea_decision', 'strict':True, 'schema':schema}}
-            if tools: payload.update(tools=tools, tool_choice='required')
             data = self.request('/v1/chat/completions', payload, check, timeout)
             choice = data['choices'][0]
             message, finish, usage = choice['message'], choice.get('finish_reason'), data.get('usage', {})

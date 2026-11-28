@@ -38,7 +38,9 @@ class OwnershipLost(RecoveryRequired):
 
 
 class BudgetExhausted(RecoveryRequired):
-    pass
+    def __init__(self, message, *, budget=None):
+        super().__init__(message)
+        self.budget = budget
 
 
 class SafePauseReached(RecoveryRequired):
@@ -205,17 +207,34 @@ class TaskStore:
         with self.transaction():
             self._reserve(run, owner, fence, **amounts)
 
-    def _reserve(self, run, owner, fence, **amounts):
-        """Internal to an existing journal transaction (including atomic checkpoints)."""
-        self._owned(run, owner, fence)
+    def _reservation_totals(self, run, amounts, request_budget=None):
         row = self.run(run)
         used = row['consumed']
         for key, amount in amounts.items():
             if key not in used or type(amount) is not int or amount < 0:
                 raise ValueError('Invalid budget charge')
             if used[key]+amount > row['budgets'][key]:
-                raise BudgetExhausted('Persistent '+key+' budget exhausted')
+                message = 'Persistent '+key+' budget exhausted'
+                if request_budget is None:
+                    raise BudgetExhausted(message)
+                limit = row['budgets'][key]
+                remaining = limit - used[key]
+                raise BudgetExhausted(
+                    f'{message} (required {amount}, remaining {remaining}, limit {limit})',
+                    budget=dict(resource=key, required=amount, remaining=remaining, limit=limit,
+                                request=dict(request_budget)),
+                )
             used[key] += amount
+        return used
+
+    def check_request_budget(self, run, amounts, request_budget):
+        """Read-only early check. The fenced claim independently enforces the same charges."""
+        self._reservation_totals(run, amounts, request_budget)
+
+    def _reserve(self, run, owner, fence, *, request_budget=None, **amounts):
+        """Internal to an existing journal transaction (including atomic checkpoints)."""
+        self._owned(run, owner, fence)
+        used = self._reservation_totals(run, amounts, request_budget)
         self.db.execute('UPDATE durable_runs SET consumed=? WHERE id=?', (canonical(used),run))
         self._event(run,None,'budget_reserved',amounts)
 
@@ -254,7 +273,7 @@ class TaskStore:
             out[ident] = dict(id=ident,spec=json.loads(spec),digest=digest,state=state,attempts=attempts,receipt=receipt,error=error)
         return out
 
-    def claim(self, run, task, owner, fence):
+    def claim(self, run, task, owner, fence, *, request_budget=None, charges=None):
         with self.transaction():
             cur_state = self._owned(run,owner,fence)
             if cur_state == 'paused':raise RecoveryRequired('Run paused before claim')
@@ -270,6 +289,10 @@ class TaskStore:
             for resource in spec['resources']:
                 held = self.db.execute('SELECT run,task FROM durable_resources WHERE key=?',(resource,)).fetchone()
                 if held: return False
+            if request_budget is not None:
+                self._reserve(run,owner,fence,request_budget=request_budget,**charges)
+                self._event(run,task,'model_request_budget_reserved',
+                            dict(fence=fence, reservation=request_budget, charges=charges))
             attempt = row['attempts']+1
             self.db.execute("UPDATE durable_runs SET state='running' WHERE id=? AND state IN ('waiting','resuming')",(run,))
             self.db.execute("UPDATE durable_tasks SET state='running',attempts=?,error=NULL WHERE run=? AND id=?",(attempt,run,task))
