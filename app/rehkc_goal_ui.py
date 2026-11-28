@@ -127,6 +127,7 @@ def resolve_autonomous_local_provider_state(settings=None):
 
     per_provider = {}
     migration_notes = []
+    sanitized_providers = []
     if top_provider and top_provider not in DEFAULT_LOCAL_PROVIDER_BASES:
         migration_notes.append(
             f"Ana sohbet sağlayıcısı ({top_provider}) otonom analiz yerel sağlayıcısından ayrıştırıldı; "
@@ -172,6 +173,7 @@ def resolve_autonomous_local_provider_state(settings=None):
             per_provider[prov] = {'base': cand_base, 'model': cand_model or ''}
         except (ValueError, TypeError):
             per_provider[prov] = {'base': default_base, 'model': ''}
+            sanitized_providers.append(prov)
             migration_notes.append(
                 f"Geçersiz/bulut kökenli yerel adres ({prov}: {cand_base}) güvenli yerel varsayılana "
                 f"({default_base}) ve boş model durumuna çekildi."
@@ -183,6 +185,7 @@ def resolve_autonomous_local_provider_state(settings=None):
         'model': per_provider[active_provider]['model'],
         'providers': per_provider,
         'migration_notes': migration_notes,
+        'sanitized_providers': sanitized_providers,
     }
 
 
@@ -271,6 +274,7 @@ class GoalDialog(ReferenceDialog):
         self._local_provider_state=copy.deepcopy(resolved_local['providers'])
         self._current_local_provider=resolved_local['provider']
         self._local_migration_notes=list(resolved_local['migration_notes'])
+        self._startup_probe_suppressed=(self._current_local_provider in resolved_local['sanitized_providers'])
         self.provider=QComboBox();self.provider.addItems(['lmstudio','ollama'])
         self.provider.setCurrentText(self._current_local_provider)
         self.base=QLineEdit(resolved_local['base'])
@@ -903,7 +907,8 @@ class GoalDialog(ReferenceDialog):
         self._startup_refresh_timer.timeout.connect(self._auto_refresh_loaded_catalog)
         self._controls()
         self._sync_workspace_views()
-        self._schedule_startup_catalog_refresh()
+        if not self._startup_probe_suppressed:
+            self._schedule_startup_catalog_refresh()
 
     def _on_workspace_splitter_moved(self,_pos,_index):
         self._user_dragged_splitter=True
