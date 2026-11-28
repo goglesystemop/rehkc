@@ -18,11 +18,13 @@ from rea_antigravity_accounts import (
     official_cli_switch_plan,
     terminate_login_session,
 )
-from rea_role_policy import (ROLES,ACTIVE_FALLBACK_ROLES,SCHEMA,LEGACY_SCHEMA,AUTHORITY,validate_policy,local_catalog,
+from rea_role_policy import (ROLES,ACTIVE_STATIC_ROLES,OPTIONAL_LEGACY_ROLES,ACTIVE_FALLBACK_ROLES,
+                             SCHEMA,LEGACY_SCHEMA,AUTHORITY,validate_policy,local_catalog,
                              ollama_catalog,chatgpt_catalog,gemini_catalog,cloud_proof,antigravity_catalog,
                              api_provider_catalog,test_model_connection,profile_capability_summary,
-                             validate_role_map_preview,inspect_provider_health,parse_antigravity_model_meta,
-                             summarize_antigravity_catalog_counts,format_antigravity_catalog_counts)
+                             evaluate_role_map_diagnostics,validate_role_map_preview,inspect_provider_health,
+                             parse_antigravity_model_meta,summarize_antigravity_catalog_counts,
+                             format_antigravity_catalog_counts)
 from rea_model_capabilities import LEGACY,enrich_profile
 from rea_operations import fingerprint
 _workers=set()
@@ -1705,6 +1707,12 @@ class RolePanel(QGroupBox):
             if isinstance(key,str) and key.startswith('api_blocked:'):
                 text='⚠ ' + (row['model'].currentText() or 'API modeli engelli/devre dışı')
                 tip='Seçili dinamik API modeli devre dışı bırakıldı, silindi veya üretim kabul koşullarını artık sağlamıyor; geçerli bir model seçin.'
+            elif role in OPTIONAL_LEGACY_ROLES:
+                text='Opsiyonel (statik akışta çağrılmaz)'
+                tip=(
+                    f'{role} rolü bu statik analiz akışında çağrılmaz (aktif roller: planner, analyst, analyst-review, critic). '
+                    'İsteğe bağlı olarak atanabilir; atanmazsa statik akışta engel oluşturmaz.'
+                )
             else:
                 text='Eksik / seçilmedi'
                 tip='Bu rol için geçerli yüklü bir model seçilmedi.'
@@ -1739,46 +1747,87 @@ class RolePanel(QGroupBox):
 
     def _update_validation_notice(self):
         if not hasattr(self,'validation_notice'):return
-        ok,issues=self.validate_local_setup()
-        if ok:
-            self.validation_notice.setText('Rol/profil doğrulaması: HAZIR (desteklenmeyen kombinasyon yok; güvenli varsayılanlar korunuyor).')
+        det=self.validate_local_setup_detailed()
+        if not det['ok']:
+            self.validation_notice.setText('Rol/profil doğrulama engelleri: ' + ' | '.join(det['blocking_issues'][:4]))
+        elif det['advisory_warnings']:
+            n_adv=len(det['advisory_warnings'])
+            self.validation_notice.setText(
+                f"Rol/profil doğrulaması: HAZIR ({n_adv} bilgilendirme uyarısı; engel yok — {det['advisory_warnings'][0]})"
+            )
         else:
-            self.validation_notice.setText('Rol/profil doğrulama uyarıları: ' + ' | '.join(issues[:4]))
+            self.validation_notice.setText('Rol/profil doğrulaması: HAZIR (desteklenmeyen kombinasyon yok; güvenli varsayılanlar korunuyor).')
 
-    def validate_local_setup(self,target_sha256=None):
-        """Local pre-flight validation of all role/provider/consent/LAB/budget combinations."""
-        issues=[]
-        if not self.catalog:
-            return True,[]
+    def validate_local_setup_detailed(self,target_sha256=None):
+        """Typed local pre-flight validation separating hard blockers from non-blocking advisories."""
+        findings=[]
+        blocking_issues=[]
+        advisory_warnings=[]
+
+        def _add(severity,code,role,message):
+            formatted=f'[{role}] {message}' if (role and not message.startswith(f'[{role}]')) else message
+            if not any(f['severity']==severity and f['message']==formatted for f in findings):
+                findings.append(dict(severity=severity,code=code,role=role,message=formatted,raw_message=message))
+            target_list=blocking_issues if severity=='error' else advisory_warnings
+            if formatted not in target_list:
+                target_list.append(formatted)
+
+        if not self.catalog and not self.enabled_box.isChecked():
+            return dict(ok=True,blocking_issues=[],advisory_warnings=[],findings=[])
         try:
             doc=self.document(target_sha256 or ('0'*64))
         except (ValueError,KeyError,TypeError) as exc:
-            issues.append(str(exc))
+            msg=str(exc)
+            low=msg.lower()
+            code='role_document_validation_failed'
+            if 'api_blocked' in low or 'dinamik api' in low or 'pin_revoked' in low:
+                code='api_provider_role_blocked'
+            elif 'bulut' in low or 'cloud' in low or 'consent' in low or 'transfer' in low:
+                code='cloud_transfer_consent_denied'
+            elif 'antigravity' in low or 'beklenen hesap' in low:
+                code='antigravity_account_blocked'
+            _add('error',code,None,msg)
             doc=None
         if doc is not None:
             meta_map={
                 k:(e.get('metadata') if isinstance(e.get('metadata'),dict) else (dict(running=e.get('running')) if 'running' in e else {}))
                 for k,e in self.catalog.items()
             }
-            _ok,map_issues,_=validate_role_map_preview(
+            diag=evaluate_role_map_diagnostics(
                 doc,target_sha256=target_sha256 or ('0'*64),
                 lab_context=self._lab_context,catalog_metadata=meta_map,
             )
-            for item in map_issues:
-                if item not in issues:issues.append(item)
+            for f in diag['findings']:
+                _add(f['severity'],f['code'],f['role'],f['raw_message'])
         else:
-            total_calls=sum(r['calls'].value() for r in self.rows.values())
+            applicable_roles=[
+                r for r,row in self.rows.items()
+                if r in ACTIVE_STATIC_ROLES or row['model'].currentData() in self.catalog
+            ]
+            total_calls=sum(self.rows[r]['calls'].value() for r in applicable_roles)
             if total_calls>24:
-                issues.append(f'Toplam çağrı bütçesi ({total_calls}) ortak üst sınırı (24) aşıyor')
+                _add('error','call_budget_exceeded',None,f'Toplam çağrı bütçesi ({total_calls}) ortak üst sınırı (24) aşıyor')
             has_lab=self._lab_context is not None
             gos=(self._lab_context.get('guest_os') if isinstance(self._lab_context,dict) else None) or {}
             is_linux=isinstance(gos,dict) and gos.get('family')=='linux'
-            for role in ('planner','analyst','analyst-review','critic'):
+            for role in ACTIVE_STATIC_ROLES:
                 row=self.rows[role]
                 if row['authority'].isChecked():
-                    if not has_lab:issues.append(f'[{role}] LAB geniş yetkisi uzak LAB seçilmeden başlatılamaz')
-                    elif is_linux:issues.append(f'[{role}] LAB geniş yetkisi Linux LAB üzerinde desteklenmez')
-        return not issues,issues
+                    if not has_lab:
+                        _add('error','lab_required_for_full_intervention',role,'LAB geniş yetkisi uzak LAB seçilmeden başlatılamaz')
+                    elif is_linux:
+                        _add('error','lab_linux_unsupported_for_full_intervention',role,'LAB geniş yetkisi Linux LAB üzerinde desteklenmez')
+        return dict(
+            ok=not blocking_issues,
+            blocking_issues=blocking_issues,
+            advisory_warnings=advisory_warnings,
+            findings=findings,
+        )
+
+    def validate_local_setup(self,target_sha256=None):
+        """Local pre-flight validation of all role/provider/consent/LAB/budget combinations (blocking issues only)."""
+        det=self.validate_local_setup_detailed(target_sha256=target_sha256)
+        return det['ok'],det['blocking_issues']
 
     def edit_role_map(self):
         """Operator-editable role/profile map JSON inspector & local validator."""
@@ -2276,11 +2325,21 @@ class RolePanel(QGroupBox):
         roles={};profiles={}
         for role,row in self.rows.items():
             key=row['model'].currentData()
+            is_optional=role in OPTIONAL_LEGACY_ROLES
             if key not in self.catalog:
+                if is_optional:
+                    # Inactive legacy roles (semantic, critic-final) are optional in static flow:
+                    # omit when unassigned/unusable rather than blocking the 4 active static roles.
+                    continue
                 if isinstance(key,str) and key.startswith('api_blocked:'):
                     raise ValueError(f"{role}: seçili dinamik API modeli devre dışı/eksik ({row['model'].currentText()})")
                 raise ValueError(role+': kullanılabilir model seçilmedi')
             profile=copy.deepcopy(self.catalog[key]['profile'])
+            if row['mode'].currentData()=='default' and not row['pin'].isChecked():
+                if (profile['provider'],profile['base'],profile['model'])!=self.primary():
+                    if is_optional:
+                        continue
+                    raise ValueError('Varsayılan kuralı uygulayın veya manuel seçim yapın')
             chosen_ctx=row['context_opt'].currentData() if 'context_opt' in row else None
             chosen_eff=row['thinking'].currentData() if 'thinking' in row and row['thinking'].isEnabled() else None
             if profile.get('provider')=='antigravity':
@@ -2300,8 +2359,6 @@ class RolePanel(QGroupBox):
             elif self.policy_schema==SCHEMA:
                 profile=enrich_profile(profile)
             profiles[key]=profile
-            if row['mode'].currentData()=='default' and not row['pin'].isChecked():
-                if (profile['provider'],profile['base'],profile['model'])!=self.primary():raise ValueError('Varsayılan kuralı uygulayın veya manuel seçim yapın')
             roles[role]=dict(profile=key,mode=row['mode'].currentData(),locked=row['pin'].isChecked(),reasoning=copy.deepcopy(LEGACY) if self.policy_schema==SCHEMA else None,calls=row['calls'].value(),
                 full_intervention=row['authority'].isChecked(),rule='manual-pinned' if row['mode'].currentData()=='manual' else 'current-local-form-model')
         grant=copy.deepcopy(AUTHORITY)
@@ -2404,8 +2461,24 @@ class RolePanel(QGroupBox):
         cloud=next((v for v in p['profiles'].values() if v['provider']=='chatgpt'),None)
         if cloud:self.auth_directory=Path(cloud['auth_directory'])
         self.set_catalog([dict(id=k,label=v['model']+' — kaydedilmiş atama',profile=v) for k,v in p['profiles'].items()])
-        for role,value in p['roles'].items():
-            row=self.rows[role];row['pin'].setChecked(value['locked']);row['mode'].setCurrentIndex(row['mode'].findData(value['mode']))
+        for role in ROLES:
+            row=self.rows[role]
+            if role not in p['roles']:
+                # Optional legacy role omitted in a 4-role static policy: keep cleanly unassigned.
+                row['pin'].setChecked(False)
+                row['mode'].setCurrentIndex(max(0,row['mode'].findData('default')))
+                idx_lm=row['provider'].findData('lmstudio')
+                if idx_lm>=0:row['provider'].setCurrentIndex(idx_lm)
+                row['model'].blockSignals(True)
+                row['model'].clear()
+                row['model'].addItem('Opsiyonel (atanmadı)',None)
+                row['model'].setCurrentIndex(0)
+                row['model'].blockSignals(False)
+                row['calls'].setValue(2)
+                row['authority'].setChecked(False)
+                continue
+            value=p['roles'][role]
+            row['pin'].setChecked(value['locked']);row['mode'].setCurrentIndex(row['mode'].findData(value['mode']))
             prof_v=p['profiles'][value['profile']]
             row['provider'].setCurrentIndex(row['provider'].findData(prof_v['provider']));self._models(role,value['profile']);row['calls'].setValue(value['calls']);row['authority'].setChecked(value['full_intervention'])
             if prof_v.get('provider')=='api_provider' and prof_v.get('reasoning_effort') is not None:

@@ -338,6 +338,103 @@ def build_api_provider_profile(
     return profile
 
 
+def build_api_provider_connection_test_profile(
+    snapshot: RegistrySnapshot,
+    *,
+    registry_dir: str | Path,
+    instance_id: str,
+    account_id: str,
+    raw_model_id: str,
+    safety_reserve_tokens: int = API_PROVIDER_CLOUD_SAFETY_RESERVE,
+    temperature: float | None = None,
+    reasoning_effort: str | None = None,
+    strict_model_id_match: bool = True,
+    enrich: bool = True,
+) -> dict[str, Any]:
+    """Build a bounded connection-test-only profile (FIND-LIVE-03).
+
+    Uses `evaluate_connection_test_admission` so an operator may explicitly test a valid,
+    capability-declared registered model before enabling `enabled_for_roles=True`.
+    Production role assignment, `build_api_provider_profile`, and normal run dispatch
+    continue to enforce `evaluate_production_run_admission` (`enabled_for_roles=True`) fail-closed.
+    """
+    reg_path = Path(registry_dir)
+    if not reg_path.is_absolute():
+        raise ValueError("api_provider registry_dir must be an absolute path")
+    if snapshot.revision < 1:
+        raise ValueError("api_provider profile requires a committed registry snapshot (revision >= 1)")
+
+    inst = snapshot.get_instance(instance_id)
+    if inst is None:
+        raise ValueError(f"Provider instance {instance_id!r} not found in snapshot")
+    acct = snapshot.get_account(account_id)
+    if acct is None or acct.instance_id != inst.instance_id:
+        raise ValueError("Account not found under provider instance")
+    entry = next(
+        (e for e in snapshot.catalog_for_account(instance_id, account_id) if e.raw_model_id == raw_model_id),
+        None,
+    )
+    if entry is None:
+        raise ValueError(f"Model {raw_model_id!r} not found in account-scoped catalog")
+
+    pin = ApiProviderEndpointPin.from_registry_snapshot(
+        snapshot,
+        instance_id=instance_id,
+        account_id=account_id,
+        raw_model_id=raw_model_id,
+        temperature=temperature,
+        reasoning_effort=reasoning_effort,
+        safety_reserve_tokens=safety_reserve_tokens,
+        strict_model_id_match=strict_model_id_match,
+        _allow_disabled_for_roles_test_only=True,
+    )
+    profile: dict[str, Any] = {
+        "provider": API_PROVIDER_FAMILY,
+        "protocol": inst.protocol,
+        "base": pin.base_url,
+        "model": pin.raw_model_id,
+        "context": pin.context,
+        "output_tokens": pin.output_tokens,
+        "safety_reserve_tokens": pin.safety_reserve_tokens,
+        "instance_id": pin.instance_id,
+        "account_id": pin.account_id,
+        "catalog_entry_id": entry.catalog_entry_id,
+        "secret_ref_id": pin.secret_id,
+        "secret_ref_version": pin.secret_ref_version,
+        "registry_dir": str(reg_path.resolve()),
+        "registry_revision": snapshot.revision,
+        "catalog_generation": entry.discovery_generation,
+        "approved_binding": pin.approved_binding.to_dict(),
+        "endpoint_binding_sha256": pin.approved_binding.binding_sha256(),
+        "structured_output_mode": pin.structured_output_mode,
+        "temperature": pin.temperature,
+        "temperature_supported": pin.temperature_supported,
+        "reasoning_mode": pin.reasoning_mode,
+        "reasoning_effort": pin.reasoning_effort,
+        "reasoning_allowed_efforts": list(pin.reasoning_allowed_efforts),
+        "pricing": pin.pricing.to_dict(),
+        "strict_model_id_match": pin.strict_model_id_match,
+        "capability_provenance": {
+            "context_window_provenance": entry.capabilities.context_window_provenance,
+            "max_output_provenance": entry.capabilities.max_output_provenance,
+            "structured_output_provenance": entry.capabilities.structured_output_provenance,
+            "reasoning_provenance": entry.capabilities.reasoning_provenance,
+            "pricing_provenance": entry.pricing.pricing_provenance,
+            "availability_state": entry.availability_state,
+            "discovery_source": entry.discovery_source,
+        },
+        "display_metadata": {
+            "instance_display_name": inst.display_name,
+            "account_display_label": acct.display_label,
+            "model_display_name": entry.display_name,
+        },
+    }
+    if enrich:
+        from rea_model_capabilities import enrich_profile
+        profile = enrich_profile(profile)
+    return profile
+
+
 def pin_from_api_provider_profile(profile: Mapping[str, Any]) -> ApiProviderEndpointPin:
     """Reconstruct and strictly validate an immutable `ApiProviderEndpointPin` from a frozen role profile."""
     if not isinstance(profile, Mapping) or profile.get("provider") != API_PROVIDER_FAMILY:
@@ -469,6 +566,7 @@ def verify_pinned_api_provider_continuation(
     registry: ApiProviderRegistry,
     *,
     allow_retained_secret_version: bool = True,
+    allow_disabled_for_roles_test_only: bool = False,
 ) -> dict[str, Any]:
     """Verify whether a frozen run pin is still authorized to dispatch against the live registry.
 
@@ -566,7 +664,9 @@ def verify_pinned_api_provider_continuation(
     )
     if entry is None:
         _reject("pin_revoked_model_missing", "Pinned raw model ID is no longer present in account catalog")
-    if not entry.enabled_for_roles or entry.availability_state == "disabled_by_user":
+    if entry.availability_state == "disabled_by_user":
+        _reject("pin_revoked_model_disabled", "Pinned model was disabled by user; authorization revoked")
+    if not entry.enabled_for_roles and not allow_disabled_for_roles_test_only:
         _reject("pin_revoked_model_disabled", "Pinned model was disabled for roles; authorization revoked")
     if entry.availability_state == "missing_from_remote":
         _reject("pin_revoked_model_missing_from_remote", "Pinned model is marked missing_from_remote")
@@ -575,9 +675,15 @@ def verify_pinned_api_provider_continuation(
             "pin_revoked_capacity_exceeded",
             "Pinned model policy exceeds current remote capacity; explicit operator reconciliation required",
         )
-    readiness = evaluate_production_run_admission(
-        entry, inst, acct, safety_reserve_tokens=pin.safety_reserve_tokens
-    )
+    if allow_disabled_for_roles_test_only:
+        from rea_api_provider_registry import evaluate_connection_test_admission
+        readiness = evaluate_connection_test_admission(
+            entry, inst, acct, safety_reserve_tokens=pin.safety_reserve_tokens
+        )
+    else:
+        readiness = evaluate_production_run_admission(
+            entry, inst, acct, safety_reserve_tokens=pin.safety_reserve_tokens
+        )
     if not readiness.admissible:
         _reject(
             "pin_revoked_admission_failed",
@@ -614,6 +720,7 @@ def build_api_provider_adapter(
     decision_binding: Mapping[str, Any] | None = None,
     runtime_context: ApiProviderRuntimeContext | None = None,
     max_calls: int = 24,
+    connection_test_only: bool = False,
 ) -> OpenAICompatibleApiAdapter:
     """Production factory building an `OpenAICompatibleApiAdapter` from a frozen `api_provider` profile."""
     pin = validate_api_provider_profile(profile, modern=True, transfer=transfer)
@@ -636,9 +743,10 @@ def build_api_provider_adapter(
         consent=consent,
         registry=registry,
         transport=transport,
-        max_calls=max_calls,
+        max_calls=1 if connection_test_only else max_calls,
         decision_binding=decision_binding,
         receipt_v2=receipt_v2,
+        connection_test_only=connection_test_only,
     )
 
 

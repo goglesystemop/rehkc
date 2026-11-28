@@ -1550,10 +1550,12 @@ class RoleAssignmentsWindow(ManagedWorkspaceWindow):
                 rp.enabled_box,
                 0,
             )
-        if rp.enabled_box.isChecked() and rp.catalog:
-            ok, issues = rp.validate_local_setup()
-            if not ok:
-                return False, 'Rol doğrulama hatası: ' + ' | '.join(issues[:3]), rp.table, 0
+        advisory_count = 0
+        if rp.enabled_box.isChecked():
+            det = rp.validate_local_setup_detailed()
+            if not det['ok']:
+                return False, 'Rol doğrulama hatası: ' + ' | '.join(det['blocking_issues'][:3]), rp.table, 0
+            advisory_count = len(det['advisory_warnings'])
         from rea_engineer_gateway import (
             MODE_BOUNDED_ACTION as ENGINEER_MODE_BOUNDED,
             MODE_OFF as ENGINEER_MODE_OFF,
@@ -1570,6 +1572,13 @@ class RoleAssignmentsWindow(ManagedWorkspaceWindow):
                     return False, 'Kapsamlı kaynak düzenleme için kaynak proje dizini seçilmelidir.', g.engineer_source_root_edit, 2
                 if not g._selected_engineer_allowed_files():
                     return False, 'Kapsamlı kaynak düzenleme için en az bir izinli göreli dosya belirtilmelidir.', g.engineer_allowed_files_edit, 2
+        if advisory_count:
+            return (
+                True,
+                f'Rol, yedek ve Yardımcı Mühendis ayarları doğrulandı ({advisory_count} bilgilendirme uyarısı; başlatma engeli yok).',
+                None,
+                None,
+            )
         return True, 'Rol, yedek ve Yardımcı Mühendis ayarları doğrulandı.', None, None
 
 

@@ -286,6 +286,7 @@ class ApiProviderEndpointPin:
         reasoning_effort: str | None = None,
         safety_reserve_tokens: int = DEFAULT_SAFETY_MARGIN_TOKENS,
         strict_model_id_match: bool = True,
+        _allow_disabled_for_roles_test_only: bool = False,
     ) -> "ApiProviderEndpointPin":
         """Freeze a validated, admission-checked pin from an immutable `RegistrySnapshot`."""
         inst = snapshot.get_instance(instance_id)
@@ -303,12 +304,21 @@ class ApiProviderEndpointPin:
         if entry is None:
             raise ValueError(f"Model {raw_model_id!r} not found in account-scoped catalog")
 
-        readiness = evaluate_production_run_admission(
-            entry,
-            inst,
-            acct,
-            safety_reserve_tokens=safety_reserve_tokens,
-        )
+        if _allow_disabled_for_roles_test_only:
+            from rea_api_provider_registry import evaluate_connection_test_admission
+            readiness = evaluate_connection_test_admission(
+                entry,
+                inst,
+                acct,
+                safety_reserve_tokens=safety_reserve_tokens,
+            )
+        else:
+            readiness = evaluate_production_run_admission(
+                entry,
+                inst,
+                acct,
+                safety_reserve_tokens=safety_reserve_tokens,
+            )
         if not readiness.admissible:
             raise ValueError(
                 "Model failed fail-closed admission readiness: " + ", ".join(readiness.blocking_reasons)
@@ -947,6 +957,7 @@ class OpenAICompatibleApiAdapter:
         decision_binding: Mapping[str, Any] | None = None,
         clock: Callable[[], str] = _utc_now_iso,
         receipt_v2: bool = False,
+        connection_test_only: bool = False,
     ):
         if not isinstance(pin, ApiProviderEndpointPin):
             raise ValueError("pin must be an ApiProviderEndpointPin")
@@ -960,6 +971,10 @@ class OpenAICompatibleApiAdapter:
             raise ValueError("request_timeout must be a positive number")
         if type(receipt_v2) is not bool:
             raise ValueError("receipt_v2 must be a boolean")
+        if type(connection_test_only) is not bool:
+            raise ValueError("connection_test_only must be a boolean")
+        if connection_test_only and max_calls != 1:
+            raise ValueError("connection_test_only adapter must be strictly bounded to max_calls=1")
 
         self.pin = pin
         self.model = pin.raw_model_id
@@ -969,6 +984,7 @@ class OpenAICompatibleApiAdapter:
         self._transport = transport if transport is not None else HardenedApiTransport()
         self._clock = clock
         self._receipt_v2 = receipt_v2
+        self._connection_test_only = connection_test_only
         self.context = pin.context
         self.output_tokens = pin.output_tokens
         self.safety_reserve_tokens = pin.safety_reserve_tokens
@@ -991,7 +1007,11 @@ class OpenAICompatibleApiAdapter:
             raise InferenceUnresolved("Previous API provider inference is unresolved", self.unresolved)
         if self._registry is not None:
             from rea_api_provider_runtime import verify_pinned_api_provider_continuation
-            return verify_pinned_api_provider_continuation(self.pin, self._registry)
+            return verify_pinned_api_provider_continuation(
+                self.pin,
+                self._registry,
+                allow_disabled_for_roles_test_only=self._connection_test_only,
+            )
         return {
             "state": "pinned_api_provider_ready",
             "instance_id": self.pin.instance_id,

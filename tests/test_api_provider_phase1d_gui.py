@@ -419,8 +419,8 @@ class Phase1DApiProviderGuiTests(unittest.TestCase):
             d.effort_checks['low'].setChecked(True)
             d.effort_checks['high'].setChecked(True)
             d.prc_prov_combo.setCurrentIndex(d.prc_prov_combo.findData('user_declared'))
-            d.prc_in_spin.setValue(250_000)
-            d.prc_out_spin.setValue(1_000_000)
+            d.prc_in_edit.setText('0,25')
+            d.prc_out_edit.setText('1,00')
             d.accept()
 
         QTimer.singleShot(15, _drive_edit_model)
@@ -663,12 +663,19 @@ class Phase1DApiProviderGuiTests(unittest.TestCase):
 
         rp.goal_grant.setChecked(True)
         rp.scope_grant.setChecked(True)
-        panel.btn_test_model.click()
-        deadline = time.monotonic() + 3.0
-        while panel._test_worker is not None and time.monotonic() < deadline:
+        with patch.object(QMessageBox, 'question', return_value=QMessageBox.No):
+            panel.btn_test_model.click()
             self.app.processEvents()
-            time.sleep(0.01)
-        self.app.processEvents()
+        self.assertEqual(test_transport.requests, [])
+        self.assertIn('iptal', panel.status_label.text().lower())
+
+        with patch.object(QMessageBox, 'question', return_value=QMessageBox.Yes):
+            panel.btn_test_model.click()
+            deadline = time.monotonic() + 3.0
+            while panel._test_worker is not None and time.monotonic() < deadline:
+                self.app.processEvents()
+                time.sleep(0.01)
+            self.app.processEvents()
         self.assertEqual(len(test_transport.requests), 1)
         self.assertIn('DOĞRULANDI', panel.status_label.text())
         self.assertNotIn(SYNTH_KEY_A1, panel.status_label.text())

@@ -9,7 +9,9 @@ LEGACY_SCHEMA='rea.role-policy/1'
 SCHEMA='rea.role-policy/2'
 ASSURED_SCHEMA='rea.role-policy/3'
 ROLES=('planner','analyst','analyst-review','critic','semantic','critic-final')
-ACTIVE_FALLBACK_ROLES=('planner','analyst','analyst-review','critic')
+ACTIVE_STATIC_ROLES=('planner','analyst','analyst-review','critic')
+OPTIONAL_LEGACY_ROLES=('semantic','critic-final')
+ACTIVE_FALLBACK_ROLES=ACTIVE_STATIC_ROLES
 CLOUD_PROVIDERS=frozenset(('chatgpt','gemini','antigravity','api_provider'))
 API_PROVIDERS=frozenset(('api_provider',))
 LOCAL_PROVIDERS=frozenset(('lmstudio','ollama'))
@@ -639,7 +641,7 @@ def _per_role_fallback_map(fb):
     return {k:list(v) for k,v in raw.items() if isinstance(k,str) and isinstance(v,list)}
 
 
-def validate_policy(document,target=None):
+def validate_policy(document,target=None,*,required_roles=None):
     p=copy.deepcopy(document)
     allowed_keys={'schema','target_sha256','roles','profiles','authority','transfer'}
     if 'fallback' in p:allowed_keys.add('fallback')
@@ -715,7 +717,14 @@ def validate_policy(document,target=None):
     if set(p['transfer'])!={'allow_goal','allow_excerpts','allow_task_scope'}:raise ValueError('Invalid transfer grants')
     CloudConsent(p['target_sha256'],**p['transfer'])
     if target is not None and p['target_sha256']!=target:raise RecoveryRequired('Role policy target changed')
-    if set(p['roles'])!=set(ROLES) or not 1<=len(p['profiles'])<=64:raise ValueError('Explicit bindings required for all decision roles')
+    req_roles=set(ACTIVE_STATIC_ROLES) if required_roles is None else set(required_roles)
+    if not isinstance(p.get('roles'),dict):
+        raise ValueError('Explicit bindings required for all active decision roles')
+    role_keys=set(p['roles'])
+    if (not role_keys.issubset(set(ROLES))
+            or not req_roles.issubset(role_keys)
+            or not 1<=len(p['profiles'])<=64):
+        raise ValueError('Explicit bindings required for all decision roles')
     referenced={r['profile'] for r in p['roles'].values()} | set(fb_ids) | set(per_role_ids)
     if p['schema']==SCHEMA and set(p['profiles'])!=referenced:
         raise ValueError('Unbound capability profiles are not part of a v2 role policy')
@@ -748,7 +757,7 @@ def validate_policy(document,target=None):
     return p
 
 
-def build_role_adapter(profile, target, transfer, *, modern=True, reasoning=None):
+def build_role_adapter(profile, target, transfer, *, modern=True, reasoning=None, max_calls=24, connection_test_only=False):
     from rea_model_adapter import LocalModelAdapter
     from rea_cloud_adapter import ChatGPTModelAdapter,CloudConsent
     from rea_model_capabilities import decision_binding,enrich_profile,LEGACY
@@ -756,23 +765,29 @@ def build_role_adapter(profile, target, transfer, *, modern=True, reasoning=None
     binding=decision_binding(profile,reasoning if reasoning is not None else LEGACY) if modern else None
     prov=profile['provider']
     if prov=='lmstudio':
-        return LocalModelAdapter('lmstudio',profile['base'],profile['model'],max_calls=24,context=profile['context'],output_tokens=1024,decision_binding=binding)
+        return LocalModelAdapter('lmstudio',profile['base'],profile['model'],max_calls=max_calls,context=profile['context'],output_tokens=1024,decision_binding=binding)
     if prov=='ollama':
-        return LocalModelAdapter('ollama',profile['base'],profile['model'],max_calls=24,context=profile['context'],output_tokens=1024,decision_binding=binding)
+        return LocalModelAdapter('ollama',profile['base'],profile['model'],max_calls=max_calls,context=profile['context'],output_tokens=1024,decision_binding=binding)
     if prov=='gemini':
         from rea_gemini_adapter import GeminiApiAdapter
         return GeminiApiAdapter(profile['model'],CloudConsent(target,**transfer),api_key_env=profile['api_key_env'],
-                                context=profile['context'],max_calls=24,decision_binding=binding)
+                                context=profile['context'],max_calls=max_calls,decision_binding=binding)
     if prov=='antigravity':
         from rea_antigravity_adapter import AntigravityMcpAdapter
         return AntigravityMcpAdapter(
             profile['model'],CloudConsent(target,**transfer),
             bridge_path=profile['bridge_path'],expected_digest=profile['bridge_sha256'],
-            max_calls=24,context=profile['context'],decision_binding=binding,
+            max_calls=max_calls,context=profile['context'],decision_binding=binding,
             expected_account=profile.get('expected_account'))
     if prov=='api_provider':
         from rea_api_provider_runtime import build_api_provider_adapter
-        return build_api_provider_adapter(profile,target,transfer,decision_binding=binding,max_calls=24)
+        if connection_test_only and int(max_calls) != 1:
+            raise ValueError('connection_test_only requires max_calls=1')
+        return build_api_provider_adapter(
+            profile,target,transfer,decision_binding=binding,
+            max_calls=max_calls,
+            connection_test_only=connection_test_only,
+        )
     from rea_chatgpt import ChatGPTStore
     proof=profile['proof']
     if proof is not None:
@@ -785,7 +800,8 @@ def build_role_adapter(profile, target, transfer, *, modern=True, reasoning=None
     return adapter
 
 
-def test_model_connection(profile, *, target_sha256=None, transfer=None, allow_ollama_load=False):
+def test_model_connection(profile, *, target_sha256=None, transfer=None, allow_ollama_load=False,
+                          allow_disabled_for_roles_test_only=False):
     """Real bounded readiness + structured-output check before starting analysis (no auto-load)."""
     from rea_model_adapter import object_schema
     from rea_model_capabilities import enrich_profile
@@ -793,7 +809,12 @@ def test_model_connection(profile, *, target_sha256=None, transfer=None, allow_o
     grant=transfer or dict(allow_goal=True,allow_excerpts=False,allow_task_scope=True)
     p=enrich_profile(profile) if 'capability_snapshot' not in profile else copy.deepcopy(profile)
     prov=p['provider']
-    adapter=build_role_adapter(p,sha,grant,modern=True)
+    conn_test_only=bool(allow_disabled_for_roles_test_only and prov=='api_provider')
+    adapter=build_role_adapter(
+        p,sha,grant,modern=True,
+        max_calls=1 if prov=='api_provider' else 24,
+        connection_test_only=conn_test_only,
+    )
     schema=object_schema({'ready':{'type':'boolean'}})
     msgs=[{'role':'system','content':'Return JSON with ready=true. No tools.'},
           {'role':'user','content':json.dumps(dict(target_sha256=sha,goal='Connection readiness test',
@@ -819,12 +840,19 @@ def test_model_connection(profile, *, target_sha256=None, transfer=None, allow_o
             prep=dict(state='loaded')
         res=adapter.complete(msgs,schema,timeout=45)
         ok=res.get('value')=={'ready':True}
-        return dict(ok=ok,provider=prov,model=res.get('model',p['model']),state='verified' if ok else 'invalid_output',
-                    elapsed=res.get('elapsed'),usage=res.get('usage') or {},prepare=prep)
+        out=dict(ok=ok,provider=prov,model=res.get('model',p['model']),state='verified' if ok else 'invalid_output',
+                 elapsed=res.get('elapsed'),usage=res.get('usage') or {},prepare=prep)
+        if prov=='api_provider':
+            out['actual_model_verified']=False
+            out['connection_test_only']=conn_test_only
+            out['enabled_for_roles_unchanged']=True
+        return out
     except Exception as exc:
         return dict(ok=False,provider=prov,model=p['model'],state='failed',
                     error_type=type(exc).__name__,reason=str(exc)[:300],
-                    provenance=getattr(exc,'provenance',None))
+                    provenance=getattr(exc,'provenance',None),
+                    actual_model_verified=False if prov=='api_provider' else None,
+                    connection_test_only=conn_test_only if prov=='api_provider' else None)
 
 
 def reassign_role_model(state_path, run_id, role, new_profile, *, reason='operator_reassignment'):
@@ -1722,30 +1750,35 @@ def profile_capability_summary(profile, *, entry_metadata=None, transfer=None, a
         )
     inf_state = ((snap.get('inference') or {}).get('state')) or 'not_verified'
     is_cloud = prov in ('chatgpt', 'gemini', 'antigravity', 'api_provider')
+    findings = []
+
+    def _add_finding(severity, code, message):
+        findings.append(dict(severity=severity, code=code, message=message))
+
     if prov not in ('lmstudio', 'ollama', 'chatgpt', 'gemini', 'antigravity', 'api_provider'):
-        warnings.append(f'Desteklenmeyen sağlayıcı ({prov}); Codex CLI kapalı')
+        _add_finding('error', 'unsupported_provider', f'Desteklenmeyen sağlayıcı ({prov}); Codex CLI kapalı')
     if is_cloud and isinstance(transfer, dict):
         if not transfer.get('allow_goal') or not transfer.get('allow_task_scope'):
-            warnings.append('Bulut veri aktarım izni KAPALI (amaç + kapsam izni gerekli)')
+            _add_finding('error', 'cloud_transfer_consent_denied', 'Bulut veri aktarım izni KAPALI (amaç + kapsam izni gerekli)')
     if prov == 'api_provider':
         pricing_prov = ((profile.get('pricing') or {}).get('pricing_provenance')) or 'unknown'
         if pricing_prov == 'unknown':
-            warnings.append('API sağlayıcı birim fiyatı bilinmiyor (maliyet null kalır, ücretsiz varsayılmaz)')
-        warnings.append('Harici OpenAI-uyumlu API: gerçek sunucu ağırlığı bağımsız doğrulanmaz')
+            _add_finding('warn', 'api_provider_pricing_unknown', 'API sağlayıcı birim fiyatı bilinmiyor (maliyet null kalır, ücretsiz varsayılmaz)')
+        _add_finding('warn', 'api_provider_weights_unverified', 'Harici OpenAI-uyumlu API: gerçek sunucu ağırlığı bağımsız doğrulanmaz')
     if prov == 'ollama' and meta.get('running') is False and not allow_ollama_load:
-        warnings.append('Ollama modeli RAM’de yüklü değil (otomatik yükleme kapalı)')
+        _add_finding('warn', 'ollama_model_not_loaded', 'Ollama modeli RAM’de yüklü değil (otomatik yükleme kapalı)')
     if prov == 'lmstudio' and isinstance(snap.get('loaded_context'), int) and isinstance(ctx, int) and ctx > snap['loaded_context']:
-        warnings.append(f"Bağlam ({ctx}) yüklü örnek sınırını ({snap['loaded_context']}) aşıyor")
+        _add_finding('error', 'context_exceeds_loaded_limit', f"Bağlam ({ctx}) yüklü örnek sınırını ({snap['loaded_context']}) aşıyor")
     if prov == 'antigravity':
         if not isinstance(profile.get('expected_account'), dict) or not profile['expected_account'].get('account_sha256'):
-            warnings.append('Antigravity beklenen hesap seçilmedi / eski profil (v4) — canlı sevk engelli')
-        warnings.append('Antigravity CLI: gerçek model kimliği bağımsız doğrulanmaz')
+            _add_finding('error', 'antigravity_expected_account_missing', 'Antigravity beklenen hesap seçilmedi / eski profil (v4) — canlı sevk engelli')
+        _add_finding('warn', 'antigravity_model_identity_unverified', 'Antigravity CLI: gerçek model kimliği bağımsız doğrulanmaz')
+
+    warnings = [f['message'] for f in findings]
+    blocking_issues = [f['message'] for f in findings if f['severity'] == 'error']
+    advisory_warnings = [f['message'] for f in findings if f['severity'] == 'warn']
     return dict(
-        supported=not any(
-            ('Desteklenmeyen' in w or 'Bulut veri aktarım izni KAPALI' in w
-             or 'örnek sınırını' in w or 'beklenen hesap seçilmedi' in w)
-            for w in warnings
-        ),
+        supported=not blocking_issues,
         provider=prov,
         model=model,
         model_family=ag_meta['family'] if ag_meta else None,
@@ -1767,20 +1800,54 @@ def profile_capability_summary(profile, *, entry_metadata=None, transfer=None, a
         thinking_supported=thinking_supported,
         inference_state=inf_state,
         warnings=warnings,
+        findings=findings,
+        blocking_issues=blocking_issues,
+        advisory_warnings=advisory_warnings,
     )
 
 
-def validate_role_map_preview(document, *, target_sha256=None, lab_context=None,
-                              catalog_metadata=None, codex_intervention=None):
-    """Validate an operator role/profile map locally and surface every unsupported combination explicitly."""
-    issues = []
+def evaluate_role_map_diagnostics(document, *, target_sha256=None, lab_context=None,
+                                  catalog_metadata=None, codex_intervention=None):
+    """Shared typed role/profile map diagnostics separating blocking errors from advisory warnings.
+
+    Fail-closed invariant:
+    - Any policy validation exception, missing/invalid active role, denied cloud consent,
+      revoked/disabled provider/account/model, unsupported LAB combination, or unknown error
+      is classified strictly as `severity='error'` (`blocking_issues`).
+    - Explicitly typed non-blocking informational uncertainties (e.g. unverified remote model
+      weights or unknown unit pricing) are preserved verbatim with `severity='warn'`
+      (`advisory_warnings`) without blocking Apply/Tamam or run admission.
+    """
+    findings = []
+    blocking_issues = []
+    advisory_warnings = []
     role_summaries = {}
+
+    def _record(severity, code, role, message):
+        formatted = f'[{role}] {message}' if role else message
+        entry = dict(severity=severity, code=code, role=role, message=formatted, raw_message=message)
+        if not any(f['severity'] == severity and f['message'] == formatted for f in findings):
+            findings.append(entry)
+        if severity == 'error':
+            if formatted not in blocking_issues:
+                blocking_issues.append(formatted)
+        else:
+            if formatted not in advisory_warnings:
+                advisory_warnings.append(formatted)
+
     if not isinstance(document, dict):
-        return False, ['Rol politikası geçerli bir JSON nesnesi olmalıdır.'], role_summaries
+        _record('error', 'invalid_policy_document', None, 'Rol politikası geçerli bir JSON nesnesi olmalıdır.')
+        return dict(
+            ok=False,
+            blocking_issues=blocking_issues,
+            advisory_warnings=advisory_warnings,
+            findings=findings,
+            role_summaries=role_summaries,
+        )
     try:
         validated = validate_policy(document, target=target_sha256)
     except Exception as exc:
-        issues.append(str(exc))
+        _record('error', 'policy_validation_failed', None, str(exc))
         validated = document
     roles_map = validated.get('roles') if isinstance(validated.get('roles'), dict) else {}
     profiles_map = validated.get('profiles') if isinstance(validated.get('profiles'), dict) else {}
@@ -1792,31 +1859,61 @@ def validate_role_map_preview(document, *, target_sha256=None, lab_context=None,
     gos = (lab_context.get('guest_os') if isinstance(lab_context, dict) else None) or {}
     is_linux_lab = isinstance(gos, dict) and gos.get('family') == 'linux'
 
-    for role in ('planner', 'analyst', 'analyst-review', 'critic'):
+    for role in ACTIVE_STATIC_ROLES:
         row = roles_map.get(role) if isinstance(roles_map.get(role), dict) else {}
         pid = row.get('profile')
         prof = profiles_map.get(pid) if pid in profiles_map else None
         summary = profile_capability_summary(
             prof, entry_metadata=meta_map.get(pid), transfer=transfer, allow_ollama_load=allow_ollama_load,
         )
+        if prof is None:
+            err_msg = 'Kullanılabilir model profili atanmadı'
+            summary['findings'].append(dict(severity='error', code='missing_active_role_profile', message=err_msg))
+            summary['warnings'].append(err_msg)
+            summary['blocking_issues'].append(err_msg)
+            summary['supported'] = False
         if row.get('full_intervention') is True:
             if not has_lab:
-                summary['warnings'].append('LAB geniş yetkisi seçilmiş uzak LAB olmadan başlatılamaz')
+                err_msg = 'LAB geniş yetkisi seçilmiş uzak LAB olmadan başlatılamaz'
+                summary['findings'].append(dict(severity='error', code='lab_required_for_full_intervention', message=err_msg))
+                summary['warnings'].append(err_msg)
+                summary['blocking_issues'].append(err_msg)
                 summary['supported'] = False
             elif is_linux_lab:
-                summary['warnings'].append('LAB geniş (Windows terminal/x64dbg) Linux LAB üzerinde desteklenmez')
+                err_msg = 'LAB geniş (Windows terminal/x64dbg) Linux LAB üzerinde desteklenmez'
+                summary['findings'].append(dict(severity='error', code='lab_linux_unsupported_for_full_intervention', message=err_msg))
+                summary['warnings'].append(err_msg)
+                summary['blocking_issues'].append(err_msg)
                 summary['supported'] = False
         role_summaries[role] = summary
-        for w in summary['warnings']:
-            entry_msg = f'[{role}] {w}'
-            if entry_msg not in issues:
-                issues.append(entry_msg)
+        for f in summary.get('findings') or ():
+            sev = 'warn' if f.get('severity') == 'warn' else 'error'
+            _record(sev, f.get('code') or 'role_finding', role, f['message'])
 
     if codex_intervention is not None:
         from rea_codex_intervention import validate_codex_intervention_policy
         try:
             validate_codex_intervention_policy(codex_intervention, target_sha256=target_sha256)
         except Exception as exc:
-            issues.append(f'[codex/bican] {exc}')
+            _record('error', 'codex_intervention_invalid', 'codex/bican', str(exc))
 
-    return not issues, issues, role_summaries
+    return dict(
+        ok=not blocking_issues,
+        blocking_issues=blocking_issues,
+        advisory_warnings=advisory_warnings,
+        findings=findings,
+        role_summaries=role_summaries,
+    )
+
+
+def validate_role_map_preview(document, *, target_sha256=None, lab_context=None,
+                              catalog_metadata=None, codex_intervention=None):
+    """Validate an operator role/profile map locally; returns (ok, blocking_issues, role_summaries)."""
+    diag = evaluate_role_map_diagnostics(
+        document,
+        target_sha256=target_sha256,
+        lab_context=lab_context,
+        catalog_metadata=catalog_metadata,
+        codex_intervention=codex_intervention,
+    )
+    return diag['ok'], diag['blocking_issues'], diag['role_summaries']

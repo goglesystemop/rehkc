@@ -25,7 +25,9 @@ Security & UX invariants:
 from __future__ import annotations
 
 import copy
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
+import re
 import threading
 from typing import Any, Callable, Sequence
 
@@ -81,12 +83,14 @@ from rea_api_provider_registry import (
     VALID_STRUCTURED_OUTPUT_MODES,
     VALID_USAGE_REPORTING,
     default_registry_dir,
+    evaluate_connection_test_admission,
     evaluate_production_run_admission,
 )
 from rea_api_provider_runtime import (
     ApiProviderRuntimeContext,
     SqliteSecretReferenceGuard,
     api_provider_runtime_scope,
+    build_api_provider_connection_test_profile,
     build_api_provider_profile,
     default_secret_store,
     inspect_api_provider_diagnostics,
@@ -109,6 +113,74 @@ from rehkc_paths import data_dir
 
 
 _api_workers: set[QThread] = set()
+
+MAX_PRICE_PER_MILLION_MICROS = 100_000_000_000  # 100,000 USD / 1M tokens
+_USD_DECIMAL_RE = re.compile(r'^[0-9]+(?:[.,][0-9]+)?$')
+
+
+def parse_usd_per_million_to_micros(raw_text: str, *, field_label: str = 'Fiyat') -> int:
+    """Strictly parse a USD / 1M token decimal string into exact integer micro-USD.
+
+    Supports both Turkish comma (``0,12``) and dot (``0.12``) decimal separators without
+    silent float rounding. Rejects empty input, mixed or repeated separators (e.g.
+    ``1,234.56`` or ``0,1,2``), negative/non-finite numbers, more than 6 fractional
+    digits, and values above ``MAX_PRICE_PER_MILLION_MICROS`` (100,000 USD / 1M).
+    """
+    if not isinstance(raw_text, str):
+        raise ValueError(f'{field_label}: metin değer bekleniyor.')
+    txt = raw_text.strip()
+    if not txt:
+        raise ValueError(
+            f'{field_label}: boş bırakılamaz (ücretsiz için 0 veya 0,00 yazın; bilinmiyorsa kaynağı unknown seçin).'
+        )
+    if txt.startswith('-'):
+        raise ValueError(f'{field_label}: negatif fiyat girilemez ({txt!r}).')
+    if ',' in txt and '.' in txt:
+        raise ValueError(
+            f'{field_label}: hem virgül hem nokta birlikte kullanılamaz; yalnızca tek ondalık ayırıcı kullanın ({txt!r}).'
+        )
+    if txt.count(',') > 1 or txt.count('.') > 1:
+        raise ValueError(f'{field_label}: birden fazla ondalık ayırıcı geçersiz ({txt!r}).')
+    if not _USD_DECIMAL_RE.match(txt):
+        raise ValueError(f'{field_label}: geçerli ondalık USD/1M değeri girin (örn. 0,12 veya 0.12): {txt!r}')
+    normalized = txt.replace(',', '.')
+    if '.' in normalized:
+        frac = normalized.split('.', 1)[1]
+        if len(frac) > 6:
+            raise ValueError(
+                f'{field_label}: en fazla 6 ondalık basamak desteklenir (sessiz yuvarlama yapılmaz): {txt!r}'
+            )
+    try:
+        dec = Decimal(normalized)
+    except InvalidOperation as exc:
+        raise ValueError(f'{field_label}: geçersiz sayı ({txt!r}).') from exc
+    if not dec.is_finite() or dec < 0:
+        raise ValueError(f'{field_label}: sonlu ve negatif olmayan bir değer olmalı ({txt!r}).')
+    scaled = dec * Decimal(1_000_000)
+    micros = int(scaled)
+    if Decimal(micros) != scaled:
+        raise ValueError(f'{field_label}: tam mikro-USD dönüşümü yapılamadı ({txt!r}).')
+    if micros > MAX_PRICE_PER_MILLION_MICROS:
+        max_usd = MAX_PRICE_PER_MILLION_MICROS // 1_000_000
+        raise ValueError(f'{field_label}: üst sınırı aşıyor (en fazla {max_usd} USD / 1M token).')
+    return micros
+
+
+def format_micros_to_usd_per_million(micros: int | None, *, decimal_sep: str = ',') -> str:
+    """Format exact integer micro-USD / 1M tokens as a human-readable USD/1M decimal string."""
+    if micros is None:
+        return ''
+    if isinstance(micros, bool) or not isinstance(micros, int) or micros < 0:
+        raise ValueError(f'Geçersiz mikro-USD değeri: {micros!r}')
+    if decimal_sep not in (',', '.'):
+        raise ValueError(f'Geçersiz ondalık ayırıcı: {decimal_sep!r}')
+    dec = Decimal(micros) / Decimal(1_000_000)
+    raw = f'{dec:.6f}'
+    whole, frac = raw.split('.', 1)
+    frac = frac.rstrip('0')
+    if len(frac) < 2:
+        frac = frac.ljust(2, '0')
+    return f'{whole}{decimal_sep}{frac}'
 
 
 def _worker_active(worker: QThread | None) -> bool:
@@ -283,6 +355,9 @@ class ApiModelConnectionTestWorker(QThread):
         transfer: dict[str, bool],
         transport: HardenedApiTransport | None = None,
         cancel_event: threading.Event | None = None,
+        allow_disabled_for_roles_test_only: bool = False,
+        target_identity: tuple[str, str, str] | None = None,
+        enabled_for_roles_before: bool = False,
     ):
         super().__init__()
         self.generation = int(generation)
@@ -291,13 +366,28 @@ class ApiModelConnectionTestWorker(QThread):
         self.transfer = copy.deepcopy(transfer)
         self.transport = transport
         self.cancel_event = cancel_event if cancel_event is not None else threading.Event()
+        self.allow_disabled_for_roles_test_only = bool(allow_disabled_for_roles_test_only)
+        self.target_identity = target_identity
+        self.enabled_for_roles_before = bool(enabled_for_roles_before)
 
     def request_cancel(self) -> None:
         self.cancel_event.set()
 
     def run(self) -> None:
         if self.cancel_event.is_set():
-            self.completed.emit(self.generation, {'ok': False, 'cancelled': True, 'reason': 'Test iptal edildi.'})
+            self.completed.emit(
+                self.generation,
+                {
+                    'ok': False,
+                    'cancelled': True,
+                    'reason': 'Test iptal edildi.',
+                    'target_identity': self.target_identity,
+                    'connection_test_only': True,
+                    'actual_model_verified': False,
+                    'enabled_for_roles_before': self.enabled_for_roles_before,
+                    'enabled_for_roles_unchanged': True,
+                },
+            )
             return
         try:
             ctx = ApiProviderRuntimeContext(
@@ -306,9 +396,18 @@ class ApiModelConnectionTestWorker(QThread):
                 receipt_v2=True,
             )
             with api_provider_runtime_scope(ctx):
-                res = test_model_connection(self.profile, transfer=self.transfer)
+                res = test_model_connection(
+                    self.profile,
+                    transfer=self.transfer,
+                    allow_disabled_for_roles_test_only=self.allow_disabled_for_roles_test_only,
+                )
             res = dict(res)
             res['cancelled'] = self.cancel_event.is_set()
+            res['target_identity'] = self.target_identity
+            res['connection_test_only'] = True
+            res['actual_model_verified'] = False
+            res['enabled_for_roles_before'] = self.enabled_for_roles_before
+            res['enabled_for_roles_unchanged'] = True
             if 'reason' in res and isinstance(res['reason'], str):
                 res['reason'] = redact_text(res['reason'])[:320]
             self.completed.emit(self.generation, res)
@@ -321,6 +420,11 @@ class ApiModelConnectionTestWorker(QThread):
                     'provider': 'api_provider',
                     'model': self.profile.get('model'),
                     'reason': _sanitize_ui_error(exc),
+                    'target_identity': self.target_identity,
+                    'connection_test_only': True,
+                    'actual_model_verified': False,
+                    'enabled_for_roles_before': self.enabled_for_roles_before,
+                    'enabled_for_roles_unchanged': True,
                 },
             )
 
@@ -776,25 +880,37 @@ class ApiModelDialog(QDialog):
         pol_lay.addRow(self.pol_out_check, self.pol_out_spin)
         pol_prc_row.addWidget(pol_grp, 1)
 
-        prc_grp = QGroupBox('Birim Fiyatlandırma (USD · mikro-dolar / 1M token; bilinmiyorsa unknown)')
+        prc_grp = QGroupBox('Birim Fiyatlandırma (USD / 1M token; bilinmiyorsa unknown)')
         prc_lay = QFormLayout(prc_grp)
+        prc_lay.setFieldGrowthPolicy(QFormLayout.ExpandingFieldsGrow)
         self.prc_prov_combo = QComboBox()
         for pv in ('unknown', 'user_declared', 'remote_declared', 'observed'):
             self.prc_prov_combo.addItem(pv, pv)
         self.prc_prov_combo.setCurrentIndex(max(0, self.prc_prov_combo.findData(prc.pricing_provenance)))
         prc_lay.addRow('Fiyat kaynağı:', self.prc_prov_combo)
 
-        self.prc_in_spin = QSpinBox()
-        self.prc_in_spin.setRange(0, 1_000_000_000)
-        self.prc_in_spin.setValue(prc.input_per_million_micros if prc.input_per_million_micros is not None else 0)
-        self.prc_in_spin.setToolTip('1 USD = 1.000.000 mikro-USD (1M girdi token başına)')
-        prc_lay.addRow('Girdi (mikro-USD / 1M):', self.prc_in_spin)
+        self.prc_in_edit = QLineEdit()
+        self.prc_in_edit.setPlaceholderText('örn. 0,12 veya 0.12 (0 = ücretsiz)')
+        self.prc_in_edit.setToolTip(
+            '1M girdi token başına USD fiyatı (virgül veya nokta, en fazla 6 ondalık; iç depolama tam mikro-USD)'
+        )
+        if prc.pricing_provenance != 'unknown' and prc.input_per_million_micros is not None:
+            self.prc_in_edit.setText(format_micros_to_usd_per_million(prc.input_per_million_micros))
+        prc_lay.addRow('Girdi (USD / 1M):', self.prc_in_edit)
 
-        self.prc_out_spin = QSpinBox()
-        self.prc_out_spin.setRange(0, 1_000_000_000)
-        self.prc_out_spin.setValue(prc.output_per_million_micros if prc.output_per_million_micros is not None else 0)
-        self.prc_out_spin.setToolTip('1 USD = 1.000.000 mikro-USD (1M çıktı token başına)')
-        prc_lay.addRow('Çıktı (mikro-USD / 1M):', self.prc_out_spin)
+        self.prc_out_edit = QLineEdit()
+        self.prc_out_edit.setPlaceholderText('örn. 0,50 veya 0.50 (0 = ücretsiz)')
+        self.prc_out_edit.setToolTip(
+            '1M çıktı token başına USD fiyatı (virgül veya nokta, en fazla 6 ondalık; iç depolama tam mikro-USD)'
+        )
+        if prc.pricing_provenance != 'unknown' and prc.output_per_million_micros is not None:
+            self.prc_out_edit.setText(format_micros_to_usd_per_million(prc.output_per_million_micros))
+        prc_lay.addRow('Çıktı (USD / 1M):', self.prc_out_edit)
+
+        self.prc_micros_hint_label = QLabel('')
+        self.prc_micros_hint_label.setWordWrap(True)
+        self.prc_micros_hint_label.setTextFormat(Qt.PlainText)
+        prc_lay.addRow('', self.prc_micros_hint_label)
         pol_prc_row.addWidget(prc_grp, 1)
         lay.addLayout(pol_prc_row)
 
@@ -826,6 +942,8 @@ class ApiModelDialog(QDialog):
             self.pol_in_check.toggled,
             self.pol_out_check.toggled,
             self.prc_prov_combo.currentIndexChanged,
+            self.prc_in_edit.textChanged,
+            self.prc_out_edit.textChanged,
             self.enabled_for_roles_check.toggled,
             self.ctx_tokens_spin.valueChanged,
             self.out_tokens_spin.valueChanged,
@@ -851,8 +969,21 @@ class ApiModelDialog(QDialog):
         self.pol_in_spin.setEnabled(self.pol_in_check.isChecked())
         self.pol_out_spin.setEnabled(self.pol_out_check.isChecked())
         prc_known = self.prc_prov_combo.currentData() != 'unknown'
-        self.prc_in_spin.setEnabled(prc_known)
-        self.prc_out_spin.setEnabled(prc_known)
+        self.prc_in_edit.setEnabled(prc_known)
+        self.prc_out_edit.setEnabled(prc_known)
+        if not prc_known:
+            self.prc_micros_hint_label.setText(
+                'Bilinmiyor (unknown): fiyat kaydedilmez; sıfır fiyat (0,00) ile karıştırılmaz.'
+            )
+        else:
+            try:
+                in_m = parse_usd_per_million_to_micros(self.prc_in_edit.text(), field_label='Girdi fiyatı')
+                out_m = parse_usd_per_million_to_micros(self.prc_out_edit.text(), field_label='Çıktı fiyatı')
+                self.prc_micros_hint_label.setText(
+                    f'İç depolama: girdi={in_m:,} · çıktı={out_m:,} mikro-USD / 1M token'
+                )
+            except ValueError as exc:
+                self.prc_micros_hint_label.setText(str(exc))
         self._update_admission_preview()
 
     def build_model_objects(self) -> tuple[ModelCapabilities, ModelPolicyLimits, ModelPricing]:
@@ -886,11 +1017,13 @@ class ApiModelDialog(QDialog):
         if prc_prov == 'unknown':
             prc = ModelPricing(pricing_provenance='unknown')
         else:
+            in_micros = parse_usd_per_million_to_micros(self.prc_in_edit.text(), field_label='Girdi fiyatı (USD/1M)')
+            out_micros = parse_usd_per_million_to_micros(self.prc_out_edit.text(), field_label='Çıktı fiyatı (USD/1M)')
             prc = ModelPricing(
                 pricing_provenance=prc_prov,
                 currency='USD',
-                input_per_million_micros=int(self.prc_in_spin.value()),
-                output_per_million_micros=int(self.prc_out_spin.value()),
+                input_per_million_micros=in_micros,
+                output_per_million_micros=out_micros,
                 cache_read_per_million_micros=(
                     self._existing.pricing.cache_read_per_million_micros if self._existing else None
                 ),
@@ -929,8 +1062,16 @@ class ApiModelDialog(QDialog):
                     f'çıktı={adm.effective_output_tokens}, girdi bütçesi={adm.effective_input_budget_tokens})'
                 )
             else:
+                test_adm = evaluate_connection_test_admission(
+                    preview_entry, self._instance, self._account, safety_reserve_tokens=512
+                )
+                extra = (
+                    ' (Yalnızca bağlantı testi için uygun; rol seçimine açmak için onay kutusunu işaretleyin.)'
+                    if test_adm.admissible
+                    else ''
+                )
                 self.admission_preview_label.setText(
-                    'Üretim kabul önizlemesi: ENGELLİ — ' + ', '.join(adm.blocking_reasons)
+                    'Üretim kabul önizlemesi: ENGELLİ — ' + ', '.join(adm.blocking_reasons) + extra
                 )
         except Exception as exc:
             self.admission_preview_label.setText(f'Geçersiz alan kombinasyonu: {_sanitize_ui_error(exc)}')
@@ -981,6 +1122,7 @@ class ApiProviderManagementPanel(QWidget):
         self._discovery_worker: ApiDiscoveryWorker | None = None
         self._test_seq = 0
         self._test_worker: ApiModelConnectionTestWorker | None = None
+        self._last_test_result: dict[str, Any] | None = None
         self._last_status_message = 'Salt-okunur yerel görünüm hazır (0 ağ çağrısı, 0 keyring okuması).'
 
         self._build_ui()
@@ -1266,6 +1408,12 @@ class ApiProviderManagementPanel(QWidget):
         self._locked = bool(locked)
         if self._locked:
             self.cancel_active_discovery(silent=True)
+            if _worker_active(self._test_worker):
+                try:
+                    self._test_worker.request_cancel()
+                except Exception:
+                    pass
+            self._test_seq += 1
         self._update_button_states()
 
     def shutdown(self) -> None:
@@ -1463,7 +1611,19 @@ class ApiProviderManagementPanel(QWidget):
                 if adm.warnings:
                     adm_txt += f' ({len(adm.warnings)} uyarı)'
             else:
-                adm_txt = 'ENGELLİ: ' + ', '.join(adm.blocking_reasons[:2])
+                test_adm = evaluate_connection_test_admission(entry, inst, acct, safety_reserve_tokens=512)
+                if test_adm.admissible:
+                    adm_txt = 'ENGELLİ: ' + ', '.join(adm.blocking_reasons[:2]) + ' (test edilebilir)'
+                else:
+                    adm_txt = 'ENGELLİ: ' + ', '.join(adm.blocking_reasons[:2])
+            if entry.pricing.pricing_provenance != 'unknown' and entry.pricing.input_per_million_micros is not None:
+                prc_tip = (
+                    f"{entry.pricing.pricing_provenance} ("
+                    f"girdi={format_micros_to_usd_per_million(entry.pricing.input_per_million_micros)} USD/1M, "
+                    f"çıktı={format_micros_to_usd_per_million(entry.pricing.output_per_million_micros)} USD/1M)"
+                )
+            else:
+                prc_tip = entry.pricing.pricing_provenance
             vals = (role_txt, entry.raw_model_id, src_txt, cap_txt, mode_txt, adm_txt)
             tip = (
                 f'Model ID: {entry.raw_model_id} ({entry.catalog_entry_id})\n'
@@ -1474,7 +1634,7 @@ class ApiProviderManagementPanel(QWidget):
                 f'Şema: {entry.capabilities.structured_output_mode} ({entry.capabilities.structured_output_provenance})\n'
                 f'Reasoning: {entry.capabilities.reasoning_mode} ({entry.capabilities.reasoning_provenance}) '
                 f'efforts={list(entry.capabilities.reasoning_allowed_efforts)}\n'
-                f'Fiyat: {entry.pricing.pricing_provenance}\n'
+                f'Fiyat: {prc_tip}\n'
                 + ('Kabul: UYGUN' if adm.admissible else 'Engeller: ' + ', '.join(adm.blocking_reasons))
             )
             for col, v in enumerate(vals):
@@ -2087,11 +2247,11 @@ class ApiProviderManagementPanel(QWidget):
         entry = self._current_model_entry()
         if inst is None or acct is None or entry is None or self._snapshot is None:
             return
-        adm = evaluate_production_run_admission(entry, inst, acct, safety_reserve_tokens=512)
-        if not adm.admissible:
+        test_adm = evaluate_connection_test_admission(entry, inst, acct, safety_reserve_tokens=512)
+        if not test_adm.admissible:
             self._set_status(
                 'error',
-                'Model test edilemedi — üretim kabul engelleri: ' + ', '.join(adm.blocking_reasons),
+                'Model test edilemedi — bağlantı testi kabul engelleri: ' + ', '.join(test_adm.blocking_reasons),
             )
             return
         transfer = (
@@ -2106,26 +2266,75 @@ class ApiProviderManagementPanel(QWidget):
             )
             return
         reg = self.get_registry(with_write_deps=True)
+        allow_disabled_test_only = not entry.enabled_for_roles
         try:
-            profile = build_api_provider_profile(
-                self._snapshot,
-                registry_dir=reg.directory,
-                instance_id=inst.instance_id,
-                account_id=acct.account_id,
-                raw_model_id=entry.raw_model_id,
-                enrich=True,
-            )
+            if allow_disabled_test_only:
+                profile = build_api_provider_connection_test_profile(
+                    self._snapshot,
+                    registry_dir=reg.directory,
+                    instance_id=inst.instance_id,
+                    account_id=acct.account_id,
+                    raw_model_id=entry.raw_model_id,
+                    enrich=True,
+                )
+            else:
+                profile = build_api_provider_profile(
+                    self._snapshot,
+                    registry_dir=reg.directory,
+                    instance_id=inst.instance_id,
+                    account_id=acct.account_id,
+                    raw_model_id=entry.raw_model_id,
+                    enrich=True,
+                )
         except Exception as exc:
             self._set_status('error', f'Test profili oluşturulamadı: {_sanitize_ui_error(exc)}')
             return
+        if entry.pricing.pricing_provenance != 'unknown' and entry.pricing.input_per_million_micros is not None:
+            in_usd = format_micros_to_usd_per_million(entry.pricing.input_per_million_micros)
+            out_usd = format_micros_to_usd_per_million(entry.pricing.output_per_million_micros)
+            cost_line = f'Birim fiyat ({entry.pricing.pricing_provenance}): girdi {in_usd} · çıktı {out_usd} USD/1M (harici API ücretlendirebilir).'
+        else:
+            cost_line = 'Birim fiyat bilinmiyor (unknown); harici API sağlayıcısı ücretlendirebilir.'
+        role_note = (
+            '\n• Rol durumu: Model şu anda rol seçicilerde KAPALI (enabled_for_roles=False). '
+            'Bağlantı testi başarılı olsa bile rol etkinleştirmesi otomatik olarak değiştirilmez.'
+            if allow_disabled_test_only
+            else '\n• Rol durumu: Model rol seçicilerde AÇIK.'
+        )
+        confirm_body = (
+            'Seçili harici OpenAI-uyumlu modele tek seferlik bağlantı testi gönderilecek:\n\n'
+            f'• Sağlayıcı: {inst.display_name} ({inst.base_url})\n'
+            f'• Hesap: {acct.display_label} ({acct.secret_ref.masked_hint})\n'
+            f'• Model kimliği: {entry.raw_model_id}\n'
+            '• Kapsam: Tek sınırlı JSON hazır-durum isteği (max_calls=1, {"ready": true}); '
+            'ikili dosya, hedef metni veya kod alıntısı gönderilmez.\n'
+            f'• Maliyet: {cost_line}'
+            f'{role_note}\n'
+            '• Doğrulama notu: Harici sunucudaki gerçek model ağırlığı bağımsız doğrulanamaz.\n\n'
+            'Bağlantı testini göndermek istiyor musunuz?'
+        )
+        ans = QMessageBox.question(
+            self,
+            'Dış API Bağlantı Testi Onayı',
+            confirm_body,
+            QMessageBox.Yes | QMessageBox.No,
+            QMessageBox.No,
+        )
+        if ans != QMessageBox.Yes:
+            self._set_status('info', 'Bağlantı testi iptal edildi (0 istek gönderildi).')
+            return
         self._test_seq += 1
         gen = self._test_seq
+        target_id = (inst.instance_id, acct.account_id, entry.raw_model_id)
         worker = ApiModelConnectionTestWorker(
             generation=gen,
             profile=profile,
             registry=reg,
             transfer=transfer,
             transport=self._transport,
+            allow_disabled_for_roles_test_only=allow_disabled_test_only,
+            target_identity=target_id,
+            enabled_for_roles_before=entry.enabled_for_roles,
         )
         self._test_worker = worker
         _api_workers.add(worker)
@@ -2145,13 +2354,32 @@ class ApiProviderManagementPanel(QWidget):
     def _on_test_completed(self, generation: int, result: dict[str, Any]) -> None:
         if self._closed or generation != self._test_seq:
             return
+        target_id = result.get('target_identity')
+        inst = self._current_instance()
+        acct = self._current_account()
+        entry = self._current_model_entry()
+        current_id = (
+            (inst.instance_id, acct.account_id, entry.raw_model_id)
+            if (inst is not None and acct is not None and entry is not None)
+            else None
+        )
+        if target_id is not None and current_id != target_id:
+            # Selection changed while test was in flight; discard stale result cleanly.
+            return
         if result.get('cancelled'):
             self._set_status('locked', 'Bağlantı testi iptal edildi.')
             return
+        self._last_test_result = dict(result)
         if result.get('ok'):
+            role_suffix = (
+                ' · rol seçimi kapalı kaldı (otomatik açılmadı)'
+                if not result.get('enabled_for_roles_before', True)
+                else ''
+            )
             self._set_status(
                 'ok',
-                f"Bağlantı testi DOĞRULANDI: {result.get('model')} ({result.get('elapsed')}s · model ağırlığı bağımsız doğrulanmaz).",
+                f"Bağlantı testi DOĞRULANDI: {result.get('model')} ({result.get('elapsed')}s · "
+                f"model ağırlığı bağımsız doğrulanmaz{role_suffix}).",
             )
         else:
             self._set_status(

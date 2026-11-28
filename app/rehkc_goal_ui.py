@@ -1093,42 +1093,40 @@ class GoalDialog(ReferenceDialog):
                 action_label='Analiz Ayarları → Hedef, Amaç ve Ortam…',
             )
 
-        # 3. Role panel validation & provider/account mismatches
+        # 3. Role panel validation & provider/account mismatches (shared typed severity contract)
         if hasattr(self,'role_panel'):
             rp=self.role_panel
-            val_ok,val_issues=rp.validate_local_setup()
-            if not val_ok:
-                for idx_i,iss in enumerate(val_issues):
-                    low=iss.lower()
-                    is_advisory=(
-                        'birim fiyatı bilinmiyor' in low
-                        or 'gerçek sunucu ağırlığı bağımsız doğrulanmaz' in low
-                        or 'gerçek model kimliği bağımsız doğrulanmaz' in low
-                    )
-                    sev='warn' if is_advisory else 'error'
-                    if 'bulut veri aktarım izni' in low:
-                        tw,tt,al='provider_accounts',1,'Sağlayıcı ve Hesap Yönetimi → Yerel ve Bulut…'
-                        cat,ttl='Bulut Veri İzni','Bulut veri aktarım izni kapalı'
-                    elif 'antigravity' in low or 'beklenen hesap' in low:
-                        tw,tt,al='provider_accounts',0,'Sağlayıcı ve Hesap Yönetimi → Antigravity…'
-                        cat,ttl='Antigravity Hesabı','Antigravity hesap/oturum engeli'
-                    elif 'api_provider' in low or 'dinamik api' in low or 'pin_revoked' in low:
-                        api_tab=getattr(self.provider_accounts_window,'api_provider_tab_index',3)
-                        tw,tt,al='provider_accounts',api_tab,'Sağlayıcı ve Hesap Yönetimi → API Sağlayıcıları…'
-                        cat,ttl='Dinamik API Sağlayıcı','API sağlayıcı / model engeli'
-                    else:
-                        tw,tt,al='role_assignments',0,'Rol ve Model Atamaları → Karar Rolleri…'
-                        cat,ttl='Rol Atamaları','Rol / model doğrulama uyarısı'
-                    _add(
-                        f'role_issue_{idx_i}',
-                        severity=sev,
-                        category=cat,
-                        title=ttl,
-                        reason=iss,
-                        target_window=tw,
-                        target_tab=tt,
-                        action_label=al,
-                    )
+            det=rp.validate_local_setup_detailed()
+            for idx_i,finding in enumerate(det['findings']):
+                iss=finding['message']
+                code=finding.get('code') or ''
+                sev='warn' if finding.get('severity')=='warn' else 'error'
+                if code=='cloud_transfer_consent_denied':
+                    tw,tt,al='provider_accounts',1,'Sağlayıcı ve Hesap Yönetimi → Yerel ve Bulut…'
+                    cat,ttl='Bulut Veri İzni','Bulut veri aktarım izni kapalı'
+                elif code in ('antigravity_expected_account_missing','antigravity_account_blocked'):
+                    tw,tt,al='provider_accounts',0,'Sağlayıcı ve Hesap Yönetimi → Antigravity…'
+                    cat,ttl='Antigravity Hesabı','Antigravity hesap/oturum engeli'
+                elif code=='api_provider_role_blocked':
+                    api_tab=getattr(self.provider_accounts_window,'api_provider_tab_index',3)
+                    tw,tt,al='provider_accounts',api_tab,'Sağlayıcı ve Hesap Yönetimi → API Sağlayıcıları…'
+                    cat,ttl='Dinamik API Sağlayıcı','API sağlayıcı / model engeli'
+                elif code in ('api_provider_weights_unverified','api_provider_pricing_unknown','antigravity_model_identity_unverified'):
+                    tw,tt,al='role_assignments',0,'Rol ve Model Atamaları → Karar Rolleri…'
+                    cat,ttl='Rol Atamaları','Rol / model bilgilendirme uyarısı'
+                else:
+                    tw,tt,al='role_assignments',0,'Rol ve Model Atamaları → Karar Rolleri…'
+                    cat,ttl='Rol Atamaları','Rol / model doğrulama engeli' if sev=='error' else 'Rol / model doğrulama uyarısı'
+                _add(
+                    f'role_issue_{idx_i}',
+                    severity=sev,
+                    category=cat,
+                    title=ttl,
+                    reason=iss,
+                    target_window=tw,
+                    target_tab=tt,
+                    action_label=al,
+                )
 
             # Antigravity explicit session mismatch / reprobe / auth blockers
             exp=rp.selected_antigravity_account()

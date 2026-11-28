@@ -1719,6 +1719,44 @@ def evaluate_production_run_admission(
     )
 
 
+def evaluate_connection_test_admission(
+    entry: ModelCatalogEntry,
+    instance: ProviderInstance,
+    account: ProviderAccount,
+    *,
+    safety_reserve_tokens: int = DEFAULT_SAFETY_MARGIN_TOKENS,
+) -> AdmissionReadiness:
+    """Isolated admission check strictly for an explicit operator connection test (FIND-LIVE-03).
+
+    Separates bounded connection-test readiness from `evaluate_production_run_admission`:
+    - Waives ONLY `model_not_enabled_for_roles` so an operator can test connectivity/structured
+      output of a registered, capability-declared model BEFORE enabling it for decision roles.
+    - NEVER waives provider/account disablement, endpoint/origin rebind, `disabled_by_user`,
+      `missing_from_remote`, missing/invalid capacities, unsupported structured output mode,
+      or policy capacity conflicts.
+    - Never mutates `entry.enabled_for_roles` or admits the model to production role runs.
+    """
+    prod = evaluate_production_run_admission(
+        entry,
+        instance,
+        account,
+        safety_reserve_tokens=safety_reserve_tokens,
+    )
+    test_blockers = tuple(r for r in prod.blocking_reasons if r != "model_not_enabled_for_roles")
+    test_warnings = list(prod.warnings)
+    if "model_not_enabled_for_roles" in prod.blocking_reasons:
+        test_warnings.append("model_disabled_for_roles_test_only")
+    return AdmissionReadiness(
+        admissible=len(test_blockers) == 0,
+        blocking_reasons=test_blockers,
+        warnings=tuple(test_warnings),
+        effective_context_tokens=prod.effective_context_tokens,
+        effective_output_tokens=prod.effective_output_tokens,
+        safety_reserve_tokens=prod.safety_reserve_tokens,
+        effective_input_budget_tokens=prod.effective_input_budget_tokens,
+    )
+
+
 @dataclass(frozen=True)
 class DiscoveredModelObservation:
     """Offline input record representing one model observed from a Phase 1B `GET /models` response."""
