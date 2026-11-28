@@ -206,6 +206,81 @@ QLabel[pill="neutral"] {
     font-weight: 600;
 }
 
+QPushButton[pill="ok"] {
+    background-color: #DCFCE7;
+    color: #166534;
+    border: 1px solid #86EFAC;
+    border-radius: 10px;
+    padding: 1px 10px;
+    min-height: 0px;
+    max-height: 22px;
+    font-size: 12px;
+    font-weight: 700;
+}
+QPushButton[pill="ok"]:hover {
+    background-color: #BBF7D0;
+    border-color: #4ADE80;
+    color: #14532D;
+}
+
+QPushButton[pill="warn"] {
+    background-color: #FEF3C7;
+    color: #92400E;
+    border: 1px solid #F59E0B;
+    border-radius: 10px;
+    padding: 1px 10px;
+    min-height: 0px;
+    max-height: 22px;
+    font-size: 12px;
+    font-weight: 700;
+}
+QPushButton[pill="warn"]:hover {
+    background-color: #FDE68A;
+    border-color: #D97706;
+    color: #78350F;
+}
+
+QPushButton[pill="error"] {
+    background-color: #FEE2E2;
+    color: #991B1B;
+    border: 1px solid #EF4444;
+    border-radius: 10px;
+    padding: 1px 10px;
+    min-height: 0px;
+    max-height: 22px;
+    font-size: 12px;
+    font-weight: 700;
+}
+QPushButton[pill="error"]:hover {
+    background-color: #FECACA;
+    border-color: #DC2626;
+    color: #7F1D1D;
+}
+
+QPushButton[pill="neutral"] {
+    background-color: #F1F5F9;
+    color: #334155;
+    border: 1px solid #CBD5E1;
+    border-radius: 10px;
+    padding: 1px 10px;
+    min-height: 0px;
+    max-height: 22px;
+    font-size: 12px;
+    font-weight: 600;
+}
+QPushButton[pill="neutral"]:hover {
+    background-color: #E2E8F0;
+    border-color: #94A3B8;
+    color: #0F172A;
+}
+
+QPushButton[pill="ok"]:focus,
+QPushButton[pill="warn"]:focus,
+QPushButton[pill="error"]:focus,
+QPushButton[pill="neutral"]:focus {
+    border: 2px solid #2563EB;
+}
+
 QGroupBox {
     background-color: #FFFFFF;
     border: 1px solid #CBD5E1;
@@ -1346,6 +1421,7 @@ class RoleAssignmentsWindow(ManagedWorkspaceWindow):
                 'mode': row['mode'].currentData(),
                 'provider': row['provider'].currentData(),
                 'model': row['model'].currentData(),
+                'thinking': row['thinking'].currentData(),
                 'calls': row['calls'].value(),
                 'pin': row['pin'].isChecked(),
                 'authority': row['authority'].isChecked(),
@@ -1403,6 +1479,11 @@ class RoleAssignmentsWindow(ManagedWorkspaceWindow):
             row['provider'].setCurrentIndex(max(0, p_idx))
             row['provider'].blockSignals(False)
             rp._models(role, rdata.get('model'))
+            t_idx = row['thinking'].findData(rdata.get('thinking'))
+            if t_idx >= 0:
+                row['thinking'].blockSignals(True)
+                row['thinking'].setCurrentIndex(t_idx)
+                row['thinking'].blockSignals(False)
             c_idx = row['context_opt'].findData(rdata.get('context_opt'))
             if c_idx >= 0:
                 row['context_opt'].blockSignals(True)
@@ -1682,6 +1763,25 @@ class ProviderAccountsWindow(ManagedWorkspaceWindow):
         t3_lay.addWidget(self.health_summary_text, 1)
         self.tabs.addTab(tab3, 'Sağlayıcı Sağlığı ve Kimlik')
 
+        # --- Tab 4 (Phase 1D Extension Hook): Generic Dynamic OpenAI-Compatible API Providers ---
+        from rehkc_api_provider_panel import ApiProviderManagementPanel
+        self.api_provider_panel = ApiProviderManagementPanel(
+            self,
+            registry=getattr(rp, '_api_provider_registry', None),
+            registry_dir=getattr(rp, '_api_provider_registry_dir', None),
+            transfer_grants_provider=rp._transfer_grants,
+        )
+        self.api_provider_panel.registryChanged.connect(goal_dialog._on_api_provider_registry_changed)
+        self.api_provider_tab_index = self.register_provider_tab(
+            'API Sağlayıcıları (OpenAI-Uyumlu)',
+            self.api_provider_panel,
+        )
+
+    def set_locked_state(self, locked: bool, reason: str = '') -> None:
+        super().set_locked_state(locked, reason)
+        if hasattr(self, 'api_provider_panel'):
+            self.api_provider_panel.set_locked(self._locked)
+
     def register_provider_section(self, widget: QWidget) -> None:
         """Extension hook for Phase 1D Dynamic API Provider sections (INTERFACE-CONTRACT-1D-1E)."""
         self.dynamic_provider_extension_layout.addWidget(widget)
@@ -1692,6 +1792,8 @@ class ProviderAccountsWindow(ManagedWorkspaceWindow):
         return self.tabs.addTab(make_vertical_scroll_page(widget), title)
 
     def refresh_view(self) -> None:
+        if hasattr(self, 'api_provider_panel'):
+            self.api_provider_panel.refresh_from_registry()
         rp = self.goal_dialog.role_panel
         from rea_antigravity_accounts import format_account_display
 
@@ -1753,6 +1855,8 @@ class ProviderAccountsWindow(ManagedWorkspaceWindow):
             'base': g.base.text(),
             'model': g.model.text(),
             'model_user_edited': bool(getattr(g, '_model_user_edited', False)),
+            'local_provider_state': copy.deepcopy(getattr(g, '_local_provider_state', None)),
+            'current_local_provider': getattr(g, '_current_local_provider', g.provider.currentText()),
             'cloud_model': g.cloud_model.text(),
             'allow_ollama_load': rp.allow_ollama_load.isChecked(),
             'goal_grant': rp.goal_grant.isChecked(),
@@ -1764,6 +1868,9 @@ class ProviderAccountsWindow(ManagedWorkspaceWindow):
     def restore_snapshot(self, snap: dict) -> None:
         g = self.goal_dialog
         rp = g.role_panel
+        if isinstance(snap.get('local_provider_state'), dict):
+            g._local_provider_state = copy.deepcopy(snap['local_provider_state'])
+        g._current_local_provider = snap.get('current_local_provider', snap.get('provider', 'lmstudio'))
         g.provider.blockSignals(True)
         g.provider.setCurrentText(snap.get('provider', 'lmstudio'))
         g.provider.blockSignals(False)
@@ -1800,3 +1907,193 @@ class ProviderAccountsWindow(ManagedWorkspaceWindow):
                 1,
             )
         return True, 'Sağlayıcı ve aktarım izni ayarları doğrulandı.', None, None
+
+
+class WorkspaceWarningsDialog(QDialog):
+    """Resizable, keyboard-accessible detail window for the main workspace UYARI(n) badge."""
+
+    def __init__(self, goal_dialog, *, geometry_store: WorkspaceGeometryStore | None = None):
+        super().__init__(
+            goal_dialog,
+            Qt.Window | Qt.WindowMinimizeButtonHint | Qt.WindowMaximizeButtonHint | Qt.WindowCloseButtonHint,
+        )
+        self.goal_dialog = goal_dialog
+        self.geometry_store = geometry_store
+        self._allow_real_close = False
+        self._warnings: list[dict] = []
+        self.setWindowTitle('AnkaRe — Çalışma Alanı Uyarıları ve Başlatma Engelleri')
+        self.setObjectName('workspace_warnings_dialog')
+        self.setAccessibleName('Çalışma Alanı Uyarıları ve Başlatma Engelleri Penceresi')
+        self.setStyleSheet(WORKSPACE_QSS)
+        self.setMinimumSize(520, 340)
+        self.resize(740, 480)
+
+        root = QVBoxLayout(self)
+        root.setContentsMargins(14, 12, 14, 12)
+        root.setSpacing(10)
+
+        hdr = QHBoxLayout()
+        hdr.setSpacing(8)
+        title_box = QVBoxLayout()
+        title_box.setSpacing(2)
+        t_lbl = QLabel('Aktif Uyarılar ve Başlatma Engelleri')
+        t_lbl.setProperty('role', 'title')
+        self.summary_label = QLabel('Durum inceleniyor…')
+        self.summary_label.setProperty('role', 'subtitle')
+        self.summary_label.setWordWrap(True)
+        self.summary_label.setTextFormat(Qt.PlainText)
+        title_box.addWidget(t_lbl)
+        title_box.addWidget(self.summary_label)
+        hdr.addLayout(title_box, 1)
+        self.count_pill = QLabel('0')
+        self.count_pill.setProperty('pill', 'ok')
+        hdr.addWidget(self.count_pill)
+        root.addLayout(hdr)
+
+        self._list_host = QWidget()
+        self._list_layout = QVBoxLayout(self._list_host)
+        self._list_layout.setContentsMargins(4, 4, 4, 4)
+        self._list_layout.setSpacing(8)
+        self._list_layout.addStretch(1)
+        self.scroll_area = make_vertical_scroll_page(self._list_host)
+        root.addWidget(self.scroll_area, 1)
+
+        footer = QHBoxLayout()
+        footer.setSpacing(8)
+        self.refresh_button = QPushButton('Yenile (0 çağrı)')
+        self.refresh_button.clicked.connect(lambda: self.goal_dialog._sync_workspace_views())
+        footer.addWidget(self.refresh_button)
+        footer.addStretch(1)
+        self.close_button = QPushButton('Kapat')
+        self.close_button.setProperty('variant', 'primary')
+        self.close_button.clicked.connect(self.reject)
+        footer.addWidget(self.close_button)
+        root.addLayout(footer)
+
+    def set_warnings(self, warnings: list[dict]) -> None:
+        self._warnings = [dict(w) for w in (warnings or ())]
+        while self._list_layout.count():
+            it = self._list_layout.takeAt(0)
+            w = it.widget()
+            if w is not None:
+                w.hide()
+                w.setParent(None)
+                w.deleteLater()
+
+        err_n = sum(1 for w in self._warnings if w.get('severity') == 'error')
+        warn_n = len(self._warnings) - err_n
+        if not self._warnings:
+            self.summary_label.setText(
+                'Aktif engel veya uyarı yok (0). Tüm mevcut yerel doğrulama kontrolleri temiz görünüyor.'
+            )
+            self.count_pill.setText('TEMİZ (0)')
+            self.count_pill.setProperty('pill', 'ok')
+            ok_card = QFrame()
+            ok_card.setProperty('banner', 'ok')
+            ok_lay = QVBoxLayout(ok_card)
+            ok_lay.setContentsMargins(12, 10, 12, 10)
+            ok_lay.setSpacing(6)
+            ok_lbl = QLabel('Şu anda doğrulanmış bir engel veya uyarı bulunmuyor. İsterseniz doğrudan ilgili ayar penceresini açabilirsiniz.')
+            ok_lbl.setWordWrap(True)
+            ok_lbl.setTextFormat(Qt.PlainText)
+            ok_lay.addWidget(ok_lbl)
+            quick_row = QHBoxLayout()
+            for lbl_txt, win_key, t_idx in (
+                ('Analiz Ayarları…', 'analysis_settings', 0),
+                ('Rol ve Model Atamaları…', 'role_assignments', 0),
+                ('Sağlayıcı ve Hesap Yönetimi…', 'provider_accounts', 0),
+            ):
+                qb = QPushButton(lbl_txt)
+                qb.setProperty('variant', 'nav')
+                qb.clicked.connect(lambda _=False, wk=win_key, ti=t_idx: self._navigate(wk, ti))
+                quick_row.addWidget(qb)
+            quick_row.addStretch(1)
+            ok_lay.addLayout(quick_row)
+            self._list_layout.addWidget(ok_card)
+        else:
+            bits = []
+            if err_n:
+                bits.append(f'{err_n} kırmızı engel')
+            if warn_n:
+                bits.append(f'{warn_n} sarı uyarı')
+            self.summary_label.setText(
+                f"Toplam {len(self._warnings)} kayıt ({' · '.join(bits)}). "
+                'İlgili ayar penceresine giderek kök nedeni doğrudan inceleyip düzeltebilirsiniz.'
+            )
+            self.count_pill.setText(f'UYARI ({len(self._warnings)})')
+            self.count_pill.setProperty('pill', 'error' if err_n else 'warn')
+            for idx, item in enumerate(self._warnings):
+                sev = item.get('severity', 'warn')
+                card = QFrame()
+                card.setObjectName(f'warning_card_{idx}')
+                card.setProperty('banner', 'error' if sev == 'error' else 'locked')
+                c_lay = QVBoxLayout(card)
+                c_lay.setContentsMargins(12, 8, 12, 8)
+                c_lay.setSpacing(4)
+
+                top_r = QHBoxLayout()
+                top_r.setSpacing(8)
+                sev_lbl = QLabel('ENGEL' if sev == 'error' else 'UYARI')
+                sev_lbl.setProperty('pill', 'error' if sev == 'error' else 'warn')
+                cat_lbl = QLabel(f"{item.get('category', 'Genel')} — {item.get('title', '')}")
+                cat_lbl.setProperty('role', 'key')
+                cat_lbl.setWordWrap(True)
+                cat_lbl.setTextFormat(Qt.PlainText)
+                top_r.addWidget(sev_lbl)
+                top_r.addWidget(cat_lbl, 1)
+                c_lay.addLayout(top_r)
+
+                reason_lbl = QLabel(str(item.get('reason') or ''))
+                reason_lbl.setWordWrap(True)
+                reason_lbl.setTextFormat(Qt.PlainText)
+                c_lay.addWidget(reason_lbl)
+
+                act_row = QHBoxLayout()
+                act_row.addStretch(1)
+                act_btn = QPushButton(str(item.get('action_label') or 'İlgili ayara git…'))
+                act_btn.setObjectName(f'warning_action_btn_{idx}')
+                act_btn.setProperty('variant', 'nav')
+                wk = item.get('target_window', 'provider_accounts')
+                ti = item.get('target_tab', 0)
+                act_btn.clicked.connect(lambda _=False, w_key=wk, t_i=ti: self._navigate(w_key, t_i))
+                act_row.addWidget(act_btn)
+                c_lay.addLayout(act_row)
+
+                self._list_layout.addWidget(card)
+
+        self._list_layout.addStretch(1)
+        self.count_pill.style().unpolish(self.count_pill)
+        self.count_pill.style().polish(self.count_pill)
+        self.scroll_area.refresh_content_layout()
+
+    def _navigate(self, target_window: str, target_tab: int | None) -> None:
+        self.goal_dialog.navigate_to_settings(target_window, tab_index=target_tab)
+
+    def show_and_focus(self) -> None:
+        avail = _available_screen_geometry(self)
+        clamped = clamp_rect_to_available(self.geometry(), avail, min_w=520, min_h=340)
+        self.setGeometry(clamped)
+        self.show()
+        self.scroll_area.refresh_content_layout()
+        self.setWindowState(self.windowState() & ~Qt.WindowMinimized)
+        self.raise_()
+        self.activateWindow()
+
+    def reject(self) -> None:
+        self.hide()
+        if hasattr(self.goal_dialog, 'summary_readiness_pill'):
+            try:
+                self.goal_dialog.summary_readiness_pill.setFocus()
+            except RuntimeError:
+                pass
+
+    def closeEvent(self, event) -> None:  # noqa: N802
+        if self._allow_real_close:
+            event.accept()
+            return
+        event.ignore()
+        self.reject()
+
+    def force_close_for_shutdown(self) -> None:
+        self._allow_real_close = True
+        self.close()

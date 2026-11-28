@@ -407,7 +407,8 @@ ENGINEER_PROVIDER_CONTRACTS = {
 def probe_engineer_providers(*, lmstudio_base='http://127.0.0.1:1234', lmstudio_state=None,
                              ollama_base='http://127.0.0.1:11434', auth_directory=None,
                              api_key_env='GEMINI_API_KEY', transfer=None,
-                             antigravity_state=None, antigravity_expected_account=None):
+                             antigravity_state=None, antigravity_expected_account=None,
+                             api_provider_registry=None, api_provider_registry_dir=None):
     """Read-only provider readiness & capability matrix for Yardımcı Mühendis.
 
     Zero network requests, zero billable calls, zero token refreshes, zero secret leaks,
@@ -424,6 +425,8 @@ def probe_engineer_providers(*, lmstudio_base='http://127.0.0.1:1234', lmstudio_
         transfer=transfer,
         antigravity_state=antigravity_state,
         antigravity_expected_account=antigravity_expected_account,
+        api_provider_registry=api_provider_registry,
+        api_provider_registry_dir=api_provider_registry_dir,
     )
     codex = probe_codex_gateway_status()
     cloud_consent_ok = bool(health.get('cloud_consent_ok'))
@@ -453,6 +456,10 @@ def probe_engineer_providers(*, lmstudio_base='http://127.0.0.1:1234', lmstudio_
             entry['models_count'] = base_info.get('models_count')
             entry['gemini_models_count'] = base_info.get('gemini_models_count')
             entry['claude_models_count'] = base_info.get('claude_models_count')
+            entry['gpt_models_count'] = base_info.get('gpt_models_count')
+            entry['orchestrator_models_count'] = base_info.get('orchestrator_models_count')
+            entry['other_models_count'] = base_info.get('other_models_count')
+            entry['catalog_category_counts'] = copy.deepcopy(base_info.get('catalog_category_counts'))
             entry['expected_account_selected'] = base_info.get('expected_account_selected', False)
             entry['expected_account_masked'] = base_info.get('expected_account_masked')
             entry['expected_account_sha256'] = base_info.get('expected_account_sha256')
@@ -464,6 +471,14 @@ def probe_engineer_providers(*, lmstudio_base='http://127.0.0.1:1234', lmstudio_
             entry['account_identity_attestation'] = base_info.get('account_identity_attestation')
             entry['account_cryptographically_attested'] = False
             entry['cli_multi_account_api_supported'] = False
+            entry['attested_model'] = None
+            entry['actual_model_verified'] = False
+        elif key == 'api_provider':
+            entry['configured'] = base_info.get('configured', False)
+            entry['instances_total'] = base_info.get('instances_total')
+            entry['accounts_total'] = base_info.get('accounts_total')
+            entry['admissible_models_count'] = base_info.get('admissible_models_count')
+            entry['reconciliation_clean'] = base_info.get('reconciliation_clean')
             entry['attested_model'] = None
             entry['actual_model_verified'] = False
         elif key == 'codex_bican':

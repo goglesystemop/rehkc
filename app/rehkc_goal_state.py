@@ -1465,13 +1465,15 @@ def build_prerun_readiness_summary(*, provider, base, model, lmstudio_state=None
         role_bits = [f"{r}={role_models[r]}" for r in ACTIVE_MONITOR_ROLES if r in role_models]
         lines.append('Aktif 4 rol ataması: ' + ' | '.join(role_bits))
     if isinstance(provider_health, dict) and isinstance(provider_health.get('providers'), dict):
+        from rea_role_policy import format_antigravity_catalog_counts
         provs = provider_health['providers']
         cg = provs.get('chatgpt') or {}
         gm = provs.get('gemini') or {}
         ag = provs.get('antigravity') or {}
+        api_p = provs.get('api_provider') or {}
         ag_extra = ''
         if isinstance(ag.get('models_count'), int):
-            ag_extra = f" ({ag['models_count']} model: {ag.get('gemini_models_count', 0)}G/{ag.get('claude_models_count', 0)}C)"
+            ag_extra = f" ({format_antigravity_catalog_counts(ag, compact=True)})"
         ag_acct_bits = []
         if ag.get('expected_account_masked'):
             ag_acct_bits.append(f"beklenen={ag['expected_account_masked']}")
@@ -1482,9 +1484,13 @@ def build_prerun_readiness_summary(*, provider, base, model, lmstudio_state=None
         elif ag.get('account_match') is False:
             ag_acct_bits.append('UYUŞMAZLIK')
         ag_acct_str = f" [{' · '.join(ag_acct_bits)}]" if ag_acct_bits else ''
+        api_bit = ''
+        if api_p and api_p.get('state') not in (None, 'registry_not_specified_read_only'):
+            adm_n = api_p.get('admissible_models_count')
+            api_bit = f" · API Sağlayıcı={api_p.get('state','?')}" + (f" ({adm_n} uygun model)" if isinstance(adm_n, int) else '')
         lines.append(
             f"Bulut sağlayıcı hazırlığı (salt-okunur, sıfır çağrı): "
-            f"ChatGPT={cg.get('state','?')} · Gemini={gm.get('state','?')} · Antigravity={ag.get('state','?')}{ag_extra}{ag_acct_str}"
+            f"ChatGPT={cg.get('state','?')} · Gemini={gm.get('state','?')} · Antigravity={ag.get('state','?')}{ag_extra}{ag_acct_str}{api_bit}"
         )
     if connection_tests:
         ok_n = sum(1 for t in connection_tests if t.get('ok'))

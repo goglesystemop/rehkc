@@ -297,6 +297,149 @@ def parse_antigravity_model_meta(slug, label=None):
     )
 
 
+def summarize_antigravity_catalog_counts(source):
+    """Dynamically compute disjoint Antigravity catalog category counts summing cleanly to total.
+
+    Accepts:
+    - a list/tuple of catalog entry dicts (each with `metadata` or `profile.model`)
+    - a mapping containing `model_details`, `models`, or precomputed count keys
+      (`models_count`, `gemini_models_count`, `claude_models_count`, `gpt_models_count`,
+      `orchestrator_models_count`, `other_models_count`).
+    Never hardcodes any fixed catalog total.
+    """
+    gemini_n = 0
+    claude_n = 0
+    gpt_n = 0
+    orch_n = 0
+    other_n = 0
+
+    def _tally_meta(meta):
+        nonlocal gemini_n, claude_n, gpt_n, orch_n, other_n
+        if not isinstance(meta, dict):
+            other_n += 1
+            return
+        if meta.get('is_orchestrator'):
+            orch_n += 1
+        elif meta.get('family') == 'gemini':
+            gemini_n += 1
+        elif meta.get('family') == 'claude':
+            claude_n += 1
+        elif meta.get('family') == 'gpt-oss':
+            gpt_n += 1
+        else:
+            other_n += 1
+
+    if isinstance(source, (list, tuple)):
+        for entry in source:
+            if not isinstance(entry, dict):
+                other_n += 1
+                continue
+            meta = entry.get('metadata') if isinstance(entry.get('metadata'), dict) else None
+            if meta is None:
+                slug = (entry.get('profile') or {}).get('model') if isinstance(entry.get('profile'), dict) else entry.get('slug')
+                meta = parse_antigravity_model_meta(slug) if isinstance(slug, str) and slug else None
+            _tally_meta(meta)
+        total = gemini_n + claude_n + gpt_n + orch_n + other_n
+        return dict(
+            total=total,
+            gemini=gemini_n,
+            claude=claude_n,
+            gpt_oss=gpt_n,
+            orchestrator=orch_n,
+            other=other_n,
+        )
+
+    if isinstance(source, dict):
+        details = source.get('model_details')
+        if isinstance(details, dict) and details:
+            for slug, meta in details.items():
+                if isinstance(meta, dict) and ('family' in meta or 'is_orchestrator' in meta):
+                    _tally_meta(meta)
+                else:
+                    _tally_meta(parse_antigravity_model_meta(slug))
+            total = gemini_n + claude_n + gpt_n + orch_n + other_n
+            return dict(
+                total=total,
+                gemini=gemini_n,
+                claude=claude_n,
+                gpt_oss=gpt_n,
+                orchestrator=orch_n,
+                other=other_n,
+            )
+        models_map = source.get('models')
+        if isinstance(models_map, dict) and models_map:
+            for slug, lbl in models_map.items():
+                _tally_meta(parse_antigravity_model_meta(slug, lbl))
+            total = gemini_n + claude_n + gpt_n + orch_n + other_n
+            return dict(
+                total=total,
+                gemini=gemini_n,
+                claude=claude_n,
+                gpt_oss=gpt_n,
+                orchestrator=orch_n,
+                other=other_n,
+            )
+        # Reconcile from count fields when raw model list is absent (e.g. archived/partial state)
+        raw_total = source.get('models_count') if isinstance(source.get('models_count'), int) and source.get('models_count') >= 0 else None
+        g_v = source.get('gemini_models_count') if isinstance(source.get('gemini_models_count'), int) and source.get('gemini_models_count') >= 0 else 0
+        c_v = source.get('claude_models_count') if isinstance(source.get('claude_models_count'), int) and source.get('claude_models_count') >= 0 else 0
+        p_v = source.get('gpt_models_count') if isinstance(source.get('gpt_models_count'), int) and source.get('gpt_models_count') >= 0 else 0
+        o_v = source.get('orchestrator_models_count') if isinstance(source.get('orchestrator_models_count'), int) and source.get('orchestrator_models_count') >= 0 else 0
+        u_v = source.get('other_models_count') if isinstance(source.get('other_models_count'), int) and source.get('other_models_count') >= 0 else 0
+        known_sum = g_v + c_v + p_v + o_v + u_v
+        if raw_total is None:
+            raw_total = known_sum
+        elif raw_total > known_sum:
+            u_v += (raw_total - known_sum)
+        return dict(
+            total=raw_total,
+            gemini=g_v,
+            claude=c_v,
+            gpt_oss=p_v,
+            orchestrator=o_v,
+            other=u_v,
+        )
+
+    return dict(total=0, gemini=0, claude=0, gpt_oss=0, orchestrator=0, other=0)
+
+
+def format_antigravity_catalog_counts(source, *, compact=False):
+    """Format Antigravity catalog total + dynamic category breakdown reconciling exactly to total."""
+    c = (
+        source
+        if isinstance(source, dict) and {'total', 'gemini', 'claude', 'gpt_oss', 'orchestrator', 'other'} <= set(source)
+        else summarize_antigravity_catalog_counts(source)
+    )
+    total = int(c['total'])
+    if total == 0:
+        return '0 model'
+    if compact:
+        parts = []
+        if c['gemini']:
+            parts.append(f"{c['gemini']}G")
+        if c['claude']:
+            parts.append(f"{c['claude']}C")
+        if c['gpt_oss']:
+            parts.append(f"{c['gpt_oss']}GPT")
+        if c['orchestrator']:
+            parts.append(f"{c['orchestrator']}Orch")
+        if c['other']:
+            parts.append(f"{c['other']}Diğer")
+        return f"{total} model: {'/'.join(parts)}" if parts else f'{total} model'
+    parts = []
+    if c['gemini']:
+        parts.append(f"{c['gemini']} Gemini")
+    if c['claude']:
+        parts.append(f"{c['claude']} Claude")
+    if c['gpt_oss']:
+        parts.append(f"{c['gpt_oss']} GPT-OSS")
+    if c['orchestrator']:
+        parts.append(f"{c['orchestrator']} Orchestrator")
+    if c['other']:
+        parts.append(f"{c['other']} Diğer/Bilinmeyen")
+    return f"{total} model ({', '.join(parts)})" if parts else f'{total} model'
+
+
 def antigravity_catalog(bridge_path=None, *, expected_account=None):
     """Read official CLI model catalogue via the local MCP tool, no inference.
 
@@ -1289,11 +1432,10 @@ def inspect_provider_health(*, lmstudio_base='http://127.0.0.1:1234', lmstudio_s
     elif ag_obs_status in ('loaded', 'ready') and obs_acct_verified and acct_match is True:
         ag_avail = True
         ag_state = 'ready_cli_consent_needed' if not cloud_consent_ok else 'ready_cli_catalog_verified'
-        g_n = ag_state_obs.get('gemini_models_count')
-        c_n = ag_state_obs.get('claude_models_count')
         tot_n = ag_state_obs.get('models_count')
         ver_txt = f" v{ag_state_obs['cli_version']}" if ag_state_obs.get('cli_version') else ''
-        cnt_txt = f" ({tot_n} model: {g_n} Gemini, {c_n} Claude)" if isinstance(tot_n, int) else ''
+        ag_counts_obs = summarize_antigravity_catalog_counts(ag_state_obs) if isinstance(tot_n, int) else None
+        cnt_txt = f" ({format_antigravity_catalog_counts(ag_counts_obs)})" if ag_counts_obs is not None else ''
         ag_onboarding = (
             f'Resmî agy CLI{ver_txt} aktif hesabı doğrulandı ({format_account_display(exp_binding)}){cnt_txt}. '
             + ('Bulut aktarım izinlerini (amaç + kapsam) açarak rollere atayabilirsiniz. '
@@ -1308,6 +1450,8 @@ def inspect_provider_health(*, lmstudio_base='http://127.0.0.1:1234', lmstudio_s
             'doğrulanmadı. "Aktif CLI oturumunu doğrula (0 çağrı)" ile taze oturum doğrulaması yapın '
             '(resmi agy CLI tek küresel oturum kullanır; otomatik hesap değiştirme yoktur).'
         )
+    has_ag_counts = isinstance(ag_state_obs.get('models_count'), int) or isinstance(ag_state_obs.get('model_details'), dict) or isinstance(ag_state_obs.get('models'), dict)
+    ag_cat_counts = summarize_antigravity_catalog_counts(ag_state_obs) if has_ag_counts else None
     providers['antigravity'] = dict(
         provider='antigravity',
         kind='cloud',
@@ -1327,9 +1471,13 @@ def inspect_provider_health(*, lmstudio_base='http://127.0.0.1:1234', lmstudio_s
         env_isolation='sanitized_allowlist',
         parent_ssh_env_detected=parent_ssh,
         parent_host_session_env_detected=parent_host_session,
-        models_count=ag_state_obs.get('models_count'),
-        gemini_models_count=ag_state_obs.get('gemini_models_count'),
-        claude_models_count=ag_state_obs.get('claude_models_count'),
+        models_count=ag_cat_counts['total'] if ag_cat_counts is not None else ag_state_obs.get('models_count'),
+        gemini_models_count=ag_cat_counts['gemini'] if ag_cat_counts is not None else ag_state_obs.get('gemini_models_count'),
+        claude_models_count=ag_cat_counts['claude'] if ag_cat_counts is not None else ag_state_obs.get('claude_models_count'),
+        gpt_models_count=ag_cat_counts['gpt_oss'] if ag_cat_counts is not None else ag_state_obs.get('gpt_models_count'),
+        orchestrator_models_count=ag_cat_counts['orchestrator'] if ag_cat_counts is not None else ag_state_obs.get('orchestrator_models_count'),
+        other_models_count=ag_cat_counts['other'] if ag_cat_counts is not None else ag_state_obs.get('other_models_count'),
+        catalog_category_counts=ag_cat_counts,
         expected_account_selected=exp_binding is not None,
         expected_account_label=(exp_binding.get('label') if exp_binding else None),
         expected_account_masked=(exp_binding.get('masked_email') if exp_binding else None),

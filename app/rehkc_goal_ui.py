@@ -19,6 +19,7 @@ from rehkc_workspace_windows import (
     RoleAssignmentsWindow,
     WORKSPACE_QSS,
     WorkspaceGeometryStore,
+    WorkspaceWarningsDialog,
 )
 from rehkc_goal_state import (
     read_state, read_events, summarize_role_monitor, summarize_native_dispatch_budget,
@@ -73,6 +74,7 @@ from rea_role_policy import (
     NATIVE_DISPATCH_MIN,
     NATIVE_DISPATCH_MAX,
     NATIVE_DISPATCH_DEFAULT,
+    format_antigravity_catalog_counts,
     validate_native_dispatch_limit,
 )
 from rea_task_contract import ContractViolation
@@ -91,6 +93,97 @@ TOOL_PERMISSION_TIPS = {
     'ghidra_decompile': 'Ghidra statik decompiler (salt-okunur · 1 native bütçe).',
     'retdec_decompile': 'RetDec statik decompiler (salt-okunur · 1 native bütçe).',
 }
+
+
+DEFAULT_LOCAL_PROVIDER_BASES = {
+    'lmstudio': 'http://127.0.0.1:1234',
+    'ollama': 'http://127.0.0.1:11434',
+}
+
+
+def resolve_autonomous_local_provider_state(settings=None):
+    """Safely derive per-provider local autonomous state without polluting it from Electra chat cloud settings.
+
+    DIAG-1D-01 root fix:
+    - Separates main-window Electra AI Copilot chat settings (e.g. provider='chatgpt',
+      server_base='https://api.openai.com', model='gpt-6.2-sol') from autonomous local provider state.
+    - Preserves valid user LM Studio / Ollama custom local loopback origins (e.g. http://127.0.0.1:1235).
+    - Sanitizes mixed/invalid cloud-in-local endpoints strictly back to the safe local default origin
+      with an empty/unverified model string (never guesses models or weakens LocalModelAdapter validation).
+    - Strictly pure: never mutates the caller's `settings` dictionary or disk config.
+    """
+    raw = settings if isinstance(settings, dict) else {}
+    top_provider = str(raw.get('provider') or '').strip().lower()
+    explicit_auto = str(raw.get('autonomous_local_provider') or '').strip().lower()
+    if explicit_auto in DEFAULT_LOCAL_PROVIDER_BASES:
+        active_provider = explicit_auto
+    elif top_provider in DEFAULT_LOCAL_PROVIDER_BASES:
+        active_provider = top_provider
+    else:
+        active_provider = 'lmstudio'
+
+    auto_map = raw.get('autonomous_local_providers') if isinstance(raw.get('autonomous_local_providers'), dict) else {}
+    prov_map = raw.get('providers') if isinstance(raw.get('providers'), dict) else {}
+
+    per_provider = {}
+    migration_notes = []
+    if top_provider and top_provider not in DEFAULT_LOCAL_PROVIDER_BASES:
+        migration_notes.append(
+            f"Ana sohbet sağlayıcısı ({top_provider}) otonom analiz yerel sağlayıcısından ayrıştırıldı; "
+            f"yerel varsayılan '{active_provider}' seçildi."
+        )
+
+    for prov, default_base in DEFAULT_LOCAL_PROVIDER_BASES.items():
+        cand_base = None
+        cand_model = None
+
+        # Priority 1: explicit autonomous per-provider block
+        sub_auto = auto_map.get(prov)
+        if isinstance(sub_auto, dict):
+            if isinstance(sub_auto.get('server_base'), str) and sub_auto['server_base'].strip():
+                cand_base = sub_auto['server_base'].strip()
+            if isinstance(sub_auto.get('model'), str):
+                cand_model = sub_auto['model'].strip()
+
+        # Priority 2: per-provider block under settings['providers'][prov]
+        if cand_base is None:
+            sub_prov = prov_map.get(prov)
+            if isinstance(sub_prov, dict):
+                if isinstance(sub_prov.get('server_base'), str) and sub_prov['server_base'].strip():
+                    cand_base = sub_prov['server_base'].strip()
+                if cand_model is None and isinstance(sub_prov.get('model'), str):
+                    cand_model = sub_prov['model'].strip()
+
+        # Priority 3: top-level settings['server_base'/'model'] ONLY when settings itself is for this local provider
+        # (or legacy minimal settings dict without a non-local 'provider' key).
+        if cand_base is None and (top_provider == prov or (not top_provider and prov == 'lmstudio')):
+            if isinstance(raw.get('server_base'), str) and raw['server_base'].strip():
+                cand_base = raw['server_base'].strip()
+            if cand_model is None and isinstance(raw.get('model'), str):
+                cand_model = raw['model'].strip()
+
+        if cand_base is None:
+            per_provider[prov] = {'base': default_base, 'model': cand_model or ''}
+            continue
+
+        # Validate strictly with LocalModelAdapter (never weakens loopback HTTP origin validation!)
+        try:
+            LocalModelAdapter(prov, cand_base, 'validation-check')
+            per_provider[prov] = {'base': cand_base, 'model': cand_model or ''}
+        except (ValueError, TypeError):
+            per_provider[prov] = {'base': default_base, 'model': ''}
+            migration_notes.append(
+                f"Geçersiz/bulut kökenli yerel adres ({prov}: {cand_base}) güvenli yerel varsayılana "
+                f"({default_base}) ve boş model durumuna çekildi."
+            )
+
+    return {
+        'provider': active_provider,
+        'base': per_provider[active_provider]['base'],
+        'model': per_provider[active_provider]['model'],
+        'providers': per_provider,
+        'migration_notes': migration_notes,
+    }
 
 
 class GoalDialog(ReferenceDialog):
@@ -174,11 +267,15 @@ class GoalDialog(ReferenceDialog):
         self.legacy_contract_group=legacy
         self.contract_button.clicked.connect(lambda:self._choose(self.contract_edit,'Görev şartları (*.json)'))
 
+        resolved_local=resolve_autonomous_local_provider_state(settings)
+        self._local_provider_state=copy.deepcopy(resolved_local['providers'])
+        self._current_local_provider=resolved_local['provider']
+        self._local_migration_notes=list(resolved_local['migration_notes'])
         self.provider=QComboBox();self.provider.addItems(['lmstudio','ollama'])
-        self.base=QLineEdit((settings or {}).get('server_base','http://127.0.0.1:1234'))
-        self.model=QLineEdit((settings or {}).get('model',''))
+        self.provider.setCurrentText(self._current_local_provider)
+        self.base=QLineEdit(resolved_local['base'])
+        self.model=QLineEdit(resolved_local['model'])
         self.cloud_model=QLineEdit();self.cloud_model.setPlaceholderText('Boş: bulut kapalı. Dolu: yerel hata sonrası amaç + kanıt ID aktarımına izin.')
-        if (settings or {}).get('provider')=='ollama':self.provider.setCurrentText('ollama')
         self._initial_model=self.model.text().strip()
         self._programmatic_model_update=False
         self._model_user_edited=False
@@ -390,6 +487,7 @@ class GoalDialog(ReferenceDialog):
         self.role_panel=RolePanel(
             lambda:(self.provider.currentText(),self.base.text().strip(),self.model.text().strip()),
             workspace_mode=True,
+            local_bases_provider=self._local_provider_bases,
         )
         self.role_panel.set_lmstudio_hooks(pre_apply=self._on_lmstudio_pre_apply,post_apply=self._on_lmstudio_post_apply)
         self.role_panel.readinessChanged.connect(self._on_role_panel_readiness_changed)
@@ -650,8 +748,14 @@ class GoalDialog(ReferenceDialog):
         ws_desc.setProperty('role','subtitle')
         nav_top.addWidget(ws_title)
         nav_top.addWidget(ws_desc,1)
-        self.summary_readiness_pill=QLabel('HAZIRLANIYOR')
+        self.summary_readiness_pill=QPushButton('HAZIRLANIYOR')
+        self.summary_readiness_pill.setObjectName('summary_readiness_pill')
         self.summary_readiness_pill.setProperty('pill','neutral')
+        self.summary_readiness_pill.setFocusPolicy(Qt.StrongFocus)
+        self.summary_readiness_pill.setCursor(Qt.PointingHandCursor)
+        self.summary_readiness_pill.setAccessibleName('Çalışma alanı durum ve uyarı özeti')
+        self.summary_readiness_pill.setToolTip('Aktif uyarı ve başlatma engellerini görüntülemek için tıklayın veya Enter tuşuna basın.')
+        self.summary_readiness_pill.clicked.connect(self.show_workspace_warnings)
         nav_top.addWidget(self.summary_readiness_pill)
         nav_outer.addLayout(nav_top)
 
@@ -778,8 +882,12 @@ class GoalDialog(ReferenceDialog):
         self.analysis_settings_window=AnalysisSettingsWindow(self,geometry_store=self.geometry_store)
         self.role_assignments_window=RoleAssignmentsWindow(self,geometry_store=self.geometry_store)
         self.provider_accounts_window=ProviderAccountsWindow(self,geometry_store=self.geometry_store)
+        self.warnings_dialog=WorkspaceWarningsDialog(self,geometry_store=self.geometry_store)
+        self._workspace_warnings=[]
         self._workspace_ready=True
 
+        # Read-only sync of any previously registered dynamic API providers (0 network, 0 keyring)
+        self.role_panel.sync_api_provider_catalog()
         self._render_role_monitor(None)
         self._sync_engineer_catalog()
         self._on_engineer_setup_changed()
@@ -873,6 +981,302 @@ class GoalDialog(ReferenceDialog):
     def show_provider_accounts(self,*,tab_index=None):
         self.provider_accounts_window.show_and_focus(tab_index=tab_index)
 
+    def navigate_to_settings(self,target_window,*,tab_index=None):
+        if target_window=='analysis_settings':
+            self.show_analysis_settings(tab_index=tab_index)
+        elif target_window=='role_assignments':
+            self.show_role_assignments(tab_index=tab_index)
+        elif target_window=='provider_accounts':
+            self.show_provider_accounts(tab_index=tab_index)
+
+    def show_workspace_warnings(self):
+        warnings=self.collect_workspace_warnings()
+        self._workspace_warnings=warnings
+        self.warnings_dialog.set_warnings(warnings)
+        self.warnings_dialog.show_and_focus()
+
+    def _on_api_provider_registry_changed(self):
+        if hasattr(self,'role_panel') and not self.role_panel.locked:
+            self.role_panel.sync_api_provider_catalog()
+        self._sync_engineer_catalog()
+        self._update_readiness_view()
+        self._sync_workspace_views()
+
+    def _local_provider_bases(self):
+        cur_p=self.provider.currentText()
+        cur_b=self.base.text().strip()
+        lm_b=cur_b if cur_p=='lmstudio' else self._local_provider_state.get('lmstudio',{}).get('base',DEFAULT_LOCAL_PROVIDER_BASES['lmstudio'])
+        ol_b=cur_b if cur_p=='ollama' else self._local_provider_state.get('ollama',{}).get('base',DEFAULT_LOCAL_PROVIDER_BASES['ollama'])
+        return (lm_b or DEFAULT_LOCAL_PROVIDER_BASES['lmstudio']), (ol_b or DEFAULT_LOCAL_PROVIDER_BASES['ollama'])
+
+    def collect_workspace_warnings(self):
+        """Collect real, sanitized workspace warnings & start blockers strictly from live validation/health state.
+
+        Never fabricates warnings, never leaks secrets, and never silences real blockers.
+        """
+        items=[]
+        seen_keys=set()
+
+        def _add(wid,*,severity,category,title,reason,target_window,target_tab,action_label):
+            key=(wid,reason)
+            if key in seen_keys:
+                return
+            seen_keys.add(key)
+            items.append(dict(
+                id=wid,
+                severity=severity,
+                category=category,
+                title=title,
+                reason=reason,
+                target_window=target_window,
+                target_tab=target_tab,
+                action_label=action_label,
+            ))
+
+        # 1. Local provider endpoint validation (strict LocalModelAdapter check)
+        prov=self.provider.currentText()
+        base=self.base.text().strip()
+        try:
+            LocalModelAdapter(prov,base,self.model.text().strip() or 'validation-check')
+        except (ValueError,TypeError) as exc:
+            _add(
+                'invalid_local_origin',
+                severity='error',
+                category='Yerel Sağlayıcı',
+                title=f'Geçersiz yerel sunucu adresi ({prov})',
+                reason=str(exc),
+                target_window='provider_accounts',
+                target_tab=1,
+                action_label='Sağlayıcı ve Hesap Yönetimi → Yerel ve Bulut…',
+            )
+
+        # 2. Target / analysis settings validation
+        t_raw=self.target_edit.text().strip()
+        if t_raw and not Path(t_raw).is_file():
+            _add(
+                'target_missing',
+                severity='error',
+                category='Analiz Ayarları',
+                title='Hedef dosya bulunamadı',
+                reason=f'Seçili hedef ikili diskte bulunamadı: {t_raw}',
+                target_window='analysis_settings',
+                target_tab=0,
+                action_label='Analiz Ayarları → Hedef, Amaç ve Ortam…',
+            )
+        if hasattr(self,'tool_allowlist_group') and self.tool_allowlist_group.isChecked():
+            checked_ops=[op for op,cb in self.tool_allowlist_checks.items() if cb.isChecked()]
+            if not checked_ops:
+                _add(
+                    'empty_tool_allowlist',
+                    severity='error',
+                    category='Analiz Ayarları',
+                    title='İzinli araç listesi boş',
+                    reason='İzinli analiz araçları kısıtlaması açıkken en az 1 statik araç seçilmelidir.',
+                    target_window='analysis_settings',
+                    target_tab=1,
+                    action_label='Analiz Ayarları → Görev Şartları ve Araçlar…',
+                )
+        if hasattr(self,'x64dbg_gui_enable') and self.x64dbg_gui_enable.isChecked() and self.lab_selection is None:
+            _add(
+                'x64dbg_without_lab',
+                severity='error',
+                category='Analiz Ayarları',
+                title='x64dbg GUI için uzak Windows LAB gerekli',
+                reason='İnteraktif x64dbg GUI yalnızca seçilmiş Windows LAB üzerinde kullanılabilir.',
+                target_window='analysis_settings',
+                target_tab=0,
+                action_label='Analiz Ayarları → Hedef, Amaç ve Ortam…',
+            )
+
+        # 3. Role panel validation & provider/account mismatches
+        if hasattr(self,'role_panel'):
+            rp=self.role_panel
+            val_ok,val_issues=rp.validate_local_setup()
+            if not val_ok:
+                for idx_i,iss in enumerate(val_issues):
+                    low=iss.lower()
+                    is_advisory=(
+                        'birim fiyatı bilinmiyor' in low
+                        or 'gerçek sunucu ağırlığı bağımsız doğrulanmaz' in low
+                        or 'gerçek model kimliği bağımsız doğrulanmaz' in low
+                    )
+                    sev='warn' if is_advisory else 'error'
+                    if 'bulut veri aktarım izni' in low:
+                        tw,tt,al='provider_accounts',1,'Sağlayıcı ve Hesap Yönetimi → Yerel ve Bulut…'
+                        cat,ttl='Bulut Veri İzni','Bulut veri aktarım izni kapalı'
+                    elif 'antigravity' in low or 'beklenen hesap' in low:
+                        tw,tt,al='provider_accounts',0,'Sağlayıcı ve Hesap Yönetimi → Antigravity…'
+                        cat,ttl='Antigravity Hesabı','Antigravity hesap/oturum engeli'
+                    elif 'api_provider' in low or 'dinamik api' in low or 'pin_revoked' in low:
+                        api_tab=getattr(self.provider_accounts_window,'api_provider_tab_index',3)
+                        tw,tt,al='provider_accounts',api_tab,'Sağlayıcı ve Hesap Yönetimi → API Sağlayıcıları…'
+                        cat,ttl='Dinamik API Sağlayıcı','API sağlayıcı / model engeli'
+                    else:
+                        tw,tt,al='role_assignments',0,'Rol ve Model Atamaları → Karar Rolleri…'
+                        cat,ttl='Rol Atamaları','Rol / model doğrulama uyarısı'
+                    _add(
+                        f'role_issue_{idx_i}',
+                        severity=sev,
+                        category=cat,
+                        title=ttl,
+                        reason=iss,
+                        target_window=tw,
+                        target_tab=tt,
+                        action_label=al,
+                    )
+
+            # Antigravity explicit session mismatch / reprobe / auth blockers
+            exp=rp.selected_antigravity_account()
+            ag_st=rp.antigravity_state()
+            uses_ag=any(
+                row['provider'].currentData()=='antigravity'
+                for row in rp.rows.values()
+            ) if rp.enabled_box.isChecked() else False
+            if isinstance(ag_st,dict):
+                st_code=ag_st.get('status')
+                if exp is not None and ag_st.get('account_match') is False:
+                    _add(
+                        'ag_account_mismatch',
+                        severity='error',
+                        category='Antigravity',
+                        title='Antigravity aktif CLI hesabı uyuşmuyor',
+                        reason='Seçili beklenen Antigravity hesabı ile aktif agy CLI oturumu farklı; canlı sevk engelli.',
+                        target_window='provider_accounts',
+                        target_tab=0,
+                        action_label='Sağlayıcı ve Hesap Yönetimi → Antigravity…',
+                    )
+                elif st_code=='reprobe_required':
+                    _add(
+                        'ag_reprobe_required',
+                        severity='error' if uses_ag else 'warn',
+                        category='Antigravity',
+                        title='Antigravity oturumu yeniden doğrulama bekliyor',
+                        reason='Resmi agy oturum terminali açıldıktan sonra "Aktif CLI oturumunu doğrula (0 çağrı)" çalıştırılmalıdır.',
+                        target_window='provider_accounts',
+                        target_tab=0,
+                        action_label='Sağlayıcı ve Hesap Yönetimi → Antigravity…',
+                    )
+                elif st_code in ('auth_required','quota_exhausted'):
+                    _add(
+                        f'ag_{st_code}',
+                        severity='error' if uses_ag else 'warn',
+                        category='Antigravity',
+                        title='Antigravity CLI oturumu/kotası hazır değil',
+                        reason=ag_st.get('error') or f'Antigravity durumu: {st_code}',
+                        target_window='provider_accounts',
+                        target_tab=0,
+                        action_label='Sağlayıcı ve Hesap Yönetimi → Antigravity…',
+                    )
+
+            # LM Studio unreachable/empty notice when single-model local mode is active
+            lm_st=rp.lmstudio_state()
+            if isinstance(lm_st,dict) and prov=='lmstudio' and not rp.enabled_box.isChecked():
+                if lm_st.get('status')=='empty':
+                    _add(
+                        'lmstudio_empty',
+                        severity='warn',
+                        category='Yerel Sağlayıcı',
+                        title='LM Studio üzerinde yüklü model yok',
+                        reason='LM Studio sunucusunda yüklü model bulunamadı (otomatik model yükleme kapalı).',
+                        target_window='provider_accounts',
+                        target_tab=1,
+                        action_label='Sağlayıcı ve Hesap Yönetimi → Yerel ve Bulut…',
+                    )
+                elif lm_st.get('status')=='error':
+                    _add(
+                        'lmstudio_error',
+                        severity='warn',
+                        category='Yerel Sağlayıcı',
+                        title='LM Studio sunucusuna erişilemiyor',
+                        reason=str(lm_st.get('error') or 'Bağlantı hatası'),
+                        target_window='provider_accounts',
+                        target_tab=1,
+                        action_label='Sağlayıcı ve Hesap Yönetimi → Yerel ve Bulut…',
+                    )
+
+            # Dynamic API provider registry diagnostics (read-only, 0 keyring, 0 network)
+            try:
+                from rea_api_provider_runtime import inspect_api_provider_diagnostics
+                api_reg=rp._resolve_api_provider_registry()
+                diag=inspect_api_provider_diagnostics(api_reg)
+                api_tab=getattr(self.provider_accounts_window,'api_provider_tab_index',3)
+                if diag['rebind_required_accounts']:
+                    names=', '.join(a['display_label'] for a in diag['rebind_required_accounts'][:3])
+                    _add(
+                        'api_rebind_required',
+                        severity='warn',
+                        category='API Sağlayıcıları',
+                        title='API hesabı yeniden bağlama (rebind) bekliyor',
+                        reason=f'Uç nokta değişikliği sonrası yeniden bağlama gereken hesaplar: {names}.',
+                        target_window='provider_accounts',
+                        target_tab=api_tab,
+                        action_label='Sağlayıcı ve Hesap Yönetimi → API Sağlayıcıları…',
+                    )
+                if diag['policy_exceeds_remote_capacity_models']:
+                    mnames=', '.join(m['raw_model_id'] for m in diag['policy_exceeds_remote_capacity_models'][:3])
+                    _add(
+                        'api_capacity_conflict',
+                        severity='warn',
+                        category='API Sağlayıcıları',
+                        title='API model politikası uzak kapasiteyi aşıyor',
+                        reason=f'Uzak katalog kapasitesi operatör politika sınırının altına düştü: {mnames}.',
+                        target_window='provider_accounts',
+                        target_tab=api_tab,
+                        action_label='Sağlayıcı ve Hesap Yönetimi → API Sağlayıcıları…',
+                    )
+                if not diag['reconciliation']['all_clean']:
+                    _add(
+                        'api_reconciliation_pending',
+                        severity='warn',
+                        category='API Sağlayıcıları',
+                        title='Bekleyen API sır uzlaştırma günlüğü',
+                        reason=str(diag['reconciliation']['operator_summary']),
+                        target_window='provider_accounts',
+                        target_tab=api_tab,
+                        action_label='Sağlayıcı ve Hesap Yönetimi → API Sağlayıcıları…',
+                    )
+            except Exception as exc:
+                api_tab=getattr(self.provider_accounts_window,'api_provider_tab_index',3)
+                _add(
+                    'api_registry_error',
+                    severity='error',
+                    category='API Sağlayıcıları',
+                    title='Dinamik API sağlayıcı kaydı okunamadı',
+                    reason=f'Kayıt dosyası okunamadı ({type(exc).__name__}); fail-closed koruma etkin.',
+                    target_window='provider_accounts',
+                    target_tab=api_tab,
+                    action_label='Sağlayıcı ve Hesap Yönetimi → API Sağlayıcıları…',
+                )
+
+        # 4. Assistant Engineer setup validation when active
+        if hasattr(self,'engineer_mode_combo'):
+            eng_mode=self.engineer_mode_combo.currentData() or ENGINEER_MODE_OFF
+            if eng_mode!=ENGINEER_MODE_OFF:
+                if self._selected_engineer_profile() is None:
+                    _add(
+                        'engineer_no_model',
+                        severity='error',
+                        category='Yardımcı Mühendis',
+                        title='Yardımcı Mühendis için model seçilmedi',
+                        reason='Yardımcı Mühendis etkin ancak seçili sağlayıcıda kullanılabilir model yok.',
+                        target_window='role_assignments',
+                        target_tab=2,
+                        action_label='Rol ve Model Atamaları → Yardımcı Mühendis…',
+                    )
+                elif eng_mode==ENGINEER_MODE_BOUNDED and not self._selected_engineer_operations():
+                    _add(
+                        'engineer_no_ops',
+                        severity='error',
+                        category='Yardımcı Mühendis',
+                        title='Yardımcı Mühendis izinli işlem seçilmedi',
+                        reason='Sınırlı işlem modunda en az bir güvenli statik işlem işaretlenmelidir.',
+                        target_window='role_assignments',
+                        target_tab=2,
+                        action_label='Rol ve Model Atamaları → Yardımcı Mühendis…',
+                    )
+
+        return items
+
     def reset_workspace_layout(self):
         self.geometry_store.reset_all()
         self.geometry_store.apply_to_widget('goal_workspace',self,force_default=True)
@@ -947,21 +1351,44 @@ class GoalDialog(ReferenceDialog):
             self.role_assignments_window.refresh_view()
             self.provider_accounts_window.refresh_view()
 
-            # Update readiness pill
+            # Update interactive readiness / warning badge (UYARI(n) · red blocker vs amber warning vs normal)
+            warnings=self.collect_workspace_warnings()
+            self._workspace_warnings=warnings
+            err_n=sum(1 for w in warnings if w.get('severity')=='error')
+            warn_n=len(warnings)-err_n
             if locked:
                 pill_txt,pill_style=('ÇALIŞIYOR' if busy else 'KİLİTLİ KAYIT'),'warn'
+                pill_tip='Aktif görev veya açılmış kayıt kilitli. Ayrıntılar için tıklayın.'
+                pill_acc=f'Çalışma alanı durumu: {pill_txt}'
+            elif warnings:
+                pill_txt=f'UYARI ({len(warnings)})'
+                pill_style='error' if err_n>0 else 'warn'
+                preview_lines=[
+                    f"Toplam {len(warnings)} kayıt ({err_n} engel, {warn_n} uyarı) — ayrıntılar ve ilgili ayarlara gitmek için tıklayın:"
+                ]
+                for w_item in warnings[:4]:
+                    tag='ENGEL' if w_item.get('severity')=='error' else 'UYARI'
+                    preview_lines.append(f"• [{tag}] {w_item.get('title','')}: {str(w_item.get('reason',''))[:120]}")
+                if len(warnings)>4:
+                    preview_lines.append(f"… ve {len(warnings)-4} kayıt daha.")
+                pill_tip='\n'.join(preview_lines)
+                pill_acc=f'{pill_txt}: {err_n} kırmızı engel, {warn_n} sarı uyarı. Ayrıntı listesini açmak için tıklayın veya Enter tuşuna basın.'
+            elif self.target_edit.text().strip() and self.goal_edit.text().strip():
+                pill_txt,pill_style='HAZIR','ok'
+                pill_tip='Aktif engel veya uyarı yok (0). Başlatmaya hazır; özet için tıklayabilirsiniz.'
+                pill_acc='Çalışma alanı hazır: 0 uyarı'
             else:
-                val_ok,val_issues=rp.validate_local_setup()
-                if not val_ok:
-                    pill_txt,pill_style=f'UYARI ({len(val_issues)})','error'
-                elif self.target_edit.text().strip() and self.goal_edit.text().strip():
-                    pill_txt,pill_style='HAZIR','ok'
-                else:
-                    pill_txt,pill_style='HEDEF / AMAÇ BEKLİYOR','neutral'
+                pill_txt,pill_style='HEDEF / AMAÇ BEKLİYOR','neutral'
+                pill_tip='Aktif doğrulama engeli yok (0); başlatmak için Analiz Ayarları üzerinden hedef ve amaç girin.'
+                pill_acc='Hedef veya analiz amacı bekleniyor: 0 uyarı'
             self.summary_readiness_pill.setText(pill_txt)
+            self.summary_readiness_pill.setToolTip(pill_tip)
+            self.summary_readiness_pill.setAccessibleName(pill_acc)
             self.summary_readiness_pill.setProperty('pill',pill_style)
             self.summary_readiness_pill.style().unpolish(self.summary_readiness_pill)
             self.summary_readiness_pill.style().polish(self.summary_readiness_pill)
+            if hasattr(self,'warnings_dialog') and self.warnings_dialog.isVisible():
+                self.warnings_dialog.set_warnings(warnings)
 
     @staticmethod
     def _valid_lmstudio_base(base):
@@ -983,6 +1410,9 @@ class GoalDialog(ReferenceDialog):
         finally:self._programmatic_role_enable=False
 
     def _on_model_text_changed(self,_text):
+        cur_p=self.provider.currentText()
+        if cur_p in getattr(self,'_local_provider_state',{}):
+            self._local_provider_state[cur_p]['model']=self.model.text().strip()
         if not self._programmatic_model_update and not self._restoring_record and self.job_dir is None and not self.is_running:
             self._model_user_edited=True
         self._update_readiness_view()
@@ -994,7 +1424,24 @@ class GoalDialog(ReferenceDialog):
         self._update_readiness_view()
 
     def _on_provider_changed(self,provider):
-        self.base.setText('http://127.0.0.1:'+('1234' if provider=='lmstudio' else '11434'))
+        prev=getattr(self,'_current_local_provider',None)
+        if prev in getattr(self,'_local_provider_state',{}) and prev!=provider:
+            cur_b=self.base.text().strip()
+            try:
+                LocalModelAdapter(prev,cur_b,'validation-check')
+                self._local_provider_state[prev]['base']=cur_b
+            except (ValueError,TypeError):
+                pass
+            self._local_provider_state[prev]['model']=self.model.text().strip()
+        self._current_local_provider=provider
+        target_state=getattr(self,'_local_provider_state',{}).get(
+            provider,
+            {'base':DEFAULT_LOCAL_PROVIDER_BASES.get(provider,'http://127.0.0.1:1234'),'model':''},
+        )
+        self.base.blockSignals(True)
+        self.base.setText(target_state['base'])
+        self.base.blockSignals(False)
+        self._set_model_text_programmatic(target_state.get('model',''))
         if self._restoring_record:return
         self._cancel_startup_catalog_refresh()
         if self.job_dir is None and not self.is_running and provider=='lmstudio':
@@ -1002,6 +1449,14 @@ class GoalDialog(ReferenceDialog):
         self._update_readiness_view()
 
     def _on_base_changed(self,_text):
+        cur_p=self.provider.currentText()
+        cur_b=self.base.text().strip()
+        if cur_p in getattr(self,'_local_provider_state',{}):
+            try:
+                LocalModelAdapter(cur_p,cur_b,'validation-check')
+                self._local_provider_state[cur_p]['base']=cur_b
+            except (ValueError,TypeError):
+                pass
         if self._restoring_record:return
         self._cancel_startup_catalog_refresh()
         self._update_readiness_view()
@@ -1056,10 +1511,12 @@ class GoalDialog(ReferenceDialog):
             return
         if hasattr(self,'geometry_store'):
             self.geometry_store.save_window('goal_workspace',self)
-        for win_attr in ('analysis_settings_window','role_assignments_window','provider_accounts_window'):
+        for win_attr in ('analysis_settings_window','role_assignments_window','provider_accounts_window','warnings_dialog'):
             win=getattr(self,win_attr,None)
             if win is not None:
                 try:
+                    if hasattr(win,'api_provider_panel'):
+                        win.api_provider_panel.shutdown()
                     win.force_close_for_shutdown()
                 except RuntimeError:
                     pass
@@ -1352,6 +1809,7 @@ class GoalDialog(ReferenceDialog):
                 ('chatgpt','ChatGPT OAuth (bulut)'),
                 ('gemini','Gemini REST API (bulut)'),
                 ('antigravity','Antigravity MCP (bulut)'),
+                ('api_provider','API Sağlayıcı (OpenAI-Uyumlu)'),
                 ('ollama','Ollama (yerel)'),
             ):
                 if key=='lmstudio' or any(e['profile']['provider']==key for e in cat.values()):
@@ -1372,7 +1830,7 @@ class GoalDialog(ReferenceDialog):
         self.engineer_model_combo.clear()
         for key,entry in self.role_panel.catalog.items():
             if entry['profile']['provider']==prov:
-                self.engineer_model_combo.addItem(entry['profile']['model'],key)
+                self.engineer_model_combo.addItem(self.role_panel._entry_model_combo_label(entry),key)
                 self.engineer_model_combo.setItemData(self.engineer_model_combo.count()-1,entry['label'],Qt.ToolTipRole)
         if self.engineer_model_combo.count()==0:
             self.engineer_model_combo.addItem('— Kullanılabilir yüklü/doğrulanmış model yok —',None)
@@ -1534,9 +1992,7 @@ class GoalDialog(ReferenceDialog):
         self._update_readiness_view()
 
     def _inspect_engineer_providers_dialog(self):
-        prov,base,_=self.role_panel.primary()
-        lm_base=base if prov=='lmstudio' and base else 'http://127.0.0.1:1234'
-        ol_base=base if prov=='ollama' and base else 'http://127.0.0.1:11434'
+        lm_base,ol_base=self._local_provider_bases()
         matrix=probe_engineer_providers(
             lmstudio_base=lm_base,
             lmstudio_state=self.role_panel.lmstudio_state(),
@@ -1545,6 +2001,7 @@ class GoalDialog(ReferenceDialog):
             transfer=self.role_panel._transfer_grants(),
             antigravity_state=self.role_panel.antigravity_state(),
             antigravity_expected_account=self.role_panel.selected_antigravity_account(),
+            api_provider_registry=self.role_panel._resolve_api_provider_registry(),
         )
         dlg=QDialog(self._active_dialog_parent(self.engineer_providers_button))
         dlg.setWindowTitle('Yardımcı Mühendis Sağlayıcı ve Mod Durumu (Salt-Okunur · Sır Gösterilmez)')
@@ -1563,7 +2020,7 @@ class GoalDialog(ReferenceDialog):
             lines.append(f"  • {m['label']} [{en}]: {m['scope_disclosure']}")
         lines.append('')
         lines.append('=== SAĞLAYICI UYGUNLUK MATRİSİ (0 faturalandırılabilir çağrı, 0 sır okuması) ===')
-        for p_key in ('lmstudio','chatgpt','gemini','antigravity','ollama','codex_bican'):
+        for p_key in ('lmstudio','chatgpt','gemini','antigravity','api_provider','ollama','codex_bican'):
             p=matrix['providers'].get(p_key) or {}
             lines.append(
                 f"  • {p_key.upper()} ({p.get('kind','?')}): durum={p.get('state','?')} · "
@@ -1571,7 +2028,7 @@ class GoalDialog(ReferenceDialog):
                 f"bulut_izni_gerekli={p.get('requires_cloud_consent')}"
             )
             if p_key=='antigravity':
-                cnt_s=(f" · katalog={p['models_count']} ({p.get('gemini_models_count',0)} Gemini, {p.get('claude_models_count',0)} Claude)"
+                cnt_s=(f" · katalog={format_antigravity_catalog_counts(p)}"
                        if isinstance(p.get('models_count'),int) else '')
                 ver_s=f" v{p['cli_version']}" if p.get('cli_version') else ''
                 lines.append(
@@ -2098,7 +2555,7 @@ class GoalDialog(ReferenceDialog):
         model_combo=QComboBox()
         for entry in candidates:
             prof=entry['profile']
-            is_cloud=prof.get('provider') in ('chatgpt','gemini','antigravity')
+            is_cloud=prof.get('provider') in ('chatgpt','gemini','antigravity','api_provider')
             ag_missing_acct=False
             if prof.get('provider')=='antigravity':
                 try:
@@ -2108,7 +2565,7 @@ class GoalDialog(ReferenceDialog):
             suffix=' [Bulut izni KAPALI — engelli]' if (is_cloud and not cloud_allowed) else ''
             if ag_missing_acct:
                 suffix+=' [Beklenen hesap seçilmedi — engelli]'
-            model_combo.addItem(f"{prof['provider']} / {prof['model']}{suffix}",prof)
+            model_combo.addItem(f"{self.role_panel._entry_short_label(entry)}{suffix}",prof)
         comp_lbl=QLabel('');comp_lbl.setWordWrap(True);comp_lbl.setTextFormat(Qt.PlainText)
         def _upd():
             prop=model_combo.currentData()
@@ -2752,7 +3209,7 @@ class GoalDialog(ReferenceDialog):
                     continue
                 ordered.append((entry['label'],entry['profile']))
             for lbl_txt,prof in ordered:
-                is_cloud=prof.get('provider') in ('chatgpt','gemini','antigravity')
+                is_cloud=prof.get('provider') in ('chatgpt','gemini','antigravity','api_provider')
                 ag_missing_acct=False
                 if prof.get('provider')=='antigravity':
                     try:
@@ -3703,7 +4160,7 @@ def install_goal_action(window):
     action.setObjectName('goal_analysis');window.goal_dialog=None
     def _ensure_goal_dialog():
         if window.goal_dialog is None:
-            window.goal_dialog=GoalDialog(window,getattr(window,'target_path',''),window.settings.get('rea_bin',''),window.settings)
+            window.goal_dialog=GoalDialog(window,getattr(window,'target_path',''),window.settings.get('rea_bin',''),copy.deepcopy(window.settings))
         return window.goal_dialog
     def show():
         dlg=_ensure_goal_dialog()

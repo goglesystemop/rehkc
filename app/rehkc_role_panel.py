@@ -20,8 +20,9 @@ from rea_antigravity_accounts import (
 )
 from rea_role_policy import (ROLES,ACTIVE_FALLBACK_ROLES,SCHEMA,LEGACY_SCHEMA,AUTHORITY,validate_policy,local_catalog,
                              ollama_catalog,chatgpt_catalog,gemini_catalog,cloud_proof,antigravity_catalog,
-                             test_model_connection,profile_capability_summary,validate_role_map_preview,
-                             inspect_provider_health,parse_antigravity_model_meta)
+                             api_provider_catalog,test_model_connection,profile_capability_summary,
+                             validate_role_map_preview,inspect_provider_health,parse_antigravity_model_meta,
+                             summarize_antigravity_catalog_counts,format_antigravity_catalog_counts)
 from rea_model_capabilities import LEGACY,enrich_profile
 from rea_operations import fingerprint
 _workers=set()
@@ -144,14 +145,27 @@ class AntigravityCatalogueWorker(QThread):
                         profile=prof,
                         metadata=meta,
                     ))
-                gemini_n=info.get('gemini_models_count',sum(1 for e in entries if (e.get('metadata') or {}).get('family')=='gemini' and not (e.get('metadata') or {}).get('is_orchestrator')))
-                claude_n=info.get('claude_models_count',sum(1 for e in entries if (e.get('metadata') or {}).get('family')=='claude'))
+                ag_counts=summarize_antigravity_catalog_counts(entries)
+                if isinstance(info.get('models_count'),int) and info.get('models_count')==ag_counts['total']:
+                    for k_src,k_dst in (
+                        ('gemini_models_count','gemini'),
+                        ('claude_models_count','claude'),
+                        ('gpt_models_count','gpt_oss'),
+                        ('orchestrator_models_count','orchestrator'),
+                    ):
+                        if isinstance(info.get(k_src),int):
+                            ag_counts[k_dst]=info[k_src]
+                    rem=ag_counts['total']-(ag_counts['gemini']+ag_counts['claude']+ag_counts['gpt_oss']+ag_counts['orchestrator'])
+                    ag_counts['other']=max(0,rem)
                 state=dict(
                     status=st,
                     cli_version=info.get('cli_version'),
-                    models_count=len(entries),
-                    gemini_models_count=gemini_n,
-                    claude_models_count=claude_n,
+                    models_count=ag_counts['total'],
+                    gemini_models_count=ag_counts['gemini'],
+                    claude_models_count=ag_counts['claude'],
+                    gpt_models_count=ag_counts['gpt_oss'],
+                    orchestrator_models_count=ag_counts['orchestrator'],
+                    other_models_count=ag_counts['other'],
                     env_isolation=info.get('env_isolation'),
                     account_status=info.get('account_status'),
                     account_verified=bool(info.get('account_verified')),
@@ -174,26 +188,28 @@ class AntigravityCatalogueWorker(QThread):
                     acct_note=' UYARI: Beklenen Antigravity hesabı seçilmedi — canlı sevk engelli!'
                 self.result.emit(
                     entries,
-                    f'Antigravity MCP karar modeli seçilebilir ({len(entries)} model: {gemini_n} Gemini, {claude_n} Claude); '
+                    f'Antigravity MCP karar modeli seçilebilir ({format_antigravity_catalog_counts(ag_counts)}); '
                     'GUI gerekmez. Gerçek model kimliği CLI tarafından bağımsız doğrulanmaz.' + acct_note,
                     state,
                 )
                 return
             entries=antigravity_catalog(expected_account=self.expected_account)
-            gemini_n=sum(1 for e in entries if (e.get('metadata') or {}).get('family')=='gemini' and not (e.get('metadata') or {}).get('is_orchestrator'))
-            claude_n=sum(1 for e in entries if (e.get('metadata') or {}).get('family')=='claude')
+            ag_counts=summarize_antigravity_catalog_counts(entries)
             state=dict(
                 status='loaded',
-                models_count=len(entries),
-                gemini_models_count=gemini_n,
-                claude_models_count=claude_n,
+                models_count=ag_counts['total'],
+                gemini_models_count=ag_counts['gemini'],
+                claude_models_count=ag_counts['claude'],
+                gpt_models_count=ag_counts['gpt_oss'],
+                orchestrator_models_count=ag_counts['orchestrator'],
+                other_models_count=ag_counts['other'],
                 account_status='unprobed',
                 account_verified=False,
                 error='',
             )
             self.result.emit(
                 entries,
-                f'Antigravity MCP karar modeli seçilebilir ({len(entries)} model: {gemini_n} Gemini, {claude_n} Claude); '
+                f'Antigravity MCP karar modeli seçilebilir ({format_antigravity_catalog_counts(ag_counts)}); '
                 'GUI gerekmez. Gerçek model kimliği CLI tarafından bağımsız doğrulanmaz.',
                 state,
             )
@@ -306,9 +322,16 @@ class ConnectionTestWorker(QThread):
 class RolePanel(QGroupBox):
     readinessChanged = pyqtSignal()
 
-    def __init__(self,primary,parent=None,*,antigravity_account_store=None,workspace_mode=False):
+    def __init__(self,primary,parent=None,*,antigravity_account_store=None,workspace_mode=False,
+                 api_provider_registry=None,api_provider_registry_dir=None,local_bases_provider=None):
         super().__init__('' if workspace_mode else 'Ajan rol ve model dağıtımı',parent);self.primary=primary;self.catalog={};self.rows={};self.locked=False;self.worker=None
         self._workspace_mode=bool(workspace_mode)
+        self._api_provider_registry=api_provider_registry
+        self._api_provider_registry_dir=Path(api_provider_registry_dir) if api_provider_registry_dir is not None else None
+        self._local_bases_provider=local_bases_provider
+        self._api_inadmissible_entries={}
+        self._api_last_selected_meta={}
+        self._api_registry_error=''
         if self._workspace_mode:
             self.setFlat(True)
             self.setStyleSheet('QGroupBox { border: none; margin-top: 0px; padding: 0px; background: transparent; }')
@@ -454,6 +477,7 @@ class RolePanel(QGroupBox):
             provider.currentIndexChanged.connect(lambda _,r=role:self._models(r))
             mode.currentIndexChanged.connect(lambda _,r=role:self._manual(r))
             model.currentIndexChanged.connect(lambda _,r=role:self._on_role_model_changed(r))
+            thinking.currentIndexChanged.connect(lambda _:self._update_notice())
             context_opt.currentIndexChanged.connect(lambda _:self._update_notice())
             calls.valueChanged.connect(lambda _:self._update_validation_notice())
             pin.toggled.connect(lambda _:self._update_notice())
@@ -614,14 +638,14 @@ class RolePanel(QGroupBox):
             if entry is None:continue
             prof=entry['profile']
             pair=(prof.get('provider'),prof.get('model'))
-            is_cloud=prof.get('provider') in ('chatgpt','gemini','antigravity')
+            is_cloud=prof.get('provider') in ('chatgpt','gemini','antigravity','api_provider')
             if is_cloud and not cloud_ok:
                 st='yapılandırılmış · BULUT İZNİ KAPALI (engelli)'
             elif pair in tested_ok:
                 st='bağlantı testi DOĞRULANDI (çalışma zamanı geçişi yalnız erişilemezlikte)'
             else:
                 st='yapılandırılmış tercih (canlı yönlendirme kanıtlanmadı)'
-            slot_statuses.append(f"{idx}. {prof.get('provider')}/{prof.get('model')} [{st}]")
+            slot_statuses.append(f"{idx}. {self._entry_short_label(entry)} [{st}]")
         pref_roles=[
             f"{r}:{len(keys)}"
             for r,keys in getattr(self,'role_fallback_preferences',{}).items()
@@ -904,12 +928,17 @@ class RolePanel(QGroupBox):
         def _done(res):
             if self._closed or self.locked or seq!=self._antigravity_state_seq:
                 return
+            has_cnt=isinstance(res.get('models_count'),int) or isinstance(res.get('model_details'),dict) or isinstance(res.get('models'),dict)
+            ag_c=summarize_antigravity_catalog_counts(res) if has_cnt else None
             self._antigravity_state=dict(
                 status=res.get('status','cli_error'),
                 cli_version=res.get('cli_version'),
-                models_count=res.get('models_count'),
-                gemini_models_count=res.get('gemini_models_count'),
-                claude_models_count=res.get('claude_models_count'),
+                models_count=ag_c['total'] if ag_c is not None else res.get('models_count'),
+                gemini_models_count=ag_c['gemini'] if ag_c is not None else res.get('gemini_models_count'),
+                claude_models_count=ag_c['claude'] if ag_c is not None else res.get('claude_models_count'),
+                gpt_models_count=ag_c['gpt_oss'] if ag_c is not None else res.get('gpt_models_count'),
+                orchestrator_models_count=ag_c['orchestrator'] if ag_c is not None else res.get('orchestrator_models_count'),
+                other_models_count=ag_c['other'] if ag_c is not None else res.get('other_models_count'),
                 env_isolation=res.get('env_isolation'),
                 account_status=res.get('account_status','unverified'),
                 account_verified=bool(res.get('account_verified')),
@@ -1166,11 +1195,193 @@ class RolePanel(QGroupBox):
             bound=enrich_profile(bound)
         return bound
 
+    def _resolve_api_provider_registry(self):
+        """Return explicit or channel-scoped read-only ApiProviderRegistry (0 network, 0 keyring)."""
+        if self._api_provider_registry is not None:
+            return self._api_provider_registry
+        from rea_api_provider_registry import ApiProviderRegistry, default_registry_dir
+        reg_dir = self._api_provider_registry_dir if self._api_provider_registry_dir is not None else default_registry_dir()
+        return ApiProviderRegistry(directory=reg_dir)
+
+    def set_api_provider_registry(self, registry=None, *, registry_dir=None):
+        """Bind an explicit ApiProviderRegistry or directory (used by ProviderAccountsWindow & tests)."""
+        self._api_provider_registry = registry
+        self._api_provider_registry_dir = Path(registry_dir) if registry_dir is not None else None
+        self.sync_api_provider_catalog()
+
+    @staticmethod
+    def _entry_model_combo_label(entry):
+        prof = entry.get('profile') if isinstance(entry, dict) else None
+        if not isinstance(prof, dict):
+            return str(entry.get('label') or '—')
+        if prof.get('provider') == 'api_provider':
+            disp = prof.get('display_metadata') if isinstance(prof.get('display_metadata'), dict) else {}
+            inst_n = disp.get('instance_display_name') or prof.get('instance_id', '?')[:10]
+            acct_n = disp.get('account_display_label') or prof.get('account_id', '?')[:10]
+            return f"{inst_n} · {acct_n} · {prof.get('model', '?')}"
+        return str(prof.get('model', '—'))
+
+    @staticmethod
+    def _entry_short_label(entry):
+        prof = entry.get('profile') if isinstance(entry, dict) else None
+        if not isinstance(prof, dict):
+            return str(entry.get('label') or '—')
+        if prof.get('provider') == 'api_provider':
+            return f"api_provider / {RolePanel._entry_model_combo_label(entry)}"
+        return f"{prof.get('provider')}/{prof.get('model')}"
+
+    def _api_identity_tuple(self, entry):
+        if not isinstance(entry, dict):
+            return None
+        prof = entry.get('profile') if isinstance(entry.get('profile'), dict) else None
+        if prof and prof.get('provider') == 'api_provider':
+            return (prof.get('instance_id'), prof.get('account_id'), prof.get('model'))
+        meta = entry.get('metadata') if isinstance(entry.get('metadata'), dict) else None
+        if meta and meta.get('instance_id') and meta.get('account_id') and meta.get('raw_model_id'):
+            return (meta['instance_id'], meta['account_id'], meta['raw_model_id'])
+        return None
+
+    def sync_api_provider_catalog(self):
+        """Read-only sync of dynamic api_provider entries from audited registry (0 keyring, 0 network).
+
+        Preserves existing valid selections (including across provider renames/catalog refreshes) and
+        surfaces explicit blockers if a previously selected api_provider model was disabled/deleted/revoked.
+        """
+        if self.locked:
+            return
+        try:
+            reg = self._resolve_api_provider_registry()
+            raw_entries = api_provider_catalog(registry=reg, include_inadmissible=True)
+            self._api_registry_error = ''
+        except Exception as exc:
+            self._api_registry_error = f'API sağlayıcı kaydı okunamadı: {str(exc)[:180]}'
+            self._refresh_role_capabilities()
+            self._update_notice()
+            return
+
+        admissible_entries = [e for e in raw_entries if e.get('admissible') and isinstance(e.get('profile'), dict)]
+        inadmissible_by_id = {}
+        for e in raw_entries:
+            if not e.get('admissible'):
+                ident = self._api_identity_tuple(e)
+                if ident is not None:
+                    inadmissible_by_id[ident] = copy.deepcopy(e)
+        self._api_inadmissible_entries = inadmissible_by_id
+
+        # Capture previous api_provider selections by opaque (instance_id, account_id, raw_model_id)
+        prev_role_api = {}
+        for role, row in self.rows.items():
+            cur_k = row['model'].currentData()
+            if cur_k in self.catalog and self.catalog[cur_k]['profile'].get('provider') == 'api_provider':
+                ident = self._api_identity_tuple(self.catalog[cur_k])
+                if ident is not None:
+                    prev_role_api[role] = (ident, self._entry_model_combo_label(self.catalog[cur_k]))
+            elif isinstance(cur_k, str) and cur_k.startswith('api_blocked:'):
+                meta_rec = self._api_last_selected_meta.get(cur_k)
+                if meta_rec is not None:
+                    prev_role_api[role] = meta_rec
+
+        prev_fb_api = {}
+        for idx_fb, combo in enumerate(self.fallback_slots):
+            cur_k = combo.currentData()
+            if cur_k in self.catalog and self.catalog[cur_k]['profile'].get('provider') == 'api_provider':
+                ident = self._api_identity_tuple(self.catalog[cur_k])
+                if ident is not None:
+                    prev_fb_api[idx_fb] = ident
+
+        prev_pr_api = {}
+        for role in ACTIVE_FALLBACK_ROLES:
+            mapped = []
+            for k in self.role_fallback_preferences.get(role, ()):
+                if k in self.catalog and self.catalog[k]['profile'].get('provider') == 'api_provider':
+                    mapped.append(('api', self._api_identity_tuple(self.catalog[k]), k))
+                else:
+                    mapped.append(('other', None, k))
+            prev_pr_api[role] = mapped
+
+        # Replace ONLY api_provider entries in catalog; preserve all 5 legacy providers untouched!
+        self.catalog = {k: e for k, e in self.catalog.items() if e['profile']['provider'] != 'api_provider'}
+        new_by_ident = {}
+        for e in admissible_entries:
+            self.catalog[e['id']] = copy.deepcopy(e)
+            ident = self._api_identity_tuple(e)
+            if ident is not None:
+                new_by_ident[ident] = e['id']
+
+        # Rebuild role combos preserving valid selections & flagging revoked/disabled/missing ones
+        for role, row in self.rows.items():
+            prev_prov = row['provider'].currentData()
+            prev_key = row['model'].currentData()
+            want_key = prev_key
+            blocked_label = None
+            if role in prev_role_api:
+                ident, old_lbl = prev_role_api[role]
+                if ident in new_by_ident:
+                    want_key = new_by_ident[ident]
+                else:
+                    inad = inadmissible_by_id.get(ident)
+                    reasons = ', '.join(inad.get('blocking_reasons') or ()) if inad else 'silindi veya devre dışı'
+                    want_key = f"api_blocked:{ident[0]}:{ident[1]}:{ident[2]}"
+                    blocked_label = f"ENGELLİ ({reasons}): {old_lbl}"
+                    self._api_last_selected_meta[want_key] = (ident, old_lbl)
+
+            row['provider'].blockSignals(True)
+            row['provider'].clear()
+            for key, label in (
+                ('lmstudio', 'LM Studio'),
+                ('ollama', 'Ollama'),
+                ('chatgpt', 'ChatGPT OAuth'),
+                ('gemini', 'Gemini API'),
+                ('antigravity', 'Antigravity (MCP)'),
+                ('api_provider', 'API Sağlayıcı'),
+            ):
+                has_entries = any(e['profile']['provider'] == key for e in self.catalog.values())
+                keep_blocked_api = (key == 'api_provider' and (prev_prov == 'api_provider' or blocked_label is not None))
+                if key == 'lmstudio' or has_entries or keep_blocked_api:
+                    row['provider'].addItem(label, key)
+            p_idx = row['provider'].findData(prev_prov)
+            row['provider'].setCurrentIndex(max(0, p_idx))
+            row['provider'].blockSignals(False)
+            self._models(role, want_key, blocked_label=blocked_label)
+
+        # Rebuild fallback slots preserving valid api_provider references by opaque identity
+        for idx_fb, combo in enumerate(self.fallback_slots):
+            fb_prev = combo.currentData()
+            if idx_fb in prev_fb_api:
+                fb_prev = new_by_ident.get(prev_fb_api[idx_fb])
+            combo.blockSignals(True)
+            combo.clear()
+            combo.addItem('— Seçilmedi —', None)
+            for key, entry in self.catalog.items():
+                combo.addItem(self._entry_short_label(entry), key)
+                combo.setItemData(combo.count() - 1, entry['label'], Qt.ToolTipRole)
+            idx_m = combo.findData(fb_prev) if fb_prev is not None else 0
+            combo.setCurrentIndex(idx_m if idx_m >= 0 else 0)
+            combo.blockSignals(False)
+
+        # Remap per-role fallback preferences by opaque identity
+        for role in ACTIVE_FALLBACK_ROLES:
+            remapped = []
+            for kind, ident, orig_k in prev_pr_api.get(role, ()):
+                if kind == 'api':
+                    if ident in new_by_ident:
+                        remapped.append(new_by_ident[ident])
+                elif orig_k in self.catalog:
+                    remapped.append(orig_k)
+            self.role_fallback_preferences[role] = remapped
+
+        self._refresh_role_capabilities()
+        self._update_notice()
+
     def provider_health_snapshot(self):
         """Return safe read-only provider capability & onboarding status (zero network/billable calls)."""
-        prov,base,_=self.primary()
-        lm_base=base if prov=='lmstudio' and base else 'http://127.0.0.1:1234'
-        ol_base=base if prov=='ollama' and base else 'http://127.0.0.1:11434'
+        if self._local_bases_provider is not None:
+            lm_base, ol_base = self._local_bases_provider()
+        else:
+            prov, base, _ = self.primary()
+            lm_base = base if prov == 'lmstudio' and base else 'http://127.0.0.1:1234'
+            ol_base = base if prov == 'ollama' and base else 'http://127.0.0.1:11434'
+        api_reg = self._resolve_api_provider_registry()
         return inspect_provider_health(
             lmstudio_base=lm_base,
             lmstudio_state=self.lmstudio_state(),
@@ -1179,20 +1390,27 @@ class RolePanel(QGroupBox):
             transfer=self._transfer_grants(),
             antigravity_state=self.antigravity_state(),
             antigravity_expected_account=self.selected_antigravity_account(),
+            api_provider_registry=api_reg,
         )
 
     def _format_provider_health_text(self,health):
         lines=[]
-        for key in ('lmstudio','ollama','chatgpt','gemini','antigravity','codex_bican'):
+        for key in ('lmstudio','ollama','chatgpt','gemini','antigravity','api_provider','codex_bican'):
             p=health['providers'].get(key) or {}
             lines.append(f"=== {key.upper()} ({p.get('kind','?')}) ===")
             lines.append(f"  Durum: {p.get('state','?')} · Kullanılabilir: {p.get('available')}")
             if p.get('endpoint'):lines.append(f"  Uç nokta / Aktarım: {p.get('endpoint')} ({p.get('transport','—')})")
             if p.get('auth_mode'):lines.append(f"  Kimlik doğrulama: {p.get('auth_mode')}")
             if p.get('account_sha256'):lines.append(f"  Hesap özeti (SHA-256): {p['account_sha256'][:16]}… (istemci …{p.get('client_id_suffix') or '—'})")
+            if key=='api_provider' and isinstance(p.get('instances_total'),int):
+                lines.append(
+                    f"  Dinamik API kaydı: {p.get('instances_total',0)} sağlayıcı · {p.get('accounts_total',0)} hesap · "
+                    f"{p.get('admissible_models_count',0)} uygun rol modeli · "
+                    f"uzlaştırma_temiz={p.get('reconciliation_clean')} · model_doğrulama={p.get('actual_model_verified',False)}"
+                )
             if p.get('bridge_sha256'):
                 ver_b=f" · agy v{p['cli_version']}" if p.get('cli_version') else ''
-                cnt_b=(f" · katalog={p['models_count']} ({p.get('gemini_models_count',0)} Gemini, {p.get('claude_models_count',0)} Claude)"
+                cnt_b=(f" · katalog={format_antigravity_catalog_counts(p)}"
                        if isinstance(p.get('models_count'),int) else '')
                 lines.append(
                     f"  MCP köprü ({p.get('bridge_version','?')}): {p['bridge_sha256']}… · agy CLI={p.get('cli_present')}{ver_b} "
@@ -1257,12 +1475,17 @@ class RolePanel(QGroupBox):
             def _done(res):
                 if self._closed or self.locked or seq!=self._antigravity_state_seq:
                     return
+                has_cnt=isinstance(res.get('models_count'),int) or isinstance(res.get('model_details'),dict) or isinstance(res.get('models'),dict)
+                ag_c=summarize_antigravity_catalog_counts(res) if has_cnt else None
                 self._antigravity_state=dict(
                     status=res.get('status','cli_error'),
                     cli_version=res.get('cli_version'),
-                    models_count=res.get('models_count'),
-                    gemini_models_count=res.get('gemini_models_count'),
-                    claude_models_count=res.get('claude_models_count'),
+                    models_count=ag_c['total'] if ag_c is not None else res.get('models_count'),
+                    gemini_models_count=ag_c['gemini'] if ag_c is not None else res.get('gemini_models_count'),
+                    claude_models_count=ag_c['claude'] if ag_c is not None else res.get('claude_models_count'),
+                    gpt_models_count=ag_c['gpt_oss'] if ag_c is not None else res.get('gpt_models_count'),
+                    orchestrator_models_count=ag_c['orchestrator'] if ag_c is not None else res.get('orchestrator_models_count'),
+                    other_models_count=ag_c['other'] if ag_c is not None else res.get('other_models_count'),
                     env_isolation=res.get('env_isolation'),
                     account_status=res.get('account_status','unverified'),
                     account_verified=bool(res.get('account_verified')),
@@ -1349,14 +1572,14 @@ class RolePanel(QGroupBox):
                 c.addItem(f'{idx+1}. Tercih: — Seçilmedi —',None)
                 for key,entry in self.catalog.items():
                     prof=entry['profile']
-                    is_cloud=prof.get('provider') in ('chatgpt','gemini','antigravity')
+                    is_cloud=prof.get('provider') in ('chatgpt','gemini','antigravity','api_provider')
                     if is_cloud and not cloud_ok:
                         tag=' [tercih · bulut izni KAPALI]'
                     elif (prof.get('provider'),prof.get('model')) in tested_ok:
                         tag=' [tercih · bağlantı testi OK]'
                     else:
                         tag=' [yalnız tercih · kanıtlanmadı]'
-                    c.addItem(f"{prof.get('provider')}/{prof.get('model')}{tag}",key)
+                    c.addItem(f"{self._entry_short_label(entry)}{tag}",key)
                 if idx<len(current_keys):
                     found=c.findData(current_keys[idx])
                     if found>=0:c.setCurrentIndex(found)
@@ -1407,18 +1630,38 @@ class RolePanel(QGroupBox):
             prof, entry_metadata=meta, transfer=self._transfer_grants(),
             allow_ollama_load=bool(getattr(self,'allow_ollama_load',None) and self.allow_ollama_load.isChecked()),
         )
-        # Update thinking combo with honest model-specific disabled label & reason (never sends invented effort tokens).
+        # Update thinking combo with honest model-specific options (never sends invented effort tokens).
         th_combo=row['thinking']
+        prev_eff=th_combo.currentData()
         th_combo.blockSignals(True)
         th_combo.clear()
-        th_combo.addItem(summary.get('thinking_label','Kapalı (doğrulanmadı)'),None)
-        th_combo.setCurrentIndex(0)
-        th_combo.setEnabled(False)
+        if (
+            isinstance(prof,dict)
+            and prof.get('provider')=='api_provider'
+            and prof.get('reasoning_mode')=='openai_reasoning_effort'
+            and prof.get('reasoning_allowed_efforts')
+        ):
+            allowed_effs=list(prof.get('reasoning_allowed_efforts') or ())
+            th_combo.addItem('Varsayılan (kapalı)',None)
+            for eff in allowed_effs:
+                th_combo.addItem(f'effort: {eff}',eff)
+            pick_eff=prev_eff if prev_eff in allowed_effs else prof.get('reasoning_effort')
+            idx_e=th_combo.findData(pick_eff) if pick_eff is not None else 0
+            th_combo.setCurrentIndex(idx_e if idx_e>=0 else 0)
+            th_combo.setEnabled(not self.locked and row['mode'].currentData()=='manual')
+            th_combo.setToolTip(
+                f"API Sağlayıcı reasoning_effort (beyan edilen seçenekler: {', '.join(allowed_effs)}).\n"
+                'Yalnız kayıtlı katalog yeteneğinde izinli olan değerler gönderilir.'
+            )
+        else:
+            th_combo.addItem(summary.get('thinking_label','Kapalı (doğrulanmadı)'),None)
+            th_combo.setCurrentIndex(0)
+            th_combo.setEnabled(False)
+            th_combo.setToolTip(
+                f"Thinking: {summary['thinking_status']}\n"
+                f"{summary.get('thinking_reason','Doğrulanmamış Thinking seçeneği sunulmaz.')}"
+            )
         th_combo.blockSignals(False)
-        th_combo.setToolTip(
-            f"Thinking: {summary['thinking_status']}\n"
-            f"{summary.get('thinking_reason','Doğrulanmamış Thinking seçeneği sunulmaz.')}"
-        )
         # Update context/quantization column.
         ctx_combo=row['context_opt']
         prev_ctx=ctx_combo.currentData()
@@ -1459,14 +1702,27 @@ class RolePanel(QGroupBox):
         # Update capability/status cell.
         cap_item=row['capability']
         if prof is None:
-            text='Eksik / seçilmedi'
-            tip='Bu rol için geçerli yüklü bir model seçilmedi.'
+            if isinstance(key,str) and key.startswith('api_blocked:'):
+                text='⚠ ' + (row['model'].currentText() or 'API modeli engelli/devre dışı')
+                tip='Seçili dinamik API modeli devre dışı bırakıldı, silindi veya üretim kabul koşullarını artık sağlamıyor; geçerli bir model seçin.'
+            else:
+                text='Eksik / seçilmedi'
+                tip='Bu rol için geçerli yüklü bir model seçilmedi.'
         elif summary['warnings']:
             text='⚠ ' + summary['warnings'][0]
             tip='\n'.join(summary['warnings'])
+            if prof.get('provider')=='api_provider':
+                tip=(
+                    f"Sağlayıcı: api_provider ({(prof.get('display_metadata') or {}).get('instance_display_name','?')}) | "
+                    f"Hesap: {(prof.get('display_metadata') or {}).get('account_display_label','?')}\n"
+                    f"Model: {prof.get('model')} | Şema: {prof.get('structured_output_mode')}\n"
+                    f"Bağlam: {prof.get('context')} | Çıktı: {prof.get('output_tokens')}\n"
+                    + tip
+                )
         else:
-            prov_label='Yerel yüklü' if prof.get('provider') in ('lmstudio','ollama') else 'Bulut izinli'
-            text=f"{prov_label} · {summary['thinking_status']}"
+            prov_label='Yerel yüklü' if prof.get('provider') in ('lmstudio','ollama') else ('API hazır' if prof.get('provider')=='api_provider' else 'Bulut izinli')
+            so_tag=f" · {prof.get('structured_output_mode')}" if prof.get('provider')=='api_provider' else ''
+            text=f"{prov_label}{so_tag} · {summary['thinking_status']}"
             tip=(
                 f"Sağlayıcı: {summary['provider']} | Model: {summary['model']}\n"
                 f"Uç nokta: {summary.get('endpoint_identity','—')} | Kimlik: {summary.get('account_identity','—')}\n"
@@ -1634,18 +1890,23 @@ class RolePanel(QGroupBox):
             self.shutdown()
         super().closeEvent(event)
 
-    def _models(self,role,selected=None):
-        row=self.rows[role];old=selected or row['model'].currentData();row['model'].clear()
+    def _models(self,role,selected=None,*,blocked_label=None):
+        row=self.rows[role];old=selected or row['model'].currentData()
+        row['model'].blockSignals(True)
+        row['model'].clear()
         for key,entry in self.catalog.items():
             if entry['profile']['provider']==row['provider'].currentData():
-                row['model'].addItem(entry['profile']['model'],key);row['model'].setItemData(row['model'].count()-1,entry['label'],Qt.ToolTipRole)
+                row['model'].addItem(self._entry_model_combo_label(entry),key)
+                row['model'].setItemData(row['model'].count()-1,entry['label'],Qt.ToolTipRole)
         index=row['model'].findData(old)
-        if index>=0:row['model'].setCurrentIndex(index)
+        if index>=0:
+            row['model'].setCurrentIndex(index)
         elif selected is not None:
-            row['model'].addItem('Önceki seçim artık kullanılabilir değil — yeniden seçin',selected)
+            row['model'].addItem(blocked_label or 'Önceki seçim artık kullanılabilir değil — yeniden seçin',selected)
             row['model'].setCurrentIndex(row['model'].count()-1)
         elif row['mode'].currentData()=='default' and not row['pin'].isChecked():
             row['model'].setCurrentIndex(-1)
+        row['model'].blockSignals(False)
         self._manual(role)
 
     def _on_fallback_slot_changed(self,combo):
@@ -1670,13 +1931,21 @@ class RolePanel(QGroupBox):
         # Collapse repeated proof receipts for the same account/model, no two-model limit.
         merged={}
         for e in [*self.catalog.values(),*entries]:
-            p=e['profile'];key=(p['provider'],p['model'],p.get('base'),p.get('account',{}).get('account_id'),p.get('bridge_path'))
+            p=e['profile']
+            key=(
+                p['provider'],p['model'],p.get('base'),
+                p.get('account',{}).get('account_id'),p.get('bridge_path'),
+                p.get('instance_id'),p.get('account_id'),
+            )
             merged[key]=copy.deepcopy(e)
         self.catalog={e['id']:e for e in merged.values()}
         for role,row in self.rows.items():
             selected=row['model'].currentData();provider=row['provider'].currentData()
             row['provider'].blockSignals(True);row['provider'].clear()
-            for key,label in [('lmstudio','LM Studio'),('ollama','Ollama'),('chatgpt','ChatGPT OAuth'),('gemini','Gemini API'),('antigravity','Antigravity (MCP)')]:
+            for key,label in [
+                ('lmstudio','LM Studio'),('ollama','Ollama'),('chatgpt','ChatGPT OAuth'),
+                ('gemini','Gemini API'),('antigravity','Antigravity (MCP)'),('api_provider','API Sağlayıcı'),
+            ]:
                 if key=='lmstudio' or any(e['profile']['provider']==key for e in self.catalog.values()):row['provider'].addItem(label,key)
             index=row['provider'].findData(provider);row['provider'].setCurrentIndex(max(0,index));row['provider'].blockSignals(False)
             self._models(role,selected)
@@ -1686,7 +1955,7 @@ class RolePanel(QGroupBox):
             combo.clear()
             combo.addItem('— Seçilmedi —',None)
             for key,entry in self.catalog.items():
-                combo.addItem(entry['profile']['provider']+' / '+entry['profile']['model'],key)
+                combo.addItem(self._entry_short_label(entry),key)
                 combo.setItemData(combo.count()-1,entry['label'],Qt.ToolTipRole)
             idx=combo.findData(fb_prev)
             combo.setCurrentIndex(idx if idx>=0 else 0)
@@ -1979,15 +2248,46 @@ class RolePanel(QGroupBox):
             lines.append(f'Rol bazlı yedekler [{state_lbl}]: ' + ' | '.join(pr_lines))
         return '\n'.join(lines)
 
+    def _verify_api_provider_profile_live(self,profile,*,chosen_effort=None):
+        """Apply optional declared reasoning_effort and re-verify api_provider pin against live registry."""
+        prof=copy.deepcopy(profile)
+        if chosen_effort is not None:
+            allowed=tuple(prof.get('reasoning_allowed_efforts') or ())
+            if prof.get('reasoning_mode')!='openai_reasoning_effort' or chosen_effort not in allowed:
+                raise ValueError(f"Seçili API modeli için desteklenmeyen reasoning_effort ({chosen_effort!r})")
+            prof['reasoning_effort']=chosen_effort
+            prof.pop('capability_snapshot',None)
+            prof.pop('capability_sha256',None)
+            prof.pop('transport',None)
+        if self.policy_schema==SCHEMA:
+            prof=enrich_profile(prof)
+        if not self.locked:
+            from rea_api_provider_runtime import pin_from_api_provider_profile, verify_pinned_api_provider_continuation
+            pin=pin_from_api_provider_profile(prof)
+            reg_dir=prof.get('registry_dir')
+            reg=self._resolve_api_provider_registry()
+            if reg_dir and str(reg.directory.resolve())!=str(Path(reg_dir).resolve()):
+                from rea_api_provider_registry import ApiProviderRegistry
+                reg=ApiProviderRegistry(directory=Path(reg_dir))
+            verify_pinned_api_provider_continuation(pin,reg)
+        return prof
+
     def document(self,target):
         roles={};profiles={}
         for role,row in self.rows.items():
             key=row['model'].currentData()
-            if key not in self.catalog:raise ValueError(role+': kullanılabilir model seçilmedi')
+            if key not in self.catalog:
+                if isinstance(key,str) and key.startswith('api_blocked:'):
+                    raise ValueError(f"{role}: seçili dinamik API modeli devre dışı/eksik ({row['model'].currentText()})")
+                raise ValueError(role+': kullanılabilir model seçilmedi')
             profile=copy.deepcopy(self.catalog[key]['profile'])
             chosen_ctx=row['context_opt'].currentData() if 'context_opt' in row else None
+            chosen_eff=row['thinking'].currentData() if 'thinking' in row and row['thinking'].isEnabled() else None
             if profile.get('provider')=='antigravity':
                 profile=self.bind_antigravity_profile(profile)
+                key=fingerprint(profile)
+            elif profile.get('provider')=='api_provider':
+                profile=self._verify_api_provider_profile_live(profile,chosen_effort=chosen_eff)
                 key=fingerprint(profile)
             elif (profile.get('provider')=='ollama' and row['mode'].currentData()=='manual'
                     and isinstance(chosen_ctx,int) and chosen_ctx!=profile.get('context')):
@@ -2020,6 +2320,9 @@ class RolePanel(QGroupBox):
                 if fb_prof.get('provider')=='antigravity':
                     fb_prof=self.bind_antigravity_profile(fb_prof)
                     eff_fb_key=fingerprint(fb_prof)
+                elif fb_prof.get('provider')=='api_provider':
+                    fb_prof=self._verify_api_provider_profile_live(fb_prof)
+                    eff_fb_key=fingerprint(fb_prof)
                 else:
                     if self.policy_schema==SCHEMA:fb_prof=enrich_profile(fb_prof)
                     eff_fb_key=fb_key
@@ -2035,6 +2338,9 @@ class RolePanel(QGroupBox):
                 fb_prof=copy.deepcopy(self.catalog[fb_key]['profile'])
                 if fb_prof.get('provider')=='antigravity':
                     fb_prof=self.bind_antigravity_profile(fb_prof)
+                    eff_fb_key=fingerprint(fb_prof)
+                elif fb_prof.get('provider')=='api_provider':
+                    fb_prof=self._verify_api_provider_profile_live(fb_prof)
                     eff_fb_key=fingerprint(fb_prof)
                 else:
                     if self.policy_schema==SCHEMA:fb_prof=enrich_profile(fb_prof)
@@ -2100,7 +2406,14 @@ class RolePanel(QGroupBox):
         self.set_catalog([dict(id=k,label=v['model']+' — kaydedilmiş atama',profile=v) for k,v in p['profiles'].items()])
         for role,value in p['roles'].items():
             row=self.rows[role];row['pin'].setChecked(value['locked']);row['mode'].setCurrentIndex(row['mode'].findData(value['mode']))
-            row['provider'].setCurrentIndex(row['provider'].findData(p['profiles'][value['profile']]['provider']));self._models(role,value['profile']);row['calls'].setValue(value['calls']);row['authority'].setChecked(value['full_intervention'])
+            prof_v=p['profiles'][value['profile']]
+            row['provider'].setCurrentIndex(row['provider'].findData(prof_v['provider']));self._models(role,value['profile']);row['calls'].setValue(value['calls']);row['authority'].setChecked(value['full_intervention'])
+            if prof_v.get('provider')=='api_provider' and prof_v.get('reasoning_effort') is not None:
+                idx_eff=row['thinking'].findData(prof_v.get('reasoning_effort'))
+                if idx_eff>=0:
+                    row['thinking'].blockSignals(True)
+                    row['thinking'].setCurrentIndex(idx_eff)
+                    row['thinking'].blockSignals(False)
         fb=p.get('fallback') or {}
         fb_ids=list(fb['profiles']) if isinstance(fb.get('profiles'),list) else ([fb['profile']] if fb.get('profile') else [])
         raw_pr=fb.get('per_role') if isinstance(fb.get('per_role'),dict) else {}
@@ -2129,6 +2442,9 @@ class RolePanel(QGroupBox):
         self.locked=False
         self.policy_schema=SCHEMA
         self.catalog={}
+        self._api_inadmissible_entries={}
+        self._api_last_selected_meta={}
+        self._api_registry_error=''
         self.last_connection_tests=[]
         self.role_fallback_preferences={r:[] for r in ('planner','analyst','analyst-review','critic')}
         self.enabled_box.setChecked(False)
