@@ -630,7 +630,8 @@ class Stage6BAntigravityBridgeRoleTests(unittest.TestCase):
             provider="lmstudio", base="http://127.0.0.1:1234", model="local",
             provider_health=h_ready,
         )["text"]
-        self.assertIn("Antigravity=ready_cli_catalog_verified (23 model: 14G/6C)", readiness_txt)
+        # DIAG-1D-02: all 23 models must be reconciled dynamically (14G + 6C + 3Diğer = 23)
+        self.assertIn("Antigravity=ready_cli_catalog_verified (23 model: 14G/6C/3Diğer)", readiness_txt)
 
         h_auth = inspect_provider_health(
             transfer={"allow_goal": True, "allow_task_scope": True, "allow_excerpts": False},
