@@ -384,13 +384,19 @@ class PrivilegeGrantsPanel(QGroupBox):
             self._receipt_ledger.import_prebind_state(prebind_state)
         return self.manager
 
+    def revoke_workspace_grants(self):
+        """Revoke live grants when the workspace closes while retaining durable handles."""
+        if self.manager is not None and self._run_id:
+            self.manager.revoke_all_for_run(self._run_id, reason='gui_closed', actor='system')
+
     def close_resources(self):
         """Close SQLite handles cleanly WITHOUT deleting durable `<job_dir>/privilege-audit.sqlite`."""
         if self.manager is not None:
             try:
-                if self._run_id:
-                    self.manager.revoke_all_for_run(self._run_id, reason='gui_closed', actor='system')
-                self.manager.close()
+                try:
+                    self.revoke_workspace_grants()
+                finally:
+                    self.manager.close()
             except Exception:
                 pass
             self.manager = None

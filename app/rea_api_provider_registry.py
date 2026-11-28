@@ -2636,6 +2636,7 @@ class ApiProviderRegistry:
         snapshot: RegistrySnapshot,
         *,
         pre_replace_sentinel: list[str] | None = None,
+        check: Callable[[], None] | None = None,
     ) -> None:
         """Atomically persist `snapshot` using private 0600 temp + fsync + os.replace + dir fsync.
 
@@ -2671,6 +2672,8 @@ class ApiProviderRegistry:
                 storage.flush_file(stream)
 
             self._invoke_optional_hook("before_temp_replace", temp_path, self._registry_path)
+            if check is not None:
+                check()
 
             storage.atomic_replace(temp_path, self._registry_path)
             if pre_replace_sentinel is not None:
@@ -4263,6 +4266,7 @@ class ApiProviderRegistry:
         observed_at_utc: str | None = None,
         catalog_complete: bool = True,
         expected_revision: int | None = None,
+        check: Callable[[], None] | None = None,
     ) -> RegistrySnapshot:
         """Offline merge contract for Phase 1B `GET /models` discovery results (scoped to one account).
 
@@ -4429,7 +4433,7 @@ class ApiProviderRegistry:
                 accounts=tuple(updated_acct if a.account_id == account_id else a for a in current.accounts),
                 catalog=tuple(new_catalog),
             )
-            self._atomic_commit_unlocked(nxt)
+            self._atomic_commit_unlocked(nxt, check=check)
             return nxt
 
     def record_discovery_failure(
@@ -4440,6 +4444,7 @@ class ApiProviderRegistry:
         error_code: str,
         failed_at_utc: str | None = None,
         expected_revision: int | None = None,
+        check: Callable[[], None] | None = None,
     ) -> RegistrySnapshot:
         """Record a failed discovery attempt while strictly preserving last-known-good catalog."""
         ts = self._clock() if failed_at_utc is None else failed_at_utc
@@ -4483,7 +4488,7 @@ class ApiProviderRegistry:
                 current,
                 accounts=tuple(updated_acct if a.account_id == account_id else a for a in current.accounts),
             )
-            self._atomic_commit_unlocked(nxt)
+            self._atomic_commit_unlocked(nxt, check=check)
             return nxt
 
 

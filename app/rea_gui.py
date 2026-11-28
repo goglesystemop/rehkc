@@ -3963,6 +3963,11 @@ class ReaMainWindow(QMainWindow):
                 return
         if self.model_worker and self.model_worker.isRunning():
             self.model_worker.wait(9000)
+        if self.goal_dialog is not None and not self.goal_dialog.shutdown():
+            self._closing = False
+            self.goal_dialog.show()
+            event.ignore()
+            return
         self._autosave_session()
         self.analysis_sessions.close()
         super().closeEvent(event)

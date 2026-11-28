@@ -3,7 +3,9 @@ import copy
 import json
 from pathlib import Path
 import re
+import sqlite3
 import sys
+import time
 import uuid
 from PyQt5.QtWidgets import (
     QApplication, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QFrame, QGridLayout, QLineEdit, QLabel, QFileDialog,
@@ -190,8 +192,11 @@ def resolve_autonomous_local_provider_state(settings=None):
 
 
 class GoalDialog(ReferenceDialog):
-    def __init__(self,parent=None,target='',engine='',settings=None):
+    def __init__(self,parent=None,target='',engine='',settings=None,*,reuse_on_close=False):
         super().__init__(parent,target,engine)
+        self._reuse_on_close=reuse_on_close
+        self._workspace_suspended=False
+        self._disposed=False
         self.setWindowFlags(
             Qt.Window | Qt.WindowMinimizeButtonHint | Qt.WindowMaximizeButtonHint | Qt.WindowCloseButtonHint
         )
@@ -954,6 +959,10 @@ class GoalDialog(ReferenceDialog):
 
     def showEvent(self,event):  # noqa: N802
         super().showEvent(event)
+        if self._disposed:
+            self.hide()
+            return
+        self._workspace_suspended=False
         self._sync_workspace_splitter_sizes()
         self._sync_monitor_table_columns()
 
@@ -978,13 +987,13 @@ class GoalDialog(ReferenceDialog):
             edit.setText(path)
 
     def show_analysis_settings(self,*,tab_index=None):
-        self.analysis_settings_window.show_and_focus(tab_index=tab_index)
+        if not self._disposed:self.analysis_settings_window.show_and_focus(tab_index=tab_index)
 
     def show_role_assignments(self,*,tab_index=None):
-        self.role_assignments_window.show_and_focus(tab_index=tab_index)
+        if not self._disposed:self.role_assignments_window.show_and_focus(tab_index=tab_index)
 
     def show_provider_accounts(self,*,tab_index=None):
-        self.provider_accounts_window.show_and_focus(tab_index=tab_index)
+        if not self._disposed:self.provider_accounts_window.show_and_focus(tab_index=tab_index)
 
     def navigate_to_settings(self,target_window,*,tab_index=None):
         if target_window=='analysis_settings':
@@ -995,6 +1004,7 @@ class GoalDialog(ReferenceDialog):
             self.show_provider_accounts(tab_index=tab_index)
 
     def show_workspace_warnings(self):
+        if self._disposed:return
         warnings=self.collect_workspace_warnings()
         self._workspace_warnings=warnings
         self.warnings_dialog.set_warnings(warnings)
@@ -1473,6 +1483,7 @@ class GoalDialog(ReferenceDialog):
     def _schedule_startup_catalog_refresh(self):
         if not hasattr(self,'_startup_refresh_timer'):return
         self._startup_refresh_timer.stop()
+        if self._workspace_suspended:return
         if self._restoring_record or self.is_running or self.job_dir is not None:return
         if hasattr(self,'role_panel') and self.role_panel.locked:return
         if self.provider.currentText()!='lmstudio':return
@@ -1480,6 +1491,7 @@ class GoalDialog(ReferenceDialog):
         self._startup_refresh_timer.start(0)
 
     def _auto_refresh_loaded_catalog(self):
+        if self._workspace_suspended:return
         if self._restoring_record or self.is_running or self.job_dir is not None:return
         if hasattr(self,'role_panel') and self.role_panel.locked:return
         if self.provider.currentText()!='lmstudio':return
@@ -1508,29 +1520,82 @@ class GoalDialog(ReferenceDialog):
     def engineer_running(self):
         return hasattr(self,'engineer_process') and self.engineer_process.state()!=QProcess.NotRunning
 
+    def _managed_workspace_windows(self):
+        return (self.analysis_settings_window,self.role_assignments_window,
+                self.provider_accounts_window,self.warnings_dialog)
+
+    def _suspend_workspace(self):
+        self._workspace_suspended=True
+        self.geometry_store.save_window('goal_workspace',self)
+        self._startup_refresh_timer.stop()
+        self.role_panel.cancel_pending_actions()
+        self.provider_accounts_window.api_provider_panel.cancel_pending_requests()
+        for dialog in self.findChildren(QDialog):
+            if dialog.isVisible() and dialog.isModal():
+                dialog.reject()
+        for window in self._managed_workspace_windows():
+            if window.isVisible():
+                window.close()
+
+    def _stop_engineer_on_close(self,wait_ms):
+        if self.engineer_running:
+            self.engineer_process.terminate()
+            return self.engineer_process.waitForFinished(wait_ms)
+        return True
+
+    def shutdown(self,wait_ms=2000):
+        """Permanently retire this workspace after its owned operations have settled."""
+        if self._disposed:return True
+        if self.is_running:
+            self.pause()
+            return False
+        if not self._stop_engineer_on_close(wait_ms):return False
+        self._suspend_workspace()
+        api_panel=self.provider_accounts_window.api_provider_panel
+        workers=(*self.role_panel.pending_workers(),*api_panel.pending_workers())
+        deadline=time.monotonic()+wait_ms/1000
+        for worker in workers:
+            remaining=-1 if wait_ms<0 else max(0,int((deadline-time.monotonic())*1000))
+            if not worker.wait(remaining):
+                self._workspace_suspended=not self.isVisible()
+                self.status_label.setText('Çalışma alanı işlemleri kapanıyor. Tamamlanınca yeniden kapatın.')
+                return False
+        self._disposed=True
+        self.role_panel.shutdown()
+        api_panel.shutdown()
+        self.privilege_panel.close_resources()
+        for window in self._managed_workspace_windows():
+            window.force_close_for_shutdown()
+        self.hide()
+        return True
+
+    def _on_application_quit(self):
+        if self.is_running:
+            self.pause()
+            self.process.waitForFinished(-1)
+        self.shutdown(wait_ms=-1)
+
+    def reject(self):
+        self.close()
+
     def closeEvent(self,event):
         if self.is_running:
             super().closeEvent(event)
             return
-        if hasattr(self,'geometry_store'):
-            self.geometry_store.save_window('goal_workspace',self)
-        for win_attr in ('analysis_settings_window','role_assignments_window','provider_accounts_window','warnings_dialog'):
-            win=getattr(self,win_attr,None)
-            if win is not None:
-                try:
-                    if hasattr(win,'api_provider_panel'):
-                        win.api_provider_panel.shutdown()
-                    win.force_close_for_shutdown()
-                except RuntimeError:
-                    pass
-        self._cancel_startup_catalog_refresh()
-        if hasattr(self,'role_panel'):
-            self.role_panel.shutdown()
-        if hasattr(self,'privilege_panel'):
-            self.privilege_panel.close_resources()
-        if self.engineer_running:
-            self.engineer_process.terminate()
-            self.engineer_process.waitForFinished(2000)
+        if self._reuse_on_close and not self._disposed:
+            if not self._stop_engineer_on_close(2000):
+                event.ignore()
+                return
+            try:
+                self.privilege_panel.revoke_workspace_grants()
+            except (OSError,sqlite3.Error):
+                self.status_label.setText('Çalışma alanı yetki denetimi tamamlanamadı. Kapatmayı yeniden deneyin.')
+                event.ignore()
+                return
+            self._suspend_workspace()
+        elif not self.shutdown():
+            event.ignore()
+            return
         super().closeEvent(event)
 
     def attach_lab_client(self, lab_client):
@@ -4163,7 +4228,9 @@ def install_goal_action(window):
     action.setObjectName('goal_analysis');window.goal_dialog=None
     def _ensure_goal_dialog():
         if window.goal_dialog is None:
-            window.goal_dialog=GoalDialog(window,getattr(window,'target_path',''),window.settings.get('rea_bin',''),copy.deepcopy(window.settings))
+            window.goal_dialog=GoalDialog(window,getattr(window,'target_path',''),window.settings.get('rea_bin',''),
+                                          copy.deepcopy(window.settings),reuse_on_close=True)
+            QApplication.instance().aboutToQuit.connect(window.goal_dialog._on_application_quit)
         return window.goal_dialog
     def show():
         dlg=_ensure_goal_dialog()

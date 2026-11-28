@@ -1457,24 +1457,26 @@ class ApiProviderManagementPanel(QWidget):
     def set_locked(self, locked: bool) -> None:
         self._locked = bool(locked)
         if self._locked:
-            self.cancel_active_discovery(silent=True)
-            if _worker_active(self._test_worker):
-                try:
-                    self._test_worker.request_cancel()
-                except Exception:
-                    pass
-            self._test_seq += 1
-        self._update_button_states()
+            self.cancel_pending_requests(silent=True)
+        else:
+            self._update_button_states()
+
+    def pending_workers(self) -> tuple[QThread, ...]:
+        return tuple(w for w in (self._discovery_worker, self._test_worker) if _worker_active(w))
+
+    def cancel_pending_requests(self, *, silent: bool = False) -> None:
+        """Fence both request types, keeping the panel and its selection reusable."""
+        discovering = self.cancel_active_discovery(silent=True)
+        self._test_seq += 1
+        testing = _worker_active(self._test_worker)
+        if testing:
+            self._test_worker.request_cancel()
+        if not silent and (discovering or testing):
+            self._set_status('locked', 'Çalışma alanı kapatıldı. Bekleyen API sonuçları yoksayılacak.')
 
     def shutdown(self) -> None:
         self._closed = True
-        self.cancel_active_discovery(silent=True)
-        if _worker_active(self._test_worker):
-            try:
-                self._test_worker.request_cancel()
-            except Exception:
-                pass
-        self._test_seq += 1
+        self.cancel_pending_requests(silent=True)
 
     # -- Read-Only Refresh (0 Network / 0 Keyring) --
 
@@ -1734,7 +1736,7 @@ class ApiProviderManagementPanel(QWidget):
         self._update_button_states()
 
     def _update_button_states(self) -> None:
-        editable = not self._locked
+        editable = not self._locked and not self._closed
         inst = self._current_instance()
         acct = self._current_account()
         entry = self._current_model_entry()
@@ -1759,7 +1761,7 @@ class ApiProviderManagementPanel(QWidget):
 
         can_discover = editable and inst is not None and acct is not None and acct.binding_state == 'bound' and not disc_busy
         self.btn_discover_models.setEnabled(can_discover)
-        self.btn_cancel_discovery.setEnabled(disc_busy)
+        self.btn_cancel_discovery.setEnabled(disc_busy and editable)
         self.btn_test_model.setEnabled(editable and inst is not None and acct is not None and entry is not None and not test_busy)
         self.btn_add_manual_model.setEnabled(editable and inst is not None and acct is not None)
         self.btn_edit_model.setEnabled(editable and entry is not None)
@@ -2357,10 +2359,13 @@ class ApiProviderManagementPanel(QWidget):
         )
         target_id = (inst.instance_id, acct.account_id, entry.raw_model_id)
         confirmed_generation = self._test_seq
-        if not confirm_api_connection_test(self, confirm_body):
+        confirmed = confirm_api_connection_test(self, confirm_body)
+        if self._test_seq != confirmed_generation:
+            return
+        if not confirmed:
             self._set_status('info', 'Bağlantı testi iptal edildi (0 istek gönderildi).')
             return
-        if self._locked or self._closed or self._test_seq != confirmed_generation or _worker_active(self._test_worker):
+        if self._locked or self._closed or _worker_active(self._test_worker):
             return
         if (self._current_instance(), self._current_account(), self._current_model_entry()) != (inst, acct, entry):
             return

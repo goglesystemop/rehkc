@@ -187,10 +187,11 @@ def local_catalog(base):
     return result
 
 
-def ollama_running_models(base='http://127.0.0.1:11434'):
+def ollama_running_models(base='http://127.0.0.1:11434', *, check=lambda:None):
     """Read currently loaded/running Ollama models via /api/ps without loading or inferring."""
     from rea_model_adapter import LocalModelAdapter
     client=LocalModelAdapter('ollama',base,'catalog-only')
+    check()
     data=client.request('/api/ps',None,timeout=10)
     models=data.get('models') if isinstance(data,dict) else None
     if not isinstance(models,list):return set()
@@ -203,16 +204,19 @@ def ollama_running_models(base='http://127.0.0.1:11434'):
     return names
 
 
-def ollama_catalog(base='http://127.0.0.1:11434'):
+def ollama_catalog(base='http://127.0.0.1:11434', *, check=lambda:None):
     """Read installed Ollama model metadata via /api/tags and running state via /api/ps."""
     from rea_model_adapter import LocalModelAdapter
     from rea_model_capabilities import enrich_profile
     client=LocalModelAdapter('ollama',base,'catalog-only')
+    check()
     data=client.request('/api/tags',None,timeout=10)
     models=data.get('models') if isinstance(data,dict) else None
     if not isinstance(models,list):raise ValueError('Geçersiz Ollama model kataloğu')
-    try:running=ollama_running_models(base)
+    check()
+    try:running=ollama_running_models(base,check=check)
     except Exception:running=set()
+    check()
     result=[]
     for row in models:
         if not isinstance(row,dict):continue
@@ -240,14 +244,15 @@ def ollama_catalog(base='http://127.0.0.1:11434'):
     return result
 
 
-def chatgpt_catalog(auth_directory=None):
+def chatgpt_catalog(auth_directory=None, *, check=lambda:None):
     """Read live authenticated ChatGPT OAuth models without exposing credentials."""
     from rea_chatgpt import ChatGPTStore, AUTH_DIR
     from rea_model_capabilities import enrich_profile
     directory=Path(auth_directory) if auth_directory is not None else Path(AUTH_DIR)
     store=ChatGPTStore(directory)
+    check()
     binding=store.binding()
-    models=store.models(binding)
+    models=store.models(binding,check=check)
     result=[]
     for row in models:
         slug=row['slug']
@@ -900,15 +905,15 @@ def test_model_connection(profile, *, target_sha256=None, transfer=None, allow_o
           {'role':'user','content':json.dumps(dict(target_sha256=sha,goal='Connection readiness test',
               role='planner',instruction='Return ready=true.',evidence=[]))}]
     try:
-        if is_api_probe:
+        check()
+        if is_api_probe or prov in ('chatgpt','gemini','antigravity'):
             prep=adapter.prepare(check=check)
-        elif prov in ('chatgpt','gemini','antigravity'):
-            prep=adapter.prepare()
         elif prov=='ollama':
             tags=adapter.request('/api/tags',None,timeout=10)['models']
             if not any(x.get('name')==p['model'] or x.get('model')==p['model'] for x in tags):
                 return dict(ok=False,provider=prov,model=p['model'],state='not_installed',
                             reason='Ollama modeli kurulu değil (otomatik indirme kapalı): '+p['model'])
+            check()
             running=ollama_running_models(p['base'])
             if p['model'] not in running and not allow_ollama_load:
                 return dict(ok=False,provider=prov,model=p['model'],state='not_loaded',
@@ -920,7 +925,7 @@ def test_model_connection(profile, *, target_sha256=None, transfer=None, allow_o
                 return dict(ok=False,provider=prov,model=p['model'],state='not_loaded',
                             reason='LM Studio modeli yüklü değil (otomatik yükleme kapalı): '+p['model'])
             prep=dict(state='loaded')
-        res=adapter.complete(msgs,schema,timeout=45,**({'check': check} if is_api_probe else {}))
+        res=adapter.complete(msgs,schema,timeout=45,check=check)
         ok=res.get('value')=={'ready':True}
         out=dict(ok=ok,provider=prov,model=res.get('model',p['model']),state='verified' if ok else 'invalid_output',
                  elapsed=res.get('elapsed'),usage=res.get('usage') or {},prepare=prep)

@@ -187,8 +187,10 @@ class ChatGPTStore:
             if self._binding(self._read(),binding['account_id'])!=binding:
                 raise RecoveryRequired('ChatGPT account/client/resource identity changed')
 
-    def models(self,binding):
-        data=https_json(RESOURCE+'/models',token=self.token(binding['account_id'],expected=binding))
+    def models(self,binding,*,check=lambda:None):
+        token=self.token(binding['account_id'],expected=binding,check=check)
+        check()
+        data=https_json(RESOURCE+'/models',token=token)
         rows=data.get('models')
         if not isinstance(rows,list) or len(rows)>256:raise ValueError('ChatGPT model kataloğu geçersiz.')
         visible=[m for m in rows if isinstance(m,dict) and m.get('visibility')=='list']
@@ -198,8 +200,9 @@ class ChatGPTStore:
         self.assert_binding(binding)
         return visible
 
-    def token(self,account_id=None,*,expected=None):
+    def token(self,account_id=None,*,expected=None,check=lambda:None):
         with self.locked():
+            check()
             d=self._read();key=account_id or d.get('active');a=d['accounts'].get(key,{})
             if expected is not None and self._binding(d,key)!=expected:
                 from rea_task_store import RecoveryRequired
@@ -208,6 +211,7 @@ class ChatGPTStore:
             if not PLAN_SCOPES<=set(a.get('scopes',[])):raise ValueError('ChatGPT plan kullanım izni verilmedi; yeniden giriş yapıp izin verin.')
             if a.get('expires_at',0)<time.time()+60:
                 if not a.get('refresh_token'):raise ValueError('ChatGPT oturumu sona erdi; yeniden giriş yapın.')
+                check()
                 t=https_json(ISSUER+'/api/accounts/oauth/token',{'grant_type':'refresh_token','client_id':a['client_id'],
                     'refresh_token':a['refresh_token'],'resource':RESOURCE},form=True)
                 if not t.get('access_token') or not t.get('refresh_token') or t.get('token_type','').lower()!='bearer':raise ValueError('ChatGPT yenileme yanıtı eksik; eski kayıt korundu.')

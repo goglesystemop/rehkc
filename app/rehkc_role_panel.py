@@ -47,6 +47,7 @@ class CatalogueWorker(QThread):
         self.ok=False
         self.error=''
     def run(self):
+        if self.isInterruptionRequested():return
         try:
             entries=local_catalog(self.base)
             self.ok=True
@@ -62,21 +63,32 @@ class OllamaCatalogueWorker(QThread):
     result=pyqtSignal(list,str)
     def __init__(self,base):super().__init__();self.base=base
     def run(self):
-        try:self.result.emit(ollama_catalog(self.base),'Ollama kurulu modeller listelendi; inference yapılmadı.')
+        if self.isInterruptionRequested():return
+        try:self.result.emit(ollama_catalog(self.base,check=self._check_cancelled),'Ollama kurulu modeller listelendi; inference yapılmadı.')
         except Exception as exc:self.result.emit([],'Ollama katalog hatası: '+str(exc)[:300])
+
+    def _check_cancelled(self):
+        if self.isInterruptionRequested():
+            raise RuntimeError('Ollama katalog yenilemesi iptal edildi.')
 
 
 class ChatGPTCatalogueWorker(QThread):
     result=pyqtSignal(list,str)
     def __init__(self,auth_directory):super().__init__();self.auth_directory=auth_directory
     def run(self):
-        try:self.result.emit(chatgpt_catalog(self.auth_directory),'ChatGPT OAuth modelleri listelendi (token gösterilmedi; inference yapılmadı).')
+        if self.isInterruptionRequested():return
+        try:self.result.emit(chatgpt_catalog(self.auth_directory,check=self._check_cancelled),'ChatGPT OAuth modelleri listelendi (token gösterilmedi; inference yapılmadı).')
         except Exception as exc:self.result.emit([],'ChatGPT OAuth katalog hatası: '+str(exc)[:300])
+
+    def _check_cancelled(self):
+        if self.isInterruptionRequested():
+            raise RuntimeError('ChatGPT katalog yenilemesi iptal edildi.')
 
 
 class GeminiCatalogueWorker(QThread):
     result=pyqtSignal(list,str)
     def run(self):
+        if self.isInterruptionRequested():return
         try:self.result.emit(gemini_catalog(),'Gemini REST API modelleri listelendi.')
         except Exception as exc:self.result.emit([],'Gemini API kullanılamıyor: '+str(exc)[:300])
 
@@ -87,12 +99,14 @@ class AntigravityCatalogueWorker(QThread):
         super().__init__()
         self.expected_account=copy.deepcopy(expected_account) if expected_account is not None else None
     def run(self):
+        if self.isInterruptionRequested():return
         import rea_antigravity_adapter as _ag
         try:
             if _ag.list_models is _ag._REAL_LIST_MODELS:
                 info=_ag.probe_health(
                     _ag.ACCOUNT_VERIFIED_BRIDGE,
                     expected_account=self.expected_account,
+                    check=self._check_cancelled,
                 )
                 st=info.get('status','cli_error')
                 raw_models=info.get('models') if isinstance(info.get('models'),dict) else {}
@@ -231,6 +245,10 @@ class AntigravityCatalogueWorker(QThread):
                 msg='Antigravity katalog hatası: '+str(exc)[:300]
             self.result.emit([],msg,state)
 
+    def _check_cancelled(self):
+        if self.isInterruptionRequested():
+            raise RuntimeError('Antigravity katalog yenilemesi iptal edildi.')
+
 
 class AntigravityHealthWorker(QThread):
     result=pyqtSignal(dict)
@@ -238,9 +256,11 @@ class AntigravityHealthWorker(QThread):
         super().__init__()
         self.expected_account=copy.deepcopy(expected_account) if expected_account is not None else None
     def run(self):
+        if self.isInterruptionRequested():return
         from rea_antigravity_adapter import ACCOUNT_VERIFIED_BRIDGE, probe_health
         try:
-            info=probe_health(ACCOUNT_VERIFIED_BRIDGE, expected_account=self.expected_account)
+            info=probe_health(ACCOUNT_VERIFIED_BRIDGE, expected_account=self.expected_account,
+                              check=self._check_cancelled)
             self.result.emit(info)
         except Exception as exc:
             self.result.emit(dict(
@@ -251,6 +271,10 @@ class AntigravityHealthWorker(QThread):
                 diagnostic=str(exc)[:260],
                 error=str(exc)[:260],
             ))
+
+    def _check_cancelled(self):
+        if self.isInterruptionRequested():
+            raise RuntimeError('Antigravity sağlık kontrolü iptal edildi.')
 
 
 class AntigravityLoginLaunchWorker(QThread):
@@ -313,13 +337,18 @@ class ConnectionTestWorker(QThread):
     result=pyqtSignal(list)
     def __init__(self,profiles,transfer,allow_ollama_load=False,api_runtime_context=None):
         super().__init__();self.profiles=profiles;self.transfer=transfer;self.allow_ollama_load=allow_ollama_load
+        self._cancel_requested=threading.Event()
         if api_runtime_context is None:
             from rea_api_provider_runtime import current_api_provider_runtime_context
             api_runtime_context=current_api_provider_runtime_context()
         self._api_runtime_context=api_runtime_context
 
+    def request_cancel(self):
+        self._cancel_requested.set()
+        self.requestInterruption()
+
     def _check_cancelled(self):
-        if self.isInterruptionRequested():
+        if self._cancel_requested.is_set() or self.isInterruptionRequested():
             raise RuntimeError('Bağlantı testi iptal edildi.')
 
     def run(self):
@@ -329,13 +358,13 @@ class ConnectionTestWorker(QThread):
         outcomes=[]
         with ctx_mgr:
             for label,profile in self.profiles:
-                if self.isInterruptionRequested():
+                if self._cancel_requested.is_set() or self.isInterruptionRequested():
                     return
                 res=test_model_connection(profile,transfer=self.transfer,allow_ollama_load=self.allow_ollama_load,
                                           check=self._check_cancelled)
                 res['slot']=label
                 outcomes.append(res)
-        if not self.isInterruptionRequested():
+        if not self._cancel_requested.is_set() and not self.isInterruptionRequested():
             self.result.emit(outcomes)
 
 
@@ -360,6 +389,8 @@ class RolePanel(QGroupBox):
         self.role_fallback_preferences={r:[] for r in ('planner','analyst','analyst-review','critic')}
         self._lab_context=None
         self._closed=False
+        self._activity_generation=0
+        self._owned_workers=set()
         self._lmstudio_request_seq=0
         self._lmstudio_worker=None
         self._lmstudio_worker_seq=0
@@ -943,8 +974,7 @@ class RolePanel(QGroupBox):
         self._update_notice('Resmi agy CLI aktif oturumu doğrulanıyor (0 faturalandırılabilir çağrı)…')
         w=AntigravityHealthWorker(expected_account=exp)
         self._antigravity_health_worker=w
-        _workers.add(w)
-        w.finished.connect(lambda worker=w:_workers.discard(worker))
+        self._track_worker(w)
         def _done(res):
             if self._closed or self.locked or seq!=self._antigravity_state_seq:
                 return
@@ -1098,10 +1128,9 @@ class RolePanel(QGroupBox):
             )
             active_op['worker']=w
             self._antigravity_login_worker=w
-            _workers.add(w)
+            self._track_worker(w)
 
             def _on_worker_finished(worker=w):
-                _workers.discard(worker)
                 if not dlg_closed[0] and active_op.get('worker') is worker:
                     # Only re-enable launch_btn once worker has truly exited and cleaned up.
                     if active_op.get('timed_out'):
@@ -1490,8 +1519,7 @@ class RolePanel(QGroupBox):
             probe_status.setText('Resmî agy CLI sağlık & katalog kontrolü çalışıyor (0 faturalandırılabilir çağrı)…')
             w=AntigravityHealthWorker(expected_account=self.selected_antigravity_account())
             self._antigravity_health_worker=w
-            _workers.add(w)
-            w.finished.connect(lambda worker=w:_workers.discard(worker))
+            self._track_worker(w)
             def _done(res):
                 if self._closed or self.locked or seq!=self._antigravity_state_seq:
                     return
@@ -1948,17 +1976,39 @@ class RolePanel(QGroupBox):
         self._lmstudio_request_seq+=1
         self._lmstudio_state=None
 
+    def _track_worker(self,worker):
+        worker.activity_generation=self._activity_generation
+        owned=self._owned_workers
+        owned.add(worker)
+        _workers.add(worker)
+
+        def release():
+            owned.discard(worker)
+            _workers.discard(worker)
+
+        worker.finished.connect(release)
+
+    def pending_workers(self):
+        return tuple(worker for worker in self._owned_workers if _worker_running(worker))
+
+    def cancel_pending_actions(self):
+        """Fence pending results without discarding the current selections or catalogue."""
+        self._activity_generation+=1
+        self._lmstudio_request_seq+=1
+        self._bump_antigravity_seq()
+        workers=self.pending_workers()
+        for worker in workers:
+            if isinstance(worker,(ConnectionTestWorker,AntigravityLoginLaunchWorker)):
+                worker.request_cancel()
+            else:
+                worker.requestInterruption()
+        if workers and not self._closed:
+            self._update_notice('Çalışma alanı kapatıldı. Bekleyen işlemlerin sonuçları yoksayılacak.')
+
     def shutdown(self):
         self._closed=True
-        if isinstance(self.worker,ConnectionTestWorker):
-            self.worker.requestInterruption()
-        self._bump_antigravity_seq()
-        if _worker_running(self._antigravity_login_worker):
-            try:
-                self._antigravity_login_worker.request_cancel()
-            except Exception:
-                pass
-        self.invalidate_lmstudio_refresh()
+        self.cancel_pending_actions()
+        self.test_models_button.setEnabled(False)
 
     def closeEvent(self,event):
         if not getattr(self,'_workspace_mode',False):
@@ -2061,8 +2111,7 @@ class RolePanel(QGroupBox):
         self.worker=worker
         self._lmstudio_worker=worker
         self._lmstudio_worker_seq=seq
-        _workers.add(worker)
-        worker.finished.connect(lambda w=worker:_workers.discard(w))
+        self._track_worker(worker)
         worker.result.connect(self._handle_lmstudio_result)
         if auto and not self.catalog:
             self._update_notice('Yüklü LM Studio modelleri salt-okunur kontrol ediliyor…')
@@ -2110,19 +2159,35 @@ class RolePanel(QGroupBox):
             self._lmstudio_post_apply(dict(status='loaded',base=worker.base,matched=match is not None,auto=worker.auto,models=model_names))
 
     def refresh_ollama(self,base=None):
-        if self.locked or _worker_running(self.worker):return
+        if self._closed or self.locked or _worker_running(self.worker):return
         provider,form_base,_=self.primary()
         target_base=base or (form_base if provider=='ollama' else 'http://127.0.0.1:11434')
-        self.catalog={k:e for k,e in self.catalog.items() if e['profile']['provider']!='ollama'}
-        self.worker=OllamaCatalogueWorker(target_base);_workers.add(self.worker);self.worker.finished.connect(lambda w=self.worker:_workers.discard(w));self.worker.result.connect(self._catalogue_result);self.worker.start()
+        self._start_catalogue_worker(OllamaCatalogueWorker(target_base))
 
     def refresh_chatgpt(self):
-        if self.locked or _worker_running(self.worker):return
-        self.worker=ChatGPTCatalogueWorker(self.auth_directory);_workers.add(self.worker);self.worker.finished.connect(lambda w=self.worker:_workers.discard(w));self.worker.result.connect(self._catalogue_result);self.worker.start()
+        if self._closed or self.locked or _worker_running(self.worker):return
+        self._start_catalogue_worker(ChatGPTCatalogueWorker(self.auth_directory))
 
     def refresh_gemini(self):
-        if self.locked or _worker_running(self.worker):return
-        self.worker=GeminiCatalogueWorker();_workers.add(self.worker);self.worker.finished.connect(lambda w=self.worker:_workers.discard(w));self.worker.result.connect(self._catalogue_result);self.worker.start()
+        if self._closed or self.locked or _worker_running(self.worker):return
+        self._start_catalogue_worker(GeminiCatalogueWorker())
+
+    def _start_catalogue_worker(self,worker):
+        self.worker=worker
+        self._track_worker(worker)
+        worker.result.connect(self._on_catalogue_result)
+        worker.start()
+
+    def _accept_worker_result(self,worker):
+        return (not self._closed and not self.locked and worker is self.worker
+                and getattr(worker,'activity_generation',None)==self._activity_generation)
+
+    def _on_catalogue_result(self,entries,message):
+        worker=self.sender()
+        if not self._accept_worker_result(worker):return
+        if isinstance(worker,OllamaCatalogueWorker):
+            self.catalog={key:entry for key,entry in self.catalog.items() if entry['profile']['provider']!='ollama'}
+        self._catalogue_result(entries,message)
 
     def test_connections(self):
         if self._closed or self.locked or _worker_running(self.worker):return
@@ -2183,7 +2248,10 @@ class RolePanel(QGroupBox):
                 + '\n\nÜcret doğabilir. Kullanım ve fatura belirsizdir. Sunucunun tavana uyması garanti edilmez.'
                 + '\n\nBağlantı testi gönderilsin mi?'
             )
-            if not confirm_api_connection_test(self._dialog_parent(self.test_models_button),confirm_text):
+            generation=self._activity_generation
+            confirmed=confirm_api_connection_test(self._dialog_parent(self.test_models_button),confirm_text)
+            if generation!=self._activity_generation:return
+            if not confirmed:
                 self._update_notice('Bağlantı testi iptal edildi (0 harici istek gönderildi).')
                 return
             if self._closed or self.locked or _worker_running(self.worker):return
@@ -2191,12 +2259,12 @@ class RolePanel(QGroupBox):
                 self._update_notice('Bulut veri aktarım izinleri değişti. Bağlantı testi gönderilmedi.')
                 return
         self._update_notice('Seçili birincil modeller ve yedek sırası canlı bağlantı/hazırlık testinden geçiriliyor…')
-        self.worker=ConnectionTestWorker(profiles,transfer,allow_ollama_load=self.allow_ollama_load.isChecked());_workers.add(self.worker)
-        self.worker.finished.connect(lambda w=self.worker:_workers.discard(w))
+        self.worker=ConnectionTestWorker(profiles,transfer,allow_ollama_load=self.allow_ollama_load.isChecked())
+        self._track_worker(self.worker)
         self.worker.result.connect(self._connection_test_result);self.worker.start()
 
     def _connection_test_result(self,outcomes):
-        if self._closed or self.locked:return
+        if not self._accept_worker_result(self.sender()):return
         self.last_connection_tests=list(outcomes)
         lines=[]
         for o in outcomes:
@@ -2219,8 +2287,7 @@ class RolePanel(QGroupBox):
         seq=self._bump_antigravity_seq()
         w=AntigravityCatalogueWorker(expected_account=self.selected_antigravity_account())
         self.worker=w
-        _workers.add(w)
-        w.finished.connect(lambda worker=w:_workers.discard(worker))
+        self._track_worker(w)
         w.result.connect(lambda entries,message,state=None,s=seq:self._antigravity_result(entries,message,state,seq=s))
         w.start()
 
@@ -2607,9 +2674,10 @@ class RolePanel(QGroupBox):
         self.locked=locked
         if locked:
             if isinstance(self.worker,ConnectionTestWorker):
-                self.worker.requestInterruption()
+                self.worker.request_cancel()
             self.invalidate_lmstudio_refresh()
             self._bump_antigravity_seq()
+        self.test_models_button.setEnabled(not locked and not self._closed)
         for w in (self.enabled_box,self.refresh_button,self.ollama_button,self.chatgpt_button,self.gemini_button,self.default_button,self.proof_button,self.antigravity_button,self.antigravity_account_combo,self.antigravity_manage_accounts_button,self.antigravity_verify_account_button,self.antigravity_login_button,self.auth_button,self.role_fallback_button,self.auto_fallback,self.allow_ollama_load,self.goal_grant,self.scope_grant,self.excerpt_grant):w.setEnabled(not locked)
         for combo in self.fallback_slots:combo.setEnabled(not locked)
         for role,row in self.rows.items():

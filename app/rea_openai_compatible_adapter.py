@@ -796,6 +796,7 @@ def sync_account_catalog(
         check=check,
     )
 
+    check()
     if result.ok:
         updated_snap = registry.apply_discovery_snapshot(
             instance_id=inst.instance_id,
@@ -804,6 +805,7 @@ def sync_account_catalog(
             observed_at_utc=result.observed_at_utc,
             catalog_complete=result.catalog_complete,
             expected_revision=snap.revision,
+            check=check,
         )
         return result, updated_snap
 
@@ -814,6 +816,7 @@ def sync_account_catalog(
         error_code=safe_err,
         failed_at_utc=result.observed_at_utc,
         expected_revision=snap.revision,
+        check=check,
     )
     return result, updated_snap
 
