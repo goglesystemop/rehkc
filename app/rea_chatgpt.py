@@ -166,13 +166,52 @@ class ChatGPTStore:
             d=self._read();a=d['accounts'].get(d.get('active'))
             if a:a['welcomed']=True;self._write(d)
 
-    def token(self,account_id=None):
+    def _binding(self, d, account_id):
+        key=account_id or d.get('active');a=d['accounts'].get(key,{})
+        if (not a.get('access_token') or a.get('issuer')!=ISSUER or not a.get('subject')
+                or not a.get('client_id') or a['client_id']=='dynamic_agent_client'
+                or a.get('resource',RESOURCE)!=RESOURCE):
+            raise ValueError('ChatGPT hesap/client/resource kaydı doğrulanamadı.')
+        if not PLAN_SCOPES<=set(a.get('scopes',[])):
+            raise ValueError('ChatGPT plan kullanım izni verilmedi; yeniden giriş yapıp izin verin.')
+        return dict(account_id=key,client_id=a['client_id'],issuer=ISSUER,resource=RESOURCE,
+            host_id=d['host_id'],subject_sha256=hashlib.sha256(a['subject'].encode()).hexdigest())
+
+    def binding(self,account_id=None):
+        """Public immutable registration reference. Never returns credentials."""
+        with self.locked():return self._binding(self._read(),account_id)
+
+    def assert_binding(self,binding):
+        from rea_task_store import RecoveryRequired
         with self.locked():
+            if self._binding(self._read(),binding['account_id'])!=binding:
+                raise RecoveryRequired('ChatGPT account/client/resource identity changed')
+
+    def models(self,binding,*,check=lambda:None):
+        token=self.token(binding['account_id'],expected=binding,check=check)
+        check()
+        data=https_json(RESOURCE+'/models',token=token)
+        rows=data.get('models')
+        if not isinstance(rows,list) or len(rows)>256:raise ValueError('ChatGPT model kataloğu geçersiz.')
+        visible=[m for m in rows if isinstance(m,dict) and m.get('visibility')=='list']
+        if any(not isinstance(m.get('slug'),str) or not isinstance(m.get('display_name'),str) for m in visible):
+            raise ValueError('ChatGPT model kimliği eksik.')
+        if len({m['slug'] for m in visible})!=len(visible):raise ValueError('ChatGPT model kataloğu yineleniyor.')
+        self.assert_binding(binding)
+        return visible
+
+    def token(self,account_id=None,*,expected=None,check=lambda:None):
+        with self.locked():
+            check()
             d=self._read();key=account_id or d.get('active');a=d['accounts'].get(key,{})
+            if expected is not None and self._binding(d,key)!=expected:
+                from rea_task_store import RecoveryRequired
+                raise RecoveryRequired('ChatGPT account/client/resource identity changed')
             if not a.get('access_token'):raise ValueError('Continue with ChatGPT ile giriş yapın.')
             if not PLAN_SCOPES<=set(a.get('scopes',[])):raise ValueError('ChatGPT plan kullanım izni verilmedi; yeniden giriş yapıp izin verin.')
             if a.get('expires_at',0)<time.time()+60:
                 if not a.get('refresh_token'):raise ValueError('ChatGPT oturumu sona erdi; yeniden giriş yapın.')
+                check()
                 t=https_json(ISSUER+'/api/accounts/oauth/token',{'grant_type':'refresh_token','client_id':a['client_id'],
                     'refresh_token':a['refresh_token'],'resource':RESOURCE},form=True)
                 if not t.get('access_token') or not t.get('refresh_token') or t.get('token_type','').lower()!='bearer':raise ValueError('ChatGPT yenileme yanıtı eksik; eski kayıt korundu.')
@@ -304,29 +343,59 @@ def cloud_tools(tools):
         'tools':[{'type':'function',**t['function'],'strict':False} for t in tools]}]
 
 
+def responses_payload(model,messages,tools,native_groups,require_tools):
+    instructions,items=response_input(messages,native_groups)
+    payload={'model':model,'instructions':instructions,'input':items,'store':False,'stream':True,'include':['reasoning.encrypted_content']}
+    if tools:payload.update(tools=cloud_tools(tools),tool_choice='required' if require_tools else 'auto')
+    return payload
+
+
 class ResponsesTransport:
+    def request_body(self,messages,tools,require_tools):
+        return json.dumps(responses_payload(self.model,messages,tools,self.native_groups,require_tools)).encode()
+
+    def connection_for_request(self):
+        return http.client.HTTPSConnection('api.openai.com',timeout=8)
+
     def model_round(self,messages,tools,require_tools=False):
         self.check()
         if hasattr(self,'note_wait'):self.note_wait('ChatGPT oturum doğrulaması',15)
-        token=self.store.token(self.account_id);self.check()
-        instructions,items=response_input(messages,self.native_groups)
-        payload={'model':self.model,'instructions':instructions,'input':items,'store':False,'stream':True,'include':['reasoning.encrypted_content']}
-        if tools:payload.update(tools=cloud_tools(tools),tool_choice='required' if require_tools else 'auto')
+        decision_only=getattr(self,'decision_only',False)
+        if decision_only:
+            token=self.store.token(self.account_id,expected=self.account_binding)
+        else:token=self.store.token(self.account_id)
+        self.check()
+        request_body=self.request_body(messages,tools,require_tools)
         # No API key path, max_output_tokens, temperature, hosted MCP, previous_response_id, or tool_search.
-        conn=http.client.HTTPSConnection('api.openai.com',timeout=8);self.connection=conn
-        text=[];terminal=False;output=[];completed_items={}
+        conn=self.connection_for_request();self.connection=conn
+        text=[];terminal=False;output=[];completed_items={};dispatched=False
         try:
             if hasattr(self,'note_wait'):self.note_wait('ChatGPT bağlantısı',8)
             conn.connect();self.active_socket=conn.sock
             wait_limit=min(90,max(1,self.timeout-(time.monotonic()-self.started)))
             self.active_socket.settimeout(wait_limit)
             if hasattr(self,'note_wait'):self.note_wait('ChatGPT yanıtı / '+self.model[:80],wait_limit)
-            self.check();conn.request('POST','/v1/responses',json.dumps(payload).encode(),{'Authorization':'Bearer '+token,'Content-Type':'application/json','Accept':'text/event-stream'})
+            self.check()
+            if decision_only:
+                self.provider_event(dict(phase='dispatch_started'))
+            dispatched=True
+            conn.request('POST','/v1/responses',request_body,{'Authorization':'Bearer '+token,'Content-Type':'application/json','Accept':'text/event-stream'})
             response=conn.getresponse();self.connection_received.emit('Bağlı' if response.status==200 else 'HTTP '+str(response.status))
+            if decision_only:
+                request_id=response.getheader('x-request-id')
+                self.provider_event(dict(phase='http_response',http_status=response.status,
+                    http_request_id=request_id[:256] if isinstance(request_id,str) else None))
             if response.status!=200:
                 raw=response.read(8192)
                 try:code=json.loads(raw).get('error',{}).get('code','request_failed')
                 except (ValueError,AttributeError):code='request_failed'
+                if decision_only:
+                    from rea_inference import ProviderRejected,InferenceUnresolved
+                    self.provider_event(dict(phase='rejected',error_code=code if isinstance(code,str) and code.replace('_','').isalnum() else 'request_failed',
+                        error_body_shape='error' if b'"error"' in raw else 'nonstandard'))
+                    if response.status>=500:
+                        raise InferenceUnresolved('Provider HTTP 5xx; inference outcome unproven',self.provenance)
+                    raise ProviderRejected('ChatGPT request rejected; no automatic billing/model fallback',self.provenance)
                 raise ValueError(error_message(code,response.status))
             content_type=response.getheader('Content-Type')
             if content_type and 'text/event-stream' not in content_type.lower():raise ValueError('ChatGPT SSE akışı alınamadı.')
@@ -345,7 +414,16 @@ class ResponsesTransport:
                 value='\n'.join(lines);lines=[]
                 if value=='[DONE]':break
                 event=json.loads(value);kind=event.get('type');r=event.get('response',{})
+                if decision_only and isinstance(r,dict) and r.get('id'):
+                    ident=r['id']
+                    if not isinstance(ident,str) or len(ident)>256:raise ValueError('Invalid provider response ID')
+                    old=self.provenance.get('response_id')
+                    if old and old!=ident:raise ValueError('Provider response identity changed within stream')
+                    if old is None:self.provider_event(dict(response_id=ident,phase='streaming'))
                 actual=r.get('model')
+                if decision_only and isinstance(actual,str) and actual and actual!=self.model:
+                    from rea_inference import ProviderRejected
+                    raise ProviderRejected('Provider returned a different model identity',self.provenance)
                 if isinstance(actual,str) and actual:self.actual_model=actual;self.model_received.emit(actual)
                 if kind=='response.output_text.delta':
                     delta=event.get('delta','')
@@ -359,6 +437,8 @@ class ResponsesTransport:
                     completed_items[index]=item
                 elif kind=='response.completed':
                     if r.get('status')!='completed':raise ValueError('ChatGPT yanıtı tamamlanmadı.')
+                    if decision_only:self.provider_event(dict(phase='completed',terminal_event=kind,actual_model=r.get('model')))
+                    if hasattr(self,'capture_response_metadata'):self.capture_response_metadata(r)
                     output=r.get('output',[])
                     if not isinstance(output,list):raise ValueError('ChatGPT çıktı yapısı geçersiz.')
                     if not output and completed_items:
@@ -366,7 +446,16 @@ class ResponsesTransport:
                         output=[completed_items[i] for i in sorted(completed_items)]
                     terminal=True;break
                 elif kind in ('response.failed','response.incomplete','error'):
-                    error=r.get('error') or event.get('error') or {};raise ValueError(error_message(error.get('code',kind) if isinstance(error,dict) else kind))
+                    error=r.get('error') or event.get('error') or {}
+                    if decision_only:
+                        from rea_inference import ProviderRejected,InferenceUnresolved
+                        code=error.get('code',kind) if isinstance(error,dict) else kind
+                        diagnostic={k:str(error[k]).replace(token,'[redacted]')[:2000] for k in ('param','message','type') if isinstance(error,dict) and error.get(k) is not None}
+                        self.provider_event(dict(phase='terminal_failure',terminal_event=kind,error_code=code if isinstance(code,str) and code.replace('_','').isalnum() else kind,
+                            provider_diagnostic=diagnostic))
+                        if kind=='error':raise InferenceUnresolved('Nonterminal provider error; outcome unknown',self.provenance)
+                        raise ProviderRejected('ChatGPT returned '+kind,self.provenance)
+                    raise ValueError(error_message(error.get('code',kind) if isinstance(error,dict) else kind))
             if not terminal:raise ValueError('ChatGPT akışı response.completed olmadan kesildi; araç çağrıları çalıştırılmadı.')
             if not isinstance(output,list):raise ValueError('ChatGPT çıktı yapısı geçersiz.')
             calls=[]
@@ -380,6 +469,17 @@ class ResponsesTransport:
             if len(calls)>4 or len({c['id'] for c in calls})!=len(calls):raise ValueError('ChatGPT araç çağrısı sayısı/kimliği geçersiz.')
             if calls:self.native_groups[calls[0]['id']]=output
             return ''.join(text),calls
+        except Exception as exc:
+            if decision_only:
+                from rea_inference import InferenceUnresolved,InferenceNotSent,ProviderRejected
+                if isinstance(exc,(InferenceUnresolved,ProviderRejected)):raise
+                if dispatched:
+                    if self.provenance.get('terminal_event')=='response.completed':
+                        raise ProviderRejected('Completed response rejected by protocol validation',self.provenance) from exc
+                    raise InferenceUnresolved('Dispatched inference lost before a valid terminal outcome',self.provenance) from exc
+                if isinstance(exc,(OSError,TimeoutError)):
+                    raise InferenceNotSent('Connection failed before inference dispatch') from exc
+            raise
         finally:conn.close();self.connection=None;self.active_socket=None
 
 

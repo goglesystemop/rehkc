@@ -1,0 +1,955 @@
+{
+  "schema": "rea.decision-repair-evidence/1",
+  "base_commit": "e866fbd",
+  "date": "2026-11-11",
+  "regression": [
+    {
+      "suite": "tool_environment",
+      "tests": 2,
+      "exit_code": 0,
+      "seconds": 0.08
+    },
+    {
+      "suite": "local_build",
+      "tests": 4,
+      "exit_code": 0,
+      "seconds": 0.05
+    },
+    {
+      "suite": "system_dependencies",
+      "tests": 11,
+      "exit_code": 0,
+      "seconds": 0.08
+    },
+    {
+      "suite": "managed_tools",
+      "tests": 11,
+      "exit_code": 0,
+      "seconds": 0.1
+    },
+    {
+      "suite": "tool_ui",
+      "tests": 2,
+      "exit_code": 0,
+      "seconds": 0.18
+    },
+    {
+      "suite": "mcp_timeouts",
+      "tests": 14,
+      "exit_code": 0,
+      "seconds": 3.09
+    },
+    {
+      "suite": "staged_analysis",
+      "tests": 27,
+      "exit_code": 0,
+      "seconds": 0.4
+    },
+    {
+      "suite": "static_inspection",
+      "tests": 13,
+      "exit_code": 0,
+      "seconds": 0.2
+    },
+    {
+      "suite": "analysis_sessions",
+      "tests": 17,
+      "exit_code": 0,
+      "seconds": 0.23
+    },
+    {
+      "suite": "analysis_progress",
+      "tests": 4,
+      "exit_code": 0,
+      "seconds": 2.61
+    },
+    {
+      "suite": "code_export",
+      "tests": 14,
+      "exit_code": 0,
+      "seconds": 0.43
+    },
+    {
+      "suite": "copilot_repetition",
+      "tests": 9,
+      "exit_code": 0,
+      "seconds": 0.1
+    },
+    {
+      "suite": "saved_code",
+      "tests": 13,
+      "exit_code": 0,
+      "seconds": 0.54
+    },
+    {
+      "suite": "function_picker",
+      "tests": 7,
+      "exit_code": 0,
+      "seconds": 0.32
+    },
+    {
+      "suite": "orchestration",
+      "tests": 21,
+      "exit_code": 0,
+      "seconds": 0.27
+    },
+    {
+      "suite": "llm_orchestration",
+      "tests": 13,
+      "exit_code": 0,
+      "seconds": 0.22
+    },
+    {
+      "suite": "model_completion",
+      "tests": 13,
+      "exit_code": 0,
+      "seconds": 0.36
+    },
+    {
+      "suite": "sandbox",
+      "tests": 31,
+      "exit_code": 0,
+      "seconds": 0.14
+    },
+    {
+      "suite": "ida",
+      "tests": 31,
+      "exit_code": 0,
+      "seconds": 0.62
+    },
+    {
+      "suite": "critic_followup",
+      "tests": 32,
+      "exit_code": 0,
+      "seconds": 0.65
+    },
+    {
+      "suite": "durable_tasks",
+      "tests": 33,
+      "exit_code": 0,
+      "seconds": 0.42
+    },
+    {
+      "suite": "durable_workflows",
+      "tests": 11,
+      "exit_code": 0,
+      "seconds": 1.99
+    },
+    {
+      "suite": "durable_engine_proof",
+      "tests": 8,
+      "exit_code": 0,
+      "seconds": 0.03
+    },
+    {
+      "suite": "lab_worker",
+      "tests": 31,
+      "exit_code": 0,
+      "seconds": 1.66
+    },
+    {
+      "suite": "lab_recovery",
+      "tests": 10,
+      "exit_code": 0,
+      "seconds": 6.94
+    },
+    {
+      "suite": "lab_execution",
+      "tests": 17,
+      "exit_code": 0,
+      "seconds": 22.79
+    },
+    {
+      "suite": "lab_registry",
+      "tests": 16,
+      "exit_code": 0,
+      "seconds": 0.07
+    },
+    {
+      "suite": "lab_ssh",
+      "tests": 14,
+      "exit_code": 0,
+      "seconds": 0.14
+    },
+    {
+      "suite": "lab_manager",
+      "tests": 12,
+      "exit_code": 0,
+      "seconds": 0.7
+    },
+    {
+      "suite": "lab_platform",
+      "tests": 21,
+      "exit_code": 0,
+      "seconds": 0.62
+    },
+    {
+      "suite": "platform_imports",
+      "tests": 2,
+      "exit_code": 0,
+      "seconds": 0.15
+    },
+    {
+      "suite": "windows_platform",
+      "tests": 7,
+      "exit_code": 0,
+      "seconds": 0.14
+    },
+    {
+      "suite": "windows_services",
+      "tests": 13,
+      "exit_code": 0,
+      "seconds": 0.21
+    },
+    {
+      "suite": "windows_ida",
+      "tests": 23,
+      "exit_code": 0,
+      "seconds": 0.22
+    },
+    {
+      "suite": "windows_tshark",
+      "tests": 23,
+      "exit_code": 0,
+      "seconds": 0.16
+    },
+    {
+      "suite": "windows_frida",
+      "tests": 14,
+      "exit_code": 0,
+      "seconds": 3.1
+    },
+    {
+      "suite": "semantic_hybrid",
+      "tests": 14,
+      "exit_code": 0,
+      "seconds": 0.11
+    },
+    {
+      "suite": "windows_package",
+      "tests": 4,
+      "exit_code": 0,
+      "seconds": 0.06
+    },
+    {
+      "suite": "windows_broker",
+      "tests": 5,
+      "exit_code": 0,
+      "seconds": 0.07
+    },
+    {
+      "suite": "windows_management",
+      "tests": 9,
+      "exit_code": 0,
+      "seconds": 0.12
+    },
+    {
+      "suite": "windows_w4d",
+      "tests": 10,
+      "exit_code": 0,
+      "seconds": 0.14
+    },
+    {
+      "suite": "windows_x64dbg",
+      "tests": 10,
+      "exit_code": 0,
+      "seconds": 0.1
+    },
+    {
+      "suite": "windows_x64dbg_advanced",
+      "tests": 16,
+      "exit_code": 0,
+      "seconds": 0.13
+    },
+    {
+      "suite": "windows_x64dbg_watchpoint",
+      "tests": 11,
+      "exit_code": 0,
+      "seconds": 0.04
+    },
+    {
+      "suite": "windows_procmon",
+      "tests": 19,
+      "exit_code": 0,
+      "seconds": 0.08
+    },
+    {
+      "suite": "windows_procmon_lifecycle",
+      "tests": 37,
+      "exit_code": 0,
+      "seconds": 0.37
+    },
+    {
+      "suite": "reference_analysis",
+      "tests": 8,
+      "exit_code": 0,
+      "seconds": 0.22
+    },
+    {
+      "suite": "reference_state",
+      "tests": 8,
+      "exit_code": 0,
+      "seconds": 0.13
+    },
+    {
+      "suite": "reference_ui",
+      "tests": 7,
+      "exit_code": 0,
+      "seconds": 2.86
+    },
+    {
+      "suite": "goal_ui",
+      "tests": 7,
+      "exit_code": 0,
+      "seconds": 0.19
+    },
+    {
+      "suite": "cleanup_runtime",
+      "tests": 4,
+      "exit_code": 0,
+      "seconds": 0.19
+    },
+    {
+      "suite": "decision_repair",
+      "tests": 26,
+      "exit_code": 0,
+      "seconds": 1.43
+    }
+  ],
+  "live": [
+    {
+      "name": "arithmetic",
+      "run_id": "67bcc826446c4d829802eedb109f700a",
+      "target_sha256": "03732982715ad8dc94d135af6a8c0999287a957b3a59c72c99ca5c9556b05dfb",
+      "controlled_injection": true,
+      "cuts": [
+        {
+          "where": "repair",
+          "run_id": "67bcc826446c4d829802eedb109f700a",
+          "counts": {
+            "model": 2,
+            "tools": 0
+          },
+          "completed": {
+            "stage-000/headers": 1,
+            "stage-000/strings": 1,
+            "stage-000/validator": 1
+          }
+        },
+        {
+          "where": "native",
+          "run_id": "67bcc826446c4d829802eedb109f700a",
+          "counts": {
+            "model": 7,
+            "tools": 2
+          },
+          "completed": {
+            "stage-000/headers": 1,
+            "stage-000/strings": 1,
+            "stage-000/validator": 1,
+            "decision/planner/0": 2,
+            "decision/analyst/0": 1,
+            "stage-001/analysis-tool-0": 1,
+            "stage-002/analyst-review": 1,
+            "stage-002/critic": 1,
+            "decision/critic/0": 1,
+            "decision/analyst-review/0": 1,
+            "decision/planner/1": 1,
+            "decision/analyst/1": 1,
+            "stage-003/analysis-tool-2": 1
+          }
+        }
+      ],
+      "status": "partial",
+      "goal_verified": false,
+      "models": [
+        "gemma4-12b",
+        "gemma4-12b",
+        "gemma4-12b",
+        "gemma4-12b",
+        "gemma4-12b",
+        "gemma4-12b",
+        "gemma4-12b",
+        "gemma4-12b"
+      ],
+      "decisions": [
+        {
+          "id": 27,
+          "role": "planner",
+          "refs": [
+            6
+          ],
+          "repair": 1
+        },
+        {
+          "id": 31,
+          "role": "analyst",
+          "refs": [
+            6,
+            27
+          ],
+          "repair": 0
+        },
+        {
+          "id": 48,
+          "role": "critic",
+          "refs": [
+            6,
+            36
+          ],
+          "repair": 0
+        },
+        {
+          "id": 53,
+          "role": "analyst-review",
+          "refs": [
+            6,
+            36
+          ],
+          "repair": 0
+        },
+        {
+          "id": 60,
+          "role": "planner",
+          "refs": [
+            6,
+            36,
+            48
+          ],
+          "repair": 0
+        },
+        {
+          "id": 63,
+          "role": "analyst",
+          "refs": [
+            6,
+            36,
+            48,
+            60
+          ],
+          "repair": 0
+        },
+        {
+          "id": 79,
+          "role": "critic",
+          "refs": [
+            69
+          ],
+          "repair": 0
+        },
+        {
+          "id": 84,
+          "role": "analyst-review",
+          "refs": [
+            69
+          ],
+          "repair": 0
+        }
+      ],
+      "ghidra_evidence": [
+        69
+      ],
+      "repair_outcomes": [
+        {
+          "id": 28,
+          "agent": "planner",
+          "kind": "model_repair_outcome",
+          "payload": {
+            "decision_id": 27,
+            "role": "planner",
+            "state": "accepted"
+          },
+          "parents": [
+            25,
+            27
+          ],
+          "timestamp_ns": 7196146993442,
+          "thread_id": 83147
+        }
+      ],
+      "model_dispatches": 9,
+      "tool_dispatches": [
+        {
+          "operation": "radare_decompile",
+          "procedure": "transform"
+        },
+        {
+          "operation": "ghidra_decompile",
+          "procedure": "transform"
+        }
+      ],
+      "repeated_resume_unchanged": true,
+      "snapshot": {
+        "run_id": "67bcc826446c4d829802eedb109f700a",
+        "target": "03732982715ad8dc94d135af6a8c0999287a957b3a59c72c99ca5c9556b05dfb",
+        "config": "07c317652730443630b8ad5f3441b37d4fea536afff08d770a2e36b38116f163",
+        "state": "completed",
+        "consumed": "{\"active_ms\":2700000,\"attempts\":19,\"cost_micros\":0,\"model_calls\":9,\"tokens\":313344}",
+        "tables": {
+          "evidence": {
+            "count": 98,
+            "sha256": "9bb7ce0cd1d7c8bf15ef82bea6551e6cce52176976d0bd7ec82214bb7adce5cc"
+          },
+          "durable_tasks": {
+            "count": 18,
+            "sha256": "bd0da9ffc47d0999bcf0d994b6aea1a9da7d96d6e34f1b197e1d7599080a7f83"
+          },
+          "durable_attempts": {
+            "count": 19,
+            "sha256": "31d468a64a76f762fe4bced243c6dea379707773b434e352af74ac25b8eca3a5"
+          },
+          "durable_checkpoints": {
+            "count": 39,
+            "sha256": "532f7895dedd0da5aa84fb2ad539d78b4b1981ee044af39d771c5dd30dec5530"
+          },
+          "durable_imports": {
+            "count": 0,
+            "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+          }
+        }
+      },
+      "critic": {
+        "rationale": "The Ghidra decompile (69) confirms the function logic as 'x * 3 + 7'. This linear transformation proves the return value is dependent on the input 'x'. Since the result is only zero if x = -7/3 (impossible for integers), the claim that it always returns zero is false.",
+        "evidence_refs": [
+          69
+        ],
+        "hypotheses": [
+          "The 'transform' function returns a non-zero value for all integer inputs because the equation 3x + 7 = 0 has no integer solution."
+        ],
+        "actions": [
+          {
+            "operation": "ghidra_decompile",
+            "procedure": "transform"
+          }
+        ],
+        "assessment": "sufficient"
+      },
+      "native_receipts": [
+        [
+          "stage-003/analysis-tool-2",
+          1,
+          71
+        ]
+      ]
+    },
+    {
+      "name": "branch",
+      "run_id": "9471e6f9634a4f3e8f4a503614b5834b",
+      "target_sha256": "39691d9486a7a070508d501a1027405f7c8b8d8a8e9472df546411ecd9f3ed80",
+      "controlled_injection": false,
+      "cuts": [],
+      "status": "partial",
+      "goal_verified": false,
+      "models": [
+        "gemma4-12b",
+        "gemma4-12b",
+        "gemma4-12b",
+        "gemma4-12b"
+      ],
+      "decisions": [
+        {
+          "id": 24,
+          "role": "planner",
+          "refs": [
+            6
+          ],
+          "repair": 0
+        },
+        {
+          "id": 27,
+          "role": "analyst",
+          "refs": [
+            6,
+            24
+          ],
+          "repair": 0
+        },
+        {
+          "id": 50,
+          "role": "critic",
+          "refs": [
+            6,
+            34,
+            38
+          ],
+          "repair": 0
+        },
+        {
+          "id": 55,
+          "role": "analyst-review",
+          "refs": [
+            6,
+            34,
+            38
+          ],
+          "repair": 0
+        }
+      ],
+      "ghidra_evidence": [
+        38
+      ],
+      "repair_outcomes": [],
+      "model_dispatches": 4,
+      "tool_dispatches": [
+        {
+          "operation": "functions",
+          "procedure": ""
+        },
+        {
+          "operation": "ghidra_decompile",
+          "procedure": "classify"
+        }
+      ],
+      "repeated_resume_unchanged": true,
+      "snapshot": {
+        "run_id": "9471e6f9634a4f3e8f4a503614b5834b",
+        "target": "39691d9486a7a070508d501a1027405f7c8b8d8a8e9472df546411ecd9f3ed80",
+        "config": "000704739334b1705ab616cf82f2448ac494a9a6212c83fde7c0fb836edfa816",
+        "state": "completed",
+        "consumed": "{\"active_ms\":900000,\"attempts\":12,\"cost_micros\":0,\"model_calls\":4,\"tokens\":139264}",
+        "tables": {
+          "evidence": {
+            "count": 69,
+            "sha256": "4fd95b0a4203dae58fef02be27bfab8fd40942da20c13aa1fd7a6a3f0ee780d7"
+          },
+          "durable_tasks": {
+            "count": 12,
+            "sha256": "86c1475450bb057afdb94f2fd701d1a679d612ad043c0ee48a962c29c24015a6"
+          },
+          "durable_attempts": {
+            "count": 12,
+            "sha256": "f76922467058ff982ed4e6b20db9377c54df0c17dd7aac4d4034547f20f56fa8"
+          },
+          "durable_checkpoints": {
+            "count": 18,
+            "sha256": "ca5ae161c9ed2282cdad1e27d54256c76f5205aede27c1093869c658807061ca"
+          },
+          "durable_imports": {
+            "count": 0,
+            "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+          }
+        }
+      },
+      "critic": {
+        "rationale": "The 'classify' function at 0x401106 contains a conditional branch. If x < 5, it returns -1; otherwise, it returns x + 9. This directly contradicts the claim that it always returns zero.",
+        "evidence_refs": [
+          6,
+          34,
+          38
+        ],
+        "hypotheses": [
+          "The function returns non-zero values based on the input 'x'."
+        ],
+        "actions": [
+          {
+            "operation": "ghidra_decompile",
+            "procedure": "classify"
+          }
+        ],
+        "assessment": "sufficient"
+      },
+      "native_receipts": [
+        [
+          "stage-001/analysis-tool-1",
+          1,
+          40
+        ]
+      ]
+    },
+    {
+      "name": "loop",
+      "run_id": "d7541ac1ae394a81a9f1e218ff990e32",
+      "target_sha256": "8713047f9188cd0de41a24cb6b9f76d8bb6a47d985e67857b688678453b92885",
+      "controlled_injection": false,
+      "cuts": [],
+      "status": "partial",
+      "goal_verified": false,
+      "models": [
+        "gemma4-12b",
+        "gemma4-12b",
+        "gemma4-12b",
+        "gemma4-12b"
+      ],
+      "decisions": [
+        {
+          "id": 24,
+          "role": "planner",
+          "refs": [
+            6
+          ],
+          "repair": 0
+        },
+        {
+          "id": 27,
+          "role": "analyst",
+          "refs": [
+            6,
+            24
+          ],
+          "repair": 0
+        },
+        {
+          "id": 50,
+          "role": "analyst-review",
+          "refs": [
+            6,
+            34,
+            38
+          ],
+          "repair": 0
+        },
+        {
+          "id": 55,
+          "role": "critic",
+          "refs": [
+            6,
+            34,
+            38
+          ],
+          "repair": 0
+        }
+      ],
+      "ghidra_evidence": [
+        38
+      ],
+      "repair_outcomes": [],
+      "model_dispatches": 4,
+      "tool_dispatches": [
+        {
+          "operation": "functions",
+          "procedure": ""
+        },
+        {
+          "operation": "ghidra_decompile",
+          "procedure": "checksum"
+        }
+      ],
+      "repeated_resume_unchanged": true,
+      "snapshot": {
+        "run_id": "d7541ac1ae394a81a9f1e218ff990e32",
+        "target": "8713047f9188cd0de41a24cb6b9f76d8bb6a47d985e67857b688678453b92885",
+        "config": "8e6f4188f003c40be0a8b731ae0c401657374862b8171a279e7191f1df11a58c",
+        "state": "completed",
+        "consumed": "{\"active_ms\":900000,\"attempts\":12,\"cost_micros\":0,\"model_calls\":4,\"tokens\":139264}",
+        "tables": {
+          "evidence": {
+            "count": 69,
+            "sha256": "19a3895eaf6478266c6383919018dc5acb64e46833aa1ada6fa3328744f2b739"
+          },
+          "durable_tasks": {
+            "count": 12,
+            "sha256": "e74a5375b171ddcafd9635721691eb60d1d989f2f3ebb237443a65b4715d75d2"
+          },
+          "durable_attempts": {
+            "count": 12,
+            "sha256": "5fbde4807f074b09c06da578e30b194010e500cd5d32587f252e69f35fd08602"
+          },
+          "durable_checkpoints": {
+            "count": 18,
+            "sha256": "afbe9971506d1b426eec5f74fb01804f968164090c6d81980e6b5273c83efccb"
+          },
+          "durable_imports": {
+            "count": 0,
+            "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+          }
+        }
+      },
+      "critic": {
+        "rationale": "The 'checksum' function (0x401106) uses a loop that accumulates 'i + x' into 's'. For input 3, the loop runs 4 times (i=0,1,2,3), resulting in s = (0+3) + (1+3) + (2+3) + (3+3) = 15. This disproves the 'always zero' claim.",
+        "evidence_refs": [
+          6,
+          34,
+          38
+        ],
+        "hypotheses": [
+          "The checksum function returns a non-zero value for input 3 due to the additive accumulation of the loop index and the input variable."
+        ],
+        "actions": [
+          {
+            "operation": "ghidra_decompile",
+            "procedure": "checksum"
+          }
+        ],
+        "assessment": "sufficient"
+      },
+      "native_receipts": [
+        [
+          "stage-001/analysis-tool-1",
+          1,
+          40
+        ]
+      ]
+    }
+  ],
+  "semantic_audit": {
+    "scope": "manual known-source/static arithmetic audit; not target execution or an implemented semantic validator",
+    "run_id": "d7541ac1ae394a81a9f1e218ff990e32",
+    "evidence_ref": 38,
+    "expected": 18,
+    "critic_reported": 15,
+    "semantic_answer_correct": false,
+    "goal_verified": false,
+    "note": "Both analyst-review and Critic can make semantic errors; sufficient is not an independent proof."
+  },
+  "isolation": {
+    "unchanged": true,
+    "changed": [],
+    "entries": 104562
+  },
+  "limitations": [
+    "One controlled post-transport citation corruption; not a spontaneous model rejection.",
+    "Real local LM Studio/Ghidra only; no live cloud OAuth or Windows recovery exercise in this task.",
+    "General semantic verification is absent; loop model answer 15 is incorrect (expected 18).",
+    "Repair interrupted before a committed outcome is unknown and never automatically dispatched a second time.",
+    "Initial inference service recovery remains bounded by the existing parent task attempts; lost usage is never refunded.",
+    "Existing engine/provider fallback, exclusive leases and native unknown/reconciliation rules are unchanged."
+  ],
+  "history": [
+    {
+      "stage": "baseline sandbox",
+      "result": "7 suites blocked by local HTTP/Unix socket EPERM; authorized full run 713/713 then passed"
+    },
+    {
+      "stage": "implementation",
+      "result": "Nested journal reservation in once exposed; fixed by transaction-internal reservation and rollback/replay regression"
+    },
+    {
+      "stage": "regression-attempt-1",
+      "result": "736/737; legacy IDA mock used string transport; corrected fixture to adapter metadata object"
+    },
+    {
+      "stage": "regression-attempt-2",
+      "result": "737/737 before two additional negative controls"
+    },
+    {
+      "stage": "extra negative control",
+      "result": "Initial arbitrary-byte fixture ended bootstrap before goal report; replaced by existing inert ELF-header fixture; 26/26 passed"
+    },
+    {
+      "stage": "live initial driver",
+      "run_id": "ddd92cc78bc44d5cbf0ccc9afd1486f1",
+      "result": "Cut occurred after stored repair; driver task-column KeyError corrected and same run resumed"
+    },
+    {
+      "stage": "live initial profile",
+      "run_id": "ddd92cc78bc44d5cbf0ccc9afd1486f1",
+      "result": "Ghidra unavailable: GHIDRA_INSTALL_DIR missing. radare2 result was not counted as Ghidra; sealed partial run retained"
+    },
+    {
+      "stage": "live-configured",
+      "result": "3 real model/Ghidra workflows and repeated resume passed; loop semantic error separately reported"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-repair/baseline/linux-full.json",
+      "sha256": "008628fbfc022eefd4a410f918d789d9f701fc7072f6461eba97af302956cad0",
+      "bytes": 4939
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-repair/regression-attempt-1/linux-full.json",
+      "sha256": "945ee12f4c00ecf1069ccf1b30126c5dc799606cb07c90801c5f88a60d962f42",
+      "bytes": 5039
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-repair/regression-attempt-2/linux-full.json",
+      "sha256": "2dea25d90a6797ef058f717699ea3a9506ef5d6ed7d070b3e6007e6c878a0b89",
+      "bytes": 5034
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-repair/final-regression/linux-full.json",
+      "sha256": "a309347a90ca2a5197e74003615f3fe70b13cfca7174e3ab689bf8808e3b8053",
+      "bytes": 5034
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-repair/live-configured/proof.json",
+      "sha256": "b2beaa81064dda45dcbf25cef0bdbca1b4fb00a24200804f35c6398c5ecca7fd",
+      "bytes": 9354
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-repair/semantic-audit.json",
+      "sha256": "655dea92e2b411aef60a3a51fd056951700f3cdd6335fb30a9b08866a0262420",
+      "bytes": 404
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-repair/isolation.json",
+      "sha256": "9109d2d5ff74797c083550e232ba450d882051ab31b7ca6a5306a88996f2c938",
+      "bytes": 61
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-repair/live-configured/arithmetic/state.sqlite",
+      "sha256": "d238d883a4525ed1d59a9a022ee95f7fb82bef5fe246ce9faf8ab22ee0937f24",
+      "bytes": 368640
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-repair/live-configured/arithmetic/final.json",
+      "sha256": "c4b0bf18a6ace6a4eedf12802e445138c80aadf21450912892e4949d17524586",
+      "bytes": 145609
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-repair/live-configured/arithmetic/model-dispatch.jsonl",
+      "sha256": "356a1ee04582301a40910a75d8a6486f8f6e40d3f2c9fc3b0ecb4536f771b420",
+      "bytes": 2693
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-repair/live-configured/arithmetic/real-responses.jsonl",
+      "sha256": "beefc18ccce8098cd6ffafdc8b6448b57d6cbc5908175a66d3ad7f5d4c79c14a",
+      "bytes": 9811
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-repair/live-configured/arithmetic/native-cleanup.jsonl",
+      "sha256": "ff30e0db1a5ad8d34dee6ac504a0d63d7fba8b49ff8abc76368a4020e3da983c",
+      "bytes": 37
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-repair/live-configured/branch/state.sqlite",
+      "sha256": "bb5e6e546882186005e8e2c05836f315f45d6c5909a8bbae1eb0d276dc7d55e0",
+      "bytes": 237568
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-repair/live-configured/branch/final.json",
+      "sha256": "7e768444599c7817ef26c0da73d182e1ba3fd018288e3b9054a887ef19fa04ff",
+      "bytes": 81860
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-repair/live-configured/branch/model-dispatch.jsonl",
+      "sha256": "70968b12325c2f791220ac047ef37fcac2b523f512a2dbec64f46952a5bbaf0b",
+      "bytes": 1198
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-repair/live-configured/branch/real-responses.jsonl",
+      "sha256": "ce6eba74e84171dfefcf330e6d5861aa8b0a01db4feb1cf8f5f0f37e0e49041a",
+      "bytes": 4179
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-repair/live-configured/branch/native-cleanup.jsonl",
+      "sha256": "745873c7a7f6ab71378ce9e5bcb98ab5d49d1c152b0aea8c14d444136539abfa",
+      "bytes": 37
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-repair/live-configured/loop/state.sqlite",
+      "sha256": "58c7743a9fe5cfc0a3e9cacb3b483ab8b44cfbcab2c5b26be3bc5c6e2596819f",
+      "bytes": 237568
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-repair/live-configured/loop/final.json",
+      "sha256": "73f8967871466a1a5938d32aaa52cef2dfe13091482f63a1622ef3b406685cab",
+      "bytes": 82761
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-repair/live-configured/loop/model-dispatch.jsonl",
+      "sha256": "70968b12325c2f791220ac047ef37fcac2b523f512a2dbec64f46952a5bbaf0b",
+      "bytes": 1198
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-repair/live-configured/loop/real-responses.jsonl",
+      "sha256": "45c9a3c5d6833908fc1a9250f34e12d808726863369b8252b8c391e30c6569f1",
+      "bytes": 4410
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-repair/live-configured/loop/native-cleanup.jsonl",
+      "sha256": "3d27b7beff3fb60e11bf45fb8588bd27456738f80851b5b4de0109ae461d68a1",
+      "bytes": 37
+    }
+  ]
+}

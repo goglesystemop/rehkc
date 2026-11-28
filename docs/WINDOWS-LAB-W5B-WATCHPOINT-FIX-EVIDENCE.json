@@ -1,0 +1,2933 @@
+{
+  "schema": "rea.w5br-evidence/1",
+  "base_commit": "09437b5bd7d768bf31c5a78d0cdf8cca956f3883",
+  "branch": "feat/local-orchestration-core",
+  "raw_root": "../orchestration-windows-w5br",
+  "controller_code_identity": "332f19e5d64453be15bfd492e455faae1709b674d383f4c3051e65cdc5a41315",
+  "windows_code_identity": "332f19e5d64453be15bfd492e455faae1709b674d383f4c3051e65cdc5a41315",
+  "diagnosis": {
+    "outcome": "fixed_in_pinned_runtime",
+    "runtime": {
+      "archive_sha256": "985561ea9fbd5e3cc557c9b5868ec608fcf450bfc88f0ac4a7279ded2a9ce7ec",
+      "backend": "x64dbg-headless",
+      "debugger_sha256": "d3ddb8c28e597004049103ddbfefc7cf407b47a873c2929d0ae972c106c84b7c",
+      "files_sha256": "fad11bfbf85d095ddc56974cb0e78c149da2e8cd26b8d6b70feafc74d5952754",
+      "plugins": [],
+      "release": "2026.04.20"
+    },
+    "TitanEngine_commit": "ec7a8b9352c47eb0f8cc63f033d36f705d658743",
+    "explanation": "Settle software breakpoint restore with explicit sti before arming first-read hardware slot; require TF clear.",
+    "private_ResetBPX_observed": false,
+    "post_callback_dr6_observed": 0,
+    "pre_callback_dr6_observed": false,
+    "new_runtime_or_plugin": false
+  },
+  "fixtures": {
+    "compat-v2.exe": "b83449300a01f5b770fa494246c6d3958de92392882ad7eef5ca50396e2a977f",
+    "compat-v3.exe": "63fd8f2dffbc3e4f6aec633cb78ac92b3ad76caed845c60ab9deeaf855b663b9",
+    "compat-v4.exe": "b70fb917a54fdc1e39b12e8ec11d312b5527d312720900e6abda80ecccd69ffe",
+    "fixture-v5.exe": "93ed860e54171631da1285ff730dea22cb5064c4b0c1eb78423a4ae497cdf14c"
+  },
+  "cases": {
+    "v5_write": {
+      "status": "hardware_hit",
+      "production_service_test": false,
+      "foreground_native_worker": true,
+      "document": {
+        "operation_id": "c03b996e0fc0df267f1416a379c94be2f6a943182f341242b23b741289f3f6ec",
+        "run_id": "5d4e41d911ad4cfcb8cdf6a53381fbcd",
+        "task_id": "comparison",
+        "operation": "analysis.x64dbg_watchpoint_comparison",
+        "parameters": {
+          "mode": "write"
+        },
+        "target_sha256": "93ed860e54171631da1285ff730dea22cb5064c4b0c1eb78423a4ae497cdf14c",
+        "machine_id": "52fb2a2620f248078bfaf3595e4098cf",
+        "manifest_sha256": "c78a776fe53a9c621f7d68690bdac943226f75b9b62f688915a1a4e47fcd76ef"
+      },
+      "native_receipt": {
+        "receipt_sha256": "1e5051097bcc64a45a2d2c90865a8953c235c3f3c4e7c6facd1543c6eab02a15",
+        "worker_id": "ffe561d586f04dd2842264e344adba2d",
+        "worker_session": "6b92df3dce67414fbec30462d0049512",
+        "machine_id": "52fb2a2620f248078bfaf3595e4098cf",
+        "artifact": {
+          "bytes": 11175,
+          "sha256": "8e86dcf52a46815af813f0ed5016f2c9ef4de22d35de29dc93541cf31d7f1524",
+          "store": "lab-artifacts/1"
+        },
+        "code_identity": "332f19e5d64453be15bfd492e455faae1709b674d383f4c3051e65cdc5a41315"
+      },
+      "source_observation_ids": [
+        1
+      ],
+      "target_sha256": "93ed860e54171631da1285ff730dea22cb5064c4b0c1eb78423a4ae497cdf14c",
+      "target": {
+        "identity": {
+          "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+          "created_filetime": 134382762583859504,
+          "image_path_sha256": "2536aa8bcea10768711db9aea97a4a821849e0edfa69b8d3860eae857abab8a2",
+          "pid": 804,
+          "schema": "rea.windows-process/1",
+          "session_id": 0,
+          "sid": "S-1-5-21-1379034574-4034323502-3903627102-1001"
+        },
+        "job_id": "2973e6dbc1344891896ecf2c4bd868ab"
+      },
+      "debugger": {
+        "identity": {
+          "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+          "created_filetime": 134382762583933764,
+          "image_path_sha256": "933835c362149975ae9584e699e3e88141957383c039ae6eea6ae9a3f437d768",
+          "pid": 4220,
+          "schema": "rea.windows-process/1",
+          "session_id": 0,
+          "sid": "S-1-5-21-1379034574-4034323502-3903627102-1001"
+        },
+        "job_id": "616fd84ba08e452daed3f7d736b7eabf"
+      },
+      "debugger_sha256": "d3ddb8c28e597004049103ddbfefc7cf407b47a873c2929d0ae972c106c84b7c",
+      "module": {
+        "base": 140695749066752,
+        "cell_rva": 8192
+      },
+      "oracle": 305419896,
+      "cleanup": {
+        "debugger_exit": 0,
+        "debugger_exited": true,
+        "target_exit": 0,
+        "target_exited": true
+      },
+      "hardware_hit_claimed": true,
+      "watchpoint": {
+        "kind": "write",
+        "address": 140695749074944,
+        "bytes": 4,
+        "hits": 1,
+        "thread_id": 1772,
+        "instruction_rva": 4097,
+        "paused_rva": 4107,
+        "instruction_bytes": "c705f50f000078563412",
+        "exception": {
+          "address": 140695749070859,
+          "code": 2147483652,
+          "first_chance": 1
+        },
+        "before": 0,
+        "after": 305419896,
+        "memory_before": {
+          "address": 140695749074944,
+          "bytes": 4,
+          "raw": "00000000",
+          "rva": 8192,
+          "source": "ReadProcessMemory",
+          "target": {
+            "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+            "created_filetime": 134382762583859504,
+            "image_path_sha256": "2536aa8bcea10768711db9aea97a4a821849e0edfa69b8d3860eae857abab8a2",
+            "pid": 804,
+            "schema": "rea.windows-process/1",
+            "session_id": 0,
+            "sid": "S-1-5-21-1379034574-4034323502-3903627102-1001"
+          },
+          "value": 0
+        },
+        "memory_after": {
+          "address": 140695749074944,
+          "bytes": 4,
+          "raw": "78563412",
+          "rva": 8192,
+          "source": "ReadProcessMemory",
+          "target": {
+            "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+            "created_filetime": 134382762583859504,
+            "image_path_sha256": "2536aa8bcea10768711db9aea97a4a821849e0edfa69b8d3860eae857abab8a2",
+            "pid": 804,
+            "schema": "rea.windows-process/1",
+            "session_id": 0,
+            "sid": "S-1-5-21-1379034574-4034323502-3903627102-1001"
+          },
+          "value": 305419896
+        },
+        "contexts": {
+          "context_before": {
+            "dr0": 140695749074944,
+            "dr1": 0,
+            "dr2": 0,
+            "dr3": 0,
+            "dr6": 0,
+            "dr7": 851969,
+            "eflags": 917,
+            "pid": 804,
+            "rax": 0,
+            "rip": 140695749070848,
+            "rsp": 892619193256,
+            "schema": "rea.windows-context-x64/1",
+            "source": "GetThreadContext, no thread context mutation",
+            "target": {
+              "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+              "created_filetime": 134382762583859504,
+              "image_path_sha256": "2536aa8bcea10768711db9aea97a4a821849e0edfa69b8d3860eae857abab8a2",
+              "pid": 804,
+              "schema": "rea.windows-process/1",
+              "session_id": 0,
+              "sid": "S-1-5-21-1379034574-4034323502-3903627102-1001"
+            },
+            "thread_created_filetime": 134382762583859518,
+            "tid": 1772
+          },
+          "context_after": {
+            "dr0": 140695749074944,
+            "dr1": 0,
+            "dr2": 0,
+            "dr3": 0,
+            "dr6": 0,
+            "dr7": 851969,
+            "eflags": 917,
+            "pid": 804,
+            "rax": 0,
+            "rip": 140695749070859,
+            "rsp": 892619193256,
+            "schema": "rea.windows-context-x64/1",
+            "source": "GetThreadContext, no thread context mutation",
+            "target": {
+              "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+              "created_filetime": 134382762583859504,
+              "image_path_sha256": "2536aa8bcea10768711db9aea97a4a821849e0edfa69b8d3860eae857abab8a2",
+              "pid": 804,
+              "schema": "rea.windows-process/1",
+              "session_id": 0,
+              "sid": "S-1-5-21-1379034574-4034323502-3903627102-1001"
+            },
+            "thread_created_filetime": 134382762583859518,
+            "tid": 1772
+          },
+          "context_cleared": {
+            "dr0": 0,
+            "dr1": 0,
+            "dr2": 0,
+            "dr3": 0,
+            "dr6": 0,
+            "dr7": 0,
+            "eflags": 917,
+            "pid": 804,
+            "rax": 0,
+            "rip": 140695749070859,
+            "rsp": 892619193256,
+            "schema": "rea.windows-context-x64/1",
+            "source": "GetThreadContext, no thread context mutation",
+            "target": {
+              "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+              "created_filetime": 134382762583859504,
+              "image_path_sha256": "2536aa8bcea10768711db9aea97a4a821849e0edfa69b8d3860eae857abab8a2",
+              "pid": 804,
+              "schema": "rea.windows-process/1",
+              "session_id": 0,
+              "sid": "S-1-5-21-1379034574-4034323502-3903627102-1001"
+            },
+            "thread_created_filetime": 134382762583859518,
+            "tid": 1772
+          }
+        },
+        "debugger_windows_contexts_equal": true
+      }
+    },
+    "v5_read": {
+      "status": "hardware_hit",
+      "production_service_test": false,
+      "foreground_native_worker": true,
+      "document": {
+        "operation_id": "4b73e7406c5ad4793643f57c88e92de4598e4ac1719cb67e55137eaabae05770",
+        "run_id": "a3e5658fa6c74a87948c1a59e458006c",
+        "task_id": "comparison",
+        "operation": "analysis.x64dbg_watchpoint_comparison",
+        "parameters": {
+          "mode": "read"
+        },
+        "target_sha256": "93ed860e54171631da1285ff730dea22cb5064c4b0c1eb78423a4ae497cdf14c",
+        "machine_id": "99227fb2714b4bf2a5eba0fee2605e06",
+        "manifest_sha256": "896808ff4daea15c08cb54e0d442b80f8eff97eb51c65ca868fb693627cf256c"
+      },
+      "native_receipt": {
+        "receipt_sha256": "6b412bc7acea4f636c9c5b6a34fb02ad23b7723c143dd3199d7f04ce88881078",
+        "worker_id": "7dbc4973734d45bc86f219264014f43c",
+        "worker_session": "3ccc969e71d94f5f9d6628a2998a1247",
+        "machine_id": "99227fb2714b4bf2a5eba0fee2605e06",
+        "artifact": {
+          "bytes": 11291,
+          "sha256": "377b20367fe4d1fffead243bae4c81f01cb35840eec0e559bbe16289a8bcfc54",
+          "store": "lab-artifacts/1"
+        },
+        "code_identity": "332f19e5d64453be15bfd492e455faae1709b674d383f4c3051e65cdc5a41315"
+      },
+      "source_observation_ids": [
+        1
+      ],
+      "target_sha256": "93ed860e54171631da1285ff730dea22cb5064c4b0c1eb78423a4ae497cdf14c",
+      "target": {
+        "identity": {
+          "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+          "created_filetime": 134382764563120439,
+          "image_path_sha256": "96309e324920f19af647e1d96806dad209d2b51f5839ecf017f5b615e6cf4f6a",
+          "pid": 3148,
+          "schema": "rea.windows-process/1",
+          "session_id": 0,
+          "sid": "S-1-5-21-1379034574-4034323502-3903627102-1001"
+        },
+        "job_id": "7e09f0c1596541c199c404b148bffeb3"
+      },
+      "debugger": {
+        "identity": {
+          "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+          "created_filetime": 134382764563194087,
+          "image_path_sha256": "933835c362149975ae9584e699e3e88141957383c039ae6eea6ae9a3f437d768",
+          "pid": 4820,
+          "schema": "rea.windows-process/1",
+          "session_id": 0,
+          "sid": "S-1-5-21-1379034574-4034323502-3903627102-1001"
+        },
+        "job_id": "635d95e7aaa34077b85e1df27fdbba74"
+      },
+      "debugger_sha256": "d3ddb8c28e597004049103ddbfefc7cf407b47a873c2929d0ae972c106c84b7c",
+      "module": {
+        "base": 140699077509120,
+        "cell_rva": 8192
+      },
+      "oracle": 305419896,
+      "cleanup": {
+        "debugger_exit": 0,
+        "debugger_exited": true,
+        "target_exit": 0,
+        "target_exited": true
+      },
+      "hardware_hit_claimed": true,
+      "watchpoint": {
+        "kind": "readwrite",
+        "address": 140699077517312,
+        "bytes": 4,
+        "hits": 1,
+        "thread_id": 4312,
+        "instruction_rva": 4108,
+        "paused_rva": 4114,
+        "instruction_bytes": "8b05ee0f0000",
+        "exception": {
+          "address": 140699077513234,
+          "code": 2147483652,
+          "first_chance": 1
+        },
+        "before": 305419896,
+        "after": 305419896,
+        "memory_before": {
+          "address": 140699077517312,
+          "bytes": 4,
+          "raw": "78563412",
+          "rva": 8192,
+          "source": "ReadProcessMemory",
+          "target": {
+            "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+            "created_filetime": 134382764563120439,
+            "image_path_sha256": "96309e324920f19af647e1d96806dad209d2b51f5839ecf017f5b615e6cf4f6a",
+            "pid": 3148,
+            "schema": "rea.windows-process/1",
+            "session_id": 0,
+            "sid": "S-1-5-21-1379034574-4034323502-3903627102-1001"
+          },
+          "value": 305419896
+        },
+        "memory_after": {
+          "address": 140699077517312,
+          "bytes": 4,
+          "raw": "78563412",
+          "rva": 8192,
+          "source": "ReadProcessMemory",
+          "target": {
+            "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+            "created_filetime": 134382764563120439,
+            "image_path_sha256": "96309e324920f19af647e1d96806dad209d2b51f5839ecf017f5b615e6cf4f6a",
+            "pid": 3148,
+            "schema": "rea.windows-process/1",
+            "session_id": 0,
+            "sid": "S-1-5-21-1379034574-4034323502-3903627102-1001"
+          },
+          "value": 305419896
+        },
+        "contexts": {
+          "context_before": {
+            "dr0": 140699077517312,
+            "dr1": 0,
+            "dr2": 0,
+            "dr3": 0,
+            "dr6": 0,
+            "dr7": 983041,
+            "eflags": 661,
+            "pid": 3148,
+            "rax": 0,
+            "rip": 140699077513228,
+            "rsp": 737450916376,
+            "schema": "rea.windows-context-x64/1",
+            "source": "GetThreadContext, no thread context mutation",
+            "target": {
+              "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+              "created_filetime": 134382764563120439,
+              "image_path_sha256": "96309e324920f19af647e1d96806dad209d2b51f5839ecf017f5b615e6cf4f6a",
+              "pid": 3148,
+              "schema": "rea.windows-process/1",
+              "session_id": 0,
+              "sid": "S-1-5-21-1379034574-4034323502-3903627102-1001"
+            },
+            "thread_created_filetime": 134382764563120451,
+            "tid": 4312
+          },
+          "context_after": {
+            "dr0": 140699077517312,
+            "dr1": 0,
+            "dr2": 0,
+            "dr3": 0,
+            "dr6": 0,
+            "dr7": 983041,
+            "eflags": 917,
+            "pid": 3148,
+            "rax": 305419896,
+            "rip": 140699077513234,
+            "rsp": 737450916376,
+            "schema": "rea.windows-context-x64/1",
+            "source": "GetThreadContext, no thread context mutation",
+            "target": {
+              "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+              "created_filetime": 134382764563120439,
+              "image_path_sha256": "96309e324920f19af647e1d96806dad209d2b51f5839ecf017f5b615e6cf4f6a",
+              "pid": 3148,
+              "schema": "rea.windows-process/1",
+              "session_id": 0,
+              "sid": "S-1-5-21-1379034574-4034323502-3903627102-1001"
+            },
+            "thread_created_filetime": 134382764563120451,
+            "tid": 4312
+          },
+          "context_cleared": {
+            "dr0": 0,
+            "dr1": 0,
+            "dr2": 0,
+            "dr3": 0,
+            "dr6": 0,
+            "dr7": 0,
+            "eflags": 917,
+            "pid": 3148,
+            "rax": 305419896,
+            "rip": 140699077513234,
+            "rsp": 737450916376,
+            "schema": "rea.windows-context-x64/1",
+            "source": "GetThreadContext, no thread context mutation",
+            "target": {
+              "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+              "created_filetime": 134382764563120439,
+              "image_path_sha256": "96309e324920f19af647e1d96806dad209d2b51f5839ecf017f5b615e6cf4f6a",
+              "pid": 3148,
+              "schema": "rea.windows-process/1",
+              "session_id": 0,
+              "sid": "S-1-5-21-1379034574-4034323502-3903627102-1001"
+            },
+            "thread_created_filetime": 134382764563120451,
+            "tid": 4312
+          }
+        },
+        "debugger_windows_contexts_equal": true
+      }
+    },
+    "v5_trace": {
+      "status": "trace_observed",
+      "production_service_test": false,
+      "foreground_native_worker": true,
+      "document": {
+        "operation_id": "bba24710c9db2150fe1c805ecccb4485b6a8523eb41e23ce166453d69575ab58",
+        "run_id": "13f4c09dc8064b3aacff83de23f36d3a",
+        "task_id": "comparison",
+        "operation": "analysis.x64dbg_watchpoint_comparison",
+        "parameters": {
+          "mode": "trace"
+        },
+        "target_sha256": "93ed860e54171631da1285ff730dea22cb5064c4b0c1eb78423a4ae497cdf14c",
+        "machine_id": "24567011ccf1469ab99c38ab18a17284",
+        "manifest_sha256": "88f3d63f8f35029b689f210643e57890a8ff144063beeec13338de0ca3699fcc"
+      },
+      "native_receipt": {
+        "receipt_sha256": "aee00593f1f203b6e296f6e0373e41dc6a07308a48d218dfd0812b0752d36961",
+        "worker_id": "69f10f4c7c6b468ea3109e9e6d385a86",
+        "worker_session": "a7a5343ca3ab403f928bbda69ae1c471",
+        "machine_id": "24567011ccf1469ab99c38ab18a17284",
+        "artifact": {
+          "bytes": 11675,
+          "sha256": "012154a45849ccdeb3752b1c4ecacb3dc5c0c8d564f327fe088cdb65d982fbc8",
+          "store": "lab-artifacts/1"
+        },
+        "code_identity": "332f19e5d64453be15bfd492e455faae1709b674d383f4c3051e65cdc5a41315"
+      },
+      "source_observation_ids": [
+        1
+      ],
+      "target_sha256": "93ed860e54171631da1285ff730dea22cb5064c4b0c1eb78423a4ae497cdf14c",
+      "target": {
+        "identity": {
+          "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+          "created_filetime": 134382762616211563,
+          "image_path_sha256": "7c69cab78a6f1f4bccec636e23ce58d916d4365e70ba2e2e59e795b91a6056e5",
+          "pid": 2640,
+          "schema": "rea.windows-process/1",
+          "session_id": 0,
+          "sid": "S-1-5-21-1379034574-4034323502-3903627102-1001"
+        },
+        "job_id": "1ed84eba287e4a4d9d4d31f227c75fee"
+      },
+      "debugger": {
+        "identity": {
+          "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+          "created_filetime": 134382762616336076,
+          "image_path_sha256": "933835c362149975ae9584e699e3e88141957383c039ae6eea6ae9a3f437d768",
+          "pid": 3240,
+          "schema": "rea.windows-process/1",
+          "session_id": 0,
+          "sid": "S-1-5-21-1379034574-4034323502-3903627102-1001"
+        },
+        "job_id": "236778baf17748fe8ffad0b2b2743780"
+      },
+      "debugger_sha256": "d3ddb8c28e597004049103ddbfefc7cf407b47a873c2929d0ae972c106c84b7c",
+      "module": {
+        "base": 140700761718784,
+        "cell_rva": 8192
+      },
+      "oracle": 305419896,
+      "cleanup": {
+        "debugger_exit": 0,
+        "debugger_exited": true,
+        "target_exit": 0,
+        "target_exited": true
+      },
+      "hardware_hit_claimed": false,
+      "trace": {
+        "count": 5,
+        "artifact": {
+          "bytes": 1996,
+          "sha256": "c5f234df6a3517d998069526005e30512bdfa63609ec23319575d2fc07dcdce4",
+          "store": "sandbox-artifacts/1"
+        },
+        "rvas": [
+          4096,
+          4097,
+          4107,
+          4108,
+          4114
+        ]
+      }
+    },
+    "v5_collision": {
+      "status": "not_observed",
+      "production_service_test": false,
+      "foreground_native_worker": true,
+      "document": {
+        "operation_id": "06b8ccad3e148b8683641beaeebb8c06ea6c996a193977fac1ef422ef79fecb1",
+        "run_id": "cd7ff1b27b5140be9c6d1b1cb1b7ef8d",
+        "task_id": "comparison",
+        "operation": "analysis.x64dbg_watchpoint_comparison",
+        "parameters": {
+          "mode": "collision"
+        },
+        "target_sha256": "93ed860e54171631da1285ff730dea22cb5064c4b0c1eb78423a4ae497cdf14c",
+        "machine_id": "ec7201b3398e43f692f6d9143f3fb804",
+        "manifest_sha256": "626aa8b3d827e5d7ed53f1ad19a76e316cc6e777553f3dc0920173daff9015d1"
+      },
+      "native_receipt": {
+        "receipt_sha256": "11ccb22c679e810b9dcbb29118bdc4f90547d26daa71f9ba0bfbffc9ff1ef66c",
+        "worker_id": "e4035108bc3549359c9f77ada4f453c9",
+        "worker_session": "1a4b6bcbf55243bb92b3c86bdc86319d",
+        "machine_id": "ec7201b3398e43f692f6d9143f3fb804",
+        "artifact": {
+          "bytes": 6715,
+          "sha256": "dd64f1b5306d19b5253cbec0f362fe656ff3b04404639dc0e9b976fc8bbe73b8",
+          "store": "lab-artifacts/1"
+        },
+        "code_identity": "332f19e5d64453be15bfd492e455faae1709b674d383f4c3051e65cdc5a41315"
+      },
+      "source_observation_ids": [
+        1
+      ],
+      "target_sha256": "93ed860e54171631da1285ff730dea22cb5064c4b0c1eb78423a4ae497cdf14c",
+      "target": {
+        "identity": {
+          "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+          "created_filetime": 134382762648703720,
+          "image_path_sha256": "3dc615a7072f45ba685d3b0b7a50123f54f830adb3918184663b8ae3e596c0a3",
+          "pid": 3448,
+          "schema": "rea.windows-process/1",
+          "session_id": 0,
+          "sid": "S-1-5-21-1379034574-4034323502-3903627102-1001"
+        },
+        "job_id": "ef55ffae9f5243bd8f2fee0e626beb9f"
+      },
+      "debugger": {
+        "identity": {
+          "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+          "created_filetime": 134382762648788831,
+          "image_path_sha256": "933835c362149975ae9584e699e3e88141957383c039ae6eea6ae9a3f437d768",
+          "pid": 3752,
+          "schema": "rea.windows-process/1",
+          "session_id": 0,
+          "sid": "S-1-5-21-1379034574-4034323502-3903627102-1001"
+        },
+        "job_id": "001f30be8ac045bb8809c8eaa8d7e08e"
+      },
+      "debugger_sha256": "d3ddb8c28e597004049103ddbfefc7cf407b47a873c2929d0ae972c106c84b7c",
+      "module": {
+        "base": 140697331433472,
+        "cell_rva": 8192
+      },
+      "oracle": 305419896,
+      "cleanup": {
+        "debugger_exit": 0,
+        "debugger_exited": true,
+        "target_exit": 0,
+        "target_exited": true
+      },
+      "hardware_hit_claimed": false,
+      "hits": 0,
+      "context_before": {
+        "dr0": 140697331441664,
+        "dr1": 0,
+        "dr2": 0,
+        "dr3": 0,
+        "dr6": 0,
+        "dr7": 983041,
+        "eflags": 917,
+        "pid": 3448,
+        "rax": 0,
+        "rip": 140697331437580,
+        "rsp": 157645010984,
+        "schema": "rea.windows-context-x64/1",
+        "source": "GetThreadContext, no thread context mutation",
+        "target": {
+          "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+          "created_filetime": 134382762648703720,
+          "image_path_sha256": "3dc615a7072f45ba685d3b0b7a50123f54f830adb3918184663b8ae3e596c0a3",
+          "pid": 3448,
+          "schema": "rea.windows-process/1",
+          "session_id": 0,
+          "sid": "S-1-5-21-1379034574-4034323502-3903627102-1001"
+        },
+        "thread_created_filetime": 134382762648703737,
+        "tid": 2556
+      },
+      "memory_before": {
+        "address": 140697331441664,
+        "bytes": 4,
+        "raw": "78563412",
+        "rva": 8192,
+        "source": "ReadProcessMemory",
+        "target": {
+          "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+          "created_filetime": 134382762648703720,
+          "image_path_sha256": "3dc615a7072f45ba685d3b0b7a50123f54f830adb3918184663b8ae3e596c0a3",
+          "pid": 3448,
+          "schema": "rea.windows-process/1",
+          "session_id": 0,
+          "sid": "S-1-5-21-1379034574-4034323502-3903627102-1001"
+        },
+        "value": 305419896
+      }
+    },
+    "scm_control": {
+      "status": "passed",
+      "production_service_test": true,
+      "run_id": "f4e0d470d4f54515a0e5c186d964cadd",
+      "operation_id": "3adf881bc3d4379dcb020b214574c593cb5a9f5b59beaef7591a0d8ffd4b4f5a",
+      "task": {
+        "id": "debug",
+        "state": "completed",
+        "attempts": 1,
+        "receipt": 13
+      },
+      "cut_event": "x64dbg_read_hit_ready",
+      "cut_sequence": 38,
+      "killed": {
+        "schema": "rea.windows-process/1",
+        "pid": 3056,
+        "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+        "created_filetime": 134382762544437394,
+        "sid": "S-1-5-80-1347684829-3255721326-1046083299-2792878493-2500095190",
+        "session_id": 0,
+        "image_path_sha256": "7eca16d81960e6bab54c080d05daa02315f746546a53be4fe4c10390aefccc70"
+      },
+      "dispatches": 1,
+      "same_executor_session": true,
+      "native_receipt": {
+        "receipt_sha256": "57fd94934ed01c77114f3c08a5009e4aa6c4af849e348c2da714c0ccd65e0088",
+        "worker_id": "dfa541a8531347c180c627a3b8e7ca08",
+        "worker_session": "5f34bc402cae48d59df10dd8af27ef61",
+        "artifact": {
+          "bytes": 661504,
+          "sha256": "26d724cdcb4dd8363b3b6efe055ee54e27f7fffb78fe005bfc507c53bad9392c",
+          "store": "lab-artifacts/1"
+        }
+      },
+      "result": {
+        "target_sha256": "b70fb917a54fdc1e39b12e8ec11d312b5527d312720900e6abda80ecccd69ffe",
+        "target": {
+          "identity": {
+            "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+            "created_filetime": 134382764836103509,
+            "image_path_sha256": "919493c2a1f007afa5cece33a4c1320c27587cda61573ca38791c4ef4e8ecb79",
+            "pid": 804,
+            "schema": "rea.windows-process/1",
+            "session_id": 0,
+            "sid": "S-1-5-80-1470785483-3474972979-2429362485-512279727-50612591"
+          },
+          "job_id": "09d11a7cbbce444293f538621e8ea74a"
+        },
+        "debugger": {
+          "identity": {
+            "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+            "created_filetime": 134382764836305567,
+            "image_path_sha256": "25f5b0c909b1480662f26e06bd117d8e0b8a1a8108c801423967d204b2fe1c9e",
+            "pid": 4024,
+            "schema": "rea.windows-process/1",
+            "session_id": 0,
+            "sid": "S-1-5-80-1470785483-3474972979-2429362485-512279727-50612591"
+          },
+          "job_id": "11959695d91047e0a7950c515c6a10a5"
+        },
+        "module": {
+          "base": 140697703284736,
+          "name": "input.exe",
+          "rva": 4096
+        },
+        "runtime": {
+          "archive_sha256": "985561ea9fbd5e3cc557c9b5868ec608fcf450bfc88f0ac4a7279ded2a9ce7ec",
+          "backend": "x64dbg-headless",
+          "debugger_sha256": "d3ddb8c28e597004049103ddbfefc7cf407b47a873c2929d0ae972c106c84b7c",
+          "files_sha256": "fad11bfbf85d095ddc56974cb0e78c149da2e8cd26b8d6b70feafc74d5952754",
+          "plugins": [],
+          "release": "2026.04.20"
+        },
+        "watchpoints": [
+          {
+            "kind": "write",
+            "address": 140697703292928,
+            "bytes": 4,
+            "hits": 1,
+            "thread_id": 1008,
+            "instruction_rva": 4145,
+            "paused_rva": 4151,
+            "instruction_bytes": "8905c90f0000",
+            "exception": {
+              "address": 140697703288887,
+              "code": 2147483652,
+              "first_chance": 1,
+              "flags": 0
+            },
+            "before": 4294967295,
+            "after": 24,
+            "memory_before": {
+              "address": 140697703292928,
+              "bytes": 4,
+              "raw": "ffffffff",
+              "rva": 8192,
+              "source": "ReadProcessMemory",
+              "target": {
+                "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+                "created_filetime": 134382764836103509,
+                "image_path_sha256": "919493c2a1f007afa5cece33a4c1320c27587cda61573ca38791c4ef4e8ecb79",
+                "pid": 804,
+                "schema": "rea.windows-process/1",
+                "session_id": 0,
+                "sid": "S-1-5-80-1470785483-3474972979-2429362485-512279727-50612591"
+              },
+              "value": 4294967295
+            },
+            "memory_after": {
+              "address": 140697703292928,
+              "bytes": 4,
+              "raw": "18000000",
+              "rva": 8192,
+              "source": "ReadProcessMemory",
+              "target": {
+                "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+                "created_filetime": 134382764836103509,
+                "image_path_sha256": "919493c2a1f007afa5cece33a4c1320c27587cda61573ca38791c4ef4e8ecb79",
+                "pid": 804,
+                "schema": "rea.windows-process/1",
+                "session_id": 0,
+                "sid": "S-1-5-80-1470785483-3474972979-2429362485-512279727-50612591"
+              },
+              "value": 24
+            },
+            "contexts": {
+              "context_before": {
+                "dr0": 140697703292928,
+                "dr1": 0,
+                "dr2": 0,
+                "dr3": 0,
+                "dr6": 0,
+                "dr7": 851969,
+                "eflags": 913,
+                "pid": 804,
+                "rax": 1,
+                "rip": 140697703288832,
+                "rsp": 584834873256,
+                "schema": "rea.windows-context-x64/1",
+                "source": "GetThreadContext, no thread context mutation",
+                "target": {
+                  "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+                  "created_filetime": 134382764836103509,
+                  "image_path_sha256": "919493c2a1f007afa5cece33a4c1320c27587cda61573ca38791c4ef4e8ecb79",
+                  "pid": 804,
+                  "schema": "rea.windows-process/1",
+                  "session_id": 0,
+                  "sid": "S-1-5-80-1470785483-3474972979-2429362485-512279727-50612591"
+                },
+                "thread_created_filetime": 134382764836103522,
+                "tid": 1008
+              },
+              "context_after": {
+                "dr0": 140697703292928,
+                "dr1": 0,
+                "dr2": 0,
+                "dr3": 0,
+                "dr6": 0,
+                "dr7": 851969,
+                "eflags": 772,
+                "pid": 804,
+                "rax": 24,
+                "rip": 140697703288887,
+                "rsp": 584834873160,
+                "schema": "rea.windows-context-x64/1",
+                "source": "GetThreadContext, no thread context mutation",
+                "target": {
+                  "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+                  "created_filetime": 134382764836103509,
+                  "image_path_sha256": "919493c2a1f007afa5cece33a4c1320c27587cda61573ca38791c4ef4e8ecb79",
+                  "pid": 804,
+                  "schema": "rea.windows-process/1",
+                  "session_id": 0,
+                  "sid": "S-1-5-80-1470785483-3474972979-2429362485-512279727-50612591"
+                },
+                "thread_created_filetime": 134382764836103522,
+                "tid": 1008
+              },
+              "context_cleared": {
+                "dr0": 0,
+                "dr1": 0,
+                "dr2": 0,
+                "dr3": 0,
+                "dr6": 0,
+                "dr7": 0,
+                "eflags": 772,
+                "pid": 804,
+                "rax": 24,
+                "rip": 140697703288887,
+                "rsp": 584834873160,
+                "schema": "rea.windows-context-x64/1",
+                "source": "GetThreadContext, no thread context mutation",
+                "target": {
+                  "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+                  "created_filetime": 134382764836103509,
+                  "image_path_sha256": "919493c2a1f007afa5cece33a4c1320c27587cda61573ca38791c4ef4e8ecb79",
+                  "pid": 804,
+                  "schema": "rea.windows-process/1",
+                  "session_id": 0,
+                  "sid": "S-1-5-80-1470785483-3474972979-2429362485-512279727-50612591"
+                },
+                "thread_created_filetime": 134382764836103522,
+                "tid": 1008
+              }
+            },
+            "debugger_windows_contexts_equal": true
+          },
+          {
+            "kind": "readwrite",
+            "address": 140697703292928,
+            "bytes": 4,
+            "hits": 1,
+            "thread_id": 1008,
+            "instruction_rva": 4151,
+            "paused_rva": 4157,
+            "instruction_bytes": "8b05c30f0000",
+            "exception": {
+              "address": 140697703288893,
+              "code": 2147483652,
+              "first_chance": 1,
+              "flags": 0
+            },
+            "before": 35,
+            "after": 35,
+            "memory_before": {
+              "address": 140697703292928,
+              "bytes": 4,
+              "raw": "23000000",
+              "rva": 8192,
+              "source": "ReadProcessMemory",
+              "target": {
+                "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+                "created_filetime": 134382764836103509,
+                "image_path_sha256": "919493c2a1f007afa5cece33a4c1320c27587cda61573ca38791c4ef4e8ecb79",
+                "pid": 804,
+                "schema": "rea.windows-process/1",
+                "session_id": 0,
+                "sid": "S-1-5-80-1470785483-3474972979-2429362485-512279727-50612591"
+              },
+              "value": 35
+            },
+            "memory_after": {
+              "address": 140697703292928,
+              "bytes": 4,
+              "raw": "23000000",
+              "rva": 8192,
+              "source": "ReadProcessMemory",
+              "target": {
+                "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+                "created_filetime": 134382764836103509,
+                "image_path_sha256": "919493c2a1f007afa5cece33a4c1320c27587cda61573ca38791c4ef4e8ecb79",
+                "pid": 804,
+                "schema": "rea.windows-process/1",
+                "session_id": 0,
+                "sid": "S-1-5-80-1470785483-3474972979-2429362485-512279727-50612591"
+              },
+              "value": 35
+            },
+            "contexts": {
+              "context_before": {
+                "dr0": 140697703292928,
+                "dr1": 0,
+                "dr2": 0,
+                "dr3": 0,
+                "dr6": 0,
+                "dr7": 983041,
+                "eflags": 512,
+                "pid": 804,
+                "rax": 35,
+                "rip": 140697703288887,
+                "rsp": 584834873160,
+                "schema": "rea.windows-context-x64/1",
+                "source": "GetThreadContext, no thread context mutation",
+                "target": {
+                  "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+                  "created_filetime": 134382764836103509,
+                  "image_path_sha256": "919493c2a1f007afa5cece33a4c1320c27587cda61573ca38791c4ef4e8ecb79",
+                  "pid": 804,
+                  "schema": "rea.windows-process/1",
+                  "session_id": 0,
+                  "sid": "S-1-5-80-1470785483-3474972979-2429362485-512279727-50612591"
+                },
+                "thread_created_filetime": 134382764836103522,
+                "tid": 1008
+              },
+              "context_after": {
+                "dr0": 140697703292928,
+                "dr1": 0,
+                "dr2": 0,
+                "dr3": 0,
+                "dr6": 0,
+                "dr7": 983041,
+                "eflags": 768,
+                "pid": 804,
+                "rax": 35,
+                "rip": 140697703288893,
+                "rsp": 584834873160,
+                "schema": "rea.windows-context-x64/1",
+                "source": "GetThreadContext, no thread context mutation",
+                "target": {
+                  "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+                  "created_filetime": 134382764836103509,
+                  "image_path_sha256": "919493c2a1f007afa5cece33a4c1320c27587cda61573ca38791c4ef4e8ecb79",
+                  "pid": 804,
+                  "schema": "rea.windows-process/1",
+                  "session_id": 0,
+                  "sid": "S-1-5-80-1470785483-3474972979-2429362485-512279727-50612591"
+                },
+                "thread_created_filetime": 134382764836103522,
+                "tid": 1008
+              },
+              "context_cleared": {
+                "dr0": 0,
+                "dr1": 0,
+                "dr2": 0,
+                "dr3": 0,
+                "dr6": 0,
+                "dr7": 0,
+                "eflags": 768,
+                "pid": 804,
+                "rax": 35,
+                "rip": 140697703288893,
+                "rsp": 584834873160,
+                "schema": "rea.windows-context-x64/1",
+                "source": "GetThreadContext, no thread context mutation",
+                "target": {
+                  "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+                  "created_filetime": 134382764836103509,
+                  "image_path_sha256": "919493c2a1f007afa5cece33a4c1320c27587cda61573ca38791c4ef4e8ecb79",
+                  "pid": 804,
+                  "schema": "rea.windows-process/1",
+                  "session_id": 0,
+                  "sid": "S-1-5-80-1470785483-3474972979-2429362485-512279727-50612591"
+                },
+                "thread_created_filetime": 134382764836103522,
+                "tid": 1008
+              }
+            },
+            "debugger_windows_contexts_equal": true
+          }
+        ],
+        "trace": {
+          "count": 272,
+          "artifact": {
+            "bytes": 14022,
+            "sha256": "4d56e8a04d5b05734e446b94c2a14712cf1b240dfed619498485d080f878af9d",
+            "store": "lab-artifacts/1"
+          },
+          "coverage": {
+            "dropped": 0,
+            "maximum": 320,
+            "reason": "function_return",
+            "scope": "first eval invocation only; one thread",
+            "truncated": false
+          }
+        },
+        "stack_frames": 3,
+        "cleanup": {
+          "breakpoints_cleared": true,
+          "debugger_exit": 0,
+          "debugger_exit_verified": true,
+          "target_exit": 0,
+          "target_exit_verified": true,
+          "watchpoints_cleared": true
+        }
+      },
+      "evidence": [
+        {
+          "id": 1,
+          "kind": "validation"
+        },
+        {
+          "id": 2,
+          "kind": "tool_result"
+        },
+        {
+          "id": 3,
+          "kind": "operation_receipt"
+        },
+        {
+          "id": 4,
+          "kind": "validation"
+        },
+        {
+          "id": 5,
+          "kind": "lab_completion_receipt"
+        },
+        {
+          "id": 6,
+          "kind": "frida_trace_observation"
+        },
+        {
+          "id": 7,
+          "kind": "tool_result"
+        },
+        {
+          "id": 8,
+          "kind": "operation_receipt"
+        },
+        {
+          "id": 9,
+          "kind": "validation"
+        },
+        {
+          "id": 10,
+          "kind": "lab_completion_receipt"
+        },
+        {
+          "id": 11,
+          "kind": "x64dbg_behavior_observation"
+        },
+        {
+          "id": 12,
+          "kind": "tool_result"
+        },
+        {
+          "id": 13,
+          "kind": "operation_receipt"
+        },
+        {
+          "id": 14,
+          "kind": "debug_function_correlation"
+        },
+        {
+          "id": 15,
+          "kind": "debug_counterexample"
+        },
+        {
+          "id": 16,
+          "kind": "operation_receipt"
+        }
+      ],
+      "correlation_ref": 14,
+      "repeat_resumes": 2,
+      "sqlite_unchanged": true,
+      "sqlite_after": {
+        "run_id": "f4e0d470d4f54515a0e5c186d964cadd",
+        "target": "b70fb917a54fdc1e39b12e8ec11d312b5527d312720900e6abda80ecccd69ffe",
+        "config": "7b0b96c63ad33e886cd74e63fb9040b5388e0ab2be494528d9e65b51c710cf9f",
+        "state": "completed",
+        "consumed": "{\"active_ms\":420000,\"attempts\":4,\"cost_micros\":0,\"model_calls\":0,\"tokens\":0}",
+        "tables": {
+          "evidence": {
+            "count": 16,
+            "sha256": "cbe5a7889f06e7e162de86392e4a37ea8ab62e526ce0d1bbb83b6946e0f27370"
+          },
+          "durable_tasks": {
+            "count": 4,
+            "sha256": "7a6733406d449b10842983cce8714ce23ff9896a5944bd6a447325b781900b52"
+          },
+          "durable_attempts": {
+            "count": 4,
+            "sha256": "6fa52a8065bfb124238f087ae3a5aebb891b42837df0c280ba573f1c29a845f0"
+          },
+          "durable_checkpoints": {
+            "count": 0,
+            "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+          },
+          "durable_imports": {
+            "count": 2,
+            "sha256": "2dffc6d8cd120844c57dea5a000e5b1f0b4b1e9db122cc51196d71a5718eccc6"
+          }
+        }
+      },
+      "native_checks": [
+        "56b9b93a4667b3ff818b3cb9e95ac42a6a1e4fa73ce4ee91a10f7dcd725dbe1d",
+        "56b9b93a4667b3ff818b3cb9e95ac42a6a1e4fa73ce4ee91a10f7dcd725dbe1d"
+      ]
+    },
+    "scm_debugger": {
+      "status": "passed",
+      "production_service_test": true,
+      "run_id": "31ab25e9f549456293916834ded9f1e6",
+      "old_operation_id": "88002027d20c6d36da660312507588672f300469fcd3821e058d89e122d33a39",
+      "old_task": {
+        "id": "debug",
+        "state": "unknown",
+        "attempts": 1,
+        "receipt": null
+      },
+      "old_state": "unknown",
+      "old_receipt_sha256": null,
+      "old_worker_session": "5f34bc402cae48d59df10dd8af27ef61",
+      "cut_event": "x64dbg_read_hit_ready",
+      "cut_sequence": 65,
+      "admission_rejection": "RecoveryRequired: Lab rejected operation: RecoveryRequired: Native resource reserved by unknown operation",
+      "wrong_release_rejection": "RecoveryRequired: Lab rejected operation: RecoveryRequired: Ownership proof changed or wrong release request",
+      "release_proof_sha256": "1ab5ca529b18eae50b3aed1cd3eed2e81a3ec58be8a4a1ba0bc589464479986f",
+      "release_fence": 2,
+      "native_release_proof": [
+        {
+          "closed_by_current_executor": true,
+          "executor": {
+            "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+            "created_filetime": 134382762285568768,
+            "image_path_sha256": "7eca16d81960e6bab54c080d05daa02315f746546a53be4fe4c10390aefccc70",
+            "pid": 2132,
+            "schema": "rea.windows-process/1",
+            "session_id": 0,
+            "sid": "S-1-5-80-1470785483-3474972979-2429362485-512279727-50612591"
+          },
+          "executor_exited": false,
+          "identity": {
+            "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+            "created_filetime": 134382765738578882,
+            "image_path_sha256": "919493c2a1f007afa5cece33a4c1320c27587cda61573ca38791c4ef4e8ecb79",
+            "pid": 2220,
+            "schema": "rea.windows-process/1",
+            "session_id": 0,
+            "sid": "S-1-5-80-1470785483-3474972979-2429362485-512279727-50612591"
+          },
+          "job_absent": true,
+          "job_id": "4fa184da059649889d9ce74febafb118",
+          "job_name": "Local\\REA-debug-d70758f36d7d4c3cbf3d293be5aa1ecf",
+          "process_exited": true,
+          "role": "target"
+        },
+        {
+          "closed_by_current_executor": true,
+          "executor": {
+            "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+            "created_filetime": 134382762285568768,
+            "image_path_sha256": "7eca16d81960e6bab54c080d05daa02315f746546a53be4fe4c10390aefccc70",
+            "pid": 2132,
+            "schema": "rea.windows-process/1",
+            "session_id": 0,
+            "sid": "S-1-5-80-1470785483-3474972979-2429362485-512279727-50612591"
+          },
+          "executor_exited": false,
+          "identity": {
+            "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+            "created_filetime": 134382765738877553,
+            "image_path_sha256": "25f5b0c909b1480662f26e06bd117d8e0b8a1a8108c801423967d204b2fe1c9e",
+            "pid": 4712,
+            "schema": "rea.windows-process/1",
+            "session_id": 0,
+            "sid": "S-1-5-80-1470785483-3474972979-2429362485-512279727-50612591"
+          },
+          "job_absent": true,
+          "job_id": "a075d41c20c544d88808f684fb90049b",
+          "job_name": "Local\\REA-debug-b9b4dab3041f4188863eecc627a82179",
+          "process_exited": true,
+          "role": "debugger"
+        }
+      ],
+      "local_release_evidence_ref": 2,
+      "replacement_document": {
+        "operation_id": "9dfb5a57b7680c3c6fcf40a96826b0d03c21027fcac614503f0a32031736da94",
+        "run_id": "31ab25e9f549456293916834ded9f1e6",
+        "task_id": "debug/replacement",
+        "target_sha256": "b70fb917a54fdc1e39b12e8ec11d312b5527d312720900e6abda80ecccd69ffe",
+        "operation": "analysis.x64dbg_behavior_trace",
+        "parameters": {},
+        "manifest_sha256": "c33a9efd88b1aa0354dc5d968403d424afa5f299f1e2190cb324db714fe68786",
+        "machine_id": "c795c2b9b8094674be834e690e9dc9ad"
+      },
+      "replacement_native_receipt": {
+        "receipt_sha256": "47a9be4e7ce064a41513b0f90535a0c0001ee0b0f2f213f79e18ce8020d97a48",
+        "worker_id": "dfa541a8531347c180c627a3b8e7ca08",
+        "worker_session": "5f34bc402cae48d59df10dd8af27ef61",
+        "machine_id": "c795c2b9b8094674be834e690e9dc9ad",
+        "artifact": {
+          "bytes": 659488,
+          "sha256": "5040671f6cdac94e2dc721640be18cdc050fa80de9ef99e4839bf37d20aacd50",
+          "store": "lab-artifacts/1"
+        },
+        "code_identity": "332f19e5d64453be15bfd492e455faae1709b674d383f4c3051e65cdc5a41315"
+      },
+      "replacement_local_evidence_ref": 4,
+      "same_worker": true,
+      "dispatches": {
+        "88002027d20c6d36da660312507588672f300469fcd3821e058d89e122d33a39": 1,
+        "9dfb5a57b7680c3c6fcf40a96826b0d03c21027fcac614503f0a32031736da94": 1
+      },
+      "replacement_result": {
+        "target_sha256": "b70fb917a54fdc1e39b12e8ec11d312b5527d312720900e6abda80ecccd69ffe",
+        "target": {
+          "identity": {
+            "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+            "created_filetime": 134382765948342988,
+            "image_path_sha256": "919493c2a1f007afa5cece33a4c1320c27587cda61573ca38791c4ef4e8ecb79",
+            "pid": 4776,
+            "schema": "rea.windows-process/1",
+            "session_id": 0,
+            "sid": "S-1-5-80-1470785483-3474972979-2429362485-512279727-50612591"
+          },
+          "job_id": "0c21adcb22d44a0798ac39557174edfc"
+        },
+        "debugger": {
+          "identity": {
+            "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+            "created_filetime": 134382765948483335,
+            "image_path_sha256": "25f5b0c909b1480662f26e06bd117d8e0b8a1a8108c801423967d204b2fe1c9e",
+            "pid": 2352,
+            "schema": "rea.windows-process/1",
+            "session_id": 0,
+            "sid": "S-1-5-80-1470785483-3474972979-2429362485-512279727-50612591"
+          },
+          "job_id": "223115efac4e4d3686daba8a019f4057"
+        },
+        "module": {
+          "base": 140697703284736,
+          "name": "input.exe",
+          "rva": 4096
+        },
+        "runtime": {
+          "archive_sha256": "985561ea9fbd5e3cc557c9b5868ec608fcf450bfc88f0ac4a7279ded2a9ce7ec",
+          "backend": "x64dbg-headless",
+          "debugger_sha256": "d3ddb8c28e597004049103ddbfefc7cf407b47a873c2929d0ae972c106c84b7c",
+          "files_sha256": "fad11bfbf85d095ddc56974cb0e78c149da2e8cd26b8d6b70feafc74d5952754",
+          "plugins": [],
+          "release": "2026.04.20"
+        },
+        "watchpoints": [
+          {
+            "kind": "write",
+            "address": 140697703292928,
+            "bytes": 4,
+            "hits": 1,
+            "thread_id": 684,
+            "instruction_rva": 4145,
+            "paused_rva": 4151,
+            "instruction_bytes": "8905c90f0000",
+            "exception": {
+              "address": 140697703288887,
+              "code": 2147483652,
+              "first_chance": 1,
+              "flags": 0
+            },
+            "before": 4294967295,
+            "after": 24,
+            "memory_before": {
+              "address": 140697703292928,
+              "bytes": 4,
+              "raw": "ffffffff",
+              "rva": 8192,
+              "source": "ReadProcessMemory",
+              "target": {
+                "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+                "created_filetime": 134382765948342988,
+                "image_path_sha256": "919493c2a1f007afa5cece33a4c1320c27587cda61573ca38791c4ef4e8ecb79",
+                "pid": 4776,
+                "schema": "rea.windows-process/1",
+                "session_id": 0,
+                "sid": "S-1-5-80-1470785483-3474972979-2429362485-512279727-50612591"
+              },
+              "value": 4294967295
+            },
+            "memory_after": {
+              "address": 140697703292928,
+              "bytes": 4,
+              "raw": "18000000",
+              "rva": 8192,
+              "source": "ReadProcessMemory",
+              "target": {
+                "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+                "created_filetime": 134382765948342988,
+                "image_path_sha256": "919493c2a1f007afa5cece33a4c1320c27587cda61573ca38791c4ef4e8ecb79",
+                "pid": 4776,
+                "schema": "rea.windows-process/1",
+                "session_id": 0,
+                "sid": "S-1-5-80-1470785483-3474972979-2429362485-512279727-50612591"
+              },
+              "value": 24
+            },
+            "contexts": {
+              "context_before": {
+                "dr0": 140697703292928,
+                "dr1": 0,
+                "dr2": 0,
+                "dr3": 0,
+                "dr6": 0,
+                "dr7": 851969,
+                "eflags": 913,
+                "pid": 4776,
+                "rax": 1,
+                "rip": 140697703288832,
+                "rsp": 53947136264,
+                "schema": "rea.windows-context-x64/1",
+                "source": "GetThreadContext, no thread context mutation",
+                "target": {
+                  "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+                  "created_filetime": 134382765948342988,
+                  "image_path_sha256": "919493c2a1f007afa5cece33a4c1320c27587cda61573ca38791c4ef4e8ecb79",
+                  "pid": 4776,
+                  "schema": "rea.windows-process/1",
+                  "session_id": 0,
+                  "sid": "S-1-5-80-1470785483-3474972979-2429362485-512279727-50612591"
+                },
+                "thread_created_filetime": 134382765948343012,
+                "tid": 684
+              },
+              "context_after": {
+                "dr0": 140697703292928,
+                "dr1": 0,
+                "dr2": 0,
+                "dr3": 0,
+                "dr6": 0,
+                "dr7": 851969,
+                "eflags": 772,
+                "pid": 4776,
+                "rax": 24,
+                "rip": 140697703288887,
+                "rsp": 53947136168,
+                "schema": "rea.windows-context-x64/1",
+                "source": "GetThreadContext, no thread context mutation",
+                "target": {
+                  "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+                  "created_filetime": 134382765948342988,
+                  "image_path_sha256": "919493c2a1f007afa5cece33a4c1320c27587cda61573ca38791c4ef4e8ecb79",
+                  "pid": 4776,
+                  "schema": "rea.windows-process/1",
+                  "session_id": 0,
+                  "sid": "S-1-5-80-1470785483-3474972979-2429362485-512279727-50612591"
+                },
+                "thread_created_filetime": 134382765948343012,
+                "tid": 684
+              },
+              "context_cleared": {
+                "dr0": 0,
+                "dr1": 0,
+                "dr2": 0,
+                "dr3": 0,
+                "dr6": 0,
+                "dr7": 0,
+                "eflags": 772,
+                "pid": 4776,
+                "rax": 24,
+                "rip": 140697703288887,
+                "rsp": 53947136168,
+                "schema": "rea.windows-context-x64/1",
+                "source": "GetThreadContext, no thread context mutation",
+                "target": {
+                  "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+                  "created_filetime": 134382765948342988,
+                  "image_path_sha256": "919493c2a1f007afa5cece33a4c1320c27587cda61573ca38791c4ef4e8ecb79",
+                  "pid": 4776,
+                  "schema": "rea.windows-process/1",
+                  "session_id": 0,
+                  "sid": "S-1-5-80-1470785483-3474972979-2429362485-512279727-50612591"
+                },
+                "thread_created_filetime": 134382765948343012,
+                "tid": 684
+              }
+            },
+            "debugger_windows_contexts_equal": true
+          },
+          {
+            "kind": "readwrite",
+            "address": 140697703292928,
+            "bytes": 4,
+            "hits": 1,
+            "thread_id": 684,
+            "instruction_rva": 4151,
+            "paused_rva": 4157,
+            "instruction_bytes": "8b05c30f0000",
+            "exception": {
+              "address": 140697703288893,
+              "code": 2147483652,
+              "first_chance": 1,
+              "flags": 0
+            },
+            "before": 35,
+            "after": 35,
+            "memory_before": {
+              "address": 140697703292928,
+              "bytes": 4,
+              "raw": "23000000",
+              "rva": 8192,
+              "source": "ReadProcessMemory",
+              "target": {
+                "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+                "created_filetime": 134382765948342988,
+                "image_path_sha256": "919493c2a1f007afa5cece33a4c1320c27587cda61573ca38791c4ef4e8ecb79",
+                "pid": 4776,
+                "schema": "rea.windows-process/1",
+                "session_id": 0,
+                "sid": "S-1-5-80-1470785483-3474972979-2429362485-512279727-50612591"
+              },
+              "value": 35
+            },
+            "memory_after": {
+              "address": 140697703292928,
+              "bytes": 4,
+              "raw": "23000000",
+              "rva": 8192,
+              "source": "ReadProcessMemory",
+              "target": {
+                "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+                "created_filetime": 134382765948342988,
+                "image_path_sha256": "919493c2a1f007afa5cece33a4c1320c27587cda61573ca38791c4ef4e8ecb79",
+                "pid": 4776,
+                "schema": "rea.windows-process/1",
+                "session_id": 0,
+                "sid": "S-1-5-80-1470785483-3474972979-2429362485-512279727-50612591"
+              },
+              "value": 35
+            },
+            "contexts": {
+              "context_before": {
+                "dr0": 140697703292928,
+                "dr1": 0,
+                "dr2": 0,
+                "dr3": 0,
+                "dr6": 0,
+                "dr7": 983041,
+                "eflags": 512,
+                "pid": 4776,
+                "rax": 35,
+                "rip": 140697703288887,
+                "rsp": 53947136168,
+                "schema": "rea.windows-context-x64/1",
+                "source": "GetThreadContext, no thread context mutation",
+                "target": {
+                  "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+                  "created_filetime": 134382765948342988,
+                  "image_path_sha256": "919493c2a1f007afa5cece33a4c1320c27587cda61573ca38791c4ef4e8ecb79",
+                  "pid": 4776,
+                  "schema": "rea.windows-process/1",
+                  "session_id": 0,
+                  "sid": "S-1-5-80-1470785483-3474972979-2429362485-512279727-50612591"
+                },
+                "thread_created_filetime": 134382765948343012,
+                "tid": 684
+              },
+              "context_after": {
+                "dr0": 140697703292928,
+                "dr1": 0,
+                "dr2": 0,
+                "dr3": 0,
+                "dr6": 0,
+                "dr7": 983041,
+                "eflags": 768,
+                "pid": 4776,
+                "rax": 35,
+                "rip": 140697703288893,
+                "rsp": 53947136168,
+                "schema": "rea.windows-context-x64/1",
+                "source": "GetThreadContext, no thread context mutation",
+                "target": {
+                  "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+                  "created_filetime": 134382765948342988,
+                  "image_path_sha256": "919493c2a1f007afa5cece33a4c1320c27587cda61573ca38791c4ef4e8ecb79",
+                  "pid": 4776,
+                  "schema": "rea.windows-process/1",
+                  "session_id": 0,
+                  "sid": "S-1-5-80-1470785483-3474972979-2429362485-512279727-50612591"
+                },
+                "thread_created_filetime": 134382765948343012,
+                "tid": 684
+              },
+              "context_cleared": {
+                "dr0": 0,
+                "dr1": 0,
+                "dr2": 0,
+                "dr3": 0,
+                "dr6": 0,
+                "dr7": 0,
+                "eflags": 768,
+                "pid": 4776,
+                "rax": 35,
+                "rip": 140697703288893,
+                "rsp": 53947136168,
+                "schema": "rea.windows-context-x64/1",
+                "source": "GetThreadContext, no thread context mutation",
+                "target": {
+                  "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+                  "created_filetime": 134382765948342988,
+                  "image_path_sha256": "919493c2a1f007afa5cece33a4c1320c27587cda61573ca38791c4ef4e8ecb79",
+                  "pid": 4776,
+                  "schema": "rea.windows-process/1",
+                  "session_id": 0,
+                  "sid": "S-1-5-80-1470785483-3474972979-2429362485-512279727-50612591"
+                },
+                "thread_created_filetime": 134382765948343012,
+                "tid": 684
+              }
+            },
+            "debugger_windows_contexts_equal": true
+          }
+        ],
+        "trace": {
+          "count": 272,
+          "artifact": {
+            "bytes": 13986,
+            "sha256": "42e5c609e34d3e094a32db7caf1048f5b3f5c5837213af41b538853ac596cd92",
+            "store": "lab-artifacts/1"
+          },
+          "coverage": {
+            "dropped": 0,
+            "maximum": 320,
+            "reason": "function_return",
+            "scope": "first eval invocation only; one thread",
+            "truncated": false
+          }
+        },
+        "stack_frames": 3,
+        "cleanup": {
+          "breakpoints_cleared": true,
+          "debugger_exit": 0,
+          "debugger_exit_verified": true,
+          "target_exit": 0,
+          "target_exit_verified": true,
+          "watchpoints_cleared": true
+        }
+      }
+    },
+    "scm_executor": {
+      "status": "passed",
+      "production_service_test": true,
+      "run_id": "c23512dd6df743e59808072ff1c62d08",
+      "old_operation_id": "dc75b1ba4c050b00848dc627a55d3168b20bb8c2226e17969cbc58027d7d48f8",
+      "old_task": {
+        "id": "debug",
+        "state": "unknown",
+        "attempts": 1,
+        "receipt": null
+      },
+      "old_state": "unknown",
+      "old_receipt_sha256": null,
+      "old_worker_session": "5f34bc402cae48d59df10dd8af27ef61",
+      "cut_event": "x64dbg_read_hit_ready",
+      "cut_sequence": 114,
+      "admission_rejection": "RecoveryRequired: Lab rejected operation: RecoveryRequired: Native resource reserved by unknown operation",
+      "wrong_release_rejection": "RecoveryRequired: Lab rejected operation: RecoveryRequired: Ownership proof changed or wrong release request",
+      "release_proof_sha256": "cc7f29c0745624fc77e2fc58cbf24d95a31201a109b257ac58661b333ea361b2",
+      "release_fence": 2,
+      "native_release_proof": [
+        {
+          "closed_by_current_executor": false,
+          "executor": {
+            "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+            "created_filetime": 134382762285568768,
+            "image_path_sha256": "7eca16d81960e6bab54c080d05daa02315f746546a53be4fe4c10390aefccc70",
+            "pid": 2132,
+            "schema": "rea.windows-process/1",
+            "session_id": 0,
+            "sid": "S-1-5-80-1470785483-3474972979-2429362485-512279727-50612591"
+          },
+          "executor_exited": true,
+          "identity": {
+            "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+            "created_filetime": 134382766572569046,
+            "image_path_sha256": "919493c2a1f007afa5cece33a4c1320c27587cda61573ca38791c4ef4e8ecb79",
+            "pid": 3252,
+            "schema": "rea.windows-process/1",
+            "session_id": 0,
+            "sid": "S-1-5-80-1470785483-3474972979-2429362485-512279727-50612591"
+          },
+          "job_absent": true,
+          "job_id": "7d4b95709f04458b85de7ff769fccca0",
+          "job_name": "Local\\REA-debug-4e2140f63c564898920affd937dccf35",
+          "process_exited": true,
+          "role": "target"
+        },
+        {
+          "closed_by_current_executor": false,
+          "executor": {
+            "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+            "created_filetime": 134382762285568768,
+            "image_path_sha256": "7eca16d81960e6bab54c080d05daa02315f746546a53be4fe4c10390aefccc70",
+            "pid": 2132,
+            "schema": "rea.windows-process/1",
+            "session_id": 0,
+            "sid": "S-1-5-80-1470785483-3474972979-2429362485-512279727-50612591"
+          },
+          "executor_exited": true,
+          "identity": {
+            "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+            "created_filetime": 134382766572786512,
+            "image_path_sha256": "25f5b0c909b1480662f26e06bd117d8e0b8a1a8108c801423967d204b2fe1c9e",
+            "pid": 4216,
+            "schema": "rea.windows-process/1",
+            "session_id": 0,
+            "sid": "S-1-5-80-1470785483-3474972979-2429362485-512279727-50612591"
+          },
+          "job_absent": true,
+          "job_id": "6678d0fbd26c40b782a7eb104d68bb82",
+          "job_name": "Local\\REA-debug-8168671950024a43b339994b8fb53b0e",
+          "process_exited": true,
+          "role": "debugger"
+        }
+      ],
+      "local_release_evidence_ref": 2,
+      "replacement_document": {
+        "operation_id": "b3d1e2f5d9d8c024181e62471fb018fce151e3e9b5fc22cd4b9561d04754a002",
+        "run_id": "c23512dd6df743e59808072ff1c62d08",
+        "task_id": "debug/replacement",
+        "target_sha256": "b70fb917a54fdc1e39b12e8ec11d312b5527d312720900e6abda80ecccd69ffe",
+        "operation": "analysis.x64dbg_behavior_trace",
+        "parameters": {},
+        "manifest_sha256": "c33a9efd88b1aa0354dc5d968403d424afa5f299f1e2190cb324db714fe68786",
+        "machine_id": "c795c2b9b8094674be834e690e9dc9ad"
+      },
+      "replacement_native_receipt": {
+        "receipt_sha256": "b352d55093262d9918cf2c5f7c7090eca45a139709ba263d3fe068f662559069",
+        "worker_id": "dfa541a8531347c180c627a3b8e7ca08",
+        "worker_session": "e897678e4e3641c09ff4c0b7bab4bad4",
+        "machine_id": "c795c2b9b8094674be834e690e9dc9ad",
+        "artifact": {
+          "bytes": 661614,
+          "sha256": "f65441e4f9a0aa4ec9124eb05780d3246bb6f6c75b35e8731c2475d2c52d4b7f",
+          "store": "lab-artifacts/1"
+        },
+        "code_identity": "332f19e5d64453be15bfd492e455faae1709b674d383f4c3051e65cdc5a41315"
+      },
+      "replacement_local_evidence_ref": 4,
+      "same_worker": true,
+      "dispatches": {
+        "dc75b1ba4c050b00848dc627a55d3168b20bb8c2226e17969cbc58027d7d48f8": 1,
+        "b3d1e2f5d9d8c024181e62471fb018fce151e3e9b5fc22cd4b9561d04754a002": 1
+      },
+      "replacement_result": {
+        "target_sha256": "b70fb917a54fdc1e39b12e8ec11d312b5527d312720900e6abda80ecccd69ffe",
+        "target": {
+          "identity": {
+            "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+            "created_filetime": 134382766887142980,
+            "image_path_sha256": "919493c2a1f007afa5cece33a4c1320c27587cda61573ca38791c4ef4e8ecb79",
+            "pid": 3240,
+            "schema": "rea.windows-process/1",
+            "session_id": 0,
+            "sid": "S-1-5-80-1470785483-3474972979-2429362485-512279727-50612591"
+          },
+          "job_id": "10c78326a5b147b0a2c67a5f80688bc6"
+        },
+        "debugger": {
+          "identity": {
+            "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+            "created_filetime": 134382766887262379,
+            "image_path_sha256": "25f5b0c909b1480662f26e06bd117d8e0b8a1a8108c801423967d204b2fe1c9e",
+            "pid": 4000,
+            "schema": "rea.windows-process/1",
+            "session_id": 0,
+            "sid": "S-1-5-80-1470785483-3474972979-2429362485-512279727-50612591"
+          },
+          "job_id": "3b0deac7868d42f091c9ca4fbcf3591d"
+        },
+        "module": {
+          "base": 140697703284736,
+          "name": "input.exe",
+          "rva": 4096
+        },
+        "runtime": {
+          "archive_sha256": "985561ea9fbd5e3cc557c9b5868ec608fcf450bfc88f0ac4a7279ded2a9ce7ec",
+          "backend": "x64dbg-headless",
+          "debugger_sha256": "d3ddb8c28e597004049103ddbfefc7cf407b47a873c2929d0ae972c106c84b7c",
+          "files_sha256": "fad11bfbf85d095ddc56974cb0e78c149da2e8cd26b8d6b70feafc74d5952754",
+          "plugins": [],
+          "release": "2026.04.20"
+        },
+        "watchpoints": [
+          {
+            "kind": "write",
+            "address": 140697703292928,
+            "bytes": 4,
+            "hits": 1,
+            "thread_id": 1908,
+            "instruction_rva": 4145,
+            "paused_rva": 4151,
+            "instruction_bytes": "8905c90f0000",
+            "exception": {
+              "address": 140697703288887,
+              "code": 2147483652,
+              "first_chance": 1,
+              "flags": 0
+            },
+            "before": 4294967295,
+            "after": 24,
+            "memory_before": {
+              "address": 140697703292928,
+              "bytes": 4,
+              "raw": "ffffffff",
+              "rva": 8192,
+              "source": "ReadProcessMemory",
+              "target": {
+                "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+                "created_filetime": 134382766887142980,
+                "image_path_sha256": "919493c2a1f007afa5cece33a4c1320c27587cda61573ca38791c4ef4e8ecb79",
+                "pid": 3240,
+                "schema": "rea.windows-process/1",
+                "session_id": 0,
+                "sid": "S-1-5-80-1470785483-3474972979-2429362485-512279727-50612591"
+              },
+              "value": 4294967295
+            },
+            "memory_after": {
+              "address": 140697703292928,
+              "bytes": 4,
+              "raw": "18000000",
+              "rva": 8192,
+              "source": "ReadProcessMemory",
+              "target": {
+                "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+                "created_filetime": 134382766887142980,
+                "image_path_sha256": "919493c2a1f007afa5cece33a4c1320c27587cda61573ca38791c4ef4e8ecb79",
+                "pid": 3240,
+                "schema": "rea.windows-process/1",
+                "session_id": 0,
+                "sid": "S-1-5-80-1470785483-3474972979-2429362485-512279727-50612591"
+              },
+              "value": 24
+            },
+            "contexts": {
+              "context_before": {
+                "dr0": 140697703292928,
+                "dr1": 0,
+                "dr2": 0,
+                "dr3": 0,
+                "dr6": 0,
+                "dr7": 851969,
+                "eflags": 913,
+                "pid": 3240,
+                "rax": 1,
+                "rip": 140697703288832,
+                "rsp": 684011288760,
+                "schema": "rea.windows-context-x64/1",
+                "source": "GetThreadContext, no thread context mutation",
+                "target": {
+                  "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+                  "created_filetime": 134382766887142980,
+                  "image_path_sha256": "919493c2a1f007afa5cece33a4c1320c27587cda61573ca38791c4ef4e8ecb79",
+                  "pid": 3240,
+                  "schema": "rea.windows-process/1",
+                  "session_id": 0,
+                  "sid": "S-1-5-80-1470785483-3474972979-2429362485-512279727-50612591"
+                },
+                "thread_created_filetime": 134382766887142993,
+                "tid": 1908
+              },
+              "context_after": {
+                "dr0": 140697703292928,
+                "dr1": 0,
+                "dr2": 0,
+                "dr3": 0,
+                "dr6": 0,
+                "dr7": 851969,
+                "eflags": 772,
+                "pid": 3240,
+                "rax": 24,
+                "rip": 140697703288887,
+                "rsp": 684011288664,
+                "schema": "rea.windows-context-x64/1",
+                "source": "GetThreadContext, no thread context mutation",
+                "target": {
+                  "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+                  "created_filetime": 134382766887142980,
+                  "image_path_sha256": "919493c2a1f007afa5cece33a4c1320c27587cda61573ca38791c4ef4e8ecb79",
+                  "pid": 3240,
+                  "schema": "rea.windows-process/1",
+                  "session_id": 0,
+                  "sid": "S-1-5-80-1470785483-3474972979-2429362485-512279727-50612591"
+                },
+                "thread_created_filetime": 134382766887142993,
+                "tid": 1908
+              },
+              "context_cleared": {
+                "dr0": 0,
+                "dr1": 0,
+                "dr2": 0,
+                "dr3": 0,
+                "dr6": 0,
+                "dr7": 0,
+                "eflags": 772,
+                "pid": 3240,
+                "rax": 24,
+                "rip": 140697703288887,
+                "rsp": 684011288664,
+                "schema": "rea.windows-context-x64/1",
+                "source": "GetThreadContext, no thread context mutation",
+                "target": {
+                  "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+                  "created_filetime": 134382766887142980,
+                  "image_path_sha256": "919493c2a1f007afa5cece33a4c1320c27587cda61573ca38791c4ef4e8ecb79",
+                  "pid": 3240,
+                  "schema": "rea.windows-process/1",
+                  "session_id": 0,
+                  "sid": "S-1-5-80-1470785483-3474972979-2429362485-512279727-50612591"
+                },
+                "thread_created_filetime": 134382766887142993,
+                "tid": 1908
+              }
+            },
+            "debugger_windows_contexts_equal": true
+          },
+          {
+            "kind": "readwrite",
+            "address": 140697703292928,
+            "bytes": 4,
+            "hits": 1,
+            "thread_id": 1908,
+            "instruction_rva": 4151,
+            "paused_rva": 4157,
+            "instruction_bytes": "8b05c30f0000",
+            "exception": {
+              "address": 140697703288893,
+              "code": 2147483652,
+              "first_chance": 1,
+              "flags": 0
+            },
+            "before": 35,
+            "after": 35,
+            "memory_before": {
+              "address": 140697703292928,
+              "bytes": 4,
+              "raw": "23000000",
+              "rva": 8192,
+              "source": "ReadProcessMemory",
+              "target": {
+                "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+                "created_filetime": 134382766887142980,
+                "image_path_sha256": "919493c2a1f007afa5cece33a4c1320c27587cda61573ca38791c4ef4e8ecb79",
+                "pid": 3240,
+                "schema": "rea.windows-process/1",
+                "session_id": 0,
+                "sid": "S-1-5-80-1470785483-3474972979-2429362485-512279727-50612591"
+              },
+              "value": 35
+            },
+            "memory_after": {
+              "address": 140697703292928,
+              "bytes": 4,
+              "raw": "23000000",
+              "rva": 8192,
+              "source": "ReadProcessMemory",
+              "target": {
+                "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+                "created_filetime": 134382766887142980,
+                "image_path_sha256": "919493c2a1f007afa5cece33a4c1320c27587cda61573ca38791c4ef4e8ecb79",
+                "pid": 3240,
+                "schema": "rea.windows-process/1",
+                "session_id": 0,
+                "sid": "S-1-5-80-1470785483-3474972979-2429362485-512279727-50612591"
+              },
+              "value": 35
+            },
+            "contexts": {
+              "context_before": {
+                "dr0": 140697703292928,
+                "dr1": 0,
+                "dr2": 0,
+                "dr3": 0,
+                "dr6": 0,
+                "dr7": 983041,
+                "eflags": 512,
+                "pid": 3240,
+                "rax": 35,
+                "rip": 140697703288887,
+                "rsp": 684011288664,
+                "schema": "rea.windows-context-x64/1",
+                "source": "GetThreadContext, no thread context mutation",
+                "target": {
+                  "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+                  "created_filetime": 134382766887142980,
+                  "image_path_sha256": "919493c2a1f007afa5cece33a4c1320c27587cda61573ca38791c4ef4e8ecb79",
+                  "pid": 3240,
+                  "schema": "rea.windows-process/1",
+                  "session_id": 0,
+                  "sid": "S-1-5-80-1470785483-3474972979-2429362485-512279727-50612591"
+                },
+                "thread_created_filetime": 134382766887142993,
+                "tid": 1908
+              },
+              "context_after": {
+                "dr0": 140697703292928,
+                "dr1": 0,
+                "dr2": 0,
+                "dr3": 0,
+                "dr6": 0,
+                "dr7": 983041,
+                "eflags": 768,
+                "pid": 3240,
+                "rax": 35,
+                "rip": 140697703288893,
+                "rsp": 684011288664,
+                "schema": "rea.windows-context-x64/1",
+                "source": "GetThreadContext, no thread context mutation",
+                "target": {
+                  "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+                  "created_filetime": 134382766887142980,
+                  "image_path_sha256": "919493c2a1f007afa5cece33a4c1320c27587cda61573ca38791c4ef4e8ecb79",
+                  "pid": 3240,
+                  "schema": "rea.windows-process/1",
+                  "session_id": 0,
+                  "sid": "S-1-5-80-1470785483-3474972979-2429362485-512279727-50612591"
+                },
+                "thread_created_filetime": 134382766887142993,
+                "tid": 1908
+              },
+              "context_cleared": {
+                "dr0": 0,
+                "dr1": 0,
+                "dr2": 0,
+                "dr3": 0,
+                "dr6": 0,
+                "dr7": 0,
+                "eflags": 768,
+                "pid": 3240,
+                "rax": 35,
+                "rip": 140697703288893,
+                "rsp": 684011288664,
+                "schema": "rea.windows-context-x64/1",
+                "source": "GetThreadContext, no thread context mutation",
+                "target": {
+                  "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+                  "created_filetime": 134382766887142980,
+                  "image_path_sha256": "919493c2a1f007afa5cece33a4c1320c27587cda61573ca38791c4ef4e8ecb79",
+                  "pid": 3240,
+                  "schema": "rea.windows-process/1",
+                  "session_id": 0,
+                  "sid": "S-1-5-80-1470785483-3474972979-2429362485-512279727-50612591"
+                },
+                "thread_created_filetime": 134382766887142993,
+                "tid": 1908
+              }
+            },
+            "debugger_windows_contexts_equal": true
+          }
+        ],
+        "trace": {
+          "count": 272,
+          "artifact": {
+            "bytes": 13950,
+            "sha256": "c7a376aa1e4a9003849a2bcce34fd8c4a8b05e1c38703c3e8004ba905cb235d3",
+            "store": "lab-artifacts/1"
+          },
+          "coverage": {
+            "dropped": 0,
+            "maximum": 320,
+            "reason": "function_return",
+            "scope": "first eval invocation only; one thread",
+            "truncated": false
+          }
+        },
+        "stack_frames": 3,
+        "cleanup": {
+          "breakpoints_cleared": true,
+          "debugger_exit": 0,
+          "debugger_exit_verified": true,
+          "target_exit": 0,
+          "target_exit_verified": true,
+          "watchpoints_cleared": true
+        }
+      }
+    }
+  },
+  "tests": {
+    "baseline": {
+      "suites": 43,
+      "tests": 611,
+      "failed_suites": 0,
+      "source": "baseline/linux-full.json"
+    },
+    "final": {
+      "suites": 44,
+      "tests": 622,
+      "failed_suites": 0,
+      "source": "final-regression/linux-full.json"
+    },
+    "new_unit_tests": 11
+  },
+  "cleanup": {
+    "status": "passed",
+    "all_test_services_absent": true,
+    "test_service_count": 4,
+    "permanent_unchanged": true,
+    "original_x64dbg_unchanged": true,
+    "original_file_count": 36,
+    "manalyze_unchanged": true,
+    "ssh_running": true
+  },
+  "initial_attempts": [
+    {
+      "path": "diagnostic-stdout.json",
+      "status": "readwrite_not_observed",
+      "reason": "old direct-load pause, TF set; command ack is not hit",
+      "final_source": false
+    },
+    {
+      "path": "stepped-diagnostic-stdout.json",
+      "status": "real_read_hit",
+      "reason": "controlled settled-step comparison",
+      "final_source": false
+    },
+    {
+      "path": "initial-comparison-read-stdout.json",
+      "status": "setup_refused_before_dispatch",
+      "reason": "private directory owner protection; corrected through PrivateStorage"
+    },
+    {
+      "path": "comparison-read-pre-validation-stdout.json",
+      "status": "pre_final_verifier_positive",
+      "final_source": false
+    },
+    {
+      "path": "service-reference/report.json",
+      "status": "preliminary_scm_positive",
+      "reason": "predates generic v5 load decode; final SCM cases above use final code",
+      "final_source": false
+    }
+  ],
+  "sources": [
+    {
+      "url": "https://github.com/x64dbg/x64dbg/releases/tag/2026.04.20",
+      "role": "runtime release"
+    },
+    {
+      "url": "https://github.com/x64dbg/x64dbg/tree/2026.04.20/src/third_party/TitanEngine",
+      "role": "submodule pin",
+      "path": "upstream/x64dbg-tree.json"
+    },
+    {
+      "url": "https://github.com/x64dbg/TitanEngine/blob/ec7a8b9352c47eb0f8cc63f033d36f705d658743/TitanEngine/TitanEngine.Debugger.DebugLoop.cpp#L665",
+      "role": "pinned restore-vs-hardware branch",
+      "path": "upstream/TitanEngine.DebugLoop-pinned.cpp"
+    },
+    {
+      "url": "https://github.com/x64dbg/TitanEngine/blob/ec7a8b9352c47eb0f8cc63f033d36f705d658743/TitanEngine/TitanEngine.Breakpoints.cpp",
+      "role": "pinned hardware breakpoint implementation",
+      "path": "upstream/TitanEngine.Breakpoints-pinned.cpp"
+    },
+    {
+      "url": "https://github.com/x64dbg/x64dbg/blob/2026.04.20/src/dbg/commands/cmd-breakpoint-control.cpp",
+      "role": "r parsing",
+      "path": "upstream/x64dbg-20260420-cmd-breakpoint.cpp"
+    },
+    {
+      "url": "https://github.com/x64dbg/x64dbg/blob/2026.04.20/src/dbg/debugger.cpp",
+      "role": "callback",
+      "path": "upstream/x64dbg-20260420-debugger-tag.cpp"
+    },
+    {
+      "url": "https://help.x64dbg.com/en/latest/commands/breakpoint-control/SetHardwareBreakpoint.html",
+      "role": "documented size/type"
+    },
+    {
+      "url": "https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-getthreadcontext",
+      "role": "paused thread requirement",
+      "path": "upstream/GetThreadContext.md"
+    },
+    {
+      "url": "https://learn.microsoft.com/en-us/windows/win32/api/winnt/ns-winnt-context",
+      "role": "x64 context",
+      "path": "upstream/CONTEXT-x64.md"
+    }
+  ],
+  "source_files": [
+    {
+      "path": "app/rea_lab_windows_debug_registers.py",
+      "bytes": 3186,
+      "sha256": "643090e10ee759545140bab2ca12b4f670ec327d3e7a29d7063cef878995dee3"
+    },
+    {
+      "path": "app/rea_lab_windows_debug_trace.py",
+      "bytes": 14962,
+      "sha256": "9e1732df6cbaccce78412a658270f94c8b70c48d8a97cccfbffadfba45c4e18b"
+    },
+    {
+      "path": "app/rea_x64dbg_advanced.py",
+      "bytes": 4539,
+      "sha256": "4dbfd95b8b6a63e55bbe432bc03c3efd1865595af63768b031c641419999c849"
+    },
+    {
+      "path": "app/rea_x64dbg_trace.py",
+      "bytes": 13353,
+      "sha256": "fd1575806d8aebc6240ab9a254660a57086999d0ac7134f906c70bc93195b399"
+    },
+    {
+      "path": "tests/build_windows_frida_fixture.py",
+      "bytes": 2602,
+      "sha256": "6708f4f4127ed27453bded3538c3c2ab2d84f50ef9552bc57dab47e17c5b64a4"
+    },
+    {
+      "path": "tests/fixtures/windows_debug_watchpoint.def",
+      "bytes": 105,
+      "sha256": "ab7ce0e6c66d81a8a0dfa8578f8f7236c4dd2fa53c1296aee527be1934e0e9b8"
+    },
+    {
+      "path": "tests/fixtures/windows_debug_watchpoint.s",
+      "bytes": 639,
+      "sha256": "084a35e469c1847ff0efa0cc00f63dcf5c59f8ad9b45ad8c9e88197dd03ff0d1"
+    },
+    {
+      "path": "tests/test_windows_x64dbg_watchpoint.py",
+      "bytes": 5802,
+      "sha256": "da4c39c55abb6410ec149c2dfa68c250109fe17205ab4b2349e229b476564564"
+    },
+    {
+      "path": "tests/windows_x64dbg_recovery_live.py",
+      "bytes": 18421,
+      "sha256": "476ee3a72e1a11f279c5e89e51f52b1ab3807db7325bdc0e18ddc47edcc6af00"
+    },
+    {
+      "path": "tests/windows_x64dbg_watchpoint_comparison.py",
+      "bytes": 12250,
+      "sha256": "9e924d27b5efee7ecf6c68f25e11d5d6297039f7b211ad17ced38cec148ffac0"
+    },
+    {
+      "path": "tests/windows_x64dbg_watchpoint_probe.py",
+      "bytes": 5315,
+      "sha256": "965b25a4b005b44ea54d033a74fb2930474ccd26a1f8a0d03f53f9479dad9efc"
+    }
+  ],
+  "raw_files": [
+    {
+      "path": "baseline/linux-analysis_progress.log",
+      "bytes": 714,
+      "sha256": "060292909e475d464956e4b0d40126a213c262c360a09c976d2024c46d3422b6"
+    },
+    {
+      "path": "baseline/linux-analysis_sessions.log",
+      "bytes": 2502,
+      "sha256": "7cf8fa3ed4cf1491911b65e7cd912958c8e66687515dfdeec450aea507497350"
+    },
+    {
+      "path": "baseline/linux-code_export.log",
+      "bytes": 1861,
+      "sha256": "38776d6ae54e83e61caa50f6904ca4d99f4fd5bef325cce8ecbfa88a2ea0c848"
+    },
+    {
+      "path": "baseline/linux-copilot_repetition.log",
+      "bytes": 1337,
+      "sha256": "205bd71d848c871933b581abc7d39af15816a4e4659ba51ba965001f3bb67115"
+    },
+    {
+      "path": "baseline/linux-critic_followup.log",
+      "bytes": 131,
+      "sha256": "07b1df8e7e72f79f66cff806c9236beb1f5a39c47491d7359385c74da00d0dcb"
+    },
+    {
+      "path": "baseline/linux-durable_engine_proof.log",
+      "bytes": 106,
+      "sha256": "698d16d7b93c4bd9707d3cfacda6fb1e0fea99ed0cda6e69bedc42772940540a"
+    },
+    {
+      "path": "baseline/linux-durable_tasks.log",
+      "bytes": 131,
+      "sha256": "819f29ffeab3859345354aee6b911ee6f9cd99b4920b8881481bd813ad06dea4"
+    },
+    {
+      "path": "baseline/linux-durable_workflows.log",
+      "bytes": 110,
+      "sha256": "d06c8df195fd0e55ccb264bcc9862be6efcde07558d6cf54ec01e2149de50a38"
+    },
+    {
+      "path": "baseline/linux-full.json",
+      "bytes": 4150,
+      "sha256": "f0fb1043bbd843d2399eecaf491cbad8cee94577176a7be0c8d22547ee857d9f"
+    },
+    {
+      "path": "baseline/linux-function_picker.log",
+      "bytes": 990,
+      "sha256": "5e4ecc65d0aef3728226d2a7f21f5ce38be072f20b2f4ca7b6d116fea35c543b"
+    },
+    {
+      "path": "baseline/linux-ida.log",
+      "bytes": 130,
+      "sha256": "050ba42b1ecabacb4e2fbdc52f2ec506046c5483b59161dc28f51da9c5156a56"
+    },
+    {
+      "path": "baseline/linux-lab_execution.log",
+      "bytes": 117,
+      "sha256": "3ab4947cbe7aad1ee10167bd7046fada3910b3ff62b75c0b0da6ec06c9031fa5"
+    },
+    {
+      "path": "baseline/linux-lab_manager.log",
+      "bytes": 111,
+      "sha256": "2720e9e9d6194c0a5cc8eac3edad9fd35374981560da0280b6ac2bb8cbeee019"
+    },
+    {
+      "path": "baseline/linux-lab_platform.log",
+      "bytes": 120,
+      "sha256": "69943df8273035272dfb72cae9adb83433031b549179d6e97d066dc178f4ffe3"
+    },
+    {
+      "path": "baseline/linux-lab_recovery.log",
+      "bytes": 109,
+      "sha256": "e6772cd40ee633f9f9595114b327f0b3c989b6693493fc8139bec288cd2abf6f"
+    },
+    {
+      "path": "baseline/linux-lab_registry.log",
+      "bytes": 115,
+      "sha256": "27aeba3f06b9768b07439464dd1a417ec055fc6e211e01b225ad0a3ae8e4ec21"
+    },
+    {
+      "path": "baseline/linux-lab_ssh.log",
+      "bytes": 113,
+      "sha256": "aea4a04c50d256f7b1b8e46ed1c4c06f80537e0a022611f3efa19f0263c1a7d2"
+    },
+    {
+      "path": "baseline/linux-lab_worker.log",
+      "bytes": 130,
+      "sha256": "dba91bbbda83278c18a6076a2a87dad40d3d95ab86f89bd49f7f1989ce077411"
+    },
+    {
+      "path": "baseline/linux-llm_orchestration.log",
+      "bytes": 112,
+      "sha256": "9972dffd580cb57a5ac848f19d720095df5532dfa0e11c6ffc2062cf174dbbc0"
+    },
+    {
+      "path": "baseline/linux-local_build.log",
+      "bytes": 614,
+      "sha256": "d70df7d8f760863ca42dd401107dd10598056cc43dd06c9d7a7b6be55b7ec295"
+    },
+    {
+      "path": "baseline/linux-managed_tools.log",
+      "bytes": 1572,
+      "sha256": "be7937f95a8c6a926f6fe04f29c3e5daa992cef045b68bf2c78b02acb5d8a345"
+    },
+    {
+      "path": "baseline/linux-mcp_timeouts.log",
+      "bytes": 1967,
+      "sha256": "49a5fbe299058c6eaa28f6caa15613417cfb3981267b53917e5448e7a4f1e3b1"
+    },
+    {
+      "path": "baseline/linux-model_completion.log",
+      "bytes": 112,
+      "sha256": "68532882f2a347c6e0ca4ea6c447f94d24035a2a5e71685855198cf276439acd"
+    },
+    {
+      "path": "baseline/linux-orchestration.log",
+      "bytes": 120,
+      "sha256": "2dceb577e0f924cd86c5b45184f2287f889d9c71a926d1cb0bb6db7ed6e8e5db"
+    },
+    {
+      "path": "baseline/linux-platform_imports.log",
+      "bytes": 100,
+      "sha256": "14f3eb472f1dbc4091858b9749c8e955c67ace908a12ab68a60d6a5879494575"
+    },
+    {
+      "path": "baseline/linux-sandbox.log",
+      "bytes": 130,
+      "sha256": "10ef18b779c913c47e1639f4e515342f74de30147d007a538a41958fd9b88cf0"
+    },
+    {
+      "path": "baseline/linux-saved_code.log",
+      "bytes": 1939,
+      "sha256": "fb6df9f08e41515ead3f4c04b8b5f2f82d9ce2eb89d76df91650e4f02de48909"
+    },
+    {
+      "path": "baseline/linux-semantic_hybrid.log",
+      "bytes": 113,
+      "sha256": "7dedc2ca5940d13ea02ce978640ec2e6f344797d42dd2a00ab2dfe1776c33623"
+    },
+    {
+      "path": "baseline/linux-staged_analysis.log",
+      "bytes": 3730,
+      "sha256": "0ac1ef2740000f59baedf0ddbe2d3c0930d565d07f0be36abf90e78478da2f9f"
+    },
+    {
+      "path": "baseline/linux-static_inspection.log",
+      "bytes": 1918,
+      "sha256": "d1fa5eb340302fdd1320510e36d37041cd74d1db3e3f626d8a88ddf63a76ec4e"
+    },
+    {
+      "path": "baseline/linux-system_dependencies.log",
+      "bytes": 1672,
+      "sha256": "d7d8a51afce3102e816f9ccd6da4cb5f41585e16e968da0ab52f242196500a26"
+    },
+    {
+      "path": "baseline/linux-tool_environment.log",
+      "bytes": 100,
+      "sha256": "279538fe812d165bb22f5a84ab94b40efa9072957816601b6c80f1ba281fa35e"
+    },
+    {
+      "path": "baseline/linux-tool_ui.log",
+      "bytes": 376,
+      "sha256": "1bf49b8f6de218ac4eb9f355607ca5376af92abc5a7a69a0ba82b61f6125fe9c"
+    },
+    {
+      "path": "baseline/linux-windows_broker.log",
+      "bytes": 103,
+      "sha256": "d03ce458f2a6cd2b4f27522f3aacad03ce1872c028853507c3ad02ca621bdcad"
+    },
+    {
+      "path": "baseline/linux-windows_frida.log",
+      "bytes": 113,
+      "sha256": "e410b41ac2902a8f37002362c9d51c92596174b5c48501223a69246485292fbe"
+    },
+    {
+      "path": "baseline/linux-windows_ida.log",
+      "bytes": 122,
+      "sha256": "212d82d8a9b8795c19914ad3a93699c447cb898023841ea39b0ffaf97954f59a"
+    },
+    {
+      "path": "baseline/linux-windows_management.log",
+      "bytes": 107,
+      "sha256": "092f3ef0c082b5e2a61888b77b1f68ffbd0afb7284e19601ea6250cb7141c478"
+    },
+    {
+      "path": "baseline/linux-windows_package.log",
+      "bytes": 102,
+      "sha256": "feabb4add9e2ca3374e538560634d1ec97dc4f4ce89aab12f3d726e36ea9b2f6"
+    },
+    {
+      "path": "baseline/linux-windows_platform.log",
+      "bytes": 105,
+      "sha256": "90e01f19a641ee129f67d2048724400e42e6eb671a8f528320cf3f6eeedba223"
+    },
+    {
+      "path": "baseline/linux-windows_services.log",
+      "bytes": 112,
+      "sha256": "ca06f8a2a1552c55d6aaa813864a43e3af4f05155124da376792d98ada9cab6b"
+    },
+    {
+      "path": "baseline/linux-windows_tshark.log",
+      "bytes": 122,
+      "sha256": "e5840d81745d70e519c4b51c32c74260ee861d0467aa478a17f053f85a6bc139"
+    },
+    {
+      "path": "baseline/linux-windows_w4d.log",
+      "bytes": 109,
+      "sha256": "658ee8f6638e043f6c54394b34e4db8d602800e29e7a22d408d54348127930fd"
+    },
+    {
+      "path": "baseline/linux-windows_x64dbg.log",
+      "bytes": 109,
+      "sha256": "d5c42298542e8087193ca809f6dfcba308030c868c5e717efbc32ab0ad47b9de"
+    },
+    {
+      "path": "baseline/linux-windows_x64dbg_advanced.log",
+      "bytes": 115,
+      "sha256": "d41367a042fe657d43cc5e9759df185a81a54ec7abd9dfefa49a2ee719604e8a"
+    },
+    {
+      "path": "baseline.log",
+      "bytes": 3188,
+      "sha256": "77f7f77060ee28b3311eba92588a37d28f57db2b79541376956c0fd027beef35"
+    },
+    {
+      "path": "baseline.py",
+      "bytes": 1334,
+      "sha256": "4a812d37b8914f0d7255174aa12ac2104368851b6befb1ec28c0a3cfa792bbe2"
+    },
+    {
+      "path": "cleanup-final/cleanup-stderr.log",
+      "bytes": 222,
+      "sha256": "048e2ba89ae430962e02f5341cf60c694fb7e131cb417790075a56b32ca09992"
+    },
+    {
+      "path": "cleanup-final/cleanup-stdout.json",
+      "bytes": 195,
+      "sha256": "88bf538fc9c77fcfc04e7a5eee3b4de54d38b9da33377d5c4400c2669b853a15"
+    },
+    {
+      "path": "cleanup-final/report.json",
+      "bytes": 546,
+      "sha256": "abaef6792d4032be820d4e323101ba8d33bebde8c6cb2c222159e7c7432c4056"
+    },
+    {
+      "path": "cleanup-service/cleanup-stderr.log",
+      "bytes": 222,
+      "sha256": "048e2ba89ae430962e02f5341cf60c694fb7e131cb417790075a56b32ca09992"
+    },
+    {
+      "path": "cleanup-service/cleanup-stdout.json",
+      "bytes": 195,
+      "sha256": "1edc2afd0f886beec470972fcf7609324aa6c1485b43e1a541b199514e7488d5"
+    },
+    {
+      "path": "cleanup-service/report.json",
+      "bytes": 546,
+      "sha256": "0a46952e46d9413d992116b2df8893d32ade88227f398421773871934137e179"
+    },
+    {
+      "path": "comparison-collision-stderr.log",
+      "bytes": 222,
+      "sha256": "048e2ba89ae430962e02f5341cf60c694fb7e131cb417790075a56b32ca09992"
+    },
+    {
+      "path": "comparison-collision-stdout.json",
+      "bytes": 16304,
+      "sha256": "50e45978113987d069d4bcd064006824f2f22c4368f22ec9b5cf69ad3dac0cd3"
+    },
+    {
+      "path": "comparison-read-pre-validation-stderr.log",
+      "bytes": 222,
+      "sha256": "048e2ba89ae430962e02f5341cf60c694fb7e131cb417790075a56b32ca09992"
+    },
+    {
+      "path": "comparison-read-pre-validation-stdout.json",
+      "bytes": 23330,
+      "sha256": "ba9a292843841b0d7d676f449429cbcdb0527f847051ec96f99d586509a6a1c0"
+    },
+    {
+      "path": "comparison-read-stderr.log",
+      "bytes": 222,
+      "sha256": "048e2ba89ae430962e02f5341cf60c694fb7e131cb417790075a56b32ca09992"
+    },
+    {
+      "path": "comparison-read-stdout.json",
+      "bytes": 23744,
+      "sha256": "d445e253298e575a9e0965707b9eaa789629d8856c26221b03f22d2c0fa8ebfb"
+    },
+    {
+      "path": "comparison-trace-stderr.log",
+      "bytes": 222,
+      "sha256": "048e2ba89ae430962e02f5341cf60c694fb7e131cb417790075a56b32ca09992"
+    },
+    {
+      "path": "comparison-trace-stdout.json",
+      "bytes": 24775,
+      "sha256": "61467edf2b0163caeb290364f468369b67fe527f97ea0329b7d9406955f09f8b"
+    },
+    {
+      "path": "comparison-write-stderr.log",
+      "bytes": 222,
+      "sha256": "048e2ba89ae430962e02f5341cf60c694fb7e131cb417790075a56b32ca09992"
+    },
+    {
+      "path": "comparison-write-stdout.json",
+      "bytes": 23571,
+      "sha256": "4af533feae26c0987ea487705febfd49b418b5f7edf8d8e0347e61b6dff529b5"
+    },
+    {
+      "path": "comparison_driver.py",
+      "bytes": 3984,
+      "sha256": "746a0058b7998bb52912d8f5fa8bc3ccb0710d588f32c6b219b5c1c782110efb"
+    },
+    {
+      "path": "compat-v2.exe",
+      "bytes": 3584,
+      "sha256": "b83449300a01f5b770fa494246c6d3958de92392882ad7eef5ca50396e2a977f"
+    },
+    {
+      "path": "compat-v3.exe",
+      "bytes": 3584,
+      "sha256": "63fd8f2dffbc3e4f6aec633cb78ac92b3ad76caed845c60ab9deeaf855b663b9"
+    },
+    {
+      "path": "compat-v4.exe",
+      "bytes": 5120,
+      "sha256": "b70fb917a54fdc1e39b12e8ec11d312b5527d312720900e6abda80ecccd69ffe"
+    },
+    {
+      "path": "context-verified-stderr.log",
+      "bytes": 222,
+      "sha256": "048e2ba89ae430962e02f5341cf60c694fb7e131cb417790075a56b32ca09992"
+    },
+    {
+      "path": "context-verified-stdout.json",
+      "bytes": 395176,
+      "sha256": "9de2a8da7f9b3343c8b9f84f388137a6153709e08ac95936945aac4b006dc28d"
+    },
+    {
+      "path": "control/proof.sqlite",
+      "bytes": 1232896,
+      "sha256": "3dd13b3c9cf58dc1f51463c7b8e4a301fa30cf957e848a960fe4c597756672e8"
+    },
+    {
+      "path": "control/repeats.json",
+      "bytes": 2456,
+      "sha256": "7b72b648ebf12f6c4c874a5811c97cd133c24dc2ef468138624999d15d18a610"
+    },
+    {
+      "path": "control/report.json",
+      "bytes": 2851842,
+      "sha256": "c1c0cdac8028a2ea87ea6631d0d2b8828bcbeef134ca64c1ecfa32344db4b416"
+    },
+    {
+      "path": "debugger/proof.sqlite",
+      "bytes": 1536000,
+      "sha256": "f0e452f7fc93a221a128140ffa1d632d6f3b6e7a94c5186c6631951a9236593a"
+    },
+    {
+      "path": "debugger/report.json",
+      "bytes": 6722138,
+      "sha256": "4295f4158cdf215b6d54318e210b40f10fdd933cfdd6a2879f6dc3cf9480a91a"
+    },
+    {
+      "path": "diagnostic-stderr.log",
+      "bytes": 222,
+      "sha256": "048e2ba89ae430962e02f5341cf60c694fb7e131cb417790075a56b32ca09992"
+    },
+    {
+      "path": "diagnostic-stdout.json",
+      "bytes": 374160,
+      "sha256": "23db1d95199e6bdc0194bf782dc8979eefbcc8f6d1cad4a218cd53768dc3b998"
+    },
+    {
+      "path": "executor/proof.sqlite",
+      "bytes": 1540096,
+      "sha256": "aca4622bf6d375b23e7c976d70d644c04f59b709fa51d2c4e5f9a34e932965d8"
+    },
+    {
+      "path": "executor/report.json",
+      "bytes": 6703282,
+      "sha256": "4b7c4617e4ae149d9a25eb1fc10d2cb3a26739fb21428cdbbea4cd905edca876"
+    },
+    {
+      "path": "final-profile/approved.exe",
+      "bytes": 5120,
+      "sha256": "b70fb917a54fdc1e39b12e8ec11d312b5527d312720900e6abda80ecccd69ffe"
+    },
+    {
+      "path": "final-profile/client.json",
+      "bytes": 752,
+      "sha256": "ba11451203a85f53054b83a88b002fcbcc4119c0ed61bda1dc55dcde310918aa"
+    },
+    {
+      "path": "final-profile/report.json",
+      "bytes": 66750,
+      "sha256": "481aab17a477c5fb2271fa7bcd38832c2de11827403b315f5f39aaa5f8162b0d"
+    },
+    {
+      "path": "final-profile/stderr.log",
+      "bytes": 222,
+      "sha256": "048e2ba89ae430962e02f5341cf60c694fb7e131cb417790075a56b32ca09992"
+    },
+    {
+      "path": "final-profile/stdout.json",
+      "bytes": 35896,
+      "sha256": "6fd6b0f1cdd93e3dadada0895f3bd893eaa773b0fbb5551806a7cd367476bc1f"
+    },
+    {
+      "path": "final-regression/linux-analysis_progress.log",
+      "bytes": 714,
+      "sha256": "849c78ed55244d16c84693a1093dd3213240fdd5d19db84cb1fb38c393d70c9c"
+    },
+    {
+      "path": "final-regression/linux-analysis_sessions.log",
+      "bytes": 2502,
+      "sha256": "d52c7fa3723ec14addfc24b329c1f352f73b8574ddb23f7f683a315b9dd9a54b"
+    },
+    {
+      "path": "final-regression/linux-code_export.log",
+      "bytes": 1861,
+      "sha256": "4d65e5bb2bd051f0f6decaaab4b1e34493aa75bdc8da27c4a2668560a2147d7a"
+    },
+    {
+      "path": "final-regression/linux-copilot_repetition.log",
+      "bytes": 1337,
+      "sha256": "d18c0bb9d0697fae759cdf3655cf14c688e27f6551177a8341474ff242571d40"
+    },
+    {
+      "path": "final-regression/linux-critic_followup.log",
+      "bytes": 131,
+      "sha256": "6b05fd7b16e8c6d214fa1f656db248215862be22e8655fe4f884a8497f9fef38"
+    },
+    {
+      "path": "final-regression/linux-durable_engine_proof.log",
+      "bytes": 106,
+      "sha256": "f8f7b0ac7f2b53ac4e96000f166430c488f2c37e059ad5502b09d60f29d363b8"
+    },
+    {
+      "path": "final-regression/linux-durable_tasks.log",
+      "bytes": 131,
+      "sha256": "b2bc2616db705de091e2d01a47c1dfb8e48cfa7986088c8be50660f8abc8f84a"
+    },
+    {
+      "path": "final-regression/linux-durable_workflows.log",
+      "bytes": 110,
+      "sha256": "9a8ce96605c0ead0b873ef5aee8cef6828159a75f9d0ed96bd0a55e3e84ee08f"
+    },
+    {
+      "path": "final-regression/linux-full.json",
+      "bytes": 4255,
+      "sha256": "f237670c1bd9737adc9e498747696324c02032b957743e843a3f53f863854da1"
+    },
+    {
+      "path": "final-regression/linux-function_picker.log",
+      "bytes": 990,
+      "sha256": "5cf33c95709cbee5a1300a7c372767d5b64363c57878d1636c687d175be4b3fc"
+    },
+    {
+      "path": "final-regression/linux-ida.log",
+      "bytes": 130,
+      "sha256": "362d4ffa8183f55701ff7d9c8261222d138be8aa9620d7d5ee4e413a962585bc"
+    },
+    {
+      "path": "final-regression/linux-lab_execution.log",
+      "bytes": 117,
+      "sha256": "c10b0bff6d3cceb462212e20b5077a04a8dd218da5fe91a03f092e0743eb524d"
+    },
+    {
+      "path": "final-regression/linux-lab_manager.log",
+      "bytes": 111,
+      "sha256": "997602fe9506dd6333a192454ef381c3550275bd7b09b9089dc6c8d33f4cdb74"
+    },
+    {
+      "path": "final-regression/linux-lab_platform.log",
+      "bytes": 120,
+      "sha256": "610a6eb61b9a5ab98877a9f42107986a82bd81cb75ce57e9590f33b002964b4e"
+    },
+    {
+      "path": "final-regression/linux-lab_recovery.log",
+      "bytes": 109,
+      "sha256": "146b0ff21af68e17b47723a1705a80a687fbc15770436b10092839a25203ee77"
+    },
+    {
+      "path": "final-regression/linux-lab_registry.log",
+      "bytes": 115,
+      "sha256": "27aeba3f06b9768b07439464dd1a417ec055fc6e211e01b225ad0a3ae8e4ec21"
+    },
+    {
+      "path": "final-regression/linux-lab_ssh.log",
+      "bytes": 113,
+      "sha256": "6013cbcc3da1a27d58e892526d896f1015c9244839eb984dc31c488a1fefe881"
+    },
+    {
+      "path": "final-regression/linux-lab_worker.log",
+      "bytes": 130,
+      "sha256": "b0ec3516e9fe0001ca418effce417e4d5940bd7dc0191161b6d14ef83db6d441"
+    },
+    {
+      "path": "final-regression/linux-llm_orchestration.log",
+      "bytes": 112,
+      "sha256": "9972dffd580cb57a5ac848f19d720095df5532dfa0e11c6ffc2062cf174dbbc0"
+    },
+    {
+      "path": "final-regression/linux-local_build.log",
+      "bytes": 614,
+      "sha256": "d70df7d8f760863ca42dd401107dd10598056cc43dd06c9d7a7b6be55b7ec295"
+    },
+    {
+      "path": "final-regression/linux-managed_tools.log",
+      "bytes": 1572,
+      "sha256": "a68f859edbab3c744dfd8c6505b9c76f976132b04c06f876887257d46cc34c8a"
+    },
+    {
+      "path": "final-regression/linux-mcp_timeouts.log",
+      "bytes": 1967,
+      "sha256": "134216b64eef8adb37cd1b8b7942cd7aa11adfd2312d95012508e73a88092204"
+    },
+    {
+      "path": "final-regression/linux-model_completion.log",
+      "bytes": 112,
+      "sha256": "68532882f2a347c6e0ca4ea6c447f94d24035a2a5e71685855198cf276439acd"
+    },
+    {
+      "path": "final-regression/linux-orchestration.log",
+      "bytes": 120,
+      "sha256": "f7d2b1319ba7d20cbec3988e5b414a7764dbf896ca2b922bc13ed084eb8817a7"
+    },
+    {
+      "path": "final-regression/linux-platform_imports.log",
+      "bytes": 100,
+      "sha256": "c01b6cf75030cfda6c01df1af44ff8ffe9fbdeaa2333517a2e9e781860447efe"
+    },
+    {
+      "path": "final-regression/linux-sandbox.log",
+      "bytes": 130,
+      "sha256": "72d0301bebf691548ba38fd0dad3cadb2051e18ee3585dc6ccc3954d2f7970ef"
+    },
+    {
+      "path": "final-regression/linux-saved_code.log",
+      "bytes": 1939,
+      "sha256": "ab2ff054f6dd384d4be742e26d8461fc5f33d060d061014125ce679e0532b7fb"
+    },
+    {
+      "path": "final-regression/linux-semantic_hybrid.log",
+      "bytes": 113,
+      "sha256": "0bfe520772d610b488e917e177d885356306f6941122fbbf796849bef0e19fc0"
+    },
+    {
+      "path": "final-regression/linux-staged_analysis.log",
+      "bytes": 3730,
+      "sha256": "e407b99b92dad431942f70878d81b95ee0333f90169aaf000c8f8cbd4d741c15"
+    },
+    {
+      "path": "final-regression/linux-static_inspection.log",
+      "bytes": 1918,
+      "sha256": "1559627e011787773264124b0c660e055efb61b83a12866f4d032ab22a26689e"
+    },
+    {
+      "path": "final-regression/linux-system_dependencies.log",
+      "bytes": 1672,
+      "sha256": "d7d8a51afce3102e816f9ccd6da4cb5f41585e16e968da0ab52f242196500a26"
+    },
+    {
+      "path": "final-regression/linux-tool_environment.log",
+      "bytes": 100,
+      "sha256": "82e6aa80926086b192e1c363d80225ddd8ee1f1e21f5575a3d491df9fd1b6bfd"
+    },
+    {
+      "path": "final-regression/linux-tool_ui.log",
+      "bytes": 376,
+      "sha256": "d3ef0c0ea4927222954817f79a716b0d1084feb01608fbbde3846b29f85a76d9"
+    },
+    {
+      "path": "final-regression/linux-windows_broker.log",
+      "bytes": 103,
+      "sha256": "d03ce458f2a6cd2b4f27522f3aacad03ce1872c028853507c3ad02ca621bdcad"
+    },
+    {
+      "path": "final-regression/linux-windows_frida.log",
+      "bytes": 113,
+      "sha256": "e01df668ceca1c5efe2add3d84ba5b927d5a04f7a3d8fd3d5d4eb5a15570f02a"
+    },
+    {
+      "path": "final-regression/linux-windows_ida.log",
+      "bytes": 122,
+      "sha256": "8b9a313b7726532cf49acac11cb5788443e60ad7005570b2a9d1021de5b05c2d"
+    },
+    {
+      "path": "final-regression/linux-windows_management.log",
+      "bytes": 107,
+      "sha256": "25660486d75d5f4b9efa5b4fdd11e9e694dfc634802c6601b239be93e2d13722"
+    },
+    {
+      "path": "final-regression/linux-windows_package.log",
+      "bytes": 102,
+      "sha256": "feabb4add9e2ca3374e538560634d1ec97dc4f4ce89aab12f3d726e36ea9b2f6"
+    },
+    {
+      "path": "final-regression/linux-windows_platform.log",
+      "bytes": 105,
+      "sha256": "32530a01f9c08a4a138d32af43b2a75edeec9c857d7e2a4e3ab966155a4634a0"
+    },
+    {
+      "path": "final-regression/linux-windows_services.log",
+      "bytes": 112,
+      "sha256": "98bfd86fd8234a377614a3249a8b39430e2ee503880479f8fc3824d74c54e6d9"
+    },
+    {
+      "path": "final-regression/linux-windows_tshark.log",
+      "bytes": 122,
+      "sha256": "2d1ce1e613f92b44e77ee1e11901d4fbee5066321a86639f2d1f39f198997de2"
+    },
+    {
+      "path": "final-regression/linux-windows_w4d.log",
+      "bytes": 109,
+      "sha256": "f21cf8f81dbfe5d72a7e0bee6069a3c3fc0e651e4938e2d690e9e9ff41748af0"
+    },
+    {
+      "path": "final-regression/linux-windows_x64dbg.log",
+      "bytes": 109,
+      "sha256": "58a520a024f15707222afe6575db8a3a9dbe7469c2c156ae0f9979903d48645a"
+    },
+    {
+      "path": "final-regression/linux-windows_x64dbg_advanced.log",
+      "bytes": 115,
+      "sha256": "d41367a042fe657d43cc5e9759df185a81a54ec7abd9dfefa49a2ee719604e8a"
+    },
+    {
+      "path": "final-regression/linux-windows_x64dbg_watchpoint.log",
+      "bytes": 110,
+      "sha256": "34a82a30511a2175a5286cff0751874e9220ce5fb08cab87b09cc04e220f6b31"
+    },
+    {
+      "path": "final-regression.log",
+      "bytes": 3270,
+      "sha256": "b5012c2a82cdf69b161dfbe81a5718d68821190b6234972ef51e5b39162efde2"
+    },
+    {
+      "path": "final-regression.py",
+      "bytes": 1380,
+      "sha256": "cf729efe0147171c6747ac7eaf14c91ea9372c59865d7baae7a6827e01904868"
+    },
+    {
+      "path": "fixture-v5-objdump.txt",
+      "bytes": 9383,
+      "sha256": "6afa603000af1bbf71573bf2bdd5f97c2d70f3bc5181329147afe34ba43cf559"
+    },
+    {
+      "path": "fixture-v5.exe",
+      "bytes": 5120,
+      "sha256": "93ed860e54171631da1285ff730dea22cb5064c4b0c1eb78423a4ae497cdf14c"
+    },
+    {
+      "path": "initial-comparison-read-stderr.log",
+      "bytes": 222,
+      "sha256": "048e2ba89ae430962e02f5341cf60c694fb7e131cb417790075a56b32ca09992"
+    },
+    {
+      "path": "initial-comparison-read-stdout.json",
+      "bytes": 1755,
+      "sha256": "acee6e4c0d01f373fe4005526520c0d356a81636e4989c07b24c9e360bb55698"
+    },
+    {
+      "path": "postflight-native-final.json",
+      "bytes": 3272,
+      "sha256": "a47437ffe84c16ea6d2c059cc6432cbdc32f45d29e1e55306530b15b69300768"
+    },
+    {
+      "path": "postflight.json",
+      "bytes": 237,
+      "sha256": "a3653959c277412d613d4c5a7c8234e1f0c916c53026becd26c91dbab2d3d6a9"
+    },
+    {
+      "path": "postflight.py",
+      "bytes": 3801,
+      "sha256": "e8943873eca4c454ef8bd0ca6507d8b37bdd2f3b4d46e1d8c6974c65b3d2d9e1"
+    },
+    {
+      "path": "postflight.stderr",
+      "bytes": 222,
+      "sha256": "048e2ba89ae430962e02f5341cf60c694fb7e131cb417790075a56b32ca09992"
+    },
+    {
+      "path": "probe_driver.py",
+      "bytes": 3898,
+      "sha256": "b3ea59d66d6f78b4fcd2a3144948d56e55c483b7256186802ae32a61034255a0"
+    },
+    {
+      "path": "service-profile/approved.exe",
+      "bytes": 5120,
+      "sha256": "b70fb917a54fdc1e39b12e8ec11d312b5527d312720900e6abda80ecccd69ffe"
+    },
+    {
+      "path": "service-profile/client.json",
+      "bytes": 752,
+      "sha256": "f4c83e04df0fe647b5db95c531294b0fb6a667d6acd419220a55a3e785034ef3"
+    },
+    {
+      "path": "service-profile/report.json",
+      "bytes": 66798,
+      "sha256": "92e1e3a294553b0db9ccafc48b4dd3e6f2532dde7d75fc338a182acc6c6e35be"
+    },
+    {
+      "path": "service-profile/stderr.log",
+      "bytes": 222,
+      "sha256": "048e2ba89ae430962e02f5341cf60c694fb7e131cb417790075a56b32ca09992"
+    },
+    {
+      "path": "service-profile/stdout.json",
+      "bytes": 35942,
+      "sha256": "9069b0b138266e8b6c357cc50c20221928bc59938a1b9d75c65391aac50ee46a"
+    },
+    {
+      "path": "service-reference/proof.sqlite",
+      "bytes": 1527808,
+      "sha256": "93fc242dd4e30af137dac651b6d76993a63aa65fd1ab16b77c9b61fdeacea576"
+    },
+    {
+      "path": "service-reference/report.json",
+      "bytes": 4516522,
+      "sha256": "c87dffe9faee71d713e1ed5a17d172e0c23836b37f8b0e68f2ecfa0c5b82a1fa"
+    },
+    {
+      "path": "stepped-diagnostic-stderr.log",
+      "bytes": 222,
+      "sha256": "048e2ba89ae430962e02f5341cf60c694fb7e131cb417790075a56b32ca09992"
+    },
+    {
+      "path": "stepped-diagnostic-stdout.json",
+      "bytes": 374814,
+      "sha256": "f7ed51b4d4d39b2859d38c913d0f24b09a9f6fc5ed43e86bd281e01b5fdeafdb"
+    },
+    {
+      "path": "upstream/CONTEXT-x64.md",
+      "bytes": 6038,
+      "sha256": "767d286ad909724536a7c95df39b5fee9071069fb0db8af4e166fe6981542097"
+    },
+    {
+      "path": "upstream/GetThreadContext.md",
+      "bytes": 5900,
+      "sha256": "49044b1b16e125ea9ef6a9d1aa577ae80a269c306bd0d74190fd34620c154ab6"
+    },
+    {
+      "path": "upstream/TitanEngine-tree.json",
+      "bytes": 36556,
+      "sha256": "fa7384147fe826a7118edfc7cf61a577679079f3ee6dd0d677c4e612de1cbbbe"
+    },
+    {
+      "path": "upstream/TitanEngine.Breakpoints-pinned.cpp",
+      "bytes": 39540,
+      "sha256": "9886d1e28d60a8099f37765414d0fbdae73587d55ecbaacf88dfa54bb71e0b6e"
+    },
+    {
+      "path": "upstream/TitanEngine.Breakpoints.cpp",
+      "bytes": 35924,
+      "sha256": "0d0dc835d198f4e1b6a0295528108bca394bf4a03fbe3108a13d7e7e41832c73"
+    },
+    {
+      "path": "upstream/TitanEngine.DebugLoop-pinned.cpp",
+      "bytes": 69012,
+      "sha256": "7259dbe598ee47c427acbc1febd6ece02a17058104fdeb69d7526a2a820bdc4e"
+    },
+    {
+      "path": "upstream/TitanEngine.DebugLoop.cpp",
+      "bytes": 60995,
+      "sha256": "684417db9f6336db241e9c021707db2c1b515e199b89163a1bf39e2063776b01"
+    },
+    {
+      "path": "upstream/x64dbg-20260420-cmd-breakpoint.cpp",
+      "bytes": 50998,
+      "sha256": "e33d8a19c6b2110eb3786ff6532c51f581c7e0ec3b2aa39735c017c96516114d"
+    },
+    {
+      "path": "upstream/x64dbg-20260420-debugger-tag.cpp",
+      "bytes": 115450,
+      "sha256": "7197d4430edcafad1c55b7d4decbcd637654c2a5d6f19de4b155e54259fa67a1"
+    },
+    {
+      "path": "upstream/x64dbg-tree.json",
+      "bytes": 532570,
+      "sha256": "5590123d76504a263df25c831d2dd7179486429091ef065b3eab47cb50acd1f2"
+    }
+  ],
+  "limitations": [
+    "Only owned benign single-creation-thread fixtures; no general multi-thread slot management.",
+    "DR6 snapshots are after callback, not raw CPU exception state.",
+    "No new LLM run; previous W5-B partial/insufficient decisions remain unchanged.",
+    "v5 comparisons are foreground native Worker, not low-privileged SCM tests.",
+    "Procmon driver privilege/capture/cleanup acceptance remains a separate W5-C task.",
+    "No power-loss, untrusted executable, malware sandbox, general unwind or whole-program equivalence claim."
+  ]
+}

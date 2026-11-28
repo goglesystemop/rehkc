@@ -1,0 +1,1437 @@
+{
+  "schema": "rea.windows-frida-w3c-evidence/1",
+  "base": "07e2af1",
+  "branch": "feat/local-orchestration-core",
+  "code_identity": "16bebf80f1a3c6ab90a83af9e19455400dd426b6a4991dc2041a8af1d1778e41",
+  "linux": {
+    "baseline": 528,
+    "final": 542,
+    "new": 14,
+    "suites": [
+      {
+        "suite": "tool_environment",
+        "tests": 2,
+        "exit_code": 0
+      },
+      {
+        "suite": "local_build",
+        "tests": 4,
+        "exit_code": 0
+      },
+      {
+        "suite": "system_dependencies",
+        "tests": 11,
+        "exit_code": 0
+      },
+      {
+        "suite": "managed_tools",
+        "tests": 11,
+        "exit_code": 0
+      },
+      {
+        "suite": "tool_ui",
+        "tests": 2,
+        "exit_code": 0
+      },
+      {
+        "suite": "mcp_timeouts",
+        "tests": 14,
+        "exit_code": 0
+      },
+      {
+        "suite": "staged_analysis",
+        "tests": 27,
+        "exit_code": 0
+      },
+      {
+        "suite": "static_inspection",
+        "tests": 13,
+        "exit_code": 0
+      },
+      {
+        "suite": "analysis_sessions",
+        "tests": 17,
+        "exit_code": 0
+      },
+      {
+        "suite": "analysis_progress",
+        "tests": 4,
+        "exit_code": 0
+      },
+      {
+        "suite": "code_export",
+        "tests": 14,
+        "exit_code": 0
+      },
+      {
+        "suite": "copilot_repetition",
+        "tests": 9,
+        "exit_code": 0
+      },
+      {
+        "suite": "saved_code",
+        "tests": 13,
+        "exit_code": 0
+      },
+      {
+        "suite": "function_picker",
+        "tests": 7,
+        "exit_code": 0
+      },
+      {
+        "suite": "orchestration",
+        "tests": 21,
+        "exit_code": 0
+      },
+      {
+        "suite": "llm_orchestration",
+        "tests": 13,
+        "exit_code": 0
+      },
+      {
+        "suite": "model_completion",
+        "tests": 13,
+        "exit_code": 0
+      },
+      {
+        "suite": "sandbox",
+        "tests": 31,
+        "exit_code": 0
+      },
+      {
+        "suite": "ida",
+        "tests": 31,
+        "exit_code": 0
+      },
+      {
+        "suite": "critic_followup",
+        "tests": 32,
+        "exit_code": 0
+      },
+      {
+        "suite": "durable_tasks",
+        "tests": 32,
+        "exit_code": 0
+      },
+      {
+        "suite": "durable_workflows",
+        "tests": 11,
+        "exit_code": 0
+      },
+      {
+        "suite": "durable_engine_proof",
+        "tests": 8,
+        "exit_code": 0
+      },
+      {
+        "suite": "lab_worker",
+        "tests": 31,
+        "exit_code": 0
+      },
+      {
+        "suite": "lab_recovery",
+        "tests": 10,
+        "exit_code": 0
+      },
+      {
+        "suite": "lab_execution",
+        "tests": 16,
+        "exit_code": 0
+      },
+      {
+        "suite": "lab_registry",
+        "tests": 16,
+        "exit_code": 0
+      },
+      {
+        "suite": "lab_ssh",
+        "tests": 14,
+        "exit_code": 0
+      },
+      {
+        "suite": "lab_manager",
+        "tests": 12,
+        "exit_code": 0
+      },
+      {
+        "suite": "lab_platform",
+        "tests": 21,
+        "exit_code": 0
+      },
+      {
+        "suite": "platform_imports",
+        "tests": 2,
+        "exit_code": 0
+      },
+      {
+        "suite": "windows_platform",
+        "tests": 7,
+        "exit_code": 0
+      },
+      {
+        "suite": "windows_services",
+        "tests": 13,
+        "exit_code": 0
+      },
+      {
+        "suite": "windows_ida",
+        "tests": 23,
+        "exit_code": 0
+      },
+      {
+        "suite": "windows_tshark",
+        "tests": 23,
+        "exit_code": 0
+      },
+      {
+        "suite": "windows_frida",
+        "tests": 14,
+        "exit_code": 0
+      }
+    ]
+  },
+  "runtime": {
+    "files": {
+      "runtime\\frida-site\\frida\\__init__.py": "018e62dbdc3fc6963145cae44f55da9b6d49695fe5416cb13621d368dbff164f",
+      "runtime\\frida-site\\frida\\_frida.pyd": "205228b7b10b9cf83f12d859030a244fcaefa08adcad39562a2c74d8e4f89d36",
+      "runtime\\frida-site\\frida\\core.py": "257d502236eca02654148029398ce40dac55eb9533dc0e991d0e5fb7e7042c97"
+    },
+    "version": "17.5.1",
+    "wheel_sha256": "7efdeb7e95c8e025517e203c2d1121c9eb07c9a3f33a1312ed5960c757e2fe98"
+  },
+  "wheel_sha256": "7efdeb7e95c8e025517e203c2d1121c9eb07c9a3f33a1312ed5960c757e2fe98",
+  "metadata_candidates": {
+    "runtime_verified": false,
+    "search_scope": "approved_literal_candidates_only",
+    "items": [
+      {
+        "candidates": [
+          {
+            "version": null,
+            "state": "unavailable",
+            "hash_state": "unknown",
+            "reason": "not_found_in_catalog_scope",
+            "path": "C:\\Python311\\Scripts\\frida.exe",
+            "size_bytes": null,
+            "sha256": null
+          },
+          {
+            "version": null,
+            "state": "unavailable",
+            "hash_state": "unknown",
+            "reason": "not_found_in_catalog_scope",
+            "path": "C:\\ProgramData\\chocolatey\\bin\\frida.exe",
+            "size_bytes": null,
+            "sha256": null
+          }
+        ],
+        "id": "frida-cli",
+        "state": "unavailable"
+      },
+      {
+        "candidates": [
+          {
+            "version": null,
+            "state": "unavailable",
+            "hash_state": "unknown",
+            "reason": "not_found_in_catalog_scope",
+            "path": "C:\\Python311\\Lib\\site-packages\\frida\\_frida.pyd",
+            "size_bytes": null,
+            "sha256": null
+          }
+        ],
+        "id": "frida-api",
+        "state": "unavailable"
+      }
+    ]
+  },
+  "service": {
+    "trace": {
+      "run_id": "483dc062bb5a47c682e1ccb9001c5443",
+      "task_id": "deterministic/frida",
+      "operation_id": "ff546394c010244957dc61054975970c848802bc2b40009c334be60e6e8d61d4",
+      "worker_id": "2f66ebacf93a4d8ab7b631b5b034f35a",
+      "machine_id": "762937e4f98940a685d9accb10e08bb5",
+      "worker_session": "17e4f38bead74495b1e7b98b219f0117",
+      "input_sha256": "79d7446288cf7e3085f722b1adc44cd798cf8ad1114dc188e49162732ff545dc",
+      "target_sha256": "ef2693d70ad7521a957721aa4864d632849342c7e03d3fcfef6c72e23c1b76a1",
+      "receipt_sha256": "759c0e082161cfcb7b012bbf6de83a6b4163313c80d875a9f5a45ed19f8d5813",
+      "result_sha256": "becd81331b07d40454c42a0506323c913e12e8f43079e995f4ca5d5ffd1e1e51",
+      "execution_service": "S-1-5-80-1336806419-634480811-3765519075-3262682420-3817772784",
+      "attach_utc": 1793658833.2092695,
+      "cleanup": {
+        "detached_reason": "application-requested",
+        "post_detach_events": 0,
+        "process_exit_code": 0,
+        "process_exit_verified": true,
+        "script_unloaded": true,
+        "session_detached": true
+      },
+      "coverage": {
+        "dropped": 0,
+        "events": 3,
+        "script_errors": 0,
+        "timed_out": false,
+        "truncated": false
+      },
+      "detach_utc": 1793658835.7599862,
+      "fixture_results": [
+        7,
+        24,
+        35
+      ],
+      "frida_version": "17.5.1",
+      "hook": {
+        "module": "input.exe",
+        "rva": 4096,
+        "symbol": "rea_fixture_eval"
+      },
+      "job_id": "eff39271961d4fb5954fe99e38418b42",
+      "post_detach_result": 45,
+      "script_sha256": "2af2d2d94970d692a950c71bb9adf1e2aacc689bb08fa7d93fa8e85693372621",
+      "script_version": "1",
+      "target": {
+        "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+        "created_filetime": 134381324330996020,
+        "image_path_sha256": "2675712557a97d42b612b8b88113a7d87aa07eeab94fdc752a4fa3c28135cef5",
+        "pid": 252,
+        "schema": "rea.windows-process/1",
+        "session_id": 0,
+        "sid": "S-1-5-80-1336806419-634480811-3765519075-3262682420-3817772784"
+      },
+      "trace": {
+        "collector": "rea.frida.owned-fixture.v1",
+        "coverage": {
+          "api": {
+            "reason": "Outside the owned export hook",
+            "status": "unavailable"
+          },
+          "exception": {
+            "reason": "Outside the owned export hook",
+            "status": "unavailable"
+          },
+          "execution": {
+            "reason": "One reviewed export only",
+            "status": "partial"
+          },
+          "file": {
+            "reason": "Outside the owned export hook",
+            "status": "unavailable"
+          },
+          "memory": {
+            "reason": "Outside the owned export hook",
+            "status": "unavailable"
+          },
+          "network": {
+            "reason": "Outside the owned export hook",
+            "status": "unavailable"
+          },
+          "process": {
+            "reason": "Outside the owned export hook",
+            "status": "unavailable"
+          },
+          "registry": {
+            "reason": "Outside the owned export hook",
+            "status": "unavailable"
+          },
+          "syscall": {
+            "reason": "Outside the owned export hook",
+            "status": "unavailable"
+          },
+          "termination": {
+            "reason": "Outside the owned export hook",
+            "status": "unavailable"
+          }
+        },
+        "events": [
+          {
+            "data": {
+              "a": 1,
+              "b": 4,
+              "result": 7,
+              "sequence": 1
+            },
+            "id": "call-1",
+            "kind": "execution",
+            "pid": 252,
+            "time_ns": 2110000000
+          },
+          {
+            "data": {
+              "a": 7,
+              "b": 3,
+              "result": 24,
+              "sequence": 2
+            },
+            "id": "call-2",
+            "kind": "execution",
+            "pid": 252,
+            "time_ns": 2297000000
+          },
+          {
+            "data": {
+              "a": 11,
+              "b": 2,
+              "result": 35,
+              "sequence": 3
+            },
+            "id": "call-3",
+            "kind": "execution",
+            "pid": 252,
+            "time_ns": 2485000000
+          }
+        ],
+        "guest_os": "windows",
+        "job_id": "ff546394c010244957dc61054975970c848802bc2b40009c334be60e6e8d61d4",
+        "target_sha256": "ef2693d70ad7521a957721aa4864d632849342c7e03d3fcfef6c72e23c1b76a1",
+        "version": "rea.trace/1"
+      },
+      "trace_sha256": "564e6318d5247c5743ef14d675c3964756a7eb0cf66d3c417e869ccf02adddca"
+    },
+    "audit": {
+      "native_dispatch": 1,
+      "frida_helper_started": 1,
+      "frida_owned_target": 1,
+      "frida_attached": 1,
+      "frida_cleanup": 1
+    }
+  },
+  "deterministic": {
+    "run_id": "9694809529634d16996a6a6d5afab6bd",
+    "sqlite_refs": {
+      "receipt_id": 2,
+      "provider_id": 3,
+      "tool_result_id": 4
+    }
+  },
+  "model": {
+    "run_id": "0285709d45cf4c8686b640a49f01383c",
+    "workflow_status": "partial",
+    "durable_state": "completed",
+    "critic": {
+      "rationale": "The analysis compares the real-time Frida trace (Evidence ID 21) against the independently recorded fixture baseline (Evidence ID 4). \n\n1. **Call Order and Arguments**: The baseline (ID 4) expects `rea_fixture_eval` to be called with sequences [[1, 4, 7], [7, 3, 24], [11, 2, 35]]. The actual trace (ID 21) captured the following calls: \n   - Sequence 1: args [1, 4], result 7\n   - Sequence 2: args [7, 3], result 24\n   - Sequence 3: args [11, 2], result 35\n   The actual call order and arguments perfectly match the baseline.\n\n2. **Return Values**: The return values in the trace (7, 24, 35) align 1",
+      "evidence_refs": [
+        4,
+        21
+      ],
+      "hypotheses": [
+        "The actual call order for `rea_fixture_eval` will match the sequence [[1, 4, 7], [7, 3, 24], [11, 2, 35]] as defined in the baseline."
+      ],
+      "actions": [
+        {
+          "operation": "frida_attach_trace"
+        }
+      ],
+      "assessment": "sufficient"
+    },
+    "model_failures": 0,
+    "evidence_ids": {
+      "frida_fixture_baseline": 4,
+      "lab_completion_receipt": 19,
+      "frida_trace_observation": 20,
+      "tool_result": 21,
+      "frida_trace_validation": 47
+    },
+    "decisions": [
+      {
+        "evidence_id": 10,
+        "role": "planner",
+        "decision": {
+          "actions": [
+            {
+              "operation": "frida_attach_trace"
+            },
+            {
+              "operation": "frida_attach_trace"
+            }
+          ],
+          "assessment": "insufficient",
+          "evidence_refs": [
+            4
+          ],
+          "hypotheses": [
+            "The actual call order for `rea_fixture_eval` will match the sequence [[1, 4, 7], [7, 3, 24], [11, 2, 35]] as defined in the baseline.",
+            "The return values and arguments captured during the trace will align with the expected behavior of the fixture."
+          ],
+          "rationale": "The goal is to verify the execution flow of a specific target binary by comparing real-time Frida traces against an established baseline. I will use the `frida_attach_trace` tool with no arguments to capture the actual call sequence, arguments, and return values for the `rea_fixture_eval` function. This data will be compared against the expected calls defined in evidence ID 4. Finally, I will verify that the script detaches correctly and the fixture exits as expected."
+        },
+        "transport": {
+          "authentication": "local_no_credentials",
+          "input_context_budget": 16384,
+          "model": "gemma4-12b",
+          "origin": "http://127.0.0.1:1234",
+          "output_token_limit": 1024,
+          "provider": "lmstudio",
+          "reasoning_requested": "off",
+          "transport": "/v1/chat/completions"
+        }
+      },
+      {
+        "evidence_id": 13,
+        "role": "analyst",
+        "decision": {
+          "actions": [
+            {
+              "operation": "frida_attach_trace"
+            },
+            {
+              "operation": "frida_attach_trace"
+            }
+          ],
+          "assessment": "insufficient",
+          "evidence_refs": [
+            10,
+            4
+          ],
+          "hypotheses": [
+            "The actual call order for `rea_fixture_eval` will match the sequence [[1, 4, 7], [7, 3, 24], [11, 2, 35]] as defined in the baseline.",
+            "The return values and arguments captured during the trace will align with the expected behavior of the fixture."
+          ],
+          "rationale": "The planner's decision (Evidence ID 10) specifies the use of `frida_attach_trace` to capture execution data for the target binary. I will execute this action to obtain real-time call sequences, arguments, and return values for the `rea_fixture_eval` function. These results will be compared against the baseline defined in Evidence ID 4 (expected calls: [[1, 4, 7], [7, 3, 24], [11, 2, 35]]) to verify execution flow and ensure proper detach/exit behavior."
+        },
+        "transport": {
+          "authentication": "local_no_credentials",
+          "input_context_budget": 16384,
+          "model": "gemma4-12b",
+          "origin": "http://127.0.0.1:1234",
+          "output_token_limit": 1024,
+          "provider": "lmstudio",
+          "reasoning_requested": "off",
+          "transport": "/v1/chat/completions"
+        }
+      },
+      {
+        "evidence_id": 33,
+        "role": "analyst-review",
+        "decision": {
+          "actions": [
+            {
+              "operation": "frida_attach_trace"
+            }
+          ],
+          "assessment": "sufficient",
+          "evidence_refs": [
+            4,
+            10,
+            21
+          ],
+          "hypotheses": [
+            "The actual call order for `rea_fixture_eval` will match the sequence [[1, 4, 7], [7, 3, 24], [11, 2, 35]] as defined in the baseline.",
+            "The return values and arguments captured during the trace will align with the expected behavior of the fixture."
+          ],
+          "rationale": "The analysis compares the real-time Frida trace captured from the target binary against the established baseline to verify execution flow and integrity."
+        },
+        "transport": {
+          "authentication": "local_no_credentials",
+          "input_context_budget": 16384,
+          "model": "gemma4-12b",
+          "origin": "http://127.0.0.1:1234",
+          "output_token_limit": 1024,
+          "provider": "lmstudio",
+          "reasoning_requested": "off",
+          "transport": "/v1/chat/completions"
+        }
+      },
+      {
+        "evidence_id": 38,
+        "role": "critic",
+        "decision": {
+          "actions": [
+            {
+              "operation": "frida_attach_trace"
+            }
+          ],
+          "assessment": "sufficient",
+          "evidence_refs": [
+            4,
+            21
+          ],
+          "hypotheses": [
+            "The actual call order for `rea_fixture_eval` will match the sequence [[1, 4, 7], [7, 3, 24], [11, 2, 35]] as defined in the baseline."
+          ],
+          "rationale": "The analysis compares the real-time Frida trace (Evidence ID 21) against the independently recorded fixture baseline (Evidence ID 4). \n\n1. **Call Order and Arguments**: The baseline (ID 4) expects `rea_fixture_eval` to be called with sequences [[1, 4, 7], [7, 3, 24], [11, 2, 35]]. The actual trace (ID 21) captured the following calls: \n   - Sequence 1: args [1, 4], result 7\n   - Sequence 2: args [7, 3], result 24\n   - Sequence 3: args [11, 2], result 35\n   The actual call order and arguments perfectly match the baseline.\n\n2. **Return Values**: The return values in the trace (7, 24, 35) align 1"
+        },
+        "transport": {
+          "authentication": "local_no_credentials",
+          "input_context_budget": 16384,
+          "model": "gemma4-12b",
+          "origin": "http://127.0.0.1:1234",
+          "output_token_limit": 1024,
+          "provider": "lmstudio",
+          "reasoning_requested": "off",
+          "transport": "/v1/chat/completions"
+        }
+      }
+    ]
+  },
+  "control": {
+    "run_id": "4cf4e899efc647f597ae2269210efa2d",
+    "operation_id": "840999138c04da7b1a510c62c9564bb6a1c6398985962e3bc914c9bfbdab58e3",
+    "task_id": "native/frida-attach-trace",
+    "client_exit": -9,
+    "state": "completed",
+    "previous_evidence_ids": [
+      1
+    ],
+    "cut": {
+      "identity": {
+        "schema": "rea.windows-process/1",
+        "pid": 7284,
+        "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+        "created_filetime": 134381324145416106,
+        "sid": "S-1-5-80-2689837087-4229730260-3366686423-536012634-1692287553",
+        "session_id": 0,
+        "image_path_sha256": "d146c91ace00fe89f0202d3cd3f761aa272278f1ed7d6248a017919bc797367b"
+      },
+      "requested_utc": 1793658938.9498878,
+      "exited_utc": 1793658938.9538894,
+      "frida_target_alive_before_cut": true,
+      "frida_target_alive_at_service_exit": true
+    },
+    "events": {
+      "native_dispatch": 1,
+      "frida_helper_started": 1,
+      "frida_owned_target": 1,
+      "frida_attached": 1,
+      "frida_cleanup": 1
+    },
+    "attempts": 1,
+    "resume_status": "passed",
+    "trace": {
+      "run_id": "4cf4e899efc647f597ae2269210efa2d",
+      "task_id": "native/frida-attach-trace",
+      "operation_id": "840999138c04da7b1a510c62c9564bb6a1c6398985962e3bc914c9bfbdab58e3",
+      "worker_id": "2f66ebacf93a4d8ab7b631b5b034f35a",
+      "machine_id": "762937e4f98940a685d9accb10e08bb5",
+      "worker_session": "3b9b42be73994c46872d8c4eaa4fbb07",
+      "input_sha256": "20d27dcba366a8f30f3e848b64b7c3b06086f5763b6737829171cbdc058cb58d",
+      "target_sha256": "ef2693d70ad7521a957721aa4864d632849342c7e03d3fcfef6c72e23c1b76a1",
+      "receipt_sha256": "cfdc320eb1efd3ac4182bc2694425ba86e25fb1e48eb1f11357e165dd06d7f64",
+      "result_sha256": "b2003cb95bdd5f32a00177bcdfd70ea7eac0772fc3df0da41317e034aa2399a6",
+      "execution_service": "S-1-5-80-1336806419-634480811-3765519075-3262682420-3817772784",
+      "attach_utc": 1793658938.9328895,
+      "cleanup": {
+        "detached_reason": "application-requested",
+        "post_detach_events": 0,
+        "process_exit_code": 0,
+        "process_exit_verified": true,
+        "script_unloaded": true,
+        "session_detached": true
+      },
+      "coverage": {
+        "dropped": 0,
+        "events": 3,
+        "script_errors": 0,
+        "timed_out": false,
+        "truncated": false
+      },
+      "detach_utc": 1793658941.497823,
+      "fixture_results": [
+        7,
+        24,
+        35
+      ],
+      "frida_version": "17.5.1",
+      "hook": {
+        "module": "input.exe",
+        "rva": 4096,
+        "symbol": "rea_fixture_eval"
+      },
+      "job_id": "0e32bed212134930831c7b52ea1da3ce",
+      "post_detach_result": 45,
+      "script_sha256": "2af2d2d94970d692a950c71bb9adf1e2aacc689bb08fa7d93fa8e85693372621",
+      "script_version": "1",
+      "target": {
+        "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+        "created_filetime": 134381325388106983,
+        "image_path_sha256": "2675712557a97d42b612b8b88113a7d87aa07eeab94fdc752a4fa3c28135cef5",
+        "pid": 8616,
+        "schema": "rea.windows-process/1",
+        "session_id": 0,
+        "sid": "S-1-5-80-1336806419-634480811-3765519075-3262682420-3817772784"
+      },
+      "trace": {
+        "collector": "rea.frida.owned-fixture.v1",
+        "coverage": {
+          "api": {
+            "reason": "Outside the owned export hook",
+            "status": "unavailable"
+          },
+          "exception": {
+            "reason": "Outside the owned export hook",
+            "status": "unavailable"
+          },
+          "execution": {
+            "reason": "One reviewed export only",
+            "status": "partial"
+          },
+          "file": {
+            "reason": "Outside the owned export hook",
+            "status": "unavailable"
+          },
+          "memory": {
+            "reason": "Outside the owned export hook",
+            "status": "unavailable"
+          },
+          "network": {
+            "reason": "Outside the owned export hook",
+            "status": "unavailable"
+          },
+          "process": {
+            "reason": "Outside the owned export hook",
+            "status": "unavailable"
+          },
+          "registry": {
+            "reason": "Outside the owned export hook",
+            "status": "unavailable"
+          },
+          "syscall": {
+            "reason": "Outside the owned export hook",
+            "status": "unavailable"
+          },
+          "termination": {
+            "reason": "Outside the owned export hook",
+            "status": "unavailable"
+          }
+        },
+        "events": [
+          {
+            "data": {
+              "a": 1,
+              "b": 4,
+              "result": 7,
+              "sequence": 1
+            },
+            "id": "call-1",
+            "kind": "execution",
+            "pid": 8616,
+            "time_ns": 2140000000
+          },
+          {
+            "data": {
+              "a": 7,
+              "b": 3,
+              "result": 24,
+              "sequence": 2
+            },
+            "id": "call-2",
+            "kind": "execution",
+            "pid": 8616,
+            "time_ns": 2312000000
+          },
+          {
+            "data": {
+              "a": 11,
+              "b": 2,
+              "result": 35,
+              "sequence": 3
+            },
+            "id": "call-3",
+            "kind": "execution",
+            "pid": 8616,
+            "time_ns": 2515000000
+          }
+        ],
+        "guest_os": "windows",
+        "job_id": "840999138c04da7b1a510c62c9564bb6a1c6398985962e3bc914c9bfbdab58e3",
+        "target_sha256": "ef2693d70ad7521a957721aa4864d632849342c7e03d3fcfef6c72e23c1b76a1",
+        "version": "rea.trace/1"
+      },
+      "trace_sha256": "43f2093ce6a58aa1c717ac12306d235d3e894dd0b8871c45ad5a02f1e2b7f904"
+    },
+    "sqlite_refs": {
+      "receipt_id": 2,
+      "provider_id": 3,
+      "tool_result_id": 4
+    },
+    "same_executor": true,
+    "receipt_after_control_exit": true,
+    "repeat": {
+      "status": "passed",
+      "unchanged": true,
+      "counts": {
+        "evidence": 5,
+        "durable_tasks": 1,
+        "durable_imports": 1
+      }
+    }
+  },
+  "executor": {
+    "run_id": "3e3f92e60d094b0282ef534849ab4819",
+    "operation_id": "fad50f4a749dab3a4c8218327469df69c01d1fe099ba12b39a2917a25c93e926",
+    "task_id": "native/frida-attach-trace",
+    "client_exit": -9,
+    "state": "unknown",
+    "previous_evidence_ids": [
+      1
+    ],
+    "cut": {
+      "identity": {
+        "schema": "rea.windows-process/1",
+        "pid": 5956,
+        "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+        "created_filetime": 134381325938620803,
+        "sid": "S-1-5-80-1336806419-634480811-3765519075-3262682420-3817772784",
+        "session_id": 0,
+        "image_path_sha256": "d146c91ace00fe89f0202d3cd3f761aa272278f1ed7d6248a017919bc797367b"
+      },
+      "requested_utc": 1793659017.4917595,
+      "exited_utc": 1793659017.4957585,
+      "frida_target_alive_before_cut": true,
+      "frida_target_alive_at_service_exit": false,
+      "frida_target_gone_after_executor_cut": true
+    },
+    "events": {
+      "native_dispatch": 1,
+      "frida_helper_started": 1,
+      "frida_owned_target": 1,
+      "frida_attached": 1,
+      "frida_cleanup": 0
+    },
+    "attempts": 1,
+    "resume_status": "blocked",
+    "unknown_no_receipt": true,
+    "resume_error": "RecoveryRequired: Worker requires reconciliation: unknown Worker interrupted; native outcome unconfirmed",
+    "owned_processes_after": {
+      "status": "passed",
+      "same_boot": true,
+      "generations_gone": {
+        "helper": true,
+        "target": true
+      }
+    }
+  },
+  "model_control": {
+    "run_id": "8c46d3a83b9d417a8699991d32dd37f2",
+    "operation_id": "04caee53d3fe4df0ca5064f07bed3eca4c692a0f2108f08574d5151725b40d72",
+    "task_id": "stage-001/analysis-tool-0",
+    "client_exit": -9,
+    "state": "completed",
+    "previous_evidence_ids": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17
+    ],
+    "cut": {
+      "identity": {
+        "schema": "rea.windows-process/1",
+        "pid": 2796,
+        "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+        "created_filetime": 134381326218429503,
+        "sid": "S-1-5-80-843583147-2990145377-3280252032-2099784996-3212064468",
+        "session_id": 0,
+        "image_path_sha256": "7631ce1b38f16ff56aa47cc2f84982435861b52772aa21bf8d5bb6fcbfa6b315"
+      },
+      "requested_utc": 1793659090.1914024,
+      "exited_utc": 1793659090.1954045,
+      "frida_target_alive_before_cut": true,
+      "frida_target_alive_at_service_exit": true
+    },
+    "events": {
+      "native_dispatch": 1,
+      "frida_helper_started": 1,
+      "frida_owned_target": 1,
+      "frida_attached": 1,
+      "frida_cleanup": 1
+    },
+    "attempts": 1,
+    "resume_status": "passed",
+    "trace": {
+      "run_id": "8c46d3a83b9d417a8699991d32dd37f2",
+      "task_id": "stage-001/analysis-tool-0",
+      "operation_id": "04caee53d3fe4df0ca5064f07bed3eca4c692a0f2108f08574d5151725b40d72",
+      "worker_id": "6d26f73596ac4582bff24ee483b1bbc0",
+      "machine_id": "7757186e78b549bea9ecbe335c6e072c",
+      "worker_session": "563a87ece8f54b929ec8126e2d3f697c",
+      "input_sha256": "751dc827da678bba8ef3ce2a76d39dd3d79f94be15370d18f67f07d1b5edec67",
+      "target_sha256": "ef2693d70ad7521a957721aa4864d632849342c7e03d3fcfef6c72e23c1b76a1",
+      "receipt_sha256": "854247a9e881137eafb6c2ce7c9f0a697fd326c3113d074f019abab06200b5f0",
+      "result_sha256": "8f183f47df85c0dbe2112bd472970f6656a35462ba40e42962de43c3ba242e80",
+      "execution_service": "S-1-5-80-1424804727-1079022487-1282498187-1891058019-3842947703",
+      "attach_utc": 1793659090.1604013,
+      "cleanup": {
+        "detached_reason": "application-requested",
+        "post_detach_events": 0,
+        "process_exit_code": 0,
+        "process_exit_verified": true,
+        "script_unloaded": true,
+        "session_detached": true
+      },
+      "coverage": {
+        "dropped": 0,
+        "events": 3,
+        "script_errors": 0,
+        "timed_out": false,
+        "truncated": false
+      },
+      "detach_utc": 1793659092.7121122,
+      "fixture_results": [
+        7,
+        24,
+        35
+      ],
+      "frida_version": "17.5.1",
+      "hook": {
+        "module": "input.exe",
+        "rva": 4096,
+        "symbol": "rea_fixture_eval"
+      },
+      "job_id": "7ffbe70844eb49888d515fc7ebe0be98",
+      "post_detach_result": 45,
+      "script_sha256": "2af2d2d94970d692a950c71bb9adf1e2aacc689bb08fa7d93fa8e85693372621",
+      "script_version": "1",
+      "target": {
+        "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+        "created_filetime": 134381326900103206,
+        "image_path_sha256": "d9c80e1977a1ea488fb411681e940efb2e0ecb6c3dd12a1b6347705ae45742d7",
+        "pid": 6816,
+        "schema": "rea.windows-process/1",
+        "session_id": 0,
+        "sid": "S-1-5-80-1424804727-1079022487-1282498187-1891058019-3842947703"
+      },
+      "trace": {
+        "collector": "rea.frida.owned-fixture.v1",
+        "coverage": {
+          "api": {
+            "reason": "Outside the owned export hook",
+            "status": "unavailable"
+          },
+          "exception": {
+            "reason": "Outside the owned export hook",
+            "status": "unavailable"
+          },
+          "execution": {
+            "reason": "One reviewed export only",
+            "status": "partial"
+          },
+          "file": {
+            "reason": "Outside the owned export hook",
+            "status": "unavailable"
+          },
+          "memory": {
+            "reason": "Outside the owned export hook",
+            "status": "unavailable"
+          },
+          "network": {
+            "reason": "Outside the owned export hook",
+            "status": "unavailable"
+          },
+          "process": {
+            "reason": "Outside the owned export hook",
+            "status": "unavailable"
+          },
+          "registry": {
+            "reason": "Outside the owned export hook",
+            "status": "unavailable"
+          },
+          "syscall": {
+            "reason": "Outside the owned export hook",
+            "status": "unavailable"
+          },
+          "termination": {
+            "reason": "Outside the owned export hook",
+            "status": "unavailable"
+          }
+        },
+        "events": [
+          {
+            "data": {
+              "a": 1,
+              "b": 4,
+              "result": 7,
+              "sequence": 1
+            },
+            "id": "call-1",
+            "kind": "execution",
+            "pid": 6816,
+            "time_ns": 2156000000
+          },
+          {
+            "data": {
+              "a": 7,
+              "b": 3,
+              "result": 24,
+              "sequence": 2
+            },
+            "id": "call-2",
+            "kind": "execution",
+            "pid": 6816,
+            "time_ns": 2343000000
+          },
+          {
+            "data": {
+              "a": 11,
+              "b": 2,
+              "result": 35,
+              "sequence": 3
+            },
+            "id": "call-3",
+            "kind": "execution",
+            "pid": 6816,
+            "time_ns": 2515000000
+          }
+        ],
+        "guest_os": "windows",
+        "job_id": "04caee53d3fe4df0ca5064f07bed3eca4c692a0f2108f08574d5151725b40d72",
+        "target_sha256": "ef2693d70ad7521a957721aa4864d632849342c7e03d3fcfef6c72e23c1b76a1",
+        "version": "rea.trace/1"
+      },
+      "trace_sha256": "bbc41b7dabfeaf3e8af10078f57a128baa987bde8f64c08f3aa160885303bc46"
+    },
+    "sqlite_refs": {
+      "receipt_id": 20,
+      "provider_id": 21,
+      "tool_result_id": 22
+    },
+    "same_executor": true,
+    "receipt_after_control_exit": true,
+    "preserved_decisions": {
+      "planner": 10,
+      "analyst": 13
+    },
+    "model_resume": {
+      "run_id": "8c46d3a83b9d417a8699991d32dd37f2",
+      "workflow_status": "partial",
+      "durable_state": "completed",
+      "critic": {
+        "rationale": "The tool result (ID 22) perfectly matches the baseline (ID 4). Call sequence: [1,4,7], [7,3,24], [11,2,35]. Detach reason 'application-requested' and exit code 0 are verified. No discrepancies found.",
+        "evidence_refs": [
+          4,
+          22
+        ],
+        "hypotheses": [
+          "The tool output for frida_attach_trace will provide a sequence of three calls with specific arguments and return values."
+        ],
+        "actions": [
+          {
+            "operation": "frida_attach_trace"
+          }
+        ],
+        "assessment": "sufficient"
+      },
+      "model_failures": 0,
+      "evidence_ids": {
+        "frida_fixture_baseline": 4,
+        "lab_completion_receipt": 20,
+        "frida_trace_observation": 21,
+        "tool_result": 22,
+        "frida_trace_validation": 47
+      },
+      "decisions": [
+        {
+          "evidence_id": 10,
+          "role": "planner",
+          "decision": {
+            "actions": [
+              {
+                "operation": "frida_attach_trace"
+              }
+            ],
+            "assessment": "insufficient",
+            "evidence_refs": [
+              4
+            ],
+            "hypotheses": [
+              "The tool output for frida_attach_trace will provide a sequence of three calls with specific arguments and return values."
+            ],
+            "rationale": "I will use the approved Windows fixture and frida_attach_trace to capture execution data. I will then compare the three ordered argument/return tuples against the baseline in evidence ID 4, verifying the detach reason and exit code."
+          },
+          "transport": {
+            "authentication": "local_no_credentials",
+            "input_context_budget": 16384,
+            "model": "gemma4-12b",
+            "origin": "http://127.0.0.1:1234",
+            "output_token_limit": 1024,
+            "provider": "lmstudio",
+            "reasoning_requested": "off",
+            "transport": "/v1/chat/completions"
+          }
+        },
+        {
+          "evidence_id": 13,
+          "role": "analyst",
+          "decision": {
+            "actions": [
+              {
+                "operation": "frida_attach_trace"
+              }
+            ],
+            "assessment": "insufficient",
+            "evidence_refs": [
+              4,
+              10
+            ],
+            "hypotheses": [
+              "The tool output for frida_attach_trace will provide a sequence of three calls with specific arguments and return values."
+            ],
+            "rationale": "The planner's decision to execute frida_attach_trace on the approved Windows fixture is correct. I will now perform this action and compare the resulting three ordered argument/return tuples against the baseline in evidence ID 4, while verifying detach reason and exit code."
+          },
+          "transport": {
+            "authentication": "local_no_credentials",
+            "input_context_budget": 16384,
+            "model": "gemma4-12b",
+            "origin": "http://127.0.0.1:1234",
+            "output_token_limit": 1024,
+            "provider": "lmstudio",
+            "reasoning_requested": "off",
+            "transport": "/v1/chat/completions"
+          }
+        },
+        {
+          "evidence_id": 33,
+          "role": "critic",
+          "decision": {
+            "actions": [
+              {
+                "operation": "frida_attach_trace"
+              }
+            ],
+            "assessment": "sufficient",
+            "evidence_refs": [
+              4,
+              22
+            ],
+            "hypotheses": [
+              "The tool output for frida_attach_trace will provide a sequence of three calls with specific arguments and return values."
+            ],
+            "rationale": "The tool result (ID 22) perfectly matches the baseline (ID 4). Call sequence: [1,4,7], [7,3,24], [11,2,35]. Detach reason 'application-requested' and exit code 0 are verified. No discrepancies found."
+          },
+          "transport": {
+            "authentication": "local_no_credentials",
+            "input_context_budget": 16384,
+            "model": "gemma4-12b",
+            "origin": "http://127.0.0.1:1234",
+            "output_token_limit": 1024,
+            "provider": "lmstudio",
+            "reasoning_requested": "off",
+            "transport": "/v1/chat/completions"
+          }
+        },
+        {
+          "evidence_id": 36,
+          "role": "analyst-review",
+          "decision": {
+            "actions": [
+              {
+                "operation": "frida_attach_trace"
+              }
+            ],
+            "assessment": "sufficient",
+            "evidence_refs": [
+              4,
+              22
+            ],
+            "hypotheses": [
+              "The tool output for frida_attach_trace will provide a sequence of three calls with specific arguments and return values."
+            ],
+            "rationale": "The tool result (ID 22) perfectly matches the baseline (ID 4). Call sequence: [1,4,7], [7,3,24], [11,2,35]. Detach reason 'application-requested' and exit code 0 are verified. No discrepancies found."
+          },
+          "transport": {
+            "authentication": "local_no_credentials",
+            "input_context_budget": 16384,
+            "model": "gemma4-12b",
+            "origin": "http://127.0.0.1:1234",
+            "output_token_limit": 1024,
+            "provider": "lmstudio",
+            "reasoning_requested": "off",
+            "transport": "/v1/chat/completions"
+          }
+        }
+      ]
+    }
+  },
+  "faults": {
+    "target_exit": {
+      "attach_outcome_known": true,
+      "detached_reason": "process-terminated",
+      "process_exit_code": 91,
+      "process_exit_verified": true,
+      "script_unloaded": false
+    },
+    "script_error": {
+      "failure": "ValueError: Error: W3-C controlled script fault",
+      "process_exit_verified": true,
+      "process_exit_code": 1,
+      "script_unloaded": true,
+      "detached_reason": "application-requested",
+      "attach_outcome_known": true
+    },
+    "early_detach": {
+      "failure": "Empty: ",
+      "process_exit_verified": true,
+      "process_exit_code": 1,
+      "script_unloaded": false,
+      "detached_reason": "application-requested",
+      "attach_outcome_known": true
+    }
+  },
+  "authority": {
+    "wrong_target": {
+      "error": "RecoveryRequired",
+      "detail": "Lab rejected operation: PermissionError: Target outside Worker grant"
+    },
+    "stale_fence": {
+      "error": "RecoveryRequired",
+      "detail": "Lab rejected operation: OwnershipLost: Expired/stale Lab Worker fence"
+    },
+    "wrong_sid": {
+      "error": "PermissionError",
+      "detail": "Named-pipe server owner SID mismatch"
+    },
+    "wrong_machine": {
+      "error": "RecoveryRequired",
+      "detail": "Lab rejected operation: ValueError: Worker input identity/manifest mismatch"
+    },
+    "injected_pid": {
+      "error": "RecoveryRequired",
+      "detail": "Lab rejected operation: ValueError: Unexpected model fields"
+    },
+    "injected_script": {
+      "error": "RecoveryRequired",
+      "detail": "Lab rejected operation: ValueError: Unexpected model fields"
+    },
+    "injected_executable": {
+      "error": "RecoveryRequired",
+      "detail": "Lab rejected operation: ValueError: Unexpected model fields"
+    }
+  },
+  "integrity": {
+    "status": "passed",
+    "rejections": {
+      "body": "Lab completion receipt/input/result integrity mismatch",
+      "birth": "Frida receipt rejected: Frida operation, process, service or receipt mismatch",
+      "cleanup": "Frida receipt rejected: Incomplete Frida lifecycle, hook or cleanup evidence",
+      "script": "Frida receipt rejected: Incomplete Frida lifecycle, hook or cleanup evidence"
+    }
+  },
+  "regressions": {
+    "windows_foreground": 18,
+    "windows_foreground_fault": 1,
+    "scm_cases": [
+      "scm_start_ready_executor",
+      "scm_start_ready_control",
+      "hash_receipt_duplicate",
+      "distinct_service_acl_and_peer_identity",
+      "authentication_and_fencing",
+      "control_stop_native_survival",
+      "control_crash_result_completed_while_down",
+      "executor_normal_stop_pending_drain_restart_and_replay",
+      "executor_crash_unknown_no_replay",
+      "bounded_drain_deadline_unknown_recovery",
+      "runtime_integrity_fail_closed_receipt_preserved",
+      "partial_install_rollback_evidence_retained"
+    ],
+    "posix_dispatches": {
+      "f1ce58b7d14a2c44b24b06d6e6cf0c3dbbf1bfd638d3c6b9684fbb3b6a7ee8b5": 1,
+      "b095bf83cc2f542aeef7b058261ddb9487aa8f1b35fe200b05e0903114cd0f4a": 1
+    },
+    "ida_windows_reads": 4,
+    "tshark_windows": 16384
+  },
+  "preservation": {
+    "status": "passed",
+    "isolated_service_registrations_absent": 10,
+    "permanent_services_metadata_unchanged": true,
+    "ssh_metadata_unchanged": true,
+    "process_identities_unchanged": true,
+    "ida_mcp": {
+      "name": "ida",
+      "version": "20261028.0.3"
+    },
+    "borrowed_instance_unchanged": true,
+    "desktop_release": "0.4.0",
+    "state_preserved": true
+  },
+  "source_sha256": {
+    "app/rea_agent_tools.py": "a500fa53790ee9383bee50c5a2641e00c99778fcad29463cca18bfa7effe9e01",
+    "app/rea_durable_analysis.py": "8d54fc9170138c9e05e17449bbf5f65af89c594e49422acf89393aa3a14dcce5",
+    "app/rea_lab_client.py": "d44a90eda5f9048c0d8084268435389eaa604b18ba4a1dd0afc89a1d3e09e691",
+    "app/rea_lab_frida.py": "b39a74f83d452eaab0e415059d28219143adb907cfb42c7b79cce3beea474f3d",
+    "app/rea_lab_frida_child.py": "6088aa995b4c75926a76c66562cd5da00d555bc562f2ffc0ca6c0a2ac39f58e9",
+    "app/rea_lab_relay_policy.py": "f0896b09c82d0b9577941096c6be85a60091123aa170123150349360ad3436d5",
+    "app/rea_lab_service_policy.py": "ab00fc2ba77f7f1e35db185151d6bfb3eaca54e695084af0a3a67627694c8690",
+    "app/rea_lab_windows_backend.py": "f7b7aeace1575ac0f10477ad7174d14aa6431f66e2d42a4c9f137fb767063b10",
+    "app/rea_lab_windows_process.py": "8d12c3644fea540017369b13be2b7048dadb8720306172cd1b76f11c8cc96a78",
+    "app/rea_lab_windows_service.py": "a3b8f3f0d6585e84ac17433b5fa014f9be473082c8e873366ddfa87b9494e267",
+    "app/rea_lab_windows_service_install.py": "165b2dea3cffdf18ffffa8c4a41c922d15301e42283d2d122a81d49f3c6c46f6",
+    "app/rea_llm_orchestration.py": "561aee8f553f6f05f3412172e833ba91420dce70a35310c6ac094e7ed51d1e54",
+    "app/rea_operations.py": "9c6c8418d11b6678bd6ecb8e8ae83ca94ee0edf3e1faa1787b55379d2c77602a",
+    "packaging/ci_release.py": "38ae8398a6c107d1c995aa74979e4e83e3e28b70bdb4562ff1581b021ea9909f",
+    "tests/build_windows_frida_fixture.py": "1cc0e08ba35bb297e795901064f38d4f0ef9c1006fa97ceabb009f2b4c42656e",
+    "tests/fixtures/windows_frida_fixture.def": "784334748ba900fc6a17c925cf8c876b40f7380f397e0458a32818de0d1d500d",
+    "tests/fixtures/windows_frida_fixture.s": "6a35cea898da7c9ed0e4f6aafc5101f94c3418df4835f5b20e25e481c33d7fda",
+    "tests/test_windows_frida.py": "01af3428f110e1befb3d7770310ad84c07c452d71adcb7456db9179b2e007581",
+    "tests/windows_frida_fault_live.py": "fa91dff8e0bb0834a09de0bef8a15612a77ce233c0409e106dc68e98bc6fe637",
+    "tests/windows_frida_model_resume_live.py": "841342dd4cd3c66b42fdff50a894ebe2773e3b70e33368861872dd80484112f9",
+    "tests/windows_frida_service_driver.py": "64b2183681d14cb34080e5e460a204cc171a97f3d8fd14bc06b4ee01140bf052",
+    "tests/windows_frida_service_live.py": "2b22f41c3283603028bb44aa5dd927a9b00bf7280c0341c4f3ba14519388dc2f",
+    "tests/windows_ida_client_live.py": "ee5e00865c46b7511deebf2f729dd10204364018de43d642dec373c15fc42b23",
+    "tests/windows_ida_recovery_driver.py": "b674e919e0a3f247ac2554a97ce1ae73a3bc08f42e52c67f705c6784bfdc4831",
+    "tests/windows_ida_recovery_remote.py": "588bea8778b5248753b91149ec4a696567a839f58414cf2af4ad942d9d101f78",
+    "tests/windows_ida_service_bootstrap.py": "a47c738a20817eaaf6411e6cbd26829d0cdc6ea5bff933cf7c3673f8bdf576d9"
+  },
+  "raw_evidence": [
+    {
+      "path": "../orchestration-windows-w3c/baseline-022.json",
+      "sha256": "483eabdefeeac4a2bb9ba5294fa008bd3ec7996d3c8560b87880bfd893279b21"
+    },
+    {
+      "path": "../orchestration-windows-w3c/regression.json",
+      "sha256": "6c8c9f53db9860defd934f65b0d1a160cc06cc45ddb4501ba82cb85ce77dcda3"
+    },
+    {
+      "path": "../orchestration-windows-w3c/frida-w1-metadata.json",
+      "sha256": "d5284153890fe67694f7feb0761402ad3478f85ba7a90ce987c56bcef4a7651e"
+    },
+    {
+      "path": "../orchestration-windows-w3c/python-inventory.json",
+      "sha256": "2843fa1820f7c4e05f690591731bb9ff64f52b5893e69b50bd4be1347ab123c6"
+    },
+    {
+      "path": "../orchestration-windows-w3c/wheel.json",
+      "sha256": "812354f080593066c74943da980909b269ce0ee65c88ad3f6e6699c4d8d3fed4"
+    },
+    {
+      "path": "../orchestration-windows-w3c/service-01/report.json",
+      "sha256": "a942c8d92687b22abf75759e4d644395fbe1cca79a2feefa00333c56ecb94c88"
+    },
+    {
+      "path": "../orchestration-windows-w3c/service-02/report.json",
+      "sha256": "a5406c1072bc3c37c3d43a0c7d99fc4656b5eb14dcc1aae077e486702967e4b0"
+    },
+    {
+      "path": "../orchestration-windows-w3c/service-02/approved.exe",
+      "sha256": "ef2693d70ad7521a957721aa4864d632849342c7e03d3fcfef6c72e23c1b76a1"
+    },
+    {
+      "path": "../orchestration-windows-w3c/negative/report.json",
+      "sha256": "4a5de18c2f1cd23f33bf12b593088402c4760800d3f5b0e72ba114c3441a7b0c"
+    },
+    {
+      "path": "../orchestration-windows-w3c/receipt-integrity.json",
+      "sha256": "21c23b82870f583acbe21fa181354c5a10bf4b1c1f55e7d4fde293e0a55dd26f"
+    },
+    {
+      "path": "../orchestration-windows-w3c/deterministic/initial-report.json",
+      "sha256": "4c6994b2500dcfc2940f0d04f42a5c81216a8b932478ade83b72476aa185af7f"
+    },
+    {
+      "path": "../orchestration-windows-w3c/deterministic/evidence.sqlite",
+      "sha256": "37cd4974daf93f78badfbe9fee78b751df9e3ca7ed8d91e2465f6e1498863547"
+    },
+    {
+      "path": "../orchestration-windows-w3c/model/report.json",
+      "sha256": "1805aaf0540106225d90dd00e2a1601e188aaf52278088a912eeafc97f792a01"
+    },
+    {
+      "path": "../orchestration-windows-w3c/model-journal/report.json",
+      "sha256": "fcd8c410a6feab37d625b74202d7898f0efc679ab8801e51f2fe73179404306d"
+    },
+    {
+      "path": "../orchestration-windows-w3c/model/evidence.sqlite",
+      "sha256": "85e54a832d01c1c502df7a93ef050bf5f1d1ead764650e46e4768555e99bf8e4"
+    },
+    {
+      "path": "../orchestration-windows-w3c/target-exit/report.json",
+      "sha256": "a1ab87278574059ec2d584446feaf9dc14e126e74d3ce82cc4128d148e3e46f8"
+    },
+    {
+      "path": "../orchestration-windows-w3c/native-faults.json",
+      "sha256": "c16542684ccdfb8ec44970198221b8be3b325d1b48f5a51f3fa5030fa787ef1b"
+    },
+    {
+      "path": "../orchestration-windows-w3c/control/report.json",
+      "sha256": "321744211369565aaf7f6d1aa441412546b7ca01355666e534437914afaa9784"
+    },
+    {
+      "path": "../orchestration-windows-w3c/control/repeat-proof.json",
+      "sha256": "ff7beee50261d39f231ad6f3464f123c7544107a6d2c22c6e3f37c4d51b7cf92"
+    },
+    {
+      "path": "../orchestration-windows-w3c/control/evidence.sqlite",
+      "sha256": "b31bfe89528c6de23359606c91f323e7838e6f018fb304a077e9846cf12718dc"
+    },
+    {
+      "path": "../orchestration-windows-w3c/executor/report.json",
+      "sha256": "dd137ba1786ce99d024bf0a0b121148e11115bc0dc71f1ccfa09fe8b924919ef"
+    },
+    {
+      "path": "../orchestration-windows-w3c/executor/evidence.sqlite",
+      "sha256": "4c3146474ffc985c0957ecf8799b951acee19d3537c016490bc675baf39e31a2"
+    },
+    {
+      "path": "../orchestration-windows-w3c/executor/owned-processes-after.json",
+      "sha256": "cac7f1039853caab6d271e74a44b6f373c804e143f0017aa9fd6bbcac6d33656"
+    },
+    {
+      "path": "../orchestration-windows-w3c/service-model-recovery/report.json",
+      "sha256": "e71514351b352ac4bf8b230c2b81c865210e429d3bb5fb1bf694fc48fd8773e4"
+    },
+    {
+      "path": "../orchestration-windows-w3c/model-recovery/report.json",
+      "sha256": "a93b9e96c42f7415b3e331759e468868b45ab0bc89b49bd150c67e9f64a4f522"
+    },
+    {
+      "path": "../orchestration-windows-w3c/model-recovery/agent-resume-report.json",
+      "sha256": "3ff406eae2732424e0a1068e03f12eba8937dc62c02786138a98bef324cd1e84"
+    },
+    {
+      "path": "../orchestration-windows-w3c/model-recovery/evidence.sqlite",
+      "sha256": "a2d78decbfcd3916bed2e29f0823a746f8cb0c9236435764dd72a69cc2e84ddb"
+    },
+    {
+      "path": "../orchestration-windows-w3c/foreground/report.json",
+      "sha256": "a6b37af57942ba169d5b883ff1fe62047cb8f80f06ee04cbb650eaacef52d96f"
+    },
+    {
+      "path": "../orchestration-windows-w3c/scm/report.json",
+      "sha256": "2ff1810f70f571bd955ea3628a2efa3958eb069b9c86782f93a9215c43257014"
+    },
+    {
+      "path": "../orchestration-windows-w3c/posix-live/report.json",
+      "sha256": "4b9a788b42dd0cb1695999f2534197028bc02d993fa397f49567bcee6bee3e9b"
+    },
+    {
+      "path": "../orchestration-windows-w3c/w3a/report.json",
+      "sha256": "da937ae033910b9031ca6db60bc42d052b48fbde95ccaeccf1658fdad2ab4364"
+    },
+    {
+      "path": "../orchestration-windows-w3c/w3a-cleanup/report.json",
+      "sha256": "9e02dc9653f8696793f8617fb5c77af2721dcff75a47fcc27fbc72116327a9df"
+    },
+    {
+      "path": "../orchestration-windows-w3c/w3b/report.json",
+      "sha256": "1f51b13f5f9123ded1013f1237a90000b147bf4f55997461d52d123670e1a7b8"
+    },
+    {
+      "path": "../orchestration-windows-w3c/w3b-cleanup/report.json",
+      "sha256": "8e096d0daae0ce4b609b35e1a06808e68bc5c3cd969dac11afee337dcee65034"
+    },
+    {
+      "path": "../orchestration-windows-w3c/cleanup/report.json",
+      "sha256": "0ad9abe78d66d94bb43c1a30d634102268a0083095d76aed667ca352085d783d"
+    },
+    {
+      "path": "../orchestration-windows-w3c/model-recovery-cleanup/report.json",
+      "sha256": "01097085d0b17d4b339453823beeee0bbce089b9213f4ff2bcb74e08a2d648d4"
+    },
+    {
+      "path": "../orchestration-windows-w3c/preservation.json",
+      "sha256": "a38339cb2016f46391da06bc3ef84230c095232e1929c72a37c77761e7864959"
+    }
+  ]
+}

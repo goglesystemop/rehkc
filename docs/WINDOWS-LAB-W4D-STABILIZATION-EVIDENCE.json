@@ -1,0 +1,522 @@
+{
+  "schema": "rea.w4d-stabilization-evidence/1",
+  "baseline_commit": "5b071c956b02372099613142c36c22bf117d6e04",
+  "previous_evidence_sha256": "61e11790e0a50741ef15a774e59e0d75180d2c0153ab9f78e83bbc6a0579cdee",
+  "application_code_identity": "dd258275ca8eb2483a4e27f15f8280d43ccbe00785bbaa81a12c1cac83fc4400",
+  "linux": {
+    "baseline": {
+      "passed": 584,
+      "failed": [],
+      "suites": 41,
+      "raw_sha256": "17a4c65a38db98c1beae68e4193a14d9df483604a50516504746c93f43abd2bb"
+    },
+    "final": {
+      "passed": 585,
+      "failed": [],
+      "suites": 41,
+      "raw_sha256": "45504d95b9778a8006b7d43300c50424ae903b977c32b1fd97902ea74987ff11"
+    }
+  },
+  "ssh_cut": {
+    "run_id": "f52944e776cc4cefa845126102b2436a",
+    "operation_id": "888633cdb800dfe554bd350abb0491201f9af30dab59a888077a476b9bcb21b4",
+    "activation_id": "d3074a9bbf73ec79697e74cb75d19e4f49b6b8aea5e5e46beeaff3e78ed9ec4d",
+    "target_sha256": "80b87e3c8493368e50324422b73fb8f4c39b7e709a8db767ed5078e42cbd4fb3",
+    "raw_sha256": "034addf118c0c032ea8b662fd7f5a8b8d79669920eb9e36d18887e8cf2646846",
+    "outcome": "completed",
+    "local_ssh_exit": -9,
+    "local_ssh_pid": 23900,
+    "ssh_reply_received": false,
+    "transport_error": "Enrolled Lab SSH relay failed; no replay and remote completion not inferred (exit -9)",
+    "at_cut": {
+      "native_state": "running",
+      "native_receipt": null,
+      "worker_session": "e957508786cb48de8f496818e3a1817c",
+      "observation_id": 3,
+      "scm_call": "CreateServiceW",
+      "fixture_scm": {
+        "type": 16,
+        "state": 1,
+        "accepted": 0,
+        "exit": 1077,
+        "specific": 0,
+        "checkpoint": 0,
+        "wait_hint": 0,
+        "pid": 0,
+        "flags": 0
+      },
+      "broker_scm": {
+        "type": 16,
+        "state": 4,
+        "accepted": 5,
+        "exit": 0,
+        "specific": 0,
+        "checkpoint": 0,
+        "wait_hint": 0,
+        "pid": 3976,
+        "flags": 0
+      }
+    },
+    "immediately_after_cut": {
+      "ended": null,
+      "error": null,
+      "id": "888633cdb800dfe554bd350abb0491201f9af30dab59a888077a476b9bcb21b4",
+      "input_sha": "c865011dce38ede29cf3f20f108b4a3f006c311ca39412b27236e89fdc889eaf",
+      "receipt_sha": null,
+      "run": "f52944e776cc4cefa845126102b2436a",
+      "session": "e957508786cb48de8f496818e3a1817c",
+      "started": 1793758002.0170252,
+      "state": "running",
+      "task": "lab.service.create_scoped"
+    },
+    "after_resume": {
+      "ended": 1793758020.504196,
+      "error": null,
+      "id": "888633cdb800dfe554bd350abb0491201f9af30dab59a888077a476b9bcb21b4",
+      "input_sha": "c865011dce38ede29cf3f20f108b4a3f006c311ca39412b27236e89fdc889eaf",
+      "receipt_sha": "f351441ddae4aae0d7925ccbea1d18f78c849a1796498abfbaa0179d1454e962",
+      "run": "f52944e776cc4cefa845126102b2436a",
+      "session": "e957508786cb48de8f496818e3a1817c",
+      "started": 1793758002.0170252,
+      "state": "completed",
+      "task": "lab.service.create_scoped"
+    },
+    "sqlite_after_cut": {
+      "state": "unknown",
+      "attempts": 1,
+      "receipt": null,
+      "imports": []
+    },
+    "sqlite_after_resume": {
+      "state": "completed",
+      "attempts": 1,
+      "receipt": 7,
+      "imports": [
+        {
+          "source": "04e92381600b471aa04c255210b938b3/888633cdb800dfe554bd350abb0491201f9af30dab59a888077a476b9bcb21b4",
+          "sha256": "f351441ddae4aae0d7925ccbea1d18f78c849a1796498abfbaa0179d1454e962"
+        }
+      ]
+    },
+    "create_dispatch": {
+      "event": "native_dispatch",
+      "payload": {
+        "operation": "lab.service.create_scoped",
+        "session": "e957508786cb48de8f496818e3a1817c"
+      },
+      "seq": 14
+    },
+    "native_create_dispatches": 1,
+    "completed_create_receipt": "f351441ddae4aae0d7925ccbea1d18f78c849a1796498abfbaa0179d1454e962",
+    "activation": {
+      "before": {
+        "phase": "unrecorded",
+        "activation_id": "d3074a9bbf73ec79697e74cb75d19e4f49b6b8aea5e5e46beeaff3e78ed9ec4d",
+        "operation_id": "888633cdb800dfe554bd350abb0491201f9af30dab59a888077a476b9bcb21b4",
+        "stopped": true,
+        "roles": {
+          "executor": {
+            "state": 1,
+            "pid": 0
+          },
+          "control": {
+            "state": 1,
+            "pid": 0
+          }
+        }
+      },
+      "opened": {
+        "phase": "active",
+        "activation_id": "d3074a9bbf73ec79697e74cb75d19e4f49b6b8aea5e5e46beeaff3e78ed9ec4d",
+        "operation_id": "888633cdb800dfe554bd350abb0491201f9af30dab59a888077a476b9bcb21b4",
+        "stopped": false,
+        "roles": {
+          "executor": {
+            "state": 4,
+            "pid": 3976
+          },
+          "control": {
+            "state": 4,
+            "pid": 1944
+          }
+        }
+      },
+      "inspected_after_cut": {
+        "phase": "active",
+        "activation_id": "d3074a9bbf73ec79697e74cb75d19e4f49b6b8aea5e5e46beeaff3e78ed9ec4d",
+        "operation_id": "888633cdb800dfe554bd350abb0491201f9af30dab59a888077a476b9bcb21b4",
+        "stopped": false,
+        "roles": {
+          "executor": {
+            "state": 4,
+            "pid": 3976
+          },
+          "control": {
+            "state": 4,
+            "pid": 1944
+          }
+        }
+      },
+      "repeat_active": {
+        "phase": "active",
+        "activation_id": "d3074a9bbf73ec79697e74cb75d19e4f49b6b8aea5e5e46beeaff3e78ed9ec4d",
+        "operation_id": "888633cdb800dfe554bd350abb0491201f9af30dab59a888077a476b9bcb21b4",
+        "stopped": false,
+        "roles": {
+          "executor": {
+            "state": 4,
+            "pid": 3976
+          },
+          "control": {
+            "state": 4,
+            "pid": 1944
+          }
+        }
+      },
+      "closed": {
+        "phase": "closed",
+        "activation_id": "d3074a9bbf73ec79697e74cb75d19e4f49b6b8aea5e5e46beeaff3e78ed9ec4d",
+        "operation_id": "888633cdb800dfe554bd350abb0491201f9af30dab59a888077a476b9bcb21b4",
+        "stopped": true,
+        "roles": {
+          "executor": {
+            "state": 1,
+            "pid": 0
+          },
+          "control": {
+            "state": 1,
+            "pid": 0
+          }
+        }
+      }
+    },
+    "repeat_closed_denied": "RecoveryRequired: Prior activation needs reconciliation; automatic restart refused",
+    "rollback": {
+      "lab.service.inspect": {
+        "state": "inspected",
+        "evidence_id": 10,
+        "receipt": {
+          "worker_id": "04e92381600b471aa04c255210b938b3",
+          "operation_id": "8bb154cc045dadabae76a89e7e143604c743f2db9bd76889ed89a267003124f0",
+          "receipt_sha256": "82ca6f9701bcc85044afcec8512914771b35f02c352d89f91c4315cd9d0430f3"
+        },
+        "closure": {
+          "phase": "closed",
+          "activation_id": "d362079cbb812f1c7544d119b50653127bc092c9c3c43f9b6c6269a98b9b9d82",
+          "operation_id": "8bb154cc045dadabae76a89e7e143604c743f2db9bd76889ed89a267003124f0",
+          "stopped": true,
+          "roles": {
+            "executor": {
+              "state": 1,
+              "pid": 0
+            },
+            "control": {
+              "state": 1,
+              "pid": 0
+            }
+          }
+        }
+      },
+      "lab.service.delete_scoped": {
+        "state": "deleted",
+        "evidence_id": 17,
+        "receipt": {
+          "worker_id": "04e92381600b471aa04c255210b938b3",
+          "operation_id": "48e5f95451297ed97784164c837ef0e5719b52fdbcbe9d07bec3ace2b832fd93",
+          "receipt_sha256": "147e94d85b82e3a40dd2bc802fe450e4ea7e9cb02f61b80261cbbf2dd718af16"
+        },
+        "closure": {
+          "phase": "closed",
+          "activation_id": "cb3e80da282edb2181309af947e496eef82e0d28a726edb3b7fadf0da942c2d5",
+          "operation_id": "48e5f95451297ed97784164c837ef0e5719b52fdbcbe9d07bec3ace2b832fd93",
+          "stopped": true,
+          "roles": {
+            "executor": {
+              "state": 1,
+              "pid": 0
+            },
+            "control": {
+              "state": 1,
+              "pid": 0
+            }
+          }
+        }
+      }
+    },
+    "sqlite": {
+      "quick_check": "ok",
+      "run_state": "completed",
+      "evidence_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20
+      ],
+      "create": {
+        "state": "completed",
+        "attempts": 1,
+        "receipt": 7,
+        "imports": [
+          {
+            "source": "04e92381600b471aa04c255210b938b3/888633cdb800dfe554bd350abb0491201f9af30dab59a888077a476b9bcb21b4",
+            "sha256": "f351441ddae4aae0d7925ccbea1d18f78c849a1796498abfbaa0179d1454e962"
+          }
+        ]
+      }
+    },
+    "sqlite_evidence": [
+      {
+        "id": 1,
+        "agent": "lab.service.create_scoped",
+        "kind": "lab_completion_receipt",
+        "parents": [],
+        "payload_sha256": "ec208e76b72420277c00de7e97382d4960bcf4642e20520bd87bf2ec54a57661",
+        "receipt_sha256": "f351441ddae4aae0d7925ccbea1d18f78c849a1796498abfbaa0179d1454e962",
+        "operation_id": "888633cdb800dfe554bd350abb0491201f9af30dab59a888077a476b9bcb21b4",
+        "native_worker": "04e92381600b471aa04c255210b938b3",
+        "native_worker_session": "e957508786cb48de8f496818e3a1817c"
+      },
+      {
+        "id": 2,
+        "agent": "lab.service.create_scoped",
+        "kind": "windows_service_observation",
+        "parents": [
+          1
+        ],
+        "payload_sha256": "97e1e5eeb1369c027f520ea521da4062a710e6ae5735e09d7dea89330d9d9494"
+      },
+      {
+        "id": 3,
+        "agent": "lab.service.create_scoped",
+        "kind": "windows_service_observation",
+        "parents": [
+          1
+        ],
+        "payload_sha256": "3a498d793fafae8b1a0efde96df62fae0ccb0c23f4090807299f8d4d73ec381f"
+      },
+      {
+        "id": 4,
+        "agent": "lab.service.create_scoped",
+        "kind": "windows_service_observation",
+        "parents": [
+          1
+        ],
+        "payload_sha256": "a52733694b8623cbe6cf7090829074084231a9e3c6bbdca2bb279efc177beb04"
+      },
+      {
+        "id": 5,
+        "agent": "lab.service.create_scoped",
+        "kind": "windows_service_observation",
+        "parents": [
+          1
+        ],
+        "payload_sha256": "39c1cef12606d0acbe855ba85078faafbfd9ecb7f45507240303ead777ed5ec7"
+      },
+      {
+        "id": 6,
+        "agent": "lab.service.create_scoped",
+        "kind": "tool_result",
+        "parents": [
+          1,
+          5
+        ],
+        "payload_sha256": "d13708acee42249f2231016b3baca0200c3567862aa2450bfbae7d9643126ebb"
+      },
+      {
+        "id": 7,
+        "agent": "coordinator",
+        "kind": "operation_receipt",
+        "parents": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "payload_sha256": "d458bbfd9b1b73538d27884d35d5b69ac9ef048c1b9792643a7b755d3413319d"
+      },
+      {
+        "id": 8,
+        "agent": "controller",
+        "kind": "provisioner_activation_intent",
+        "parents": [],
+        "payload_sha256": "b48ff32134a1dbf01e714bce918deba271eda782bd740841e84415b27306ec98"
+      },
+      {
+        "id": 9,
+        "agent": "lab.service.inspect",
+        "kind": "lab_completion_receipt",
+        "parents": [],
+        "payload_sha256": "1bb6e79f110086f30c200046709605fe6accc33519103a277d8c9eea6ed5fb71",
+        "receipt_sha256": "82ca6f9701bcc85044afcec8512914771b35f02c352d89f91c4315cd9d0430f3",
+        "operation_id": "8bb154cc045dadabae76a89e7e143604c743f2db9bd76889ed89a267003124f0",
+        "native_worker": "04e92381600b471aa04c255210b938b3",
+        "native_worker_session": "587271b4ab8445ecaae3adec1bfbfc45"
+      },
+      {
+        "id": 10,
+        "agent": "lab.service.inspect",
+        "kind": "windows_service_observation",
+        "parents": [
+          9
+        ],
+        "payload_sha256": "fba252e819ac5dd99dcca1e3636bbae68bce63f06698e0922f7f3ec144dd15f0"
+      },
+      {
+        "id": 11,
+        "agent": "lab.service.inspect",
+        "kind": "tool_result",
+        "parents": [
+          9,
+          10
+        ],
+        "payload_sha256": "0c10027ea1321f57b316015dffd3a3afc2d7ad298a89f1c26d84117f16da837d"
+      },
+      {
+        "id": 12,
+        "agent": "coordinator",
+        "kind": "operation_receipt",
+        "parents": [
+          9,
+          10,
+          11
+        ],
+        "payload_sha256": "e48e6e56850d3829809a7851e893792deb66f9574ae422ef31d36f7df1e53b2e"
+      },
+      {
+        "id": 13,
+        "agent": "controller",
+        "kind": "provisioner_closure",
+        "parents": [],
+        "payload_sha256": "b0b88d78ba07515c515f8681691d38a1e58d1db6fee0cfeb10d97258e64cfe5c"
+      },
+      {
+        "id": 14,
+        "agent": "controller",
+        "kind": "provisioner_activation_intent",
+        "parents": [
+          10
+        ],
+        "payload_sha256": "2934d133d626417b514bd7198ab2f5cebc48983c74a4805d53b70a5b09d0774f"
+      },
+      {
+        "id": 15,
+        "agent": "lab.service.delete_scoped",
+        "kind": "lab_completion_receipt",
+        "parents": [
+          10
+        ],
+        "payload_sha256": "14a7b599ce427f752a4ea933f6ad9114c7ff78187636c3f5ff8e47669622d04f",
+        "receipt_sha256": "147e94d85b82e3a40dd2bc802fe450e4ea7e9cb02f61b80261cbbf2dd718af16",
+        "operation_id": "48e5f95451297ed97784164c837ef0e5719b52fdbcbe9d07bec3ace2b832fd93",
+        "native_worker": "04e92381600b471aa04c255210b938b3",
+        "native_worker_session": "198ec012041e4863b210096b2f36ff7c"
+      },
+      {
+        "id": 16,
+        "agent": "lab.service.delete_scoped",
+        "kind": "windows_service_observation",
+        "parents": [
+          15,
+          10
+        ],
+        "payload_sha256": "572e895fe9191828a4011d8a37fd009d47349e8a7d058c053afedda91a531ae5"
+      },
+      {
+        "id": 17,
+        "agent": "lab.service.delete_scoped",
+        "kind": "windows_service_observation",
+        "parents": [
+          15,
+          10
+        ],
+        "payload_sha256": "951c679c5593ce4f6bee9e6551955e6a6715b8eb092409580e0534a4697a432a"
+      },
+      {
+        "id": 18,
+        "agent": "lab.service.delete_scoped",
+        "kind": "tool_result",
+        "parents": [
+          15,
+          10,
+          17
+        ],
+        "payload_sha256": "4c0f33f029b125d6ab928674038930c58ef7e62aaeaa943597afc7d5ac0d4178"
+      },
+      {
+        "id": 19,
+        "agent": "coordinator",
+        "kind": "operation_receipt",
+        "parents": [
+          10,
+          15,
+          16,
+          17,
+          18
+        ],
+        "payload_sha256": "f36fbdb930521d24d5c7746ff03a95266add904b3da5a378223e8e6ed466cbd2"
+      },
+      {
+        "id": 20,
+        "agent": "controller",
+        "kind": "provisioner_closure",
+        "parents": [],
+        "payload_sha256": "5f8c4f001a5cbe345d66aa2985ecb9ef885e8c1df13b68775fbc0d2d0ea04fe7"
+      }
+    ],
+    "sqlite_sha256": "ca3a154d869c942750a94c154e86f5da0b58e646fbe9b757ea1370ca408a4189"
+  },
+  "ida_postboot": {
+    "windows_listener": false,
+    "interactive_session_present": false,
+    "task": {
+      "logon": "Interactive",
+      "state": "Ready",
+      "last_run_utc": "2026-11-03T03:58:58.0000000Z",
+      "last_result": 0,
+      "boot_utc": "2026-11-04T01:39:54.5000000Z"
+    },
+    "tunnel_listener": true,
+    "mcp": {
+      "error": "RemoteDisconnected: Remote end closed connection without response"
+    },
+    "status": "blocked",
+    "raw_sha256": "ae07f5ec6f4b63ec987e2f58b67a5878739f06506bbcfffcc9c2c0f6e6703adc"
+  },
+  "scm_cleanup": {
+    "status": "passed",
+    "services": {
+      "REA-Test-b124e4a01bb9428c8a9d67ba69c10c3d-Broker": 1060,
+      "REA-Test-b124e4a01bb9428c8a9d67ba69c10c3d-Control": 1060,
+      "REA-Test-b124e4a01bb9428c8a9d67ba69c10c3d-Fixture": 1060,
+      "REA-Test-eddd339a35b2407096e5b265570c8871-Control": 1060,
+      "REA-Test-eddd339a35b2407096e5b265570c8871-Executor": 1060
+    },
+    "permanent_unchanged": true,
+    "permanent_state": {
+      "REA-Lab-Executor": 4,
+      "REA-Lab-Control": 4
+    },
+    "manalyze_sha256": "1fc26e70923f57015283acf99d32b194d8b724f69a1b8659916b417bdf7c13bf",
+    "manalyze_matches": true,
+    "native_sha256": "9e797641c0647e05b456e788fb0ff47b3db7cd4f1f1614effac9a892378aa042",
+    "raw_sha256": "89356225420f8640ac51426c51b7f860513241a57dae95710b61ed09115b6a52"
+  }
+}

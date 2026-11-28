@@ -1542,6 +1542,10 @@ class ReaMainWindow(QMainWindow):
         self._memory_error = ""
         self.session_path = ""
         self._init_ui()
+        from rehkc_reference_ui import install_reference_action
+        install_reference_action(self)
+        from rehkc_goal_ui import install_goal_action
+        install_goal_action(self)
         self._sync_cloud_ui()
         self._install_selection_menus()
         self._install_analysis_search()
@@ -1664,11 +1668,24 @@ class ReaMainWindow(QMainWindow):
 
         layout.addStretch()
 
-        # Model Selector Dropdown (Defaults to Electra Nano)
+        # Model Selector Dropdown (Scoped explicitly to main-window Copilot chat)
+        lbl_chat_prov = QLabel("Sohbet:")
+        lbl_chat_prov.setStyleSheet("font-weight: 600; color: #475569;")
+        lbl_chat_prov.setToolTip(
+            "Ana pencere Electra AI Copilot sohbet sağlayıcısı. "
+            "Antigravity CLI, Gemini API ve çoklu rol atamaları için "
+            "'Otonom analiz → Sağlayıcı ve hesap yönetimi…' penceresini kullanın."
+        )
+        layout.addWidget(lbl_chat_prov)
+
         self.combo_provider = QComboBox()
         self.combo_provider.addItem("LM Studio", "lmstudio")
         self.combo_provider.addItem("Ollama", "ollama")
         self.combo_provider.addItem("Bulut · ChatGPT planı", "chatgpt")
+        self.combo_provider.setToolTip(
+            "Ana pencere Copilot sohbet sağlayıcısı (LM Studio / Ollama / ChatGPT). "
+            "Antigravity hesap ve oturum yönetimi için 'Otonom analiz → Sağlayıcı ve hesap yönetimi…' menüsünü açın."
+        )
         self.combo_provider.setCurrentIndex(self.combo_provider.findData(self.settings["provider"]))
         self.combo_provider.currentIndexChanged.connect(self._on_provider_changed)
         layout.addWidget(self.combo_provider)
@@ -3898,6 +3915,16 @@ class ReaMainWindow(QMainWindow):
             self.append_log(f"Model listesi alınamadı; mevcut seçim korundu: {error}", "warn")
 
     def closeEvent(self, event):
+        if self.goal_dialog is not None and self.goal_dialog.is_running:
+            self.goal_dialog.pause()
+            self.goal_dialog.show()
+            event.ignore()
+            return
+        if self.reference_dialog is not None and self.reference_dialog.is_running:
+            self.reference_dialog.pause()
+            self.reference_dialog.show()
+            event.ignore()
+            return
         self._closing = True
         if self._cloud_busy():
             self.cloud_worker.cancel()
@@ -3936,6 +3963,11 @@ class ReaMainWindow(QMainWindow):
                 return
         if self.model_worker and self.model_worker.isRunning():
             self.model_worker.wait(9000)
+        if self.goal_dialog is not None and not self.goal_dialog.shutdown():
+            self._closing = False
+            self.goal_dialog.show()
+            event.ignore()
+            return
         self._autosave_session()
         self.analysis_sessions.close()
         super().closeEvent(event)

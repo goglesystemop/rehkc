@@ -1,0 +1,757 @@
+{
+  "schema": "ankare.mixed-agents-acceptance/1",
+  "run_id": "f5913736e8c342d783ca7ee624008a30",
+  "head": "4a328ed3abd1a49fd5c03f324f2c56db99127048",
+  "scope": "single-known-ELF-transform-4-required-ghidra",
+  "workflow_state": "completed",
+  "analysis_status": "partial",
+  "goal_verified": false,
+  "finite_contract_satisfied": true,
+  "actual_calls": {
+    "planner": 1,
+    "analysis": 2,
+    "critic": 2,
+    "local": 3,
+    "cloud": 2,
+    "total": 5,
+    "native_analysis": 1,
+    "independent_objdump": 4
+  },
+  "limits": {
+    "local": 12,
+    "cloud": 2,
+    "total": 14,
+    "native_analysis": 4
+  },
+  "cloud": [
+    {
+      "evidence_id": 34,
+      "provenance": {
+        "account": {
+          "account_id": "21473ad30a84741ff2a80fca",
+          "client_id": "oaiapp_FzqEBc4FYfGXmTUFK23Gagys5",
+          "host_id": "urn:uuid:68bae9f0-47b3-4372-8384-28f53d85eaeb",
+          "issuer": "https://auth.openai.com",
+          "resource": "https://api.openai.com/v1",
+          "subject_sha256": "9609bc1f74dc277acc3d5d25c251f1a2fd05c44c8112a3bb661b6a812abe1b11"
+        },
+        "actual_model": "gpt-6.1-sol",
+        "http_request_id": null,
+        "http_status": 200,
+        "phase": "completed",
+        "requested_model": "gpt-6.1-sol",
+        "response_id": "resp_0a295cd07fbe9071016afe54cc1cc087d2905af3cb2bbb9092",
+        "schema_sha256": "9dc243da9e3326676417d83382df7aec66903cc2fbcea4c11997bb02e8ed464c",
+        "submission_call_id": "call_d6da005e05bd486b9944ef15f383c2a9",
+        "terminal_event": "response.completed",
+        "wire_schema_sha256": "70efa820e3f275ed8e8f3b8bf7e027b7ca6ca98b552e7adc4c4650adadda6866",
+        "wire_version": "rea.responses-wire/1"
+      },
+      "usage": {
+        "attribution": {
+          "items": {
+            "fc_0a295cd07fbe9071016afe54cd681087d2ab28c09e9961a0db": {
+              "cache_write_tokens": 0,
+              "cached_tokens": 0,
+              "input_tokens": 2,
+              "output_tokens": 143
+            },
+            "msg_0a295cd07fbe9071016afe54cc1d8087d2a560e89a02646d16": {
+              "cache_write_tokens": 0,
+              "cached_tokens": 0,
+              "content": [
+                {
+                  "cache_write_tokens": 0,
+                  "cached_tokens": 0,
+                  "input_tokens": 1840,
+                  "output_tokens": 0
+                }
+              ],
+              "input_tokens": 1840,
+              "output_tokens": 0
+            }
+          },
+          "request_fields": {
+            "instructions": {
+              "cache_write_tokens": 0,
+              "cached_tokens": 0,
+              "input_tokens": 482,
+              "output_tokens": 0
+            },
+            "tools": {
+              "cache_write_tokens": 0,
+              "cached_tokens": 0,
+              "input_tokens": 215,
+              "output_tokens": 0
+            }
+          }
+        },
+        "input_tokens": 2539,
+        "input_tokens_details": {
+          "cache_write_tokens": 0,
+          "cache_write_tokens_details": {
+            "ttl_12h_tokens": 0,
+            "ttl_30m_tokens": 0
+          },
+          "cached_tokens": 0
+        },
+        "output_tokens": 143,
+        "output_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "total_tokens": 2682
+      }
+    },
+    {
+      "evidence_id": 56,
+      "provenance": {
+        "account": {
+          "account_id": "21473ad30a84741ff2a80fca",
+          "client_id": "oaiapp_FzqEBc4FYfGXmTUFK23Gagys5",
+          "host_id": "urn:uuid:68bae9f0-47b3-4372-8384-28f53d85eaeb",
+          "issuer": "https://auth.openai.com",
+          "resource": "https://api.openai.com/v1",
+          "subject_sha256": "9609bc1f74dc277acc3d5d25c251f1a2fd05c44c8112a3bb661b6a812abe1b11"
+        },
+        "actual_model": "gpt-6.1-sol",
+        "http_request_id": null,
+        "http_status": 200,
+        "phase": "completed",
+        "requested_model": "gpt-6.1-sol",
+        "response_id": "resp_075353f864c83af1016afe54dea45c87d293122db5244e47f7",
+        "schema_sha256": "4b7e2c9eca1ab5efa399cd6e2e22044a690e6b7c16adee1ad6ea8d7c37f384f9",
+        "submission_call_id": "call_99d06b67679243a0935fa42b420d8a9a",
+        "terminal_event": "response.completed",
+        "wire_schema_sha256": "48e533ed1511e58531c9a242b85a48fea32695bbec4e0112620a7f19bfabffba",
+        "wire_version": "rea.responses-wire/1"
+      },
+      "usage": {
+        "attribution": {
+          "items": {
+            "fc_075353f864c83af1016afe54dfe9d487d28623eed10ad94a7d": {
+              "cache_write_tokens": 0,
+              "cached_tokens": 0,
+              "input_tokens": 2,
+              "output_tokens": 158
+            },
+            "msg_075353f864c83af1016afe54dea51487d2b99bd586c39df487": {
+              "cache_write_tokens": 0,
+              "cached_tokens": 0,
+              "content": [
+                {
+                  "cache_write_tokens": 0,
+                  "cached_tokens": 0,
+                  "input_tokens": 2351,
+                  "output_tokens": 0
+                }
+              ],
+              "input_tokens": 2351,
+              "output_tokens": 0
+            }
+          },
+          "request_fields": {
+            "instructions": {
+              "cache_write_tokens": 0,
+              "cached_tokens": 0,
+              "input_tokens": 482,
+              "output_tokens": 0
+            },
+            "tools": {
+              "cache_write_tokens": 0,
+              "cached_tokens": 0,
+              "input_tokens": 233,
+              "output_tokens": 0
+            }
+          }
+        },
+        "input_tokens": 3068,
+        "input_tokens_details": {
+          "cache_write_tokens": 0,
+          "cache_write_tokens_details": {
+            "ttl_12h_tokens": 0,
+            "ttl_30m_tokens": 0
+          },
+          "cached_tokens": 0
+        },
+        "output_tokens": 158,
+        "output_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "total_tokens": 3226
+      }
+    }
+  ],
+  "claim_validation": {
+    "method": "elf-objdump-bounded-x86/1",
+    "verified": 3,
+    "refuted": 1,
+    "unsupported": 0,
+    "verdicts": [
+      {
+        "evidence_ref": 46,
+        "source_decision": 27,
+        "source_role": "planner",
+        "claim": {
+          "abi": "sysv_amd64_int32_1arg",
+          "arguments": [
+            4
+          ],
+          "evidence_refs": [
+            1
+          ],
+          "expected_return": 0,
+          "kind": "function_return",
+          "procedure": "transform"
+        },
+        "status": "refuted",
+        "observed_return": 19,
+        "reason": "Independent machine-code result compared with typed claim"
+      },
+      {
+        "evidence_ref": 65,
+        "source_decision": 58,
+        "source_role": "analyst-review",
+        "claim": {
+          "abi": "sysv_amd64_int32_1arg",
+          "arguments": [
+            4
+          ],
+          "evidence_refs": [
+            41,
+            46
+          ],
+          "expected_return": 19,
+          "kind": "function_return",
+          "procedure": "transform"
+        },
+        "status": "verified",
+        "observed_return": 19,
+        "reason": "Independent machine-code result compared with typed claim"
+      },
+      {
+        "evidence_ref": 76,
+        "source_decision": 70,
+        "source_role": "critic",
+        "claim": {
+          "abi": "sysv_amd64_int32_1arg",
+          "arguments": [
+            4
+          ],
+          "evidence_refs": [
+            41,
+            46
+          ],
+          "expected_return": 19,
+          "kind": "function_return",
+          "procedure": "transform"
+        },
+        "status": "verified",
+        "observed_return": 19,
+        "reason": "Independent machine-code result compared with typed claim"
+      },
+      {
+        "evidence_ref": 87,
+        "source_decision": 85,
+        "source_role": "critic",
+        "claim": {
+          "abi": "sysv_amd64_int32_1arg",
+          "arguments": [
+            4
+          ],
+          "evidence_refs": [
+            41,
+            46,
+            65,
+            76
+          ],
+          "expected_return": 19,
+          "kind": "function_return",
+          "procedure": "transform"
+        },
+        "status": "verified",
+        "observed_return": 19,
+        "reason": "Independent machine-code result compared with typed claim"
+      }
+    ],
+    "overall_goal_verified": false,
+    "unstructured_text_verified": false,
+    "limitations": [
+      "One declared SysV AMD64 int32 argument/result and one input only.",
+      "Independent static instruction evaluation, not observed target execution or whole-function equivalence.",
+      "No calls, syscalls, external/global memory, unknown registers, floating point or unbounded loops.",
+      "Unstructured rationale/hypotheses remain unverified; a model sufficient assessment is not a verdict."
+    ]
+  },
+  "critic_text_revision": {
+    "source_critic": 70,
+    "decision_id": 85,
+    "review_purpose": "text_claim_correction",
+    "changes_goal_assessment": false
+  },
+  "tests": {
+    "suites": 75,
+    "total": 1151,
+    "passed": 1149,
+    "failed": 0,
+    "skipped": 2,
+    "new_role_tests": 7
+  },
+  "resume": {
+    "count": 2,
+    "new_http": 0,
+    "new_inference": 0,
+    "new_native": 0,
+    "evidence_count": 105,
+    "evidence_sha256": "8d681839a086267a3e0c8803ae590be913bdc1f1352e3a13586665e19bd29aaa"
+  },
+  "model_instance_unchanged": true,
+  "ghidra_cleanup": true,
+  "protected_evidence_files": 2310,
+  "protected_changes": [],
+  "remaining_issue": "Historical refuted Planner claim triggered one unnecessary Critic text review despite correct current Critic; preserved, not silently fixed",
+  "files": [
+    {
+      "path": "app/rea_llm_orchestration.py",
+      "sha256": "5b71c2cb7a558c296579b5df16633e792d884e0828cc3a6bbbb17bae16a829d5"
+    },
+    {
+      "path": "app/rea_role_models.py",
+      "sha256": "a29ad4517e6108b09e953d1380f550a9dd9c41aa4798305041e5309f4053dd3d"
+    },
+    {
+      "path": "tests/test_role_models.py",
+      "sha256": "cce3344bf6d09d96be8c44ea9703da66b41ab62f8608d5dc930a08ff627b5c35"
+    },
+    {
+      "path": "tests/mixed_agents_live.py",
+      "sha256": "47460052d8a8ffc4912765d819a1e32ff62a7a8ca0d3f482066e1317147b75ba"
+    },
+    {
+      "path": "docs/ANKARE-MIXED-AGENTS.md",
+      "sha256": "ec07ef14a6b831d222493125bbe4ba26128805bfb5603a8ebb44b2012f9f9e42"
+    }
+  ],
+  "evidence_root": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-mixed-agents-20261119",
+  "artifacts": [
+    {
+      "path": "app-pin.json",
+      "sha256": "e7557b469954d5d43010c3f3e71166db629b53d45738b643ba561f02f1240939"
+    },
+    {
+      "path": "baseline-critic_routing.log",
+      "sha256": "8487285cfb41bb3fb0149b816189f4f79f7946865276df93ba9801a06eba58a4"
+    },
+    {
+      "path": "baseline-decision_routing.log",
+      "sha256": "45c690b21a3e4ae10dfdf36fe2042a8bf72ac6edba044ccdfe7bfe70c464e627"
+    },
+    {
+      "path": "baseline-direct_oauth.log",
+      "sha256": "2e495228cc4da90eb79b6c7218feaf4c9eb668e9121d7304c76b81a765caf893"
+    },
+    {
+      "path": "baseline-llm_orchestration.log",
+      "sha256": "63c3bd464e5d32ec2323022dc732f884272f34c1a0cde893ee40d588381f982c"
+    },
+    {
+      "path": "baseline-role_inflight_recovery.log",
+      "sha256": "60dff48ca52a025d15888a2983a2998b0dae4e6998a4b58cb9313fa180dc052e"
+    },
+    {
+      "path": "baseline-task_contract.log",
+      "sha256": "35025423d0a9e52fc0def696a4bcb8abf9d6abbdc2481b886792acf7ea5d7da6"
+    },
+    {
+      "path": "baseline-wire_schema.log",
+      "sha256": "21c7e48d0b1ec908feef784bbce1fa55f2c9a7acf76382fa7578754a78bd1ed8"
+    },
+    {
+      "path": "baseline.json",
+      "sha256": "e38daf609adb3253904b7110cf1efdc19217aec325c240148b555f1d2399a1bb"
+    },
+    {
+      "path": "cloud-inputs.jsonl",
+      "sha256": "55b9f97ae00642b33eab2d3de07343c5b25a6c0724857c167c01312bc627fb98"
+    },
+    {
+      "path": "first.json",
+      "sha256": "3149215f36d71b2495e222e13f6d62f18af4b4944ac781951a7d9835e454fadc"
+    },
+    {
+      "path": "inference.jsonl",
+      "sha256": "0004774204ca5102b47fdcacda04c970468d619ce9626e8bba7cdaf6af9d7ef1"
+    },
+    {
+      "path": "known.c",
+      "sha256": "05d35f999778ff9a264731e947d7b0efab8f9e63d9113f8a47009cfa73ce4e6d"
+    },
+    {
+      "path": "known.elf",
+      "sha256": "681540b144ed58855313cc40a328fd96e7611861f1f7abb53ef09f905bc4f76a"
+    },
+    {
+      "path": "live-console.log",
+      "sha256": "e0a3c2ca3dcb6065486f8f2042da527e299d62b05e01be13df1798e6fe491a48"
+    },
+    {
+      "path": "loop-tests.log",
+      "sha256": "4bce5c0fdb1a280b74f292a075cd2a02c6a54e2ca7ad65cf51d91ee7eab4b222"
+    },
+    {
+      "path": "model-before.json",
+      "sha256": "8dc31839553ec129943aede9857096a816142ff26d505f633fbe9be49128378b"
+    },
+    {
+      "path": "native.jsonl",
+      "sha256": "925bd2051614a4be0ef7509fbeead74960129cd2c826302df326c3a351b2c7b1"
+    },
+    {
+      "path": "protected-before.json",
+      "sha256": "50d7c6adf772672dd3c3ff1e82ff73b8cff59d1d71ba724635c27ffb8b9064a3"
+    },
+    {
+      "path": "regression/analysis_progress.log",
+      "sha256": "d4862f71d346ef0b1c272323b12aff400795ab3e0f4e68d4d5d8b5775e3a9b01"
+    },
+    {
+      "path": "regression/analysis_sessions.log",
+      "sha256": "47e79136f7affbbbc78d34112dd649562952ac45e949946baf3d671748905881"
+    },
+    {
+      "path": "regression/claim_validation.log",
+      "sha256": "47a84cbb8d8579fdc172367817d0b8ec679835d3723aad10deced83379a0771f"
+    },
+    {
+      "path": "regression/cleanup_runtime.log",
+      "sha256": "77ff44a775b6b54a224f3c71089f911db21d428b19d95d7a7756d370ce976fac"
+    },
+    {
+      "path": "regression/code_export.log",
+      "sha256": "8d8ac3343e25490b3b1a317bd6755714f3a84cfe72913160ca11f5f390b0af62"
+    },
+    {
+      "path": "regression/codex_boundary.log",
+      "sha256": "451a0775b11104562f21bab6cd0e6df184fe204fc44439cde7f429341d1d1538"
+    },
+    {
+      "path": "regression/copilot_repetition.log",
+      "sha256": "46d7d7d7c6fd73d4ede4bff903257ee52a9893d5bb58bc0220f6db6933ac6350"
+    },
+    {
+      "path": "regression/critic_closure.log",
+      "sha256": "6a8e117565f5e2942c1450224dbbcd556cf5aed568d59929d2a2499b7d2a7a57"
+    },
+    {
+      "path": "regression/critic_followup.log",
+      "sha256": "a119a8404cd5c083a16c29161992bf9b953d4fc9a72185670199b91e30275734"
+    },
+    {
+      "path": "regression/critic_routing.log",
+      "sha256": "d1ca76392b92112f4cf23393453a2874eb18ac752252045d59af88662b355b8b"
+    },
+    {
+      "path": "regression/decision_repair.log",
+      "sha256": "05f994bf6aa2ad79bc7697f8576e62a8910d23bb2efd2623fa892b0a64721918"
+    },
+    {
+      "path": "regression/decision_routing.log",
+      "sha256": "848cb54bd238c7040b09f4518b8021c21a4b478f664cb012ed0521c0de8ee17b"
+    },
+    {
+      "path": "regression/direct_oauth.log",
+      "sha256": "90b4eae2e3ad918a3d060ad2c476e3821bdc32d833260450427da4a182a534a0"
+    },
+    {
+      "path": "regression/durable_engine_proof.log",
+      "sha256": "f8f7b0ac7f2b53ac4e96000f166430c488f2c37e059ad5502b09d60f29d363b8"
+    },
+    {
+      "path": "regression/durable_tasks.log",
+      "sha256": "714032e6aeb5b7a649839e1bafc5e5ad2401fc26659283e3c064692500ec469a"
+    },
+    {
+      "path": "regression/durable_workflows.log",
+      "sha256": "bc499ba45e7a7843966a0aa99a112b4fada8ff27e0e47099cef014c4aafb1451"
+    },
+    {
+      "path": "regression/function_picker.log",
+      "sha256": "6299ecbbe32681b29c5eb9768a56248eaf8e2e63a34d646601bd633a04912eaf"
+    },
+    {
+      "path": "regression/functional_isolation.log",
+      "sha256": "ee7e26f42a0c5e1907461aa2693e44ba78a733a2ecb524b6d04472762d9f51e1"
+    },
+    {
+      "path": "regression/goal_ui.log",
+      "sha256": "f3ab7257c24aa2ce000275fc8c1931f43a06699f16030de9cc82ec0b6201d477"
+    },
+    {
+      "path": "regression/ida.log",
+      "sha256": "050ba42b1ecabacb4e2fbdc52f2ec506046c5483b59161dc28f51da9c5156a56"
+    },
+    {
+      "path": "regression/inflight_observation.log",
+      "sha256": "698d16d7b93c4bd9707d3cfacda6fb1e0fea99ed0cda6e69bedc42772940540a"
+    },
+    {
+      "path": "regression/lab_execution.log",
+      "sha256": "aba92b46bd7febb008e7e72a1f949ae4f7ae12149c27a39f5969f3ac877ea67f"
+    },
+    {
+      "path": "regression/lab_manager.log",
+      "sha256": "94631667dfee7e570a97ca981dfd48269b7fc569ee43b8d669849437390fb544"
+    },
+    {
+      "path": "regression/lab_platform.log",
+      "sha256": "610a6eb61b9a5ab98877a9f42107986a82bd81cb75ce57e9590f33b002964b4e"
+    },
+    {
+      "path": "regression/lab_recovery.log",
+      "sha256": "aa9d7180c7c2a1f13a33c74bab627dcdc515bd12b84c2177f06392b1df5f9413"
+    },
+    {
+      "path": "regression/lab_registry.log",
+      "sha256": "d5b7036bbe23fe70d9478fd0fdcfe83ae4a268ef56cfc06a95c1c08d0049033a"
+    },
+    {
+      "path": "regression/lab_ssh.log",
+      "sha256": "c5389f0cb32a80ff45c90f24fc3fbf1bc6b9a5617cab52b463e77c761b2a7e4d"
+    },
+    {
+      "path": "regression/lab_worker.log",
+      "sha256": "ce21e2f6fc4c9d76b972ac3a063190964edb9cf902e60b59daccf9a53699bbb9"
+    },
+    {
+      "path": "regression/llm_orchestration.log",
+      "sha256": "9972dffd580cb57a5ac848f19d720095df5532dfa0e11c6ffc2062cf174dbbc0"
+    },
+    {
+      "path": "regression/local_build.log",
+      "sha256": "d70df7d8f760863ca42dd401107dd10598056cc43dd06c9d7a7b6be55b7ec295"
+    },
+    {
+      "path": "regression/managed_tools.log",
+      "sha256": "bed49f2fb66b23f6bb85e96c718abdb5d8abec49b28a073980ec1121d1eb4925"
+    },
+    {
+      "path": "regression/mcp_timeouts.log",
+      "sha256": "b3ba92b42b0198a8edf4b01412356737e0724b2a21ae5ba96e84b2b5a0f4cddf"
+    },
+    {
+      "path": "regression/model_completion.log",
+      "sha256": "5f2692011f0ca0ef5a0430741cdf1d33a8908559d8204723ccb7f3ce5e0cdd09"
+    },
+    {
+      "path": "regression/model_evaluation.log",
+      "sha256": "f09f19378b445e1f58efc34c989ae217c9afe3f5275849f5fac76ecfca77831a"
+    },
+    {
+      "path": "regression/model_evaluation_ui.log",
+      "sha256": "1fea6bdb886c3c515a5b3cbe36791995776a0f3faaba47e0fd59820b7e9f4d32"
+    },
+    {
+      "path": "regression/narrative.log",
+      "sha256": "409bc449168fd20740b7a6bf1aa52ade2d6ec167243961bafdcc6cc33b76cc6e"
+    },
+    {
+      "path": "regression/narrative_attribution.log",
+      "sha256": "83cb1bcc1342285b285cd70deef776fc2ccdea534e7a1c62812e88df72ed8438"
+    },
+    {
+      "path": "regression/orchestration.log",
+      "sha256": "2dceb577e0f924cd86c5b45184f2287f889d9c71a926d1cb0bb6db7ed6e8e5db"
+    },
+    {
+      "path": "regression/platform_imports.log",
+      "sha256": "51d7d182f15c75a1c938f70927d94139cd75acfe200af8dc2cf0f670de35fc80"
+    },
+    {
+      "path": "regression/quality_routing.log",
+      "sha256": "83df4032cf716f4f5e3c25c9511e4259166ced292c0220f4705bde93b2e5ae22"
+    },
+    {
+      "path": "regression/reference_analysis.log",
+      "sha256": "057ffd85f13a936d1b8758be0c65e011c4351babe8d4a754ef08867cf4958687"
+    },
+    {
+      "path": "regression/reference_state.log",
+      "sha256": "bc884d6812cc1e24f5fd1a7a8b04cc06665af06ea00dc4a25bd189907de9917e"
+    },
+    {
+      "path": "regression/reference_ui.log",
+      "sha256": "f3e406935397ad863b846502238999d53454eeeac6a1810f61d42f05cc11f5e9"
+    },
+    {
+      "path": "regression/results.json",
+      "sha256": "fc1bb4d8de72862d49515197384214626b970f24ee1dd815473e9b3770f3a441"
+    },
+    {
+      "path": "regression/role_inflight_recovery.log",
+      "sha256": "f5b0c06e3208a0a2e21fe8f0f0ca2ac115a0abf073670badbd393f99c0a1d8c0"
+    },
+    {
+      "path": "regression/role_models.log",
+      "sha256": "2a9aceebc78a64c04c0edd04c39b1fcb52cf21a19d55f5c3adef5201854fd950"
+    },
+    {
+      "path": "regression/routing_ui.log",
+      "sha256": "695d0035cf67c6ab77b0681e8d2c514b742ca0d8a843d8893c593e70df7d681a"
+    },
+    {
+      "path": "regression/sandbox.log",
+      "sha256": "9be4a1a36691871811f4e3ecb57af859abd3731cae41b05e424bbe98fb14ffb0"
+    },
+    {
+      "path": "regression/saved_code.log",
+      "sha256": "2240189341c7f09535cfe0996b0c722db5870baf04b02a5e0133ff579cf23378"
+    },
+    {
+      "path": "regression/semantic_hybrid.log",
+      "sha256": "35183794784a293116669bf0e27fedb2cb6efff4c5a4ac0ad88b97a0e1136ef0"
+    },
+    {
+      "path": "regression/sqlite_readiness.log",
+      "sha256": "cc89b6a480d4a065f7f21f7e2a1815834905919f98344b973a75bca21280b213"
+    },
+    {
+      "path": "regression/staged_analysis.log",
+      "sha256": "ebfd1f3b0432c6d275a569e5e32fe5f514005f1a0fd27b44df17309f37c7ac03"
+    },
+    {
+      "path": "regression/static_inspection.log",
+      "sha256": "bae0bcb46952a3a3edaf4c1b08089e008e613fe087d09d96b2b850ee405e49b5"
+    },
+    {
+      "path": "regression/system_dependencies.log",
+      "sha256": "0724f2b5a629523428d4ff4fb67618c39505fbe61785e9fbc04d89fab23515ea"
+    },
+    {
+      "path": "regression/task_contract.log",
+      "sha256": "3485c1345b8caff7d7c7a6b6eeeb754bb62cc7f2c006ad7b2bc725381f4b0905"
+    },
+    {
+      "path": "regression/task_contract_live_driver.log",
+      "sha256": "e12137efc563f4465212fba471d7b78357f22786d4b5499b5a1e7b9a75714cac"
+    },
+    {
+      "path": "regression/task_contract_recovery.log",
+      "sha256": "4c0fababa4af66a8d4d6a3dd5ee1fa203e79637ac23b0830fe318d35a72c29d7"
+    },
+    {
+      "path": "regression/task_contract_ui.log",
+      "sha256": "6853edce80334b9b94a335b74e665876b9a2d568266d5bde4e5c53cb63612507"
+    },
+    {
+      "path": "regression/task_form.log",
+      "sha256": "33f132a25c251050688fe4b55b1a3d4e34df13a009169100820b6195dffb5dba"
+    },
+    {
+      "path": "regression/tool_environment.log",
+      "sha256": "30b7db73967acdb055ef826f6af2556d423ce2ebb08c1494e1a654e3b2b89a3a"
+    },
+    {
+      "path": "regression/tool_ui.log",
+      "sha256": "119b864ccfca14b80e026d3e6c8ec55dab41a2e79de2ef3de83c485411b3b19e"
+    },
+    {
+      "path": "regression/windows_broker.log",
+      "sha256": "d03ce458f2a6cd2b4f27522f3aacad03ce1872c028853507c3ad02ca621bdcad"
+    },
+    {
+      "path": "regression/windows_frida.log",
+      "sha256": "e410b41ac2902a8f37002362c9d51c92596174b5c48501223a69246485292fbe"
+    },
+    {
+      "path": "regression/windows_ida.log",
+      "sha256": "0a95a7bd238cd7bc01df20c81710012149df26e88800f511d1b7406fd2be65bd"
+    },
+    {
+      "path": "regression/windows_management.log",
+      "sha256": "75fba743710fa8701bf5b43b3a05777218c0adb981f5677e7360b6f3b6247ae8"
+    },
+    {
+      "path": "regression/windows_package.log",
+      "sha256": "feabb4add9e2ca3374e538560634d1ec97dc4f4ce89aab12f3d726e36ea9b2f6"
+    },
+    {
+      "path": "regression/windows_platform.log",
+      "sha256": "59556b5f857b8d4802f69e174582a57e7e47b1139565260c8c81d0d8175f3fb3"
+    },
+    {
+      "path": "regression/windows_procmon.log",
+      "sha256": "8c66e481075ed9a3ef0726ae434a08318e673893ef9c60261cdf8b7f9527afd9"
+    },
+    {
+      "path": "regression/windows_procmon_lifecycle.log",
+      "sha256": "c22b59e9a4933bee1c9c067b27d686de5ebb33b940e929047bd758fd3bf8c25e"
+    },
+    {
+      "path": "regression/windows_services.log",
+      "sha256": "ff3500d79c96455f5a64a40e6d8b8cc18d72931bf85b79db5a74b377a701442f"
+    },
+    {
+      "path": "regression/windows_tshark.log",
+      "sha256": "50d8aa6bbd55e124fb271fc2bb13d70dc335a645f3ca54dc9050ae2a3f57ac3b"
+    },
+    {
+      "path": "regression/windows_w4d.log",
+      "sha256": "f90205cbd4fdd781cd1743acb491bbf8107bba0a826706e16eea68607db679c8"
+    },
+    {
+      "path": "regression/windows_x64dbg.log",
+      "sha256": "0e6726d50e803379d5dba8bffa695156ec8dd968c17d4b7aceb115bede57015c"
+    },
+    {
+      "path": "regression/windows_x64dbg_advanced.log",
+      "sha256": "d41367a042fe657d43cc5e9759df185a81a54ec7abd9dfefa49a2ee719604e8a"
+    },
+    {
+      "path": "regression/windows_x64dbg_watchpoint.log",
+      "sha256": "34a82a30511a2175a5286cff0751874e9220ce5fb08cab87b09cc04e220f6b31"
+    },
+    {
+      "path": "regression/wire_schema.log",
+      "sha256": "21c7e48d0b1ec908feef784bbce1fa55f2c9a7acf76382fa7578754a78bd1ed8"
+    },
+    {
+      "path": "resume-1-console.log",
+      "sha256": "c5828db29fae32849fb76dfae2b752185a9def30b3250a829f01e2e086702b65"
+    },
+    {
+      "path": "resume-1.json",
+      "sha256": "4d2ec4e9f4642c78d6521ca70bd7ed9fd5a76b382841d5a7b65e62fb893e29a4"
+    },
+    {
+      "path": "resume-2-console.log",
+      "sha256": "c5828db29fae32849fb76dfae2b752185a9def30b3250a829f01e2e086702b65"
+    },
+    {
+      "path": "resume-2.json",
+      "sha256": "4d2ec4e9f4642c78d6521ca70bd7ed9fd5a76b382841d5a7b65e62fb893e29a4"
+    },
+    {
+      "path": "role-ordered-tests.log",
+      "sha256": "808ec9e7499e91546592b950d09f12393ef47ceaf3ff95c289e23916697f2ee0"
+    },
+    {
+      "path": "role-tests-final.log",
+      "sha256": "c3c0ed573b2d664be5d863579ef5c0cc2fb9418b71d447f303ec265208fe2da9"
+    },
+    {
+      "path": "role-tests-first.log",
+      "sha256": "667e20b3716b92a1c5684b7d1a271ffd03eab25311d0e7214ae1bb94527c184b"
+    },
+    {
+      "path": "run-id",
+      "sha256": "3cc6f16a4f067944cba8d2bbc3e1f00c5724ef0c752bd54048b2f653327860b6"
+    },
+    {
+      "path": "source-before.json",
+      "sha256": "314b3f02e291486467e4879c6765f06516131454d6a2beef64464cb168e82879"
+    },
+    {
+      "path": "state.sqlite",
+      "sha256": "6c81f7c3fade96733fe654fc8dbdff8e648977cb8d3219f9dbbd1aff2bd99ed2"
+    }
+  ]
+}

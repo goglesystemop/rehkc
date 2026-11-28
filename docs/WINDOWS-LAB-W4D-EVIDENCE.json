@@ -1,0 +1,1036 @@
+{
+  "schema": "rea.w4d-evidence-index/1",
+  "linux": {
+    "baseline": {
+      "raw_sha256": "e953017b99ba5becab77221dfbb8e019375f58edb3b9e7a532e01fc3ef47d9e2",
+      "tests": 575,
+      "failures": []
+    },
+    "linux-verified": {
+      "raw_sha256": "5793dd3b9a8c11be4ade51072c6a850bd7dc1d458eede40a02f73d6aafe0c49d",
+      "tests": 582,
+      "failures": []
+    },
+    "linux-closure-final": {
+      "raw_sha256": "cc7cba71e21ef6546aa2219bcb019bb412f8933dfbdc3994a7713bcdf0cf5de4",
+      "tests": 584,
+      "failures": [
+        "llm_orchestration",
+        "model_completion",
+        "ida",
+        "lab_worker",
+        "lab_recovery",
+        "lab_execution",
+        "lab_platform"
+      ]
+    },
+    "linux-closure-verified": {
+      "raw_sha256": "ca8e3376b033a218404f1c6cb816566faedca80fba138d59ba8e3a6122521b46",
+      "tests": 584,
+      "failures": []
+    }
+  },
+  "windows": {
+    "inventory": {
+      "status": "completed",
+      "run_id": "6931c008aebc4c0b8cfd79c7163b5990",
+      "raw_sha256": "8925d8a35442ca93048f42630cab5250235d78feae4a6c61060bd9144aa1636d",
+      "w1": [
+        {
+          "id": 4,
+          "section": "host"
+        },
+        {
+          "id": 10,
+          "section": "tools"
+        }
+      ],
+      "assessment": "missing"
+    },
+    "early-health": {
+      "status": "blocked",
+      "run_id": "1dd34c4bb27045daaad8b210f9b12802",
+      "raw_sha256": "ddc6a9cf332303d04d3b654d3fbead90c8b8e9d6b227877c7377cc2032d2ebf1",
+      "reason": "RecoveryRequired: Portable CLI version check failed: Manalyze 0.9 (Ivan Kwiatkowski, GPLv3 License) compiled with:\r\n* Yara 4.2.1. (Victor M. Alvarez, Apache 2.0 License)\r\n* hash-library 7 (Stephan Brumme, ZLib Lic",
+      "receipts": [
+        {
+          "operation": "lab.portable.stage",
+          "task": "lab.portable.stage/0",
+          "op_id": "e38e8ec04bd036476d93b5c4ed509a25c0e0cc530d9b0b80eb00cb9e36165d6b",
+          "worker": "89243b06c7c743e9950e55580e1f76b0",
+          "worker_session": "cc7c262cf6b04459ad618346020c0a36",
+          "receipt_sha256": "b4f3434e6abb3c10922c332f129d6feaf2fa1b71d4a582d54c61fb0ad086bd48",
+          "evidence_id": 4,
+          "artifact_sha256": "67594d93057f0dbb9c4fd58a983f731eb4776b528c5fce84d63e488cf532f0a1",
+          "code_identity": "16716961f79a954c2b72f7fb6cb38c5980a9c97759433629f1ab88a192b3f2d7",
+          "service_sid": "S-1-5-80-1187916520-307414254-1718976145-2264138574-1476074561",
+          "state": "completed"
+        },
+        {
+          "operation": "lab.portable.stage",
+          "task": "lab.portable.stage/1",
+          "op_id": "9733a4d3c510c0052902583d541c482bf268f3282e83c0f5c6f3c97c21b6da0e",
+          "worker": "89243b06c7c743e9950e55580e1f76b0",
+          "worker_session": "cc7c262cf6b04459ad618346020c0a36",
+          "receipt_sha256": "006f9e7a3a53951de431024489323f14efe402879db293d29f1e4e4c640de9e2",
+          "evidence_id": 8,
+          "artifact_sha256": "c103bf7292933dc8f2c6484af8afdcfc2a12f30894ee7101a1ad0f303c99a451",
+          "code_identity": "16716961f79a954c2b72f7fb6cb38c5980a9c97759433629f1ab88a192b3f2d7",
+          "service_sid": "S-1-5-80-1187916520-307414254-1718976145-2264138574-1476074561",
+          "state": "completed"
+        },
+        {
+          "operation": "lab.portable.stage",
+          "task": "lab.portable.stage/2",
+          "op_id": "81533e92328462dac6e48ced4ace5293cbcb66429932529adb5e9c9413e7af80",
+          "worker": "89243b06c7c743e9950e55580e1f76b0",
+          "worker_session": "cc7c262cf6b04459ad618346020c0a36",
+          "receipt_sha256": "c23d4a2cc5aa1959ad76db92109d80bbf99bc223f41d5e0ccb560c199755fbdb",
+          "evidence_id": 12,
+          "artifact_sha256": "a5cec6d240ff5f4e5f64efe0f47546ab3ee5880cbbae2d49e6e17a406651ea13",
+          "code_identity": "16716961f79a954c2b72f7fb6cb38c5980a9c97759433629f1ab88a192b3f2d7",
+          "service_sid": "S-1-5-80-1187916520-307414254-1718976145-2264138574-1476074561",
+          "state": "completed"
+        },
+        {
+          "operation": "lab.portable.verify",
+          "task": "lab.portable.verify",
+          "op_id": "aa82034a7f6d5fdf748dc079ca9f463f6dcf22453ab12b511ecb76eed4f26de8",
+          "worker": "89243b06c7c743e9950e55580e1f76b0",
+          "worker_session": "cc7c262cf6b04459ad618346020c0a36",
+          "receipt_sha256": "cf57487f0fa83da4b3623fde6d06b03cf70f25fd6cda88f947f192e35fafa19d",
+          "evidence_id": 16,
+          "artifact_sha256": "724a6c7ecd94658a6550300bd6dc87755f5f0e40dbfe547418129c8bc63e2891",
+          "code_identity": "16716961f79a954c2b72f7fb6cb38c5980a9c97759433629f1ab88a192b3f2d7",
+          "service_sid": "S-1-5-80-1187916520-307414254-1718976145-2264138574-1476074561",
+          "state": "completed"
+        },
+        {
+          "operation": "lab.portable.install",
+          "task": "lab.portable.install",
+          "op_id": "94c286a17b952ca7b52553f6159ccc8a23b683c57eb2ce04e3158b1fed414f6b",
+          "worker": "89243b06c7c743e9950e55580e1f76b0",
+          "worker_session": "cc7c262cf6b04459ad618346020c0a36",
+          "receipt_sha256": "5ff5ce54911280cbbbc5223363b801aff2c47abc246ce8d74ee5b87723a8a837",
+          "evidence_id": 20,
+          "artifact_sha256": "5e02c413e5a85ab276fe9e568f5f98909ea4fccdc64e006aae6cf7c4d442ad64",
+          "code_identity": "16716961f79a954c2b72f7fb6cb38c5980a9c97759433629f1ab88a192b3f2d7",
+          "service_sid": "S-1-5-80-1187916520-307414254-1718976145-2264138574-1476074561",
+          "state": "completed"
+        },
+        {
+          "operation": "lab.portable.health",
+          "task": "lab.portable.health",
+          "op_id": "bcadf12eaf7ce4d933ce5b7eef9336bba243d2b09476ebc0cf0b7c1383bd33d3",
+          "worker": "89243b06c7c743e9950e55580e1f76b0",
+          "worker_session": "cc7c262cf6b04459ad618346020c0a36",
+          "receipt_sha256": "def066be43386b24f832dd6c077b1c52fe0a63e386f6b88a6bc95a34a678903e",
+          "evidence_id": 25,
+          "artifact_sha256": "6a7716498f6ba2a8d63efd7c0ac6b346fb58dda1caf5d5bc2b075c67322d9698",
+          "code_identity": "16716961f79a954c2b72f7fb6cb38c5980a9c97759433629f1ab88a192b3f2d7",
+          "service_sid": "S-1-5-80-1187916520-307414254-1718976145-2264138574-1476074561",
+          "state": "completed"
+        }
+      ],
+      "steps": {
+        "lab.portable.plan": "approved",
+        "lab.portable.stage/0": "staged",
+        "lab.portable.stage/1": "staged",
+        "lab.portable.stage/2": "staged",
+        "lab.portable.verify": "archive_verified",
+        "lab.portable.install": "installation_verified",
+        "lab.portable.health": "blocked"
+      },
+      "sqlite": {
+        "quick_check": "ok",
+        "evidence_count": 28,
+        "durable_imports": 6
+      }
+    },
+    "early-rollback": {
+      "status": "completed",
+      "run_id": "e4e61fd701904340a77f1eef93a1c6ce",
+      "raw_sha256": "d6879f1c21273de4268409ae0538c977bfd95820da10f8f3477785b419e37803",
+      "receipts": [
+        {
+          "operation": "lab.portable.inspect",
+          "task": "lab.portable.inspect",
+          "op_id": "081fe59bedbcf39590f6e61f0a80e437d802215994db965447cf65c3ea2b07eb",
+          "worker": "89243b06c7c743e9950e55580e1f76b0",
+          "worker_session": "cc7c262cf6b04459ad618346020c0a36",
+          "receipt_sha256": "f298126aefaaf6c9a8cdbf93a01c16e55a23d2c1059f48755234a1890d8010bc",
+          "evidence_id": 1,
+          "artifact_sha256": "5fae8ce8950b9476287ca9b6fcdaece36b25ee7d8b0df98a829d3c7234d3bd0e",
+          "code_identity": "16716961f79a954c2b72f7fb6cb38c5980a9c97759433629f1ab88a192b3f2d7",
+          "service_sid": "S-1-5-80-1187916520-307414254-1718976145-2264138574-1476074561",
+          "state": "completed"
+        },
+        {
+          "operation": "lab.portable.rollback",
+          "task": "lab.portable.rollback",
+          "op_id": "b131be79ac08d67d8d186092ecbb4f4608d286517123ff5e7e4338da0c2a93b8",
+          "worker": "89243b06c7c743e9950e55580e1f76b0",
+          "worker_session": "cc7c262cf6b04459ad618346020c0a36",
+          "receipt_sha256": "16c0119ec5c8a1228c3777c1a48070037d2e32cc9fd73ad861d9af9d982541c1",
+          "evidence_id": 5,
+          "artifact_sha256": "3c28dccee447814e52f5fa447466ec50fbfd0bb66f1b0a770163262d4e8ba4dd",
+          "code_identity": "16716961f79a954c2b72f7fb6cb38c5980a9c97759433629f1ab88a192b3f2d7",
+          "service_sid": "S-1-5-80-1187916520-307414254-1718976145-2264138574-1476074561",
+          "state": "completed"
+        }
+      ],
+      "steps": {
+        "lab.portable.inspect": "installation_verified",
+        "lab.portable.rollback": "rolled_back"
+      },
+      "sqlite": {
+        "quick_check": "ok",
+        "evidence_count": 8,
+        "durable_imports": 2
+      }
+    },
+    "portable": {
+      "status": "completed",
+      "run_id": "a14cbbd5e7bf4ade8e52f369a2444488",
+      "raw_sha256": "baa25cd90fbc200999415b7fa3d3aa4a4eb89b5ce494d41408e76f3d3e19bb7c",
+      "receipts": [
+        {
+          "operation": "lab.portable.stage",
+          "task": "lab.portable.stage/0",
+          "op_id": "b3bf19ac66cf424dfee456b3a66bfde318317fbd2c68645391f63c06b4b6eac0",
+          "worker": "245f03a2e072477d8adbd3df1a87ec7d",
+          "worker_session": "bd97d7cc65944762bc4a2cbd8677b378",
+          "receipt_sha256": "b784e5075f086a52d4884cc93bb192a8a20e636e079b50a25f409c099cd4e462",
+          "evidence_id": 4,
+          "artifact_sha256": "294b8b3e85aa677a4a218d5f7e611011e7ed92dea4a37e3aba89f228d72d4497",
+          "code_identity": "14eba83f68678a0d9cbe93c47d7f89dffd6c09db172b66ad271bd6dd821ce6b8",
+          "service_sid": "S-1-5-80-2211640258-1251548740-2706293068-869666477-2145170364",
+          "state": "completed"
+        },
+        {
+          "operation": "lab.portable.stage",
+          "task": "lab.portable.stage/1",
+          "op_id": "1a2cf5a7be300b18ada671183ab985db4b297f1221b7bc0cc748f07f5f9197df",
+          "worker": "245f03a2e072477d8adbd3df1a87ec7d",
+          "worker_session": "bd97d7cc65944762bc4a2cbd8677b378",
+          "receipt_sha256": "3d80c58ca55a49ad89bd01a8261de65886f5efdfaa6ec8100ec3c2e3233947ee",
+          "evidence_id": 8,
+          "artifact_sha256": "0f2dfd6a18ddb09960bd5697c7f78d4c4a8f1a91b69877cb8d3e27602ff98a71",
+          "code_identity": "14eba83f68678a0d9cbe93c47d7f89dffd6c09db172b66ad271bd6dd821ce6b8",
+          "service_sid": "S-1-5-80-2211640258-1251548740-2706293068-869666477-2145170364",
+          "state": "completed"
+        },
+        {
+          "operation": "lab.portable.stage",
+          "task": "lab.portable.stage/2",
+          "op_id": "1fc9752ae060cdbc0050d1244a55ab068e80401e7b26cd8e46a91419f46412f6",
+          "worker": "245f03a2e072477d8adbd3df1a87ec7d",
+          "worker_session": "bd97d7cc65944762bc4a2cbd8677b378",
+          "receipt_sha256": "dfbb01b968f1bc4c651998975c1d1d8490e78b72f2585f4b90847efc40754364",
+          "evidence_id": 12,
+          "artifact_sha256": "a28d18aa8c2213b0c2ce260d3f4ccf9377d47362d1ca940cc35e64bfe3f7dedb",
+          "code_identity": "14eba83f68678a0d9cbe93c47d7f89dffd6c09db172b66ad271bd6dd821ce6b8",
+          "service_sid": "S-1-5-80-2211640258-1251548740-2706293068-869666477-2145170364",
+          "state": "completed"
+        },
+        {
+          "operation": "lab.portable.verify",
+          "task": "lab.portable.verify",
+          "op_id": "03a841b8e2955868a55a756dd722d4665277c375c30680fa0df03d978b5aeb6a",
+          "worker": "245f03a2e072477d8adbd3df1a87ec7d",
+          "worker_session": "bd97d7cc65944762bc4a2cbd8677b378",
+          "receipt_sha256": "6920495352a9e58f3a625897a23003100125b5dabe399a947dedea8fab2ad182",
+          "evidence_id": 16,
+          "artifact_sha256": "63ade0583334dfdc090699960903f3b7f18814aead23ede239b534ab990af270",
+          "code_identity": "14eba83f68678a0d9cbe93c47d7f89dffd6c09db172b66ad271bd6dd821ce6b8",
+          "service_sid": "S-1-5-80-2211640258-1251548740-2706293068-869666477-2145170364",
+          "state": "completed"
+        },
+        {
+          "operation": "lab.portable.install",
+          "task": "lab.portable.install",
+          "op_id": "811264a92714d9bdeea5dd112cb2899ee06a91f0d2b60e87e121228f1640c961",
+          "worker": "245f03a2e072477d8adbd3df1a87ec7d",
+          "worker_session": "bd97d7cc65944762bc4a2cbd8677b378",
+          "receipt_sha256": "a0a22a1f9f753e8b45a8221478424ed4efb644b62fca0d8546c498f7b32d25b2",
+          "evidence_id": 20,
+          "artifact_sha256": "99888f09c485831d2ec070390db5a3bbc04b514dc7ab6bf5c51e12a8ecb87f8a",
+          "code_identity": "14eba83f68678a0d9cbe93c47d7f89dffd6c09db172b66ad271bd6dd821ce6b8",
+          "service_sid": "S-1-5-80-2211640258-1251548740-2706293068-869666477-2145170364",
+          "state": "completed"
+        },
+        {
+          "operation": "lab.portable.health",
+          "task": "lab.portable.health",
+          "op_id": "acecc3f1ad8fc987a8f88e54da34f98e7ebe5ada4f87efb00decfeb154c2b202",
+          "worker": "245f03a2e072477d8adbd3df1a87ec7d",
+          "worker_session": "bd97d7cc65944762bc4a2cbd8677b378",
+          "receipt_sha256": "67f4ffe59bb6fa5573ccb053c4f7faf1578a0cd22f7991ef7b66bb7bb9df32e7",
+          "evidence_id": 25,
+          "artifact_sha256": "50497a2f003018082d7ffff8fa96228aa65c5d21f772d9fecbd3dbdabe431ef6",
+          "code_identity": "14eba83f68678a0d9cbe93c47d7f89dffd6c09db172b66ad271bd6dd821ce6b8",
+          "service_sid": "S-1-5-80-2211640258-1251548740-2706293068-869666477-2145170364",
+          "state": "completed"
+        },
+        {
+          "operation": "analysis.manalyze_pe",
+          "task": "analysis.manalyze_pe",
+          "op_id": "ee3d854053281992154711de2b9416540503d1174755f6db48c629193bcfe4b9",
+          "worker": "245f03a2e072477d8adbd3df1a87ec7d",
+          "worker_session": "bd97d7cc65944762bc4a2cbd8677b378",
+          "receipt_sha256": "029657debbdd5bde60db018a3ecf34c8ef703574992efb5498e29bb11e74f2db",
+          "evidence_id": 29,
+          "artifact_sha256": "a41eb99e4b6fb7b12b2f01a3a05df281a9e0cf93e5e4b22f40044e8b44e9d969",
+          "code_identity": "14eba83f68678a0d9cbe93c47d7f89dffd6c09db172b66ad271bd6dd821ce6b8",
+          "service_sid": "S-1-5-80-2211640258-1251548740-2706293068-869666477-2145170364",
+          "state": "completed"
+        }
+      ],
+      "steps": {
+        "lab.portable.plan": "approved",
+        "lab.portable.stage/0": "staged",
+        "lab.portable.stage/1": "staged",
+        "lab.portable.stage/2": "staged",
+        "lab.portable.verify": "archive_verified",
+        "lab.portable.install": "installation_verified",
+        "lab.portable.health": "operation_verified",
+        "analysis.manalyze_pe": "operation_verified"
+      },
+      "tool": {
+        "release": "1.0.0",
+        "banner": "0.9",
+        "asset_sha256": "f3ec3b927b3f02c78c16e67176ceb12c3f65e1ef0867b7b5221cd6ae22ef79e6",
+        "installed_files": 20
+      },
+      "pe": {
+        "format": "PE32+",
+        "machine": 34404,
+        "sections": 5
+      },
+      "sections": [
+        ".text",
+        ".rdata",
+        ".edata",
+        ".idata",
+        ".reloc"
+      ],
+      "target_sha256": "b83449300a01f5b770fa494246c6d3958de92392882ad7eef5ca50396e2a977f",
+      "sqlite": {
+        "quick_check": "ok",
+        "evidence_count": 32,
+        "durable_imports": 7
+      }
+    },
+    "remote-service": {
+      "status": "completed",
+      "run_id": "bad9ed66cb514d378d5fac88fee10df7",
+      "raw_sha256": "2b3e55c0cfd79059a4669c5a5b441fb07c3f2d394868abdc540328a704e5aaa1",
+      "receipts": [
+        {
+          "operation": "lab.service.inspect_delegated",
+          "task": "lab.service.inspect_delegated",
+          "op_id": "8e044af06f81d4fd8d338cc5a99bb6917402a9248e49822bddf3e0b70284ee1e",
+          "worker": "63b395bcc1b04c99980f02ee67e2bd53",
+          "worker_session": "c0ac79bd25ec46b38d499ec007e0325a",
+          "receipt_sha256": "8e61e19d79c08bede037431f3a665c90c705643c0e74d9a8e67459abb9d3a80a",
+          "evidence_id": 1,
+          "artifact_sha256": "e5076f0804d037352bd6743f47fe1318769423b35f2ec49edce63acad34d3eda",
+          "code_identity": "e84847716e88b70e9f1d8f907e9a2faccd3c82c6b27f16cf507648c7a1bc3bc8",
+          "service_sid": "S-1-5-80-2674151212-3766834468-483017149-3578248113-1960956507",
+          "state": "completed"
+        },
+        {
+          "operation": "lab.service.create_scoped",
+          "task": "lab.service.create_scoped",
+          "op_id": "95e9cd8a515d5eb0dba519ade9e479409e88621db955f1421f9100d5e7872486",
+          "worker": "d229f1779db14c1499c0a3af8bee4d21",
+          "worker_session": "fb1566bb791f4be4a22358a49375160c",
+          "receipt_sha256": "5c32b9345843b5f049aa2c0880527af7c20d7d674972f5eb6aa1d5ca3865af30",
+          "evidence_id": 8,
+          "artifact_sha256": "e8219bbcc42daacd787f62fd3883cd6a6a16687447807aeab981f6568793e9f5",
+          "code_identity": "e84847716e88b70e9f1d8f907e9a2faccd3c82c6b27f16cf507648c7a1bc3bc8",
+          "service_sid": "S-1-5-18",
+          "state": "completed"
+        },
+        {
+          "operation": "lab.service.inspect_delegated",
+          "task": "lab.service.inspect_delegated/1",
+          "op_id": "81a2b43e6f37b13be13399c479e2a14acf95e7a51c003a7b825698c090471550",
+          "worker": "63b395bcc1b04c99980f02ee67e2bd53",
+          "worker_session": "c0ac79bd25ec46b38d499ec007e0325a",
+          "receipt_sha256": "3d5f9a4c94a7ffb8a1a66b9dbb977169790152e1340e3688532810e9ff669be8",
+          "evidence_id": 16,
+          "artifact_sha256": "45d84b68cc2ccae5d7de1fee418e2928165fb7b8b96e47d7114fb6f21cda432c",
+          "code_identity": "e84847716e88b70e9f1d8f907e9a2faccd3c82c6b27f16cf507648c7a1bc3bc8",
+          "service_sid": "S-1-5-80-2674151212-3766834468-483017149-3578248113-1960956507",
+          "state": "completed"
+        },
+        {
+          "operation": "lab.service.start_scoped",
+          "task": "lab.service.start_scoped",
+          "op_id": "37a19cfa52e30b015de0ca3f39e5ce384cffe0d3264c8ec8d30e613ba1d541f0",
+          "worker": "63b395bcc1b04c99980f02ee67e2bd53",
+          "worker_session": "c0ac79bd25ec46b38d499ec007e0325a",
+          "receipt_sha256": "894e5b6bed0e1c2494ead4d3c8e2d349c5fb9b2ac88da1d10bb5c06b0bb03a7e",
+          "evidence_id": 20,
+          "artifact_sha256": "039dbf5654f1c19d78435da432747d623b1f15c81e0cfa8f8a9438698ca9ddd2",
+          "code_identity": "e84847716e88b70e9f1d8f907e9a2faccd3c82c6b27f16cf507648c7a1bc3bc8",
+          "service_sid": "S-1-5-80-2674151212-3766834468-483017149-3578248113-1960956507",
+          "state": "completed"
+        },
+        {
+          "operation": "lab.service.inspect_delegated",
+          "task": "lab.service.inspect_delegated/2",
+          "op_id": "d33332f2acc01307e43ce80aed8bc6b81546d7a8b7793ddb1f2c94e09670ba72",
+          "worker": "63b395bcc1b04c99980f02ee67e2bd53",
+          "worker_session": "c0ac79bd25ec46b38d499ec007e0325a",
+          "receipt_sha256": "24b80b7e0030d7d754f8a5b2f3092df8964fd314028377117e30f4580eb7045f",
+          "evidence_id": 25,
+          "artifact_sha256": "5013dc4779296d9fc7bb74e48bcbb70274add240100c1d07f2fd4756641d5769",
+          "code_identity": "e84847716e88b70e9f1d8f907e9a2faccd3c82c6b27f16cf507648c7a1bc3bc8",
+          "service_sid": "S-1-5-80-2674151212-3766834468-483017149-3578248113-1960956507",
+          "state": "completed"
+        },
+        {
+          "operation": "lab.service.stop_scoped",
+          "task": "lab.service.stop_scoped",
+          "op_id": "a3babe719409cf6608b81c1d5172489d3b39cfad9f48ad55b1ed7d03377e4762",
+          "worker": "63b395bcc1b04c99980f02ee67e2bd53",
+          "worker_session": "c0ac79bd25ec46b38d499ec007e0325a",
+          "receipt_sha256": "2b83f4cfa42bbbc2b7be17f7d730ea69aa3260222784d4ee97ef643676e445f1",
+          "evidence_id": 29,
+          "artifact_sha256": "0b396571451381abde34725e43c6862a5975219f6aca395355563f94ccd9853b",
+          "code_identity": "e84847716e88b70e9f1d8f907e9a2faccd3c82c6b27f16cf507648c7a1bc3bc8",
+          "service_sid": "S-1-5-80-2674151212-3766834468-483017149-3578248113-1960956507",
+          "state": "completed"
+        },
+        {
+          "operation": "lab.service.delete_scoped",
+          "task": "lab.service.delete_scoped",
+          "op_id": "79785fe19229cb7d23d471c4d5571b81440317c79053d25653b7f773313409b3",
+          "worker": "d229f1779db14c1499c0a3af8bee4d21",
+          "worker_session": "45ba253b7ae64b95973e830d85fe8b92",
+          "receipt_sha256": "5a9793968faf94104216303e869fe0a99f76b2b96499aad0718ac7ded2758f2e",
+          "evidence_id": 34,
+          "artifact_sha256": "2a2f6134dcf465684211eaf80d4c44ce1303eeaf3761553e77385bf84d9462e1",
+          "code_identity": "e84847716e88b70e9f1d8f907e9a2faccd3c82c6b27f16cf507648c7a1bc3bc8",
+          "service_sid": "S-1-5-18",
+          "state": "completed"
+        }
+      ],
+      "steps": {
+        "lab.service.inspect_delegated": "unavailable",
+        "lab.management.plan": "approved",
+        "lab.service.create_scoped": "created",
+        "lab.service.inspect_delegated/1": "inspected",
+        "lab.service.start_scoped": "ready",
+        "lab.service.inspect_delegated/2": "inspected",
+        "lab.service.stop_scoped": "stopped",
+        "lab.service.delete_scoped": "deleted"
+      },
+      "sqlite": {
+        "quick_check": "ok",
+        "evidence_count": 39,
+        "durable_imports": 7
+      },
+      "closure": [
+        {
+          "id": 15,
+          "state": "stopped",
+          "operation": "lab.service.create_scoped",
+          "operation_id": "95e9cd8a515d5eb0dba519ade9e479409e88621db955f1421f9100d5e7872486",
+          "stopped": true
+        },
+        {
+          "id": 39,
+          "state": "stopped",
+          "operation": "lab.service.delete_scoped",
+          "operation_id": "79785fe19229cb7d23d471c4d5571b81440317c79053d25653b7f773313409b3",
+          "stopped": true
+        }
+      ]
+    },
+    "gemma": {
+      "status": "partial",
+      "run_id": "0690991abba143b28e58c693241f8fc5",
+      "raw_sha256": "8a9bcae0859f67bea73be7726558675929f62c39e76904703ac67cc367de8e2e",
+      "receipts": [
+        {
+          "operation": "analysis.manalyze_pe",
+          "task": "stage-001/analysis-tool-0",
+          "op_id": "d4d86b70b54367499241146e7dc7e496b9843230cea652222baf592439584145",
+          "worker": "245f03a2e072477d8adbd3df1a87ec7d",
+          "worker_session": "bd97d7cc65944762bc4a2cbd8677b378",
+          "receipt_sha256": "241953ae5fa69ef50b733f7f843651520183cd523b19e65e41947d9d902db51a",
+          "evidence_id": 32,
+          "artifact_sha256": "d614db55ef3468ecd281cf5cfbb176a886d037f9f8c0a68314696237e5d1ab81",
+          "code_identity": "14eba83f68678a0d9cbe93c47d7f89dffd6c09db172b66ad271bd6dd821ce6b8",
+          "service_sid": "S-1-5-80-2211640258-1251548740-2706293068-869666477-2145170364",
+          "state": "completed"
+        }
+      ],
+      "steps": {},
+      "sqlite": {
+        "quick_check": "ok",
+        "evidence_count": 65,
+        "durable_imports": 1
+      },
+      "decisions": [
+        {
+          "id": 24,
+          "agent": "planner",
+          "model": "gemma4-12b",
+          "transport": "lmstudio/v1/chat/completions",
+          "actions": [
+            {
+              "operation": "manalyze_pe"
+            }
+          ],
+          "assessment": "insufficient",
+          "evidence_refs": [
+            7
+          ],
+          "rationale": "The goal requires a static PE preflight using manalyze_pe to verify machine, format, and section count against existing header evidence. I will first run the tool and then compare its output with ID 7."
+        },
+        {
+          "id": 27,
+          "agent": "analyst",
+          "model": "gemma4-12b",
+          "transport": "lmstudio/v1/chat/completions",
+          "actions": [
+            {
+              "operation": "manalyze_pe"
+            }
+          ],
+          "assessment": "insufficient",
+          "evidence_refs": [
+            7,
+            24
+          ],
+          "rationale": "The planner identified a need for manalyze_pe to perform the static PE preflight. This action will provide machine architecture, format, and section count to validate against header evidence ID 7."
+        },
+        {
+          "id": 46,
+          "agent": "analyst-review",
+          "model": "gemma4-12b",
+          "transport": "lmstudio/v1/chat/completions",
+          "actions": [
+            {
+              "operation": "manalyze_pe"
+            }
+          ],
+          "assessment": "sufficient",
+          "evidence_refs": [
+            34,
+            27
+          ],
+          "rationale": "The manalyze_pe tool confirms the target is an AMD64 (x86_64) PE file with 5 sections. This aligns with the initial header observations, validating the machine architecture and format for static analysis."
+        },
+        {
+          "id": 51,
+          "agent": "critic",
+          "model": "gemma4-12b",
+          "transport": "lmstudio/v1/chat/completions",
+          "actions": [
+            {
+              "operation": "manalyze_pe"
+            }
+          ],
+          "assessment": "sufficient",
+          "evidence_refs": [
+            34,
+            27,
+            24
+          ],
+          "rationale": "The manalyze_pe tool successfully provided the machine (AMD64), format (PE), and section count (5). These results were compared against the header evidence in ID 7 to fulfill the preflight goal."
+        }
+      ],
+      "tool_results": [
+        {
+          "id": 34,
+          "action": {
+            "operation": "manalyze_pe"
+          },
+          "status": "observed"
+        }
+      ],
+      "model_failures": 0,
+      "durable_state": "completed",
+      "goal_verified": false
+    },
+    "transfer-proof": {
+      "status": "passed",
+      "run_id": "9a6f63199a624e098687165768ec011a",
+      "raw_sha256": "39f0221c932c448f8f052b5c2ceb8719835c630431aacae88999ab17795974b8",
+      "interrupted": {
+        "guest_confirmed_bytes": 65536,
+        "complete_request_bytes": 1049616,
+        "local_ssh_exit": -9
+      },
+      "negative": {
+        "bad_sha256": "RecoveryRequired: Lab rejected operation: ValueError: Portable transfer chunk SHA256, size or encoding mismatch",
+        "wrong_machine": "RecoveryRequired: Lab rejected operation: ValueError: Worker input identity/manifest mismatch",
+        "stale_grant": "RecoveryRequired: Lab rejected operation: ValueError: Model value does not match schema",
+        "stale_fence": "RecoveryRequired: Lab rejected operation: OwnershipLost: Expired/stale Lab Worker fence"
+      },
+      "dispatches": {
+        "lab.portable.stage/0": 1,
+        "lab.portable.verify": 1
+      },
+      "staged": {
+        "operation": "lab.portable.stage",
+        "task": "lab.portable.stage/0",
+        "op_id": "78668b2460d48665b75ddb2027bacc828a3c4846f0b14829e0077573066abb9a",
+        "worker": "245f03a2e072477d8adbd3df1a87ec7d",
+        "worker_session": "bd97d7cc65944762bc4a2cbd8677b378",
+        "receipt_sha256": "9c05992706c8c88e5165b91e399aefa4069b686f182e2731aa24e46d13716c63",
+        "artifact_sha256": "fe3ca3c7a7fe11efdec9a35188a7986be6da4ecb2a435368d9a17cb4b3f45f7c",
+        "code_identity": "14eba83f68678a0d9cbe93c47d7f89dffd6c09db172b66ad271bd6dd821ce6b8",
+        "service_sid": "S-1-5-80-2211640258-1251548740-2706293068-869666477-2145170364",
+        "state": "staged"
+      },
+      "incomplete": {
+        "operation": "lab.portable.verify",
+        "task": "lab.portable.verify",
+        "op_id": "4fecf8b111783d429a05d1af21b432767d0fdc564075d1860dd5898fd98fc127",
+        "worker": "245f03a2e072477d8adbd3df1a87ec7d",
+        "worker_session": "bd97d7cc65944762bc4a2cbd8677b378",
+        "receipt_sha256": "f28b49e99d8c9b03226ba3cd2c8bdd8d8ef510f18bfd6b6c2c85a4b01fbce1a4",
+        "artifact_sha256": "1f9875be3da6f49b563321825187cdd466f77c66816813cb9f896545f4af0070",
+        "code_identity": "14eba83f68678a0d9cbe93c47d7f89dffd6c09db172b66ad271bd6dd821ce6b8",
+        "service_sid": "S-1-5-80-2211640258-1251548740-2706293068-869666477-2145170364",
+        "state": "blocked"
+      }
+    },
+    "portable-control-recovered": {
+      "status": "passed",
+      "run_id": "a14cbbd5e7bf4ade8e52f369a2444488",
+      "raw_sha256": "eeac604a0262e2bc33ba4c1861849756986f9d097a11ca5f3f7d213fd3a08b10",
+      "dispatches": 7,
+      "same_executor": true,
+      "receipt_sha256": "029657debbdd5bde60db018a3ecf34c8ef703574992efb5498e29bb11e74f2db"
+    },
+    "activation-cut": {
+      "status": "passed",
+      "run_id": "456136361ad74a05b7ec27ed177617a5",
+      "raw_sha256": "0e048b72e0e5db77d105fbfa785ec890b3d6e7d748f95690bc11d004868bfd8e",
+      "interrupted": "OSError: [WinError 233] Borunun diğer ucunda işlem yok.",
+      "dispatches": 1,
+      "operation_id": "c64c1bd37c230882bf3937ea9cec3678e0b0953aed49f5d989f0f964e3c13ba0",
+      "wrong_machine": "PermissionError: Provisioner activation identity does not match enrolled operation",
+      "repeat_denied": "PermissionError: Submit differs from activated operation or recovery scope",
+      "recovered": {
+        "ended": null,
+        "error": "Worker interrupted; native outcome unconfirmed",
+        "id": "c64c1bd37c230882bf3937ea9cec3678e0b0953aed49f5d989f0f964e3c13ba0",
+        "input_sha": "70e8c0966a6a77d2c2e853f17544483da306f9269f3778df0c14814cfa93738d",
+        "receipt_sha": null,
+        "run": "456136361ad74a05b7ec27ed177617a5",
+        "session": "dcf969b6a45c49aa886ef09b632eaee6",
+        "started": 1793728694.3966835,
+        "state": "unknown",
+        "task": "lab.service.create_scoped"
+      },
+      "inspected": {
+        "operation": "lab.service.inspect",
+        "task": "lab.service.inspect",
+        "op_id": "2d47ec4ec6d3389a21194933bd0f0278329ba626f679b2a09023bb265a6d44a3",
+        "worker": "b0db3cd4f8a548ada4460432d8d051c4",
+        "worker_session": "5dba6cfdf904467ab06aef6a7624266d",
+        "receipt_sha256": "c5133ca9787b09755e18abb1efc153b9b8b5e4451a550c36b97df05b93b34bce",
+        "artifact_sha256": "4032f017f638d77b5473f99f6cac40989ce29ea6c7f6d71a6b7ea1fad29b505e",
+        "code_identity": "16716961f79a954c2b72f7fb6cb38c5980a9c97759433629f1ab88a192b3f2d7",
+        "service_sid": "S-1-5-18",
+        "state": "inspected"
+      },
+      "deleted": {
+        "operation": "lab.service.delete_scoped",
+        "task": "lab.service.delete_scoped",
+        "op_id": "8aefb13980304e72a6a0034ef2a2d1a91765c2a42bd74e69526827f136c232e6",
+        "worker": "b0db3cd4f8a548ada4460432d8d051c4",
+        "worker_session": "752c96091ea7430e94af14f4f3c4c2df",
+        "receipt_sha256": "f78ccbc371c08f6d7137aaeb6b0014277c5f3132aecfaebd537f387977f4936d",
+        "artifact_sha256": "ca5b5b89fa38eb121b74af06fea14051b24efe9d0369036b11c03ed518a0dbcb",
+        "code_identity": "16716961f79a954c2b72f7fb6cb38c5980a9c97759433629f1ab88a192b3f2d7",
+        "service_sid": "S-1-5-18",
+        "state": "deleted"
+      },
+      "opened": {
+        "phase": "active",
+        "stopped": false,
+        "operation_id": "c64c1bd37c230882bf3937ea9cec3678e0b0953aed49f5d989f0f964e3c13ba0",
+        "activation_id": "8937c532bf3b2b2d13e4e629e6e2bf600eb11cbb082c7fdad7e4547869bb8069",
+        "scm": {
+          "executor": {
+            "state": 4,
+            "pid": 7760
+          },
+          "control": {
+            "state": 4,
+            "pid": 6632
+          }
+        }
+      },
+      "uncertain": {
+        "phase": "active",
+        "stopped": false,
+        "operation_id": "c64c1bd37c230882bf3937ea9cec3678e0b0953aed49f5d989f0f964e3c13ba0",
+        "activation_id": "8937c532bf3b2b2d13e4e629e6e2bf600eb11cbb082c7fdad7e4547869bb8069",
+        "scm": {
+          "executor": {
+            "state": 1,
+            "pid": 0
+          },
+          "control": {
+            "state": 4,
+            "pid": 6632
+          }
+        }
+      },
+      "closed": {
+        "phase": "closed",
+        "stopped": true,
+        "operation_id": "c64c1bd37c230882bf3937ea9cec3678e0b0953aed49f5d989f0f964e3c13ba0",
+        "activation_id": "8937c532bf3b2b2d13e4e629e6e2bf600eb11cbb082c7fdad7e4547869bb8069",
+        "scm": {
+          "executor": {
+            "state": 1,
+            "pid": 0
+          },
+          "control": {
+            "state": 1,
+            "pid": 0
+          }
+        }
+      },
+      "recovered_closed": {
+        "phase": "closed",
+        "stopped": true,
+        "operation_id": "c64c1bd37c230882bf3937ea9cec3678e0b0953aed49f5d989f0f964e3c13ba0",
+        "activation_id": "1a1468443047eced1ec7e9c57e48ae2699121d60d30f005c49d777cac3453538",
+        "scm": {
+          "executor": {
+            "state": 1,
+            "pid": 0
+          },
+          "control": {
+            "state": 1,
+            "pid": 0
+          }
+        }
+      },
+      "cut": {
+        "process": {
+          "schema": "rea.windows-process/1",
+          "pid": 7760,
+          "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+          "created_filetime": 134382022217235405,
+          "sid": "S-1-5-18",
+          "session_id": 0,
+          "image_path_sha256": "89a506fd0e8f20ff3121d7456ac7da571a570d6c253eaadb0137cd69435b067b"
+        },
+        "observations": [
+          "create_intent",
+          "registration_created",
+          "ownership_established"
+        ]
+      }
+    },
+    "activation-timeout": {
+      "status": "passed",
+      "run_id": "ee7a88a4f3d04f8aaa381dfd8fbe6d54",
+      "raw_sha256": "8cd7fe93d2a9f2f221f1215f96b0f7582de29c8f47dfcc06e8d84ff51f91eef0",
+      "repeat_denied": "RecoveryRequired: Prior activation needs reconciliation; automatic restart refused",
+      "native_submissions": 0,
+      "elapsed_seconds": 191.06,
+      "opened": {
+        "phase": "active",
+        "stopped": false,
+        "operation_id": "930a2cd53a6e89015f9ea3f07c51cba4ebf119999be6e4ebda134135d6878460",
+        "activation_id": "ae40197f918e1d0557753f3908ad15a2aff2eb19eebc4ca6ab86de15a284b41d",
+        "scm": {
+          "executor": {
+            "state": 4,
+            "pid": 7772
+          },
+          "control": {
+            "state": 4,
+            "pid": 3868
+          }
+        }
+      },
+      "uncertain": {
+        "phase": "active",
+        "stopped": false,
+        "operation_id": "930a2cd53a6e89015f9ea3f07c51cba4ebf119999be6e4ebda134135d6878460",
+        "activation_id": "ae40197f918e1d0557753f3908ad15a2aff2eb19eebc4ca6ab86de15a284b41d",
+        "scm": {
+          "executor": {
+            "state": 1,
+            "pid": 0
+          },
+          "control": {
+            "state": 4,
+            "pid": 3868
+          }
+        }
+      },
+      "closed": {
+        "phase": "closed",
+        "stopped": true,
+        "operation_id": "930a2cd53a6e89015f9ea3f07c51cba4ebf119999be6e4ebda134135d6878460",
+        "activation_id": "ae40197f918e1d0557753f3908ad15a2aff2eb19eebc4ca6ab86de15a284b41d",
+        "scm": {
+          "executor": {
+            "state": 1,
+            "pid": 0
+          },
+          "control": {
+            "state": 1,
+            "pid": 0
+          }
+        }
+      }
+    },
+    "portable-tamper": {
+      "status": "passed",
+      "run_id": "880b6a2fd83a4600a14f689c5c555067",
+      "raw_sha256": "546ab027c77f2a770e6556ba42671648ee0ae237960e035a5feb54e7ac25f66c",
+      "receipt": "09c604d10b1955b4e22aa27896ab744a3a81d0d200631c7a698f2ee87ff506cb",
+      "restored": true,
+      "native": "ValueError: Package file SHA256 postcondition failed"
+    },
+    "portable-resume": {
+      "status": "completed",
+      "run_id": "a14cbbd5e7bf4ade8e52f369a2444488",
+      "raw_sha256": "5cb4c56279727f6a42705e7de54d96bb6ef33e948d1bb57097455950e4af8209",
+      "same_run": true,
+      "same_evidence": true,
+      "same_receipts": true,
+      "evidence_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32
+      ]
+    },
+    "regression-tshark/report.json": {
+      "status": "passed",
+      "run_id": "7ac86c382d0649cbb3f381aa1390ea32",
+      "raw_sha256": "cdcf98018aa099ff0fc7da9348d39cae9ad50cddb925e7720bd68b0923de818a",
+      "code_identity": "14eba83f68678a0d9cbe93c47d7f89dffd6c09db172b66ad271bd6dd821ce6b8",
+      "receipts": [
+        {
+          "operation": "analysis.tshark_packets",
+          "task": "deterministic/packets",
+          "op_id": "167eac3b5110c940b5b00447c5aa8f548ea422bbf62d97b20f62c05ed30a3964",
+          "worker": "7248a27b2b2f41789d7b91b62fd53db1",
+          "worker_session": "4cd4d4e88bc4407a8c5c68cfa72b7a5f",
+          "receipt_sha256": "1e2125b46816793807e1a88f16a768eea54e6b5b2259c2e7b62cb00f9573fe92",
+          "artifact_sha256": "5a2a02eb83b8f33ace2650a33b7014a3cec816014093344674fd2af94bdca111",
+          "code_identity": "14eba83f68678a0d9cbe93c47d7f89dffd6c09db172b66ad271bd6dd821ce6b8",
+          "service_sid": "S-1-5-80-271484824-28209703-3472996656-1267540020-161051567",
+          "state": "completed"
+        }
+      ]
+    },
+    "regression-frida/report.json": {
+      "status": "passed",
+      "run_id": "4821ac344ad449cd8fc00c719bea5ce1",
+      "raw_sha256": "022c5a9fba48c1d10c80666b7c396c40cd8207d5f57cdca4bb0872b841da7f4d",
+      "code_identity": "14eba83f68678a0d9cbe93c47d7f89dffd6c09db172b66ad271bd6dd821ce6b8",
+      "receipts": [
+        {
+          "operation": "analysis.frida_attach_trace",
+          "task": "deterministic/frida",
+          "op_id": "53efc0780438a228c33a7c83f01fed5825693bfad3d9c21c4cc162fe12861f72",
+          "worker": "eae447dc23004668b1ec4c163b4640de",
+          "worker_session": "1ca492b57b634687936d9b780f5406f3",
+          "receipt_sha256": "a34d810b3f46df42b25f604ab7abd34db845cf24b7288bcbb010a44e74a90d3c",
+          "artifact_sha256": "7dfaf242a367a3d3d59652d84b56508e27d794b00c5deef35b02be84405225b3",
+          "code_identity": "14eba83f68678a0d9cbe93c47d7f89dffd6c09db172b66ad271bd6dd821ce6b8",
+          "service_sid": "S-1-5-80-2765591727-1864000765-3123376187-3788149662-4276172442",
+          "state": "completed"
+        }
+      ]
+    },
+    "ida/posix/report.json": {
+      "status": "passed",
+      "run_id": "d8b839ffa2be4826a2d4dab534822403",
+      "raw_sha256": "afcf2ddc7f6548acdd850d551bebea033c1e5ce9bb59ba2d08ef4eca6d51f895",
+      "native_dispatches": {
+        "83cb60a78c4176c4bd5e67fa04f5b18b34a532840b0e76bdbba3d0f25aabb1f0": 1,
+        "1ad258e47e5f76eaddc09479e9b1bd23e00a0dc3adc29f2d51d904ab1b96b2ac": 1
+      },
+      "code_identity": "14eba83f68678a0d9cbe93c47d7f89dffd6c09db172b66ad271bd6dd821ce6b8",
+      "receipts": [
+        {
+          "operation": "analysis.ida_pseudocode",
+          "task": "native/ida_pseudocode",
+          "op_id": "83cb60a78c4176c4bd5e67fa04f5b18b34a532840b0e76bdbba3d0f25aabb1f0",
+          "worker": "6d5b61467eb74931981bc9f62765bd41",
+          "worker_session": "a1518278b04b4b1fbe8529eaa37fd8e0",
+          "receipt_sha256": "8ad6047834e5459001ec6696c2b7cd9d1c210c988a373caed4085b7bf631e3ab",
+          "artifact_sha256": "3c4f4d716130e038aba230327865cd72c346c5a64a3fad7401a9ef728b0500be",
+          "code_identity": "14eba83f68678a0d9cbe93c47d7f89dffd6c09db172b66ad271bd6dd821ce6b8",
+          "state": "completed"
+        },
+        {
+          "operation": "analysis.ghidra_decompile",
+          "task": "native/ghidra_decompile",
+          "op_id": "1ad258e47e5f76eaddc09479e9b1bd23e00a0dc3adc29f2d51d904ab1b96b2ac",
+          "worker": "6d5b61467eb74931981bc9f62765bd41",
+          "worker_session": "a1518278b04b4b1fbe8529eaa37fd8e0",
+          "receipt_sha256": "6b0546c861733457c64b451f8c0996c7fc5fba228db76ddda67496e02eac81e0",
+          "artifact_sha256": "a9960ab110068f09b50252dbd1b200139a7b523bb916b3a31832d8251687d973",
+          "code_identity": "14eba83f68678a0d9cbe93c47d7f89dffd6c09db172b66ad271bd6dd821ce6b8",
+          "state": "completed"
+        }
+      ]
+    },
+    "ida/regression-ida/report.json": {
+      "status": "passed",
+      "run_id": "40abfe4809dc4cacbf51935350686413",
+      "raw_sha256": "25affef2685dd8c77ef97cbb7a0981299a8a414e7152c43f7da392e786b32cde",
+      "code_identity": "14eba83f68678a0d9cbe93c47d7f89dffd6c09db172b66ad271bd6dd821ce6b8",
+      "receipts": [
+        {
+          "operation": "analysis.ida_functions",
+          "task": "deterministic/ida_functions",
+          "op_id": "abf9f2a0ce8e63f9f7784faeda691f71eb55b607010f59576564b7fc15a69f41",
+          "worker": "57a71bd0159746668eaf9367019e9abd",
+          "worker_session": "4b4baed89ff34c6aa6a2ab7f6d9c7e79",
+          "receipt_sha256": "539ff9bf58a0af679aebcaaa6c3fca6b7a181448dac3b6c11b13ea8c83bb02d9",
+          "artifact_sha256": "a6c9030fc748cc6e34f6a17a18fe0cdab1c9074a1f1c41d4e2bc7f61bb1e2cef",
+          "code_identity": "14eba83f68678a0d9cbe93c47d7f89dffd6c09db172b66ad271bd6dd821ce6b8",
+          "service_sid": "S-1-5-80-2210608683-766105199-847920117-1281907531-2408863775",
+          "state": "completed"
+        },
+        {
+          "operation": "analysis.ida_disassemble",
+          "task": "deterministic/ida_disassemble",
+          "op_id": "f57a81b81ffd98dd8d06ff8698ad4805cf4c9d92c44084e4aaccea4773f84981",
+          "worker": "57a71bd0159746668eaf9367019e9abd",
+          "worker_session": "4b4baed89ff34c6aa6a2ab7f6d9c7e79",
+          "receipt_sha256": "69975a3314a8c1cc4d230315f3fd8bc4b38fbd738480d4013ed5d05de2a636d8",
+          "artifact_sha256": "0b8bcb90108457924c5ce1d58e903427ffb2acabd8379f25126ba9fb8180d4e8",
+          "code_identity": "14eba83f68678a0d9cbe93c47d7f89dffd6c09db172b66ad271bd6dd821ce6b8",
+          "service_sid": "S-1-5-80-2210608683-766105199-847920117-1281907531-2408863775",
+          "state": "completed"
+        },
+        {
+          "operation": "analysis.ida_pseudocode",
+          "task": "deterministic/ida_pseudocode",
+          "op_id": "23235cd96c5bf928eec57aa0bece78eb4a64c8d1e97343418d296584463b98af",
+          "worker": "57a71bd0159746668eaf9367019e9abd",
+          "worker_session": "4b4baed89ff34c6aa6a2ab7f6d9c7e79",
+          "receipt_sha256": "c71358f804782ed2a26c9ab0f943e6562d902e28d30764a2e839500bcf581534",
+          "artifact_sha256": "91d330a36b10aa7f3b597181fec6dbed72905b9a9fb0cef6b77fedb6d49e6ed1",
+          "code_identity": "14eba83f68678a0d9cbe93c47d7f89dffd6c09db172b66ad271bd6dd821ce6b8",
+          "service_sid": "S-1-5-80-2210608683-766105199-847920117-1281907531-2408863775",
+          "state": "completed"
+        },
+        {
+          "operation": "analysis.ida_xrefs",
+          "task": "deterministic/ida_xrefs",
+          "op_id": "88ea97b3f0d450efcd648fa50a34297b5eedee25339ed3a8ff6ba47674e4dd1e",
+          "worker": "57a71bd0159746668eaf9367019e9abd",
+          "worker_session": "4b4baed89ff34c6aa6a2ab7f6d9c7e79",
+          "receipt_sha256": "7bae4f3f64c1b7f472c3ca7ed8bf7f54102d4d942e02f9711c55b2b24b19dbb4",
+          "artifact_sha256": "a397eb9aeb5cbc5c0fb99f4e6a3016fc260129b4079b3b1c632cc53abe6ffc7a",
+          "code_identity": "14eba83f68678a0d9cbe93c47d7f89dffd6c09db172b66ad271bd6dd821ce6b8",
+          "service_sid": "S-1-5-80-2210608683-766105199-847920117-1281907531-2408863775",
+          "state": "completed"
+        }
+      ]
+    },
+    "ida/ida-posix-result.json": {
+      "status": "passed",
+      "run_id": "d8b839ffa2be4826a2d4dab534822403",
+      "raw_sha256": "83793d4095d181abd6b55ccc8446f9b93848e19ee28d8f9ac50090fd945c3e9f",
+      "native_dispatches": {
+        "83cb60a78c4176c4bd5e67fa04f5b18b34a532840b0e76bdbba3d0f25aabb1f0": 1,
+        "1ad258e47e5f76eaddc09479e9b1bd23e00a0dc3adc29f2d51d904ab1b96b2ac": 1
+      },
+      "windows_ida": "passed",
+      "windows_ida_cleanup": "passed",
+      "test_database_lease_closed": true
+    },
+    "postflight": {
+      "status": "passed",
+      "run_id": null,
+      "raw_sha256": "1a61336d1d615480bb866ffc319b8956b567c2f13778a6d03290827093e5c55f",
+      "verified_objects": 25,
+      "all_owned_absent": true,
+      "remaining": {},
+      "acl_matches": {
+        "scmanager": true,
+        "REA-Lab-Executor": true,
+        "REA-Lab-Control": true
+      },
+      "permanent": {
+        "REA-Lab-Executor": {
+          "config_unchanged": true,
+          "before_pid": 3616,
+          "after_pid": 3636,
+          "before_state": 4,
+          "after_state": 4
+        },
+        "REA-Lab-Control": {
+          "config_unchanged": true,
+          "before_pid": 3848,
+          "after_pid": 2104,
+          "before_state": 4,
+          "after_state": 4
+        }
+      },
+      "boot_utc": "2026-11-04T01:39:54.5000000Z",
+      "native_sha256": "4d48f5b597ba8d8166f3eb0257b3ea18a8f1b5acf243d74cff53ee4387299b0d",
+      "retained_evidence": true
+    },
+    "ida/tunnel-postflight.json": {
+      "status": "blocked",
+      "reason": "RemoteDisconnected: Remote end closed connection without response",
+      "raw_sha256": "099a8bed01cfff56f226d5560fec381ddd35ca3e8b4a61119afc8798c317a6a4"
+    },
+    "ida/windows-postflight.json": {
+      "windows_listener": false,
+      "interactive_session_present": false,
+      "task": {
+        "logon_type": "Interactive",
+        "state": "Ready",
+        "last_run_utc": "2026-11-03T03:58:58.0000000Z",
+        "last_result": 0
+      },
+      "raw_sha256": "ab15633ab0eaa0c0aef9ccd417d1fd1782874cf88ca2d0ad8abd8a5140eb4498"
+    }
+  }
+}

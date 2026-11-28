@@ -1,0 +1,1565 @@
+{
+  "schema": "rea.windows-tshark-w3b-evidence/1",
+  "branch": "feat/local-orchestration-core",
+  "base": "a5890db",
+  "runtime_code_identity": "7a1d6e1fd684b4e3e2c631c5554e10104f073ebe4409addec2bbf20d5d82f669",
+  "linux": {
+    "baseline": 505,
+    "final": 528,
+    "new": 23,
+    "suites": [
+      {
+        "suite": "tool_environment",
+        "exit_code": 0,
+        "tests": 2
+      },
+      {
+        "suite": "local_build",
+        "exit_code": 0,
+        "tests": 4
+      },
+      {
+        "suite": "system_dependencies",
+        "exit_code": 0,
+        "tests": 11
+      },
+      {
+        "suite": "managed_tools",
+        "exit_code": 0,
+        "tests": 11
+      },
+      {
+        "suite": "tool_ui",
+        "exit_code": 0,
+        "tests": 2
+      },
+      {
+        "suite": "mcp_timeouts",
+        "exit_code": 0,
+        "tests": 14
+      },
+      {
+        "suite": "staged_analysis",
+        "exit_code": 0,
+        "tests": 27
+      },
+      {
+        "suite": "static_inspection",
+        "exit_code": 0,
+        "tests": 13
+      },
+      {
+        "suite": "analysis_sessions",
+        "exit_code": 0,
+        "tests": 17
+      },
+      {
+        "suite": "analysis_progress",
+        "exit_code": 0,
+        "tests": 4
+      },
+      {
+        "suite": "code_export",
+        "exit_code": 0,
+        "tests": 14
+      },
+      {
+        "suite": "copilot_repetition",
+        "exit_code": 0,
+        "tests": 9
+      },
+      {
+        "suite": "saved_code",
+        "exit_code": 0,
+        "tests": 13
+      },
+      {
+        "suite": "function_picker",
+        "exit_code": 0,
+        "tests": 7
+      },
+      {
+        "suite": "orchestration",
+        "exit_code": 0,
+        "tests": 21
+      },
+      {
+        "suite": "llm_orchestration",
+        "exit_code": 0,
+        "tests": 13
+      },
+      {
+        "suite": "model_completion",
+        "exit_code": 0,
+        "tests": 13
+      },
+      {
+        "suite": "sandbox",
+        "exit_code": 0,
+        "tests": 31
+      },
+      {
+        "suite": "ida",
+        "exit_code": 0,
+        "tests": 31
+      },
+      {
+        "suite": "critic_followup",
+        "exit_code": 0,
+        "tests": 32
+      },
+      {
+        "suite": "durable_tasks",
+        "exit_code": 0,
+        "tests": 32
+      },
+      {
+        "suite": "durable_workflows",
+        "exit_code": 0,
+        "tests": 11
+      },
+      {
+        "suite": "durable_engine_proof",
+        "exit_code": 0,
+        "tests": 8
+      },
+      {
+        "suite": "lab_worker",
+        "exit_code": 0,
+        "tests": 31
+      },
+      {
+        "suite": "lab_recovery",
+        "exit_code": 0,
+        "tests": 10
+      },
+      {
+        "suite": "lab_execution",
+        "exit_code": 0,
+        "tests": 16
+      },
+      {
+        "suite": "lab_registry",
+        "exit_code": 0,
+        "tests": 16
+      },
+      {
+        "suite": "lab_ssh",
+        "exit_code": 0,
+        "tests": 14
+      },
+      {
+        "suite": "lab_manager",
+        "exit_code": 0,
+        "tests": 12
+      },
+      {
+        "suite": "lab_platform",
+        "exit_code": 0,
+        "tests": 21
+      },
+      {
+        "suite": "platform_imports",
+        "exit_code": 0,
+        "tests": 2
+      },
+      {
+        "suite": "windows_platform",
+        "exit_code": 0,
+        "tests": 7
+      },
+      {
+        "suite": "windows_services",
+        "exit_code": 0,
+        "tests": 13
+      },
+      {
+        "suite": "windows_ida",
+        "exit_code": 0,
+        "tests": 23
+      },
+      {
+        "suite": "windows_tshark",
+        "exit_code": 0,
+        "tests": 23
+      }
+    ]
+  },
+  "runtime": {
+    "version": "4.6.9",
+    "binary": "C:\\Program Files\\Wireshark\\tshark.exe",
+    "sha256": "662e10fd28a8c58575fe567845d0248080a2856c3d18d6f2ff7a4b4c8511f69b",
+    "architecture": "x86_64",
+    "cli_formats": {
+      "pcap": {
+        "sha256": "85c3eb92d3d8d2cf446282a19c7a123cc42979136213e5c338b3cf84a89e498b",
+        "fields": {
+          "input_scope": "offline_packet_capture",
+          "format": "pcap",
+          "filter": "all",
+          "packets": 4,
+          "matched_packets": 4,
+          "protocol_packet_counts": {
+            "data": 3,
+            "eth": 4,
+            "ethertype": 4,
+            "ip": 3,
+            "ipv6": 1,
+            "tcp": 1,
+            "udp": 3
+          },
+          "capture_time_ns": [
+            1700000000000000000,
+            1700000000000003000
+          ],
+          "samples": [
+            {
+              "number": 1,
+              "epoch_ns": 1700000000000000000,
+              "length": 60,
+              "protocols": [
+                "eth",
+                "ethertype",
+                "ip",
+                "udp",
+                "data"
+              ],
+              "ipv4_src": "192.0.2.10",
+              "ipv4_dst": "198.51.100.20",
+              "ipv6_src": null,
+              "ipv6_dst": null,
+              "tcp_srcport": null,
+              "tcp_dstport": null,
+              "udp_srcport": 64001,
+              "udp_dstport": 65001
+            },
+            {
+              "number": 2,
+              "epoch_ns": 1700000000000001000,
+              "length": 60,
+              "protocols": [
+                "eth",
+                "ethertype",
+                "ip",
+                "tcp"
+              ],
+              "ipv4_src": "192.0.2.10",
+              "ipv4_dst": "198.51.100.20",
+              "ipv6_src": null,
+              "ipv6_dst": null,
+              "tcp_srcport": 64002,
+              "tcp_dstport": 65002,
+              "udp_srcport": null,
+              "udp_dstport": null
+            },
+            {
+              "number": 3,
+              "epoch_ns": 1700000000000002000,
+              "length": 66,
+              "protocols": [
+                "eth",
+                "ethertype",
+                "ipv6",
+                "udp",
+                "data"
+              ],
+              "ipv4_src": null,
+              "ipv4_dst": null,
+              "ipv6_src": "2001:db8::1",
+              "ipv6_dst": "2001:db8::2",
+              "tcp_srcport": null,
+              "tcp_dstport": null,
+              "udp_srcport": 64001,
+              "udp_dstport": 65003
+            },
+            {
+              "number": 4,
+              "epoch_ns": 1700000000000003000,
+              "length": 60,
+              "protocols": [
+                "eth",
+                "ethertype",
+                "ip",
+                "udp",
+                "data"
+              ],
+              "ipv4_src": "192.0.2.10",
+              "ipv4_dst": "198.51.100.20",
+              "ipv6_src": null,
+              "ipv6_dst": null,
+              "tcp_srcport": null,
+              "tcp_dstport": null,
+              "udp_srcport": 64001,
+              "udp_dstport": 65004
+            }
+          ],
+          "coverage": {
+            "all_rows_validated": true,
+            "sample_truncated": false,
+            "fields": "first occurrence per field",
+            "parse_errors": 0
+          }
+        },
+        "json_layers": [
+          {
+            "frame.number": [
+              "1"
+            ],
+            "ip.src": [
+              "192.0.2.10"
+            ],
+            "udp.dstport": [
+              "65001"
+            ]
+          },
+          {
+            "frame.number": [
+              "2"
+            ],
+            "ip.src": [
+              "192.0.2.10"
+            ]
+          },
+          {
+            "frame.number": [
+              "3"
+            ],
+            "udp.dstport": [
+              "65003"
+            ]
+          },
+          {
+            "frame.number": [
+              "4"
+            ],
+            "ip.src": [
+              "192.0.2.10"
+            ],
+            "udp.dstport": [
+              "65004"
+            ]
+          }
+        ]
+      },
+      "pcapng": {
+        "sha256": "09fde76cd6d35513735fb9c9c5eb69ef7e76180a714c59153e556ef81b25883f",
+        "fields": {
+          "input_scope": "offline_packet_capture",
+          "format": "pcapng",
+          "filter": "all",
+          "packets": 4,
+          "matched_packets": 4,
+          "protocol_packet_counts": {
+            "data": 3,
+            "eth": 4,
+            "ethertype": 4,
+            "ip": 3,
+            "ipv6": 1,
+            "tcp": 1,
+            "udp": 3
+          },
+          "capture_time_ns": [
+            1700000000000000000,
+            1700000000000003000
+          ],
+          "samples": [
+            {
+              "number": 1,
+              "epoch_ns": 1700000000000000000,
+              "length": 60,
+              "protocols": [
+                "eth",
+                "ethertype",
+                "ip",
+                "udp",
+                "data"
+              ],
+              "ipv4_src": "192.0.2.10",
+              "ipv4_dst": "198.51.100.20",
+              "ipv6_src": null,
+              "ipv6_dst": null,
+              "tcp_srcport": null,
+              "tcp_dstport": null,
+              "udp_srcport": 64001,
+              "udp_dstport": 65001
+            },
+            {
+              "number": 2,
+              "epoch_ns": 1700000000000001000,
+              "length": 60,
+              "protocols": [
+                "eth",
+                "ethertype",
+                "ip",
+                "tcp"
+              ],
+              "ipv4_src": "192.0.2.10",
+              "ipv4_dst": "198.51.100.20",
+              "ipv6_src": null,
+              "ipv6_dst": null,
+              "tcp_srcport": 64002,
+              "tcp_dstport": 65002,
+              "udp_srcport": null,
+              "udp_dstport": null
+            },
+            {
+              "number": 3,
+              "epoch_ns": 1700000000000002000,
+              "length": 66,
+              "protocols": [
+                "eth",
+                "ethertype",
+                "ipv6",
+                "udp",
+                "data"
+              ],
+              "ipv4_src": null,
+              "ipv4_dst": null,
+              "ipv6_src": "2001:db8::1",
+              "ipv6_dst": "2001:db8::2",
+              "tcp_srcport": null,
+              "tcp_dstport": null,
+              "udp_srcport": 64001,
+              "udp_dstport": 65003
+            },
+            {
+              "number": 4,
+              "epoch_ns": 1700000000000003000,
+              "length": 60,
+              "protocols": [
+                "eth",
+                "ethertype",
+                "ip",
+                "udp",
+                "data"
+              ],
+              "ipv4_src": "192.0.2.10",
+              "ipv4_dst": "198.51.100.20",
+              "ipv6_src": null,
+              "ipv6_dst": null,
+              "tcp_srcport": null,
+              "tcp_dstport": null,
+              "udp_srcport": 64001,
+              "udp_dstport": 65004
+            }
+          ],
+          "coverage": {
+            "all_rows_validated": true,
+            "sample_truncated": false,
+            "fields": "first occurrence per field",
+            "parse_errors": 0
+          }
+        },
+        "json_layers": [
+          {
+            "frame.number": [
+              "1"
+            ],
+            "ip.src": [
+              "192.0.2.10"
+            ],
+            "udp.dstport": [
+              "65001"
+            ]
+          },
+          {
+            "frame.number": [
+              "2"
+            ],
+            "ip.src": [
+              "192.0.2.10"
+            ]
+          },
+          {
+            "frame.number": [
+              "3"
+            ],
+            "udp.dstport": [
+              "65003"
+            ]
+          },
+          {
+            "frame.number": [
+              "4"
+            ],
+            "ip.src": [
+              "192.0.2.10"
+            ],
+            "udp.dstport": [
+              "65004"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "native_service": {
+    "run_id": "46b79506a2c94f8499966a19d044cd46",
+    "task_id": "deterministic/packets",
+    "operation_id": "b16de3f2f6d476a8c7b981f84bbb282b1569fd3cc169f7198da10506c3754d94",
+    "worker_id": "a7de7c29e2f94cfbb954e9d9f4113707",
+    "machine_id": "c8a62170da0442c6b9beb19f822fab48",
+    "worker_session": "8836b32d84b7470f82dfeb3b274315e9",
+    "input_sha256": "11e6cea135e630cee5051669af5ed1ea0bf820707f6a515870fa00cf9a16648e",
+    "target_sha256": "cd5fc1615cb67c5e90ce223539ea084e6e71f7fe120ef2c7f9c33aee278c57c9",
+    "template_sha256": "7adfa0547ba1851c3d3693708796638efe6257073fe0ca69e96982ce07782c4e",
+    "receipt_sha256": "43d5feb6c54d17fbaf92fc3aeda4b40b39421e863688e76d19a815c5c2b150c0",
+    "result_sha256": "643374fd6e53c1f16c02f53189a927f8d8c11eb6a55dbbf6a2d902b9c2ce202d",
+    "process": {
+      "exit_code": 0,
+      "job_limits": {
+        "cpu_seconds": 15,
+        "memory_bytes": 536870912,
+        "wall_seconds": 30
+      },
+      "pid": 7328,
+      "process_identity": {
+        "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+        "created_filetime": 134381314674713939,
+        "image_path_sha256": "3bb1f6ed96f75440217c837ac811114c0624cfeb09af571793ea7af3e33dc4cb",
+        "pid": 7328,
+        "schema": "rea.windows-process/1",
+        "session_id": 0,
+        "sid": "S-1-5-80-67185670-2350968239-415541721-804467407-3188913779"
+      },
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "12dc29e179ce2c2ea1c81210db96a92c28661b94856ddbd4cd5e14633c66c625"
+    },
+    "limits": {
+      "cpu_seconds": 15,
+      "max_processes": 1,
+      "memory_bytes": 536870912,
+      "stderr_bytes": 16384,
+      "stdout_bytes": 4194304,
+      "timeout": 30
+    },
+    "result": {
+      "capture_time_ns": [
+        1700000000000000000,
+        1700000000016383000
+      ],
+      "coverage": {
+        "all_rows_validated": true,
+        "fields": "first occurrence per field",
+        "parse_errors": 0,
+        "sample_truncated": true
+      },
+      "filter": "all",
+      "format": "pcapng",
+      "input_scope": "offline_packet_capture",
+      "matched_packets": 16384,
+      "packets": 16384,
+      "protocol_packet_counts": {
+        "data": 12288,
+        "eth": 16384,
+        "ethertype": 16384,
+        "ip": 12288,
+        "ipv6": 4096,
+        "tcp": 4096,
+        "udp": 12288
+      },
+      "samples": [
+        {
+          "epoch_ns": 1700000000000000000,
+          "ipv4_dst": "198.51.100.20",
+          "ipv4_src": "192.0.2.10",
+          "ipv6_dst": null,
+          "ipv6_src": null,
+          "length": 60,
+          "number": 1,
+          "protocols": [
+            "eth",
+            "ethertype",
+            "ip",
+            "udp",
+            "data"
+          ],
+          "tcp_dstport": null,
+          "tcp_srcport": null,
+          "udp_dstport": 65001,
+          "udp_srcport": 64001
+        },
+        {
+          "epoch_ns": 1700000000000001000,
+          "ipv4_dst": "198.51.100.20",
+          "ipv4_src": "192.0.2.10",
+          "ipv6_dst": null,
+          "ipv6_src": null,
+          "length": 60,
+          "number": 2,
+          "protocols": [
+            "eth",
+            "ethertype",
+            "ip",
+            "tcp"
+          ],
+          "tcp_dstport": 65002,
+          "tcp_srcport": 64002,
+          "udp_dstport": null,
+          "udp_srcport": null
+        },
+        {
+          "epoch_ns": 1700000000000002000,
+          "ipv4_dst": null,
+          "ipv4_src": null,
+          "ipv6_dst": "2001:db8::2",
+          "ipv6_src": "2001:db8::1",
+          "length": 66,
+          "number": 3,
+          "protocols": [
+            "eth",
+            "ethertype",
+            "ipv6",
+            "udp",
+            "data"
+          ],
+          "tcp_dstport": null,
+          "tcp_srcport": null,
+          "udp_dstport": 65003,
+          "udp_srcport": 64001
+        },
+        {
+          "epoch_ns": 1700000000000003000,
+          "ipv4_dst": "198.51.100.20",
+          "ipv4_src": "192.0.2.10",
+          "ipv6_dst": null,
+          "ipv6_src": null,
+          "length": 60,
+          "number": 4,
+          "protocols": [
+            "eth",
+            "ethertype",
+            "ip",
+            "udp",
+            "data"
+          ],
+          "tcp_dstport": null,
+          "tcp_srcport": null,
+          "udp_dstport": 65004,
+          "udp_srcport": 64001
+        },
+        {
+          "epoch_ns": 1700000000000004000,
+          "ipv4_dst": "198.51.100.20",
+          "ipv4_src": "192.0.2.10",
+          "ipv6_dst": null,
+          "ipv6_src": null,
+          "length": 60,
+          "number": 5,
+          "protocols": [
+            "eth",
+            "ethertype",
+            "ip",
+            "udp",
+            "data"
+          ],
+          "tcp_dstport": null,
+          "tcp_srcport": null,
+          "udp_dstport": 65001,
+          "udp_srcport": 64001
+        },
+        {
+          "epoch_ns": 1700000000000005000,
+          "ipv4_dst": "198.51.100.20",
+          "ipv4_src": "192.0.2.10",
+          "ipv6_dst": null,
+          "ipv6_src": null,
+          "length": 60,
+          "number": 6,
+          "protocols": [
+            "eth",
+            "ethertype",
+            "ip",
+            "tcp"
+          ],
+          "tcp_dstport": 65002,
+          "tcp_srcport": 64002,
+          "udp_dstport": null,
+          "udp_srcport": null
+        },
+        {
+          "epoch_ns": 1700000000000006000,
+          "ipv4_dst": null,
+          "ipv4_src": null,
+          "ipv6_dst": "2001:db8::2",
+          "ipv6_src": "2001:db8::1",
+          "length": 66,
+          "number": 7,
+          "protocols": [
+            "eth",
+            "ethertype",
+            "ipv6",
+            "udp",
+            "data"
+          ],
+          "tcp_dstport": null,
+          "tcp_srcport": null,
+          "udp_dstport": 65003,
+          "udp_srcport": 64001
+        },
+        {
+          "epoch_ns": 1700000000000007000,
+          "ipv4_dst": "198.51.100.20",
+          "ipv4_src": "192.0.2.10",
+          "ipv6_dst": null,
+          "ipv6_src": null,
+          "length": 60,
+          "number": 8,
+          "protocols": [
+            "eth",
+            "ethertype",
+            "ip",
+            "udp",
+            "data"
+          ],
+          "tcp_dstport": null,
+          "tcp_srcport": null,
+          "udp_dstport": 65004,
+          "udp_srcport": 64001
+        },
+        {
+          "epoch_ns": 1700000000000008000,
+          "ipv4_dst": "198.51.100.20",
+          "ipv4_src": "192.0.2.10",
+          "ipv6_dst": null,
+          "ipv6_src": null,
+          "length": 60,
+          "number": 9,
+          "protocols": [
+            "eth",
+            "ethertype",
+            "ip",
+            "udp",
+            "data"
+          ],
+          "tcp_dstport": null,
+          "tcp_srcport": null,
+          "udp_dstport": 65001,
+          "udp_srcport": 64001
+        },
+        {
+          "epoch_ns": 1700000000000009000,
+          "ipv4_dst": "198.51.100.20",
+          "ipv4_src": "192.0.2.10",
+          "ipv6_dst": null,
+          "ipv6_src": null,
+          "length": 60,
+          "number": 10,
+          "protocols": [
+            "eth",
+            "ethertype",
+            "ip",
+            "tcp"
+          ],
+          "tcp_dstport": 65002,
+          "tcp_srcport": 64002,
+          "udp_dstport": null,
+          "udp_srcport": null
+        },
+        {
+          "epoch_ns": 1700000000000010000,
+          "ipv4_dst": null,
+          "ipv4_src": null,
+          "ipv6_dst": "2001:db8::2",
+          "ipv6_src": "2001:db8::1",
+          "length": 66,
+          "number": 11,
+          "protocols": [
+            "eth",
+            "ethertype",
+            "ipv6",
+            "udp",
+            "data"
+          ],
+          "tcp_dstport": null,
+          "tcp_srcport": null,
+          "udp_dstport": 65003,
+          "udp_srcport": 64001
+        },
+        {
+          "epoch_ns": 1700000000000011000,
+          "ipv4_dst": "198.51.100.20",
+          "ipv4_src": "192.0.2.10",
+          "ipv6_dst": null,
+          "ipv6_src": null,
+          "length": 60,
+          "number": 12,
+          "protocols": [
+            "eth",
+            "ethertype",
+            "ip",
+            "udp",
+            "data"
+          ],
+          "tcp_dstport": null,
+          "tcp_srcport": null,
+          "udp_dstport": 65004,
+          "udp_srcport": 64001
+        }
+      ]
+    },
+    "native_dispatches": 1,
+    "tshark_children": 1
+  },
+  "deterministic": {
+    "run_id": "16dc0af434ce41b5b002484407f5da2a",
+    "tools": [
+      {
+        "receipt_id": 2,
+        "observation_id": 3,
+        "tool_result_id": 4,
+        "action": {
+          "filter": "all",
+          "operation": "tshark_packets"
+        },
+        "operation_id": "b48e4e1874eadb5b307729a866fd68abee3513131b41db87fd76ec020ea45fcb",
+        "task_id": "native/tshark-packets",
+        "receipt_sha256": "19a93759acebdf23d5055b16568703018b7b84f203fa7a423cf1cbaeed001ea9",
+        "result_sha256": "9c97676ab4aa694c4c854f42d931b9efd2ee1f8e78c171a4fe6038e718250a5e",
+        "packets": 16384,
+        "matched_packets": 16384,
+        "protocol_packet_counts": {
+          "data": 12288,
+          "eth": 16384,
+          "ethertype": 16384,
+          "ip": 12288,
+          "ipv6": 4096,
+          "tcp": 4096,
+          "udp": 12288
+        },
+        "coverage": {
+          "all_rows_validated": true,
+          "fields": "first occurrence per field",
+          "parse_errors": 0,
+          "sample_truncated": true
+        }
+      }
+    ],
+    "udp_run_id": "f50b2dd6a1434ac49bbc200e379e7174",
+    "udp_tool": {
+      "receipt_id": 2,
+      "observation_id": 3,
+      "tool_result_id": 4,
+      "action": {
+        "filter": "udp",
+        "operation": "tshark_packets"
+      },
+      "operation_id": "52f54610f76c115d39bc17f356e38ef73f3221af7007b1e4bcb02c9df28b4c6b",
+      "task_id": "native/tshark-packets",
+      "receipt_sha256": "bd2098d43e24fdf8bc4c617692fadfe5d5bc2bcf565ce50c3acaffbed8a2d5b7",
+      "result_sha256": "ef51c343389d9c9e744dc372bd4917d4cc22f73d15aaf7ec7467f401cf01eef9",
+      "packets": 16384,
+      "matched_packets": 12288,
+      "protocol_packet_counts": {
+        "data": 12288,
+        "eth": 12288,
+        "ethertype": 12288,
+        "ip": 8192,
+        "ipv6": 4096,
+        "udp": 12288
+      },
+      "coverage": {
+        "all_rows_validated": true,
+        "fields": "first occurrence per field",
+        "parse_errors": 0,
+        "sample_truncated": true
+      }
+    }
+  },
+  "model": {
+    "run_id": "8a617ae7af4647ee9619be34d2b232a3",
+    "workflow_status": "partial",
+    "durable_state": "completed",
+    "model_failures": 0,
+    "decisions": [
+      {
+        "evidence_id": 10,
+        "role": "planner",
+        "model": "gemma4-12b",
+        "transport": {
+          "authentication": "local_no_credentials",
+          "input_context_budget": 16384,
+          "model": "gemma4-12b",
+          "origin": "http://127.0.0.1:1234",
+          "output_token_limit": 1024,
+          "provider": "lmstudio",
+          "reasoning_requested": "off",
+          "transport": "/v1/chat/completions"
+        },
+        "assessment": "insufficient",
+        "actions": [
+          {
+            "filter": "all",
+            "operation": "tshark_packets"
+          },
+          {
+            "filter": "udp",
+            "operation": "tshark_packets"
+          }
+        ],
+        "evidence_refs": [
+          4
+        ]
+      },
+      {
+        "evidence_id": 13,
+        "role": "analyst",
+        "model": "gemma4-12b",
+        "transport": {
+          "authentication": "local_no_credentials",
+          "input_context_budget": 16384,
+          "model": "gemma4-12b",
+          "origin": "http://127.0.0.1:1234",
+          "output_token_limit": 1024,
+          "provider": "lmstudio",
+          "reasoning_requested": "off",
+          "transport": "/v1/chat/completions"
+        },
+        "assessment": "insufficient",
+        "actions": [
+          {
+            "filter": "all",
+            "operation": "tshark_packets"
+          }
+        ],
+        "evidence_refs": [
+          4,
+          10
+        ]
+      },
+      {
+        "evidence_id": 32,
+        "role": "critic",
+        "model": "gemma4-12b",
+        "transport": {
+          "authentication": "local_no_credentials",
+          "input_context_budget": 16384,
+          "model": "gemma4-12b",
+          "origin": "http://127.0.0.1:1234",
+          "output_token_limit": 1024,
+          "provider": "lmstudio",
+          "reasoning_requested": "off",
+          "transport": "/v1/chat/completions"
+        },
+        "assessment": "insufficient",
+        "actions": [
+          {
+            "filter": "udp",
+            "operation": "tshark_packets"
+          }
+        ],
+        "evidence_refs": [
+          4,
+          10,
+          20
+        ]
+      },
+      {
+        "evidence_id": 37,
+        "role": "analyst-review",
+        "model": "gemma4-12b",
+        "transport": {
+          "authentication": "local_no_credentials",
+          "input_context_budget": 16384,
+          "model": "gemma4-12b",
+          "origin": "http://127.0.0.1:1234",
+          "output_token_limit": 1024,
+          "provider": "lmstudio",
+          "reasoning_requested": "off",
+          "transport": "/v1/chat/completions"
+        },
+        "assessment": "sufficient",
+        "actions": [
+          {
+            "filter": "udp",
+            "operation": "tshark_packets"
+          }
+        ],
+        "evidence_refs": [
+          4,
+          10,
+          20
+        ]
+      },
+      {
+        "evidence_id": 44,
+        "role": "planner",
+        "model": "gemma4-12b",
+        "transport": {
+          "authentication": "local_no_credentials",
+          "input_context_budget": 16384,
+          "model": "gemma4-12b",
+          "origin": "http://127.0.0.1:1234",
+          "output_token_limit": 1024,
+          "provider": "lmstudio",
+          "reasoning_requested": "off",
+          "transport": "/v1/chat/completions"
+        },
+        "assessment": "insufficient",
+        "actions": [
+          {
+            "filter": "udp",
+            "operation": "tshark_packets"
+          }
+        ],
+        "evidence_refs": [
+          4,
+          10,
+          20,
+          32
+        ]
+      },
+      {
+        "evidence_id": 47,
+        "role": "analyst",
+        "model": "gemma4-12b",
+        "transport": {
+          "authentication": "local_no_credentials",
+          "input_context_budget": 16384,
+          "model": "gemma4-12b",
+          "origin": "http://127.0.0.1:1234",
+          "output_token_limit": 1024,
+          "provider": "lmstudio",
+          "reasoning_requested": "off",
+          "transport": "/v1/chat/completions"
+        },
+        "assessment": "insufficient",
+        "actions": [
+          {
+            "filter": "udp",
+            "operation": "tshark_packets"
+          }
+        ],
+        "evidence_refs": [
+          32,
+          44
+        ]
+      },
+      {
+        "evidence_id": 67,
+        "role": "analyst-review",
+        "model": "gemma4-12b",
+        "transport": {
+          "authentication": "local_no_credentials",
+          "input_context_budget": 16384,
+          "model": "gemma4-12b",
+          "origin": "http://127.0.0.1:1234",
+          "output_token_limit": 1024,
+          "provider": "lmstudio",
+          "reasoning_requested": "off",
+          "transport": "/v1/chat/completions"
+        },
+        "assessment": "sufficient",
+        "actions": [
+          {
+            "filter": "all",
+            "operation": "tshark_packets"
+          }
+        ],
+        "evidence_refs": [
+          44,
+          55
+        ]
+      },
+      {
+        "evidence_id": 72,
+        "role": "critic",
+        "model": "gemma4-12b",
+        "transport": {
+          "authentication": "local_no_credentials",
+          "input_context_budget": 16384,
+          "model": "gemma4-12b",
+          "origin": "http://127.0.0.1:1234",
+          "output_token_limit": 1024,
+          "provider": "lmstudio",
+          "reasoning_requested": "off",
+          "transport": "/v1/chat/completions"
+        },
+        "assessment": "sufficient",
+        "actions": [
+          {
+            "filter": "all",
+            "operation": "tshark_packets"
+          },
+          {
+            "filter": "udp",
+            "operation": "tshark_packets"
+          }
+        ],
+        "evidence_refs": [
+          44,
+          20,
+          55
+        ]
+      }
+    ],
+    "critic": {
+      "rationale": "The analysis of the offline packet capture (target_sha256: cd5fc1615cb67c5e90ce223539ea084e6e71f7fe120ef2c7f9c33aee278c57c9) confirms the total packet count is 16,384 as specified in the framing (Evidence ID 4). The protocol distribution shows a mix of TCP and UDP protocols, with 4,096 TCP packets and 12,288 UDP packets identified in the 'all' filter results (Evidence ID 20). The first observed UDP destination port is verified as 65001, which appears in both the sample excerpt of the 'all' filter (Evidence ID 20) and the targeted 'udp' filter (Evidence ID 55).",
+      "evidence_refs": [
+        44,
+        20,
+        55
+      ],
+      "hypotheses": [
+        "The total packet count is 16,384 as specified in the capture framing.",
+        "The traffic contains a mix of TCP and UDP protocols.",
+        "The first observed UDP destination port is 65001."
+      ],
+      "actions": [
+        {
+          "operation": "tshark_packets",
+          "filter": "all"
+        },
+        {
+          "operation": "tshark_packets",
+          "filter": "udp"
+        }
+      ],
+      "assessment": "sufficient"
+    },
+    "budget": {
+      "normal_rounds_limit": 2,
+      "normal_rounds_completed": 2,
+      "tool_calls": 2,
+      "max_tool_calls": 5,
+      "followup_used": false,
+      "followup_state": "not_needed",
+      "stop_reason": "critic_sufficient",
+      "deadline_extended": false
+    },
+    "prompt_udp_destination_port": 65001,
+    "validation_id": 81,
+    "strategy_changes": [
+      {
+        "evidence_id": 49,
+        "parents": [
+          44,
+          47,
+          32
+        ],
+        "decision": {
+          "proposed": [
+            {
+              "filter": "udp",
+              "operation": "tshark_packets"
+            }
+          ],
+          "reason": "The previous analysis confirmed the total packet count (16,384) and protocol distribution (TCP: 4,096; UDP: 12,288), matching the framing in evidence ID 4 and hypotheses in evidence ID 10. The first observed UDP destination port was identified as 65001 from the sample excerpt in evidence ID 20. To fulfill the goal of verifying this specific port and ensuring a complete analysis of the UDP traffic, I will execute a targeted tshark_packets operation on UDP traffic.",
+          "round": 2,
+          "scheduled": [
+            {
+              "filter": "udp",
+              "operation": "tshark_packets"
+            }
+          ],
+          "source": "llm_replanning"
+        }
+      }
+    ],
+    "tools": [
+      {
+        "receipt_id": 18,
+        "observation_id": 19,
+        "tool_result_id": 20,
+        "action": {
+          "filter": "all",
+          "operation": "tshark_packets"
+        },
+        "operation_id": "ab5bfd239634d0a2d7a557d5d1b9249a202f3755b11d2ae662caa156984a144e",
+        "task_id": "stage-001/analysis-tool-0",
+        "receipt_sha256": "9b65a4f9b34ed58e5cdf57850ca908367ae64d4379d92613832f6f2a04245732",
+        "result_sha256": "7d574907df4e6a5630671b8dc32f5526fdd26e592a236d183438ac1c1dea3144",
+        "packets": 16384,
+        "matched_packets": 16384,
+        "protocol_packet_counts": {
+          "data": 12288,
+          "eth": 16384,
+          "ethertype": 16384,
+          "ip": 12288,
+          "ipv6": 4096,
+          "tcp": 4096,
+          "udp": 12288
+        },
+        "coverage": {
+          "all_rows_validated": true,
+          "fields": "first occurrence per field",
+          "parse_errors": 0,
+          "sample_truncated": true
+        },
+        "native_dispatches": 1,
+        "tshark_children": 1
+      },
+      {
+        "receipt_id": 53,
+        "observation_id": 54,
+        "tool_result_id": 55,
+        "action": {
+          "filter": "udp",
+          "operation": "tshark_packets"
+        },
+        "operation_id": "1024120b2c668515ca4a2e0587a2a0da49103b092afc2a88a9180048862708bf",
+        "task_id": "stage-003/analysis-tool-2",
+        "receipt_sha256": "ba9f0273cd51f5f845d2ec88249433c732dd6bd0be1da58f76190457123293dc",
+        "result_sha256": "eb56369a5956b629e1fea3c701ad7ad56acb7c56cf95f58d7a1533bcd3f8e876",
+        "packets": 16384,
+        "matched_packets": 12288,
+        "protocol_packet_counts": {
+          "data": 12288,
+          "eth": 12288,
+          "ethertype": 12288,
+          "ip": 8192,
+          "ipv6": 4096,
+          "udp": 12288
+        },
+        "coverage": {
+          "all_rows_validated": true,
+          "fields": "first occurrence per field",
+          "parse_errors": 0,
+          "sample_truncated": true
+        },
+        "native_dispatches": 1,
+        "tshark_children": 1
+      }
+    ]
+  },
+  "control_recovery": {
+    "runtime_code_identity": "001fa3423ab5e3bb8e107bb802aeaf6c97d2875c3bbcfb3b14c30b5d8c1ad5f0",
+    "run_id": "4e05e88e1ef04c0f81723908316cc218",
+    "operation_id": "7b85098b387fc9e8439c5b484ab7f5f0e7560eec80634ef039d2e62b098d507f",
+    "client_exit": -9,
+    "cut": {
+      "identity": {
+        "schema": "rea.windows-process/1",
+        "pid": 2268,
+        "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+        "created_filetime": 134381312488366072,
+        "sid": "S-1-5-80-3552923562-3011602457-3510893130-1864305898-4208670790",
+        "session_id": 0,
+        "image_path_sha256": "c4ca54ba5dd9030629bcc2ffac3710025d1f05e1fc784d7a239f43e7ae655199"
+      },
+      "requested_utc": 1793657741.625479,
+      "exited_utc": 1793657741.6284783,
+      "tshark_child_alive_before_cut": true,
+      "tshark_child_alive_at_service_exit": true
+    },
+    "at_cut": "running",
+    "after": "completed",
+    "native_dispatches": 1,
+    "tshark_children": 1,
+    "local_tasks": [
+      {
+        "task_id": "native/tshark-packets",
+        "state": "completed",
+        "attempts": 1
+      }
+    ],
+    "prior_evidence_preserved": true,
+    "resume_status": "passed",
+    "same_executor": true,
+    "receipt_after_control_exit": true,
+    "tool_results": [
+      {
+        "receipt_id": 2,
+        "observation_id": 3,
+        "tool_result_id": 4,
+        "action": {
+          "filter": "all",
+          "operation": "tshark_packets"
+        },
+        "operation_id": "7b85098b387fc9e8439c5b484ab7f5f0e7560eec80634ef039d2e62b098d507f",
+        "task_id": "native/tshark-packets",
+        "receipt_sha256": "5e1e956d91e2b02da9e0ba8ba7820edff42c15aa0238d05e6c58962f4b36217a",
+        "result_sha256": "7ebd391cbb6de2e46713cf04e18755a04a3cfb18af85d6b3cbb19e08f6f6a7a3",
+        "packets": 16384,
+        "matched_packets": 16384,
+        "protocol_packet_counts": {
+          "data": 12288,
+          "eth": 16384,
+          "ethertype": 16384,
+          "ip": 12288,
+          "ipv6": 4096,
+          "tcp": 4096,
+          "udp": 12288
+        },
+        "coverage": {
+          "all_rows_validated": true,
+          "fields": "first occurrence per field",
+          "parse_errors": 0,
+          "sample_truncated": true
+        }
+      }
+    ],
+    "repeated_resume": {
+      "status": "passed",
+      "all_evidence_tasks_imports_unchanged": true,
+      "counts": {
+        "evidence": 5,
+        "durable_tasks": 1,
+        "durable_imports": 1
+      }
+    }
+  },
+  "executor_recovery": {
+    "runtime_code_identity": "001fa3423ab5e3bb8e107bb802aeaf6c97d2875c3bbcfb3b14c30b5d8c1ad5f0",
+    "run_id": "75fff9347b754224a69275126de7a93e",
+    "operation_id": "a475f16405e0a545e057077d2d4143fea789e30daa67fb6c2effd8d47f86865a",
+    "client_exit": -9,
+    "cut": {
+      "identity": {
+        "schema": "rea.windows-process/1",
+        "pid": 1568,
+        "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+        "created_filetime": 134381313854940781,
+        "sid": "S-1-5-80-186711824-1763035581-1558071735-3548255799-1755749566",
+        "session_id": 0,
+        "image_path_sha256": "c4ca54ba5dd9030629bcc2ffac3710025d1f05e1fc784d7a239f43e7ae655199"
+      },
+      "requested_utc": 1793657807.3585827,
+      "exited_utc": 1793657807.362582,
+      "tshark_child_alive_before_cut": true,
+      "tshark_child_alive_at_service_exit": false,
+      "tshark_child_gone_after_executor_cut": true
+    },
+    "at_cut": "running",
+    "after": "unknown",
+    "native_dispatches": 1,
+    "tshark_children": 1,
+    "local_tasks": [
+      {
+        "task_id": "native/tshark-packets",
+        "state": "unknown",
+        "attempts": 1
+      }
+    ],
+    "prior_evidence_preserved": true,
+    "resume_status": "blocked",
+    "executor_changed": true,
+    "unknown_no_receipt": true,
+    "resume_reason": "RecoveryRequired: Worker requires reconciliation: unknown Worker interrupted; native outcome unconfirmed"
+  },
+  "rejected": {
+    "malformed_capture": "Invalid PCAPNG block or unsupported block/options",
+    "wrong_target": {
+      "error": "RecoveryRequired",
+      "detail": "Lab rejected operation: PermissionError: Target outside Worker grant"
+    },
+    "stale_fence": {
+      "error": "RecoveryRequired",
+      "detail": "Lab rejected operation: OwnershipLost: Expired/stale Lab Worker fence"
+    },
+    "wrong_sid": {
+      "error": "PermissionError",
+      "detail": "Named-pipe server owner SID mismatch"
+    },
+    "wrong_machine": {
+      "error": "RecoveryRequired",
+      "detail": "Lab rejected operation: ValueError: Worker input identity/manifest mismatch"
+    },
+    "injected_filter": {
+      "error": "RecoveryRequired",
+      "detail": "Lab rejected operation: ValueError: Model value does not match schema"
+    }
+  },
+  "receipt_integrity": {
+    "status": "passed",
+    "real_source_packet_validated": true,
+    "local_copy_mutations": {
+      "body": "Lab completion receipt/input/result integrity mismatch",
+      "receipt": "Lab completion receipt/input/result integrity mismatch",
+      "rehashed_process": "TShark receipt, provenance or process binding mismatch",
+      "rehashed_template": "TShark receipt, provenance or process binding mismatch"
+    },
+    "original_receipt_sha256": "43d5feb6c54d17fbaf92fc3aeda4b40b39421e863688e76d19a815c5c2b150c0"
+  },
+  "foreground": {
+    "runtime_code_identity": "9593ecf72d760fecb02ae677ef74cf7a9cf679b06bd72e303c4c2aac13c68837",
+    "native": 18,
+    "fault_injection": 1,
+    "second_ssh": "passed"
+  },
+  "scm_fixture": {
+    "runtime_code_identity": "9593ecf72d760fecb02ae677ef74cf7a9cf679b06bd72e303c4c2aac13c68837",
+    "cases": [
+      "scm_start_ready_executor",
+      "scm_start_ready_control",
+      "hash_receipt_duplicate",
+      "distinct_service_acl_and_peer_identity",
+      "authentication_and_fencing",
+      "control_stop_native_survival",
+      "control_crash_result_completed_while_down",
+      "executor_normal_stop_pending_drain_restart_and_replay",
+      "executor_crash_unknown_no_replay",
+      "bounded_drain_deadline_unknown_recovery",
+      "runtime_integrity_fail_closed_receipt_preserved",
+      "partial_install_rollback_evidence_retained"
+    ],
+    "second_ssh": "passed"
+  },
+  "preservation": {
+    "status": "passed",
+    "preexisting_processes_verified": 5,
+    "additional_processes_observed": 0,
+    "permanent_service_metadata_and_pids_unchanged": true,
+    "ssh_metadata_unchanged": true,
+    "ida_mcp_server": {
+      "name": "ida",
+      "version": "20261028.0.3"
+    },
+    "borrowed_instance_unchanged": true,
+    "desktop_release": "0.4.0",
+    "test_service_registrations_removed": 6,
+    "test_state_retained": true
+  },
+  "raw_evidence": [
+    {
+      "path": "../orchestration-windows-w3b/baseline.json",
+      "sha256": "0d88579fe64f8a04b71ecf74d52053671c0fcaa77d644e0e20b5f25baeedfd8e"
+    },
+    {
+      "path": "../orchestration-windows-w3b/linux-verified.json",
+      "sha256": "01c0d9434a85bfdcc0b37bdc4e0c6cc9ef0326d8303ae7103e9a42cda1990894"
+    },
+    {
+      "path": "../orchestration-windows-w3b/inventory-before.json",
+      "sha256": "d263433ec6deca19ac5c4b108af6dbbcdd7f7ec5936a7bd8e98c3dfc2047bd45"
+    },
+    {
+      "path": "../orchestration-windows-w3b/cli-probe.json",
+      "sha256": "21384ee0eb9659010dd8ea75c283bc838cdc5a2e50eb6e889fc9532dba8a904b"
+    },
+    {
+      "path": "../orchestration-windows-w3b/cli-formats.json",
+      "sha256": "eca7607c0578a7d030d172bae753c4741549ab793d5726a10d135278245e1ae5"
+    },
+    {
+      "path": "../orchestration-windows-w3b/cli-validated.json",
+      "sha256": "fe362d065ca03a36ed4d99e3e3e2a40be2e2cc893e22c05d2c9a641bc890bbdc"
+    },
+    {
+      "path": "../orchestration-windows-w3b/service-final/report.json",
+      "sha256": "1f165107530544fdd9fe0cc71b4e7c4622a801a020dc799ba0260f08fdcfe49d"
+    },
+    {
+      "path": "../orchestration-windows-w3b/service-verified-final/report.json",
+      "sha256": "d6a0ff6d827026df114ab7ae3aa69f936b1a01fea75cbdafe4e25bef1fa7ebac"
+    },
+    {
+      "path": "../orchestration-windows-w3b/service-verified-final/approved.pcapng",
+      "sha256": "cd5fc1615cb67c5e90ce223539ea084e6e71f7fe120ef2c7f9c33aee278c57c9"
+    },
+    {
+      "path": "../orchestration-windows-w3b/negative-verified/report.json",
+      "sha256": "1fcc28b19f77dbb537f871c688826e7b3820e90ce46023b82b901878d1041034"
+    },
+    {
+      "path": "../orchestration-windows-w3b/integrity.json",
+      "sha256": "9ffad6a0267bc78ba9ddcf79bc36fa1d843a33c4df4df09bf952e2e5d81e1243"
+    },
+    {
+      "path": "../orchestration-windows-w3b/deterministic-verified/report.json",
+      "sha256": "3e02f8c0aa7967e5096eaf3330c690013fb5ee9b99c2d86345e0d7e70c7e419c"
+    },
+    {
+      "path": "../orchestration-windows-w3b/deterministic-verified/evidence.sqlite",
+      "sha256": "aa77410013089f6c81f234a96479b5605517bfb58e297c0c7be6c61f5d7e024e"
+    },
+    {
+      "path": "../orchestration-windows-w3b/udp-verified/report.json",
+      "sha256": "2857e246e8f82e11aafb5f998138b440d065245553a1618f2a2173e9dbec0c2c"
+    },
+    {
+      "path": "../orchestration-windows-w3b/udp-verified/evidence.sqlite",
+      "sha256": "b033b4fe4d9a30514926275495b40975de2544e329ffea894502e3f586e423e4"
+    },
+    {
+      "path": "../orchestration-windows-w3b/model-verified/report.json",
+      "sha256": "3b272169b652d88da0890bf63aa3e2e950df726e7683a015306c373b8d89e0ec"
+    },
+    {
+      "path": "../orchestration-windows-w3b/model-verified/evidence.sqlite",
+      "sha256": "e464116dfa008356db7e7c8adc4c02d2eec8b3a70809d68696585531cfc607d8"
+    },
+    {
+      "path": "../orchestration-windows-w3b/model-verified-journal/report.json",
+      "sha256": "1ae9b35b3cb8ccc5f410a500770fcddeff9c0cf194b1a56c68cd87c8a2411ab3"
+    },
+    {
+      "path": "../orchestration-windows-w3b/control-cut/report.json",
+      "sha256": "e4163db300d04ade5e9b6247ef46b4953c1aa8b72a5b5bae63071d8464fee3b9"
+    },
+    {
+      "path": "../orchestration-windows-w3b/control-cut/evidence.sqlite",
+      "sha256": "5194fd4177cec051d0bff314916e6a3413a536a7b2096751d2547608149b80c2"
+    },
+    {
+      "path": "../orchestration-windows-w3b/control-cut/repeat-proof.json",
+      "sha256": "7a5e5d30c35ec8830b915d9b71f1bbe54593271a606874e707d50231ffd45624"
+    },
+    {
+      "path": "../orchestration-windows-w3b/executor-cut/report.json",
+      "sha256": "9f2c237a6bf9ceae7eb19d5fda3c3c7788adecfa914ec62bcaf6a3551ace81ef"
+    },
+    {
+      "path": "../orchestration-windows-w3b/executor-cut/evidence.sqlite",
+      "sha256": "4f81779628bc986c7b051e970bec062be6687443142ea6ac2ee7ec06b83b2f39"
+    },
+    {
+      "path": "../orchestration-windows-w3b/foreground/report.json",
+      "sha256": "e375fc5296b65c97d0158a4ce95fefa902a339ca0422293c4191ee297ee3e243"
+    },
+    {
+      "path": "../orchestration-windows-w3b/scm/report.json",
+      "sha256": "80c1d7ed3b5f61ba0d73f9333db482e7a7c0550872059ee3edc5ce5e5d2484bd"
+    },
+    {
+      "path": "../orchestration-windows-w3b/cleanup-01/report.json",
+      "sha256": "113d04d2f8f51eb3b692fcdc552ba098bdb679db3183f5f8c8e68c6757bb6979"
+    },
+    {
+      "path": "../orchestration-windows-w3b/cleanup-final/report.json",
+      "sha256": "833071fd77b5413c6bed096b79470a082ee23b95a24d9757c0826391f2daba30"
+    },
+    {
+      "path": "../orchestration-windows-w3b/cleanup-verified/report.json",
+      "sha256": "25ddc39e51a82b0e3469a2c2bf323a74889aa2886628b1e93f95f8ff62ec5bee"
+    },
+    {
+      "path": "../orchestration-windows-w3b/inventory-after.json",
+      "sha256": "9e0dc412d4edd4146628d25863060be39509fe0e0863860ac5806c7ff4c7bc3f"
+    },
+    {
+      "path": "../orchestration-windows-w3b/preservation.json",
+      "sha256": "bc2265046884418bb8a57e3bd736822702ab02cd8b39a39e1d7ab9650c6431c1"
+    }
+  ],
+  "source_sha256": {
+    "app/rea_agent_tools.py": "ea2c94774f42c62170c4213114eb90feee11519f03916311620ee736199b18f6",
+    "app/rea_durable_analysis.py": "4a3a3d350e71ef9a7b13674a92a0468e73d444698ab361004eafdbe12b72b278",
+    "app/rea_lab_capture.py": "e800666ed6307322ae34a0aa94075255efd3168cc416612832196670bc872293",
+    "app/rea_lab_client.py": "410d0fceb7cd3a94a42faeceea4ddfe1f8675baa6418c353a27879fbea43dcc0",
+    "app/rea_lab_relay_policy.py": "e184e2c33605c7f9ce6fcb78d8913b48fed7c54af01779b9e3fb2b241ad52b01",
+    "app/rea_lab_service_policy.py": "1953eea00d7cebd81dd01c77fb90579551576b0888d9c56babdeeadc4e3d6ef7",
+    "app/rea_lab_tshark.py": "d82d8790c7f424b714269ab7e2d7436639ea857816b772aa8c44f69b11fe93d7",
+    "app/rea_lab_windows_backend.py": "96208fd490b28dc5565f02b550b30fc8c5e9b778b533a4647f7053a03d8d19c7",
+    "app/rea_lab_windows_process.py": "ff48cb067f5a1c10187ad22de791e9fa5572ccdecbcc8f7405b9509b212caffc",
+    "app/rea_lab_windows_service.py": "371f738e91e9579a8d00b184ee550b495e5064b9857268e9eecfb3c6148f17d7",
+    "app/rea_lab_windows_service_install.py": "7f846f026aa3f93e91124bb639d55edc5cb2b04affda001eded6461443c22cee",
+    "app/rea_llm_orchestration.py": "339a98d20a642ce6122c3a03119cbba5212095c4ce264a345c175fc7ebfd325e",
+    "app/rea_pcap.py": "1b77735c5033786d3c0f2c59b6d9cf580053d46f333d5bbd4e5727ba948b87c7",
+    "packaging/ci_release.py": "5d18c0fa39765a68215b33470c599e625a77ed1bb2b97c00a16c65e21ec19c9c",
+    "tests/test_windows_tshark.py": "84f10c879af6d894c8c37108dc99706acb536029f5ba21b24d71131cccf39980",
+    "tests/tshark_fixture.py": "3eb5f5aaa07b20aeb7c2afe28fbe0ed73a5f25668b419304887cbaac8ceb16af",
+    "tests/windows_ida_client_live.py": "d05d02df09da34db6d45a6840b8d9ad1d16ed48b63f375077c702a363e1dd43f",
+    "tests/windows_ida_recovery_driver.py": "3ffa0202492c422efc5c25806b6a7d835c98e5e16519c155f7bf06aa22ff9317",
+    "tests/windows_ida_recovery_remote.py": "52819f775735873c0a048f2a0c5047bd4a79a210de3d05a6db845c72766e48d6",
+    "tests/windows_ida_service_bootstrap.py": "9766ba1a66c87f095179598ff6bd2e99b07a252b9c449d49041af845bb56ac34",
+    "tests/windows_tshark_service_driver.py": "73c38ccfddf927b101034b4fec21995fb7989ca59465e6737532fa6e084c4ad3",
+    "tests/windows_tshark_service_live.py": "5aea3d6e48254c7916c5b8a503526cb6e476ad5409612f5348ef099f6c4766c1"
+  },
+  "limitations": [
+    "Known-source offline Ethernet captures only",
+    "No live capture, driver changes, or guest execution",
+    "No reboot, power loss, or native exactly-once guarantee",
+    "Stock installed tool dependencies"
+  ]
+}

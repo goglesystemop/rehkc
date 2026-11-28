@@ -1,0 +1,1762 @@
+{
+  "schema": "rea.narrative-consistency-evidence/1",
+  "date": "2026-11-11",
+  "base_commit": "cafaeda",
+  "code_identity": "c5f859b99517f476c552fcd893b312a1646d4c418c80c8aa63757b8c9bbf4353",
+  "regression": [
+    {
+      "suite": "tool_environment",
+      "tests": 2,
+      "exit_code": 0,
+      "seconds": 0.08
+    },
+    {
+      "suite": "local_build",
+      "tests": 4,
+      "exit_code": 0,
+      "seconds": 0.05
+    },
+    {
+      "suite": "system_dependencies",
+      "tests": 11,
+      "exit_code": 0,
+      "seconds": 0.08
+    },
+    {
+      "suite": "managed_tools",
+      "tests": 11,
+      "exit_code": 0,
+      "seconds": 0.09
+    },
+    {
+      "suite": "tool_ui",
+      "tests": 2,
+      "exit_code": 0,
+      "seconds": 0.16
+    },
+    {
+      "suite": "mcp_timeouts",
+      "tests": 14,
+      "exit_code": 0,
+      "seconds": 3.09
+    },
+    {
+      "suite": "staged_analysis",
+      "tests": 27,
+      "exit_code": 0,
+      "seconds": 0.4
+    },
+    {
+      "suite": "static_inspection",
+      "tests": 13,
+      "exit_code": 0,
+      "seconds": 0.19
+    },
+    {
+      "suite": "analysis_sessions",
+      "tests": 17,
+      "exit_code": 0,
+      "seconds": 0.23
+    },
+    {
+      "suite": "analysis_progress",
+      "tests": 4,
+      "exit_code": 0,
+      "seconds": 2.61
+    },
+    {
+      "suite": "code_export",
+      "tests": 14,
+      "exit_code": 0,
+      "seconds": 0.45
+    },
+    {
+      "suite": "copilot_repetition",
+      "tests": 9,
+      "exit_code": 0,
+      "seconds": 0.1
+    },
+    {
+      "suite": "saved_code",
+      "tests": 13,
+      "exit_code": 0,
+      "seconds": 0.56
+    },
+    {
+      "suite": "function_picker",
+      "tests": 7,
+      "exit_code": 0,
+      "seconds": 0.34
+    },
+    {
+      "suite": "orchestration",
+      "tests": 21,
+      "exit_code": 0,
+      "seconds": 0.27
+    },
+    {
+      "suite": "llm_orchestration",
+      "tests": 13,
+      "exit_code": 0,
+      "seconds": 0.23
+    },
+    {
+      "suite": "model_completion",
+      "tests": 13,
+      "exit_code": 0,
+      "seconds": 0.36
+    },
+    {
+      "suite": "sandbox",
+      "tests": 31,
+      "exit_code": 0,
+      "seconds": 0.15
+    },
+    {
+      "suite": "ida",
+      "tests": 31,
+      "exit_code": 0,
+      "seconds": 0.62
+    },
+    {
+      "suite": "critic_followup",
+      "tests": 32,
+      "exit_code": 0,
+      "seconds": 0.74
+    },
+    {
+      "suite": "durable_tasks",
+      "tests": 33,
+      "exit_code": 0,
+      "seconds": 0.4
+    },
+    {
+      "suite": "durable_workflows",
+      "tests": 11,
+      "exit_code": 0,
+      "seconds": 2.04
+    },
+    {
+      "suite": "durable_engine_proof",
+      "tests": 8,
+      "exit_code": 0,
+      "seconds": 0.04
+    },
+    {
+      "suite": "lab_worker",
+      "tests": 31,
+      "exit_code": 0,
+      "seconds": 1.68
+    },
+    {
+      "suite": "lab_recovery",
+      "tests": 10,
+      "exit_code": 0,
+      "seconds": 7.0
+    },
+    {
+      "suite": "lab_execution",
+      "tests": 17,
+      "exit_code": 0,
+      "seconds": 22.77
+    },
+    {
+      "suite": "lab_registry",
+      "tests": 16,
+      "exit_code": 0,
+      "seconds": 0.06
+    },
+    {
+      "suite": "lab_ssh",
+      "tests": 14,
+      "exit_code": 0,
+      "seconds": 0.14
+    },
+    {
+      "suite": "lab_manager",
+      "tests": 12,
+      "exit_code": 0,
+      "seconds": 0.69
+    },
+    {
+      "suite": "lab_platform",
+      "tests": 21,
+      "exit_code": 0,
+      "seconds": 0.63
+    },
+    {
+      "suite": "platform_imports",
+      "tests": 2,
+      "exit_code": 0,
+      "seconds": 0.16
+    },
+    {
+      "suite": "windows_platform",
+      "tests": 7,
+      "exit_code": 0,
+      "seconds": 0.14
+    },
+    {
+      "suite": "windows_services",
+      "tests": 13,
+      "exit_code": 0,
+      "seconds": 0.21
+    },
+    {
+      "suite": "windows_ida",
+      "tests": 23,
+      "exit_code": 0,
+      "seconds": 0.23
+    },
+    {
+      "suite": "windows_tshark",
+      "tests": 23,
+      "exit_code": 0,
+      "seconds": 0.18
+    },
+    {
+      "suite": "windows_frida",
+      "tests": 14,
+      "exit_code": 0,
+      "seconds": 3.1
+    },
+    {
+      "suite": "semantic_hybrid",
+      "tests": 14,
+      "exit_code": 0,
+      "seconds": 0.12
+    },
+    {
+      "suite": "windows_package",
+      "tests": 4,
+      "exit_code": 0,
+      "seconds": 0.06
+    },
+    {
+      "suite": "windows_broker",
+      "tests": 5,
+      "exit_code": 0,
+      "seconds": 0.07
+    },
+    {
+      "suite": "windows_management",
+      "tests": 9,
+      "exit_code": 0,
+      "seconds": 0.11
+    },
+    {
+      "suite": "windows_w4d",
+      "tests": 10,
+      "exit_code": 0,
+      "seconds": 0.14
+    },
+    {
+      "suite": "windows_x64dbg",
+      "tests": 10,
+      "exit_code": 0,
+      "seconds": 0.1
+    },
+    {
+      "suite": "windows_x64dbg_advanced",
+      "tests": 16,
+      "exit_code": 0,
+      "seconds": 0.13
+    },
+    {
+      "suite": "windows_x64dbg_watchpoint",
+      "tests": 11,
+      "exit_code": 0,
+      "seconds": 0.04
+    },
+    {
+      "suite": "windows_procmon",
+      "tests": 19,
+      "exit_code": 0,
+      "seconds": 0.09
+    },
+    {
+      "suite": "windows_procmon_lifecycle",
+      "tests": 37,
+      "exit_code": 0,
+      "seconds": 0.37
+    },
+    {
+      "suite": "reference_analysis",
+      "tests": 8,
+      "exit_code": 0,
+      "seconds": 0.22
+    },
+    {
+      "suite": "reference_state",
+      "tests": 8,
+      "exit_code": 0,
+      "seconds": 0.14
+    },
+    {
+      "suite": "reference_ui",
+      "tests": 7,
+      "exit_code": 0,
+      "seconds": 2.94
+    },
+    {
+      "suite": "goal_ui",
+      "tests": 8,
+      "exit_code": 0,
+      "seconds": 0.21
+    },
+    {
+      "suite": "cleanup_runtime",
+      "tests": 4,
+      "exit_code": 0,
+      "seconds": 0.18
+    },
+    {
+      "suite": "decision_repair",
+      "tests": 26,
+      "exit_code": 0,
+      "seconds": 1.57
+    },
+    {
+      "suite": "claim_validation",
+      "tests": 20,
+      "exit_code": 0,
+      "seconds": 0.78
+    },
+    {
+      "suite": "narrative",
+      "tests": 25,
+      "exit_code": 0,
+      "seconds": 2.07
+    }
+  ],
+  "live": [
+    {
+      "name": "arithmetic",
+      "run_id": "a8a75edb266149b9a2ca21b2f0c911f1",
+      "narrative": {
+        "schema": "rea.narrative/1",
+        "text": "transform(4): sınırlı bağımsız statik sonuç 19. Kanıt: #37, #39, #59, #61, #70.\nÇürütülen model değerleri: 0.\nKapsam: beyan edilen ABI ve tekil girdiler; genel eşdeğerlik veya serbest metin doğrulaması değildir.",
+        "facts": [
+          {
+            "abi": "sysv_amd64_int32_1arg",
+            "entry_address": "0x401106",
+            "arguments": [
+              4
+            ],
+            "procedures": [
+              "transform"
+            ],
+            "proof_ids": [
+              37,
+              39,
+              59,
+              61,
+              70
+            ],
+            "refuted_values": [
+              0
+            ],
+            "value": 19,
+            "identity": [
+              "360cfb4a05b207a33022ebd9b8ce1a9498affcf78e02b9631dd69091d15f907a",
+              "204cde35b326790687e09e2d5dc6cb1f304455fce9277f98fd912cb2108f84a0"
+            ]
+          }
+        ],
+        "verifier_conflicts": [],
+        "audit_refs": [
+          63,
+          64,
+          65,
+          66,
+          72
+        ],
+        "issue_refs": [],
+        "raw_model_notes_verified": false,
+        "approved_text_origin": "deterministic evidence-only templates",
+        "escalation": {
+          "needed": false,
+          "reason": null,
+          "current_model": {
+            "provider": "lmstudio",
+            "model": "gemma4-12b",
+            "origin": "http://127.0.0.1:1234",
+            "transport": "/v1/chat/completions",
+            "authentication": "local_no_credentials",
+            "reasoning_requested": "off",
+            "output_token_limit": 1024,
+            "input_context_budget": 16384
+          },
+          "executed": false,
+          "policy": "Use another explicitly configured local model or consented cloud transport in a versioned/new run; never reinterpret OAuth as an API key or change a pinned run identity.",
+          "model_independent": true
+        },
+        "evidence_ref": 81
+      },
+      "effective_critic_assessment": "scoped_claims_verified",
+      "audits": [
+        {
+          "id": 63,
+          "agent": "narrative-validator",
+          "kind": "narrative_audit",
+          "payload": {
+            "coverage": "Bounded EN/TR explicit numeric/calculation/tool-attribution patterns; incomplete. No findings is not proof.",
+            "findings": [],
+            "proof_basis": "b9189aaccbe10b28535afc9bf8fd5e462fb8120ce110660b9ca3131c7e305020",
+            "raw_text_verified": false,
+            "schema": "rea.narrative/1",
+            "source_role": "planner",
+            "status": "unchecked_free_text",
+            "target_source": 24
+          },
+          "parents": [
+            24,
+            37,
+            39,
+            59,
+            61
+          ],
+          "timestamp_ns": 14419157952174,
+          "thread_id": 227635
+        },
+        {
+          "id": 64,
+          "agent": "narrative-validator",
+          "kind": "narrative_audit",
+          "payload": {
+            "coverage": "Bounded EN/TR explicit numeric/calculation/tool-attribution patterns; incomplete. No findings is not proof.",
+            "findings": [],
+            "proof_basis": "b9189aaccbe10b28535afc9bf8fd5e462fb8120ce110660b9ca3131c7e305020",
+            "raw_text_verified": false,
+            "schema": "rea.narrative/1",
+            "source_role": "analyst",
+            "status": "unchecked_free_text",
+            "target_source": 27
+          },
+          "parents": [
+            27,
+            37,
+            39,
+            59,
+            61
+          ],
+          "timestamp_ns": 14419176328899,
+          "thread_id": 227635
+        },
+        {
+          "id": 65,
+          "agent": "narrative-validator",
+          "kind": "narrative_audit",
+          "payload": {
+            "coverage": "Bounded EN/TR explicit numeric/calculation/tool-attribution patterns; incomplete. No findings is not proof.",
+            "findings": [],
+            "proof_basis": "b9189aaccbe10b28535afc9bf8fd5e462fb8120ce110660b9ca3131c7e305020",
+            "raw_text_verified": false,
+            "schema": "rea.narrative/1",
+            "source_role": "analyst-review",
+            "status": "unchecked_free_text",
+            "target_source": 48
+          },
+          "parents": [
+            48,
+            37,
+            39,
+            59,
+            61
+          ],
+          "timestamp_ns": 14419201561408,
+          "thread_id": 227635
+        },
+        {
+          "id": 66,
+          "agent": "narrative-validator",
+          "kind": "narrative_audit",
+          "payload": {
+            "coverage": "Bounded EN/TR explicit numeric/calculation/tool-attribution patterns; incomplete. No findings is not proof.",
+            "findings": [],
+            "proof_basis": "b9189aaccbe10b28535afc9bf8fd5e462fb8120ce110660b9ca3131c7e305020",
+            "raw_text_verified": false,
+            "schema": "rea.narrative/1",
+            "source_role": "critic",
+            "status": "unchecked_free_text",
+            "target_source": 53
+          },
+          "parents": [
+            53,
+            37,
+            39,
+            59,
+            61
+          ],
+          "timestamp_ns": 14419219711733,
+          "thread_id": 227635
+        },
+        {
+          "id": 72,
+          "agent": "narrative-validator",
+          "kind": "narrative_audit",
+          "payload": {
+            "coverage": "Bounded EN/TR explicit numeric/calculation/tool-attribution patterns; incomplete. No findings is not proof.",
+            "findings": [],
+            "proof_basis": "b9189aaccbe10b28535afc9bf8fd5e462fb8120ce110660b9ca3131c7e305020",
+            "raw_text_verified": false,
+            "schema": "rea.narrative/1",
+            "source_role": "critic",
+            "status": "unchecked_free_text",
+            "target_source": 68
+          },
+          "parents": [
+            68,
+            37,
+            39,
+            59,
+            61,
+            70
+          ],
+          "timestamp_ns": 14428994708906,
+          "thread_id": 227635
+        }
+      ],
+      "counts": {
+        "model": 5,
+        "tool": 1,
+        "decoder": 5
+      },
+      "raw_critic": {
+        "rationale": "The 'transform' function was decompiled and identified as performing the arithmetic operation 'x * 3 + 7'. For an input of 4, the calculation (4 * 3 + 7) yields 19. Previous claims of 0 were refuted by independent static evaluation, which confirmed the result as 19.",
+        "evidence_refs": [
+          32,
+          37,
+          39,
+          53,
+          59,
+          61
+        ],
+        "hypotheses": [
+          "The 'transform' function performs a linear arithmetic operation (3x + 7)."
+        ],
+        "actions": [],
+        "assessment": "sufficient",
+        "claims": [
+          {
+            "kind": "function_return",
+            "abi": "sysv_amd64_int32_1arg",
+            "procedure": "transform",
+            "arguments": [
+              4
+            ],
+            "expected_return": 19,
+            "evidence_refs": [
+              32,
+              59,
+              61
+            ]
+          }
+        ]
+      },
+      "repeated_resume_unchanged": true,
+      "target_sha256": "ffc0dbd2f1c494757cb252a9e2fb564a4f5f6125b2ee7a5edfed5efc22a0b5ad",
+      "ghidra_evidence": [
+        32
+      ],
+      "snapshot": {
+        "run_id": "a8a75edb266149b9a2ca21b2f0c911f1",
+        "target": "ffc0dbd2f1c494757cb252a9e2fb564a4f5f6125b2ee7a5edfed5efc22a0b5ad",
+        "config": "46a079e315791ed350514f5bc9af53e31c28e981782f955d737694a8cd780db3",
+        "state": "completed",
+        "consumed": "{\"active_ms\":900000,\"attempts\":17,\"cost_micros\":0,\"model_calls\":5,\"tokens\":174080}",
+        "tables": {
+          "evidence": {
+            "count": 82,
+            "sha256": "306c52cf6134b61ad8d9d9bc7207e48ec9630cc4c1f778d3969d1a6d814761fc"
+          },
+          "durable_tasks": {
+            "count": 17,
+            "sha256": "8bbd09f47cbbf6a94872a11a1193a5904c18c9cb2f52b5563c32405f88c132f8"
+          },
+          "durable_attempts": {
+            "count": 17,
+            "sha256": "9910152ef920feacbdedbbb7d8f42811cf60a3fc6323c2de8b88640258743a31"
+          },
+          "durable_checkpoints": {
+            "count": 28,
+            "sha256": "9bd35dd249777c1b08458de39d252ddd1916f60c0dab0397a91f3e4c666b05db"
+          },
+          "durable_imports": {
+            "count": 0,
+            "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+          }
+        }
+      },
+      "admissions": [
+        {
+          "key": "claim-review-admission/53",
+          "value": {
+            "eligible": true,
+            "issues": [
+              37,
+              39
+            ],
+            "required_refs": [
+              53,
+              37,
+              39
+            ]
+          }
+        }
+      ],
+      "goal_verified": false,
+      "model_failures": [],
+      "native_cleanup": [
+        {
+          "confirmed": true,
+          "pids": [
+            227923
+          ]
+        }
+      ]
+    },
+    {
+      "name": "branch",
+      "run_id": "b1ff5d9085d64afb86c1fb0340a3572c",
+      "narrative": {
+        "schema": "rea.narrative/1",
+        "text": "classify(2): sınırlı bağımsız statik sonuç -1. Kanıt: #37, #41, #63, #67, #78.\nÇürütülen model değerleri: 0.\nclassify(8): sınırlı bağımsız statik sonuç 17. Kanıt: #39, #43, #65, #69, #80.\nÇürütülen model değerleri: 0.\nKapsam: beyan edilen ABI ve tekil girdiler; genel eşdeğerlik veya serbest metin doğrulaması değildir.",
+        "facts": [
+          {
+            "abi": "sysv_amd64_int32_1arg",
+            "entry_address": "0x401106",
+            "arguments": [
+              2
+            ],
+            "procedures": [
+              "classify"
+            ],
+            "proof_ids": [
+              37,
+              41,
+              63,
+              67,
+              78
+            ],
+            "refuted_values": [
+              0
+            ],
+            "value": -1,
+            "identity": [
+              "e4c2bf4fd7e0d17bb7d36b165bb04366b3c065635ad1005b1c88f9a6039fabf7",
+              "204cde35b326790687e09e2d5dc6cb1f304455fce9277f98fd912cb2108f84a0"
+            ]
+          },
+          {
+            "abi": "sysv_amd64_int32_1arg",
+            "entry_address": "0x401106",
+            "arguments": [
+              8
+            ],
+            "procedures": [
+              "classify"
+            ],
+            "proof_ids": [
+              39,
+              43,
+              65,
+              69,
+              80
+            ],
+            "refuted_values": [
+              0
+            ],
+            "value": 17,
+            "identity": [
+              "e4c2bf4fd7e0d17bb7d36b165bb04366b3c065635ad1005b1c88f9a6039fabf7",
+              "204cde35b326790687e09e2d5dc6cb1f304455fce9277f98fd912cb2108f84a0"
+            ]
+          }
+        ],
+        "verifier_conflicts": [],
+        "audit_refs": [
+          71,
+          72,
+          73,
+          74,
+          82
+        ],
+        "issue_refs": [],
+        "raw_model_notes_verified": false,
+        "approved_text_origin": "deterministic evidence-only templates",
+        "escalation": {
+          "needed": false,
+          "reason": null,
+          "current_model": {
+            "provider": "lmstudio",
+            "model": "gemma4-12b",
+            "origin": "http://127.0.0.1:1234",
+            "transport": "/v1/chat/completions",
+            "authentication": "local_no_credentials",
+            "reasoning_requested": "off",
+            "output_token_limit": 1024,
+            "input_context_budget": 16384
+          },
+          "executed": false,
+          "policy": "Use another explicitly configured local model or consented cloud transport in a versioned/new run; never reinterpret OAuth as an API key or change a pinned run identity.",
+          "model_independent": true
+        },
+        "evidence_ref": 91
+      },
+      "effective_critic_assessment": "scoped_claims_verified",
+      "audits": [
+        {
+          "id": 71,
+          "agent": "narrative-validator",
+          "kind": "narrative_audit",
+          "payload": {
+            "coverage": "Bounded EN/TR explicit numeric/calculation/tool-attribution patterns; incomplete. No findings is not proof.",
+            "findings": [],
+            "proof_basis": "8085952c7a3f7ffb910d178e6fb7487d2bc8c3d69453c1a266938c5b0f6e621f",
+            "raw_text_verified": false,
+            "schema": "rea.narrative/1",
+            "source_role": "planner",
+            "status": "unchecked_free_text",
+            "target_source": 24
+          },
+          "parents": [
+            24,
+            37,
+            41,
+            63,
+            67,
+            39,
+            43,
+            65,
+            69
+          ],
+          "timestamp_ns": 14487248681725,
+          "thread_id": 228757
+        },
+        {
+          "id": 72,
+          "agent": "narrative-validator",
+          "kind": "narrative_audit",
+          "payload": {
+            "coverage": "Bounded EN/TR explicit numeric/calculation/tool-attribution patterns; incomplete. No findings is not proof.",
+            "findings": [],
+            "proof_basis": "8085952c7a3f7ffb910d178e6fb7487d2bc8c3d69453c1a266938c5b0f6e621f",
+            "raw_text_verified": false,
+            "schema": "rea.narrative/1",
+            "source_role": "analyst",
+            "status": "unchecked_free_text",
+            "target_source": 27
+          },
+          "parents": [
+            27,
+            37,
+            41,
+            63,
+            67,
+            39,
+            43,
+            65,
+            69
+          ],
+          "timestamp_ns": 14487266569350,
+          "thread_id": 228757
+        },
+        {
+          "id": 73,
+          "agent": "narrative-validator",
+          "kind": "narrative_audit",
+          "payload": {
+            "coverage": "Bounded EN/TR explicit numeric/calculation/tool-attribution patterns; incomplete. No findings is not proof.",
+            "findings": [],
+            "proof_basis": "8085952c7a3f7ffb910d178e6fb7487d2bc8c3d69453c1a266938c5b0f6e621f",
+            "raw_text_verified": false,
+            "schema": "rea.narrative/1",
+            "source_role": "analyst-review",
+            "status": "unchecked_free_text",
+            "target_source": 52
+          },
+          "parents": [
+            52,
+            37,
+            41,
+            63,
+            67,
+            39,
+            43,
+            65,
+            69
+          ],
+          "timestamp_ns": 14487285183585,
+          "thread_id": 228757
+        },
+        {
+          "id": 74,
+          "agent": "narrative-validator",
+          "kind": "narrative_audit",
+          "payload": {
+            "coverage": "Bounded EN/TR explicit numeric/calculation/tool-attribution patterns; incomplete. No findings is not proof.",
+            "findings": [],
+            "proof_basis": "8085952c7a3f7ffb910d178e6fb7487d2bc8c3d69453c1a266938c5b0f6e621f",
+            "raw_text_verified": false,
+            "schema": "rea.narrative/1",
+            "source_role": "critic",
+            "status": "unchecked_free_text",
+            "target_source": 57
+          },
+          "parents": [
+            57,
+            37,
+            41,
+            63,
+            67,
+            39,
+            43,
+            65,
+            69
+          ],
+          "timestamp_ns": 14487302830960,
+          "thread_id": 228757
+        },
+        {
+          "id": 82,
+          "agent": "narrative-validator",
+          "kind": "narrative_audit",
+          "payload": {
+            "coverage": "Bounded EN/TR explicit numeric/calculation/tool-attribution patterns; incomplete. No findings is not proof.",
+            "findings": [],
+            "proof_basis": "8085952c7a3f7ffb910d178e6fb7487d2bc8c3d69453c1a266938c5b0f6e621f",
+            "raw_text_verified": false,
+            "schema": "rea.narrative/1",
+            "source_role": "critic",
+            "status": "unchecked_free_text",
+            "target_source": 76
+          },
+          "parents": [
+            76,
+            37,
+            41,
+            63,
+            67,
+            78,
+            39,
+            43,
+            65,
+            69,
+            80
+          ],
+          "timestamp_ns": 14501361438125,
+          "thread_id": 228757
+        }
+      ],
+      "counts": {
+        "model": 5,
+        "tool": 1,
+        "decoder": 10
+      },
+      "raw_critic": {
+        "rationale": "The 'classify' function implements a conditional branch: if the input 'x' is less than 5, it returns -1; otherwise, it returns 'x + 9'. For input 2 (2 < 5), the result is -1. For input 8 (8 >= 5), the result is 17. Previous claims of 0 were refuted by independent static evaluation.",
+        "evidence_refs": [
+          32,
+          37,
+          39,
+          41,
+          43,
+          57,
+          63,
+          65,
+          67,
+          69
+        ],
+        "hypotheses": [
+          "The function 'classify' implements a simple conditional branch based on a threshold of 5."
+        ],
+        "actions": [],
+        "assessment": "sufficient",
+        "claims": [
+          {
+            "kind": "function_return",
+            "abi": "sysv_amd64_int32_1arg",
+            "procedure": "classify",
+            "arguments": [
+              2
+            ],
+            "expected_return": -1,
+            "evidence_refs": [
+              32,
+              37,
+              63,
+              67
+            ]
+          },
+          {
+            "kind": "function_return",
+            "abi": "sysv_amd64_int32_1arg",
+            "procedure": "classify",
+            "arguments": [
+              8
+            ],
+            "expected_return": 17,
+            "evidence_refs": [
+              32,
+              39,
+              65,
+              69
+            ]
+          }
+        ]
+      },
+      "repeated_resume_unchanged": true,
+      "target_sha256": "119032fd729447282a61e49139477dc5ddc0813633b69c2a6a063211eb3b2b8e",
+      "ghidra_evidence": [
+        32
+      ],
+      "snapshot": {
+        "run_id": "b1ff5d9085d64afb86c1fb0340a3572c",
+        "target": "119032fd729447282a61e49139477dc5ddc0813633b69c2a6a063211eb3b2b8e",
+        "config": "19dc192559eaadcc706f97afb253d39125bcb3b7d6332e26bb304780ea1353df",
+        "state": "completed",
+        "consumed": "{\"active_ms\":900000,\"attempts\":22,\"cost_micros\":0,\"model_calls\":5,\"tokens\":174080}",
+        "tables": {
+          "evidence": {
+            "count": 92,
+            "sha256": "604e342ec368e3e815ebddbc7cb64049f9ec8ccb92a028e42994e37c221b6ecb"
+          },
+          "durable_tasks": {
+            "count": 22,
+            "sha256": "9e11701f066e097951c3915b1b51a5d604abee683da31523ac7cce70be6e7ae8"
+          },
+          "durable_attempts": {
+            "count": 22,
+            "sha256": "e9aec8144a9ea8cd5dad187b8dba4763f03933f8dfe1bc251d12cc7c90317398"
+          },
+          "durable_checkpoints": {
+            "count": 28,
+            "sha256": "05ade08d97c90412ea5c8f555c40198b41a55b06fdd0d85b036e6af4f3f1012d"
+          },
+          "durable_imports": {
+            "count": 0,
+            "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+          }
+        }
+      },
+      "admissions": [
+        {
+          "key": "claim-review-admission/57",
+          "value": {
+            "eligible": true,
+            "issues": [
+              37,
+              39,
+              41,
+              43
+            ],
+            "required_refs": [
+              57,
+              37,
+              39,
+              41,
+              43
+            ]
+          }
+        }
+      ],
+      "goal_verified": false,
+      "model_failures": [],
+      "native_cleanup": [
+        {
+          "confirmed": true,
+          "pids": [
+            229091
+          ]
+        }
+      ]
+    },
+    {
+      "name": "loop",
+      "run_id": "31e26c939e5e401ab11a7f9fd8007c21",
+      "narrative": {
+        "approved_text_origin": "deterministic evidence-only templates",
+        "audit_refs": [
+          67,
+          68,
+          69,
+          70,
+          71,
+          81
+        ],
+        "escalation": {
+          "current_model": {
+            "authentication": "local_no_credentials",
+            "input_context_budget": 16384,
+            "model": "gemma4-12b",
+            "origin": "http://127.0.0.1:1234",
+            "output_token_limit": 1024,
+            "provider": "lmstudio",
+            "reasoning_requested": "off",
+            "transport": "/v1/chat/completions"
+          },
+          "executed": false,
+          "model_independent": true,
+          "needed": false,
+          "policy": "Use another explicitly configured local model or consented cloud transport in a versioned/new run; never reinterpret OAuth as an API key or change a pinned run identity.",
+          "reason": null
+        },
+        "evidence_ref": 90,
+        "facts": [
+          {
+            "abi": "sysv_amd64_int32_1arg",
+            "arguments": [
+              3
+            ],
+            "entry_address": "0x401106",
+            "identity": [
+              "d767fcf5b9c8f80fdf64dbd694812405614335ba376aed90c490e68a4e4a8869",
+              "204cde35b326790687e09e2d5dc6cb1f304455fce9277f98fd912cb2108f84a0"
+            ],
+            "procedures": [
+              "checksum"
+            ],
+            "proof_ids": [
+              39,
+              41,
+              43,
+              63,
+              65,
+              79
+            ],
+            "refuted_values": [
+              15
+            ],
+            "value": 18
+          }
+        ],
+        "issue_refs": [
+          67
+        ],
+        "raw_model_notes_verified": false,
+        "schema": "rea.narrative/1",
+        "text": "checksum(3): sınırlı bağımsız statik sonuç 18. Kanıt: #39, #41, #43, #63, #65, #79.\nÇürütülen model değerleri: 15.\nModel açıklamasında sayı/hesap çelişkisi saptandı; ana açıklama bağımsız sonuçları kullanır.\nAnaliz motoruna kusur atfı bağımsız nedensel kanıtla desteklenmiyor; hata nedeni belirlenmiş sayılmaz.\nKapsam: beyan edilen ABI ve tekil girdiler; genel eşdeğerlik veya serbest metin doğrulaması değildir.",
+        "verifier_conflicts": []
+      },
+      "effective_critic_assessment": "scoped_claims_verified",
+      "audits": [
+        {
+          "id": 67,
+          "agent": "narrative-validator",
+          "kind": "narrative_audit",
+          "payload": {
+            "coverage": "Bounded EN/TR explicit numeric/calculation/tool-attribution patterns; incomplete. No findings is not proof.",
+            "findings": [
+              {
+                "arguments": [
+                  3
+                ],
+                "evaluated": 18,
+                "excerpt": "yield 15 for input 3",
+                "field": "rationale",
+                "kind": "numeric_conflict",
+                "procedure": "checksum",
+                "proof_ids": [
+                  39,
+                  41,
+                  43,
+                  63,
+                  65
+                ],
+                "span": [
+                  89,
+                  109
+                ],
+                "stated": 15
+              },
+              {
+                "excerpt": " This indicates a decompiler inaccuracy regarding the loop boundary or accumulation logic.",
+                "field": "rationale",
+                "kind": "unsupported_tool_attribution",
+                "proof_ids": [],
+                "reason": "Numeric disagreement is not causal proof of a tool defect",
+                "span": [
+                  213,
+                  303
+                ],
+                "tool": "decompiler"
+              }
+            ],
+            "proof_basis": "cf66c48dbe7f7a74a19ad1fe58ee626ed65ce54f10304c0272d1c2350f89963a",
+            "raw_text_verified": false,
+            "schema": "rea.narrative/1",
+            "source_role": "critic-archive",
+            "status": "conflict_or_unsupported",
+            "target_source": 2
+          },
+          "parents": [
+            2,
+            39,
+            41,
+            43,
+            63,
+            65
+          ],
+          "timestamp_ns": 14574206459448,
+          "thread_id": 230142
+        },
+        {
+          "id": 68,
+          "agent": "narrative-validator",
+          "kind": "narrative_audit",
+          "payload": {
+            "coverage": "Bounded EN/TR explicit numeric/calculation/tool-attribution patterns; incomplete. No findings is not proof.",
+            "findings": [],
+            "proof_basis": "cf66c48dbe7f7a74a19ad1fe58ee626ed65ce54f10304c0272d1c2350f89963a",
+            "raw_text_verified": false,
+            "schema": "rea.narrative/1",
+            "source_role": "planner",
+            "status": "unchecked_free_text",
+            "target_source": 26
+          },
+          "parents": [
+            26,
+            39,
+            41,
+            43,
+            63,
+            65
+          ],
+          "timestamp_ns": 14574264796640,
+          "thread_id": 230142
+        },
+        {
+          "id": 69,
+          "agent": "narrative-validator",
+          "kind": "narrative_audit",
+          "payload": {
+            "coverage": "Bounded EN/TR explicit numeric/calculation/tool-attribution patterns; incomplete. No findings is not proof.",
+            "findings": [],
+            "proof_basis": "cf66c48dbe7f7a74a19ad1fe58ee626ed65ce54f10304c0272d1c2350f89963a",
+            "raw_text_verified": false,
+            "schema": "rea.narrative/1",
+            "source_role": "analyst",
+            "status": "unchecked_free_text",
+            "target_source": 29
+          },
+          "parents": [
+            29,
+            39,
+            41,
+            43,
+            63,
+            65
+          ],
+          "timestamp_ns": 14574314247659,
+          "thread_id": 230142
+        },
+        {
+          "id": 70,
+          "agent": "narrative-validator",
+          "kind": "narrative_audit",
+          "payload": {
+            "coverage": "Bounded EN/TR explicit numeric/calculation/tool-attribution patterns; incomplete. No findings is not proof.",
+            "findings": [],
+            "proof_basis": "cf66c48dbe7f7a74a19ad1fe58ee626ed65ce54f10304c0272d1c2350f89963a",
+            "raw_text_verified": false,
+            "schema": "rea.narrative/1",
+            "source_role": "critic",
+            "status": "unchecked_free_text",
+            "target_source": 52
+          },
+          "parents": [
+            52,
+            39,
+            41,
+            43,
+            63,
+            65
+          ],
+          "timestamp_ns": 14574422435840,
+          "thread_id": 230142
+        },
+        {
+          "id": 71,
+          "agent": "narrative-validator",
+          "kind": "narrative_audit",
+          "payload": {
+            "coverage": "Bounded EN/TR explicit numeric/calculation/tool-attribution patterns; incomplete. No findings is not proof.",
+            "findings": [],
+            "proof_basis": "cf66c48dbe7f7a74a19ad1fe58ee626ed65ce54f10304c0272d1c2350f89963a",
+            "raw_text_verified": false,
+            "schema": "rea.narrative/1",
+            "source_role": "analyst-review",
+            "status": "unchecked_free_text",
+            "target_source": 57
+          },
+          "parents": [
+            57,
+            39,
+            41,
+            43,
+            63,
+            65
+          ],
+          "timestamp_ns": 14574480056622,
+          "thread_id": 230142
+        },
+        {
+          "id": 81,
+          "agent": "narrative-validator",
+          "kind": "narrative_audit",
+          "payload": {
+            "coverage": "Bounded EN/TR explicit numeric/calculation/tool-attribution patterns; incomplete. No findings is not proof.",
+            "findings": [],
+            "proof_basis": "cf66c48dbe7f7a74a19ad1fe58ee626ed65ce54f10304c0272d1c2350f89963a",
+            "raw_text_verified": false,
+            "schema": "rea.narrative/1",
+            "source_role": "critic",
+            "status": "unchecked_free_text",
+            "target_source": 76
+          },
+          "parents": [
+            76,
+            39,
+            41,
+            43,
+            63,
+            65,
+            79
+          ],
+          "timestamp_ns": 14619418205287,
+          "thread_id": 230142
+        }
+      ],
+      "counts": {
+        "model": 6,
+        "tool": 1,
+        "decoder": 6
+      },
+      "raw_critic": {
+        "actions": [],
+        "assessment": "sufficient",
+        "claims": [
+          {
+            "abi": "sysv_amd64_int32_1arg",
+            "arguments": [
+              3
+            ],
+            "evidence_refs": [
+              43,
+              63,
+              65
+            ],
+            "expected_return": 18,
+            "kind": "function_return",
+            "procedure": "checksum"
+          }
+        ],
+        "evidence_refs": [
+          34,
+          39,
+          43,
+          52,
+          57,
+          63,
+          65,
+          67
+        ],
+        "hypotheses": [
+          "The 'checksum' function performs a summation of the input 'x' and the loop index 'i' over four iterations."
+        ],
+        "rationale": "The 'checksum' function iterates four times (i=0 to 3), summing 'i + x' into a variable 's'. For input x=3, the sum is (0+3)+(1+3)+(2+3)+(3+3) = 3+4+5+6 = 18. Previous analysis incorrectly claimed 15; machine-code evaluation (ID 39, 43, 63, 65) confirms 18."
+      },
+      "repeated_resume_unchanged": true,
+      "target_sha256": "8713047f9188cd0de41a24cb6b9f76d8bb6a47d985e67857b688678453b92885",
+      "ghidra_evidence": [
+        34
+      ],
+      "snapshot": {
+        "run_id": "31e26c939e5e401ab11a7f9fd8007c21",
+        "target": "8713047f9188cd0de41a24cb6b9f76d8bb6a47d985e67857b688678453b92885",
+        "config": "e7a3562bce8b42bbb98824c80641039961dbc0becc9d612574864329894adaa5",
+        "state": "completed",
+        "consumed": "{\"active_ms\":1800000,\"attempts\":18,\"cost_micros\":0,\"model_calls\":6,\"tokens\":208896}",
+        "tables": {
+          "evidence": {
+            "count": 91,
+            "sha256": "f1c8cf0627b036d8d828005652b1d367cebb4a50d900a752915b7c0f1940c1f6"
+          },
+          "durable_tasks": {
+            "count": 18,
+            "sha256": "a25a8115138aa7dea8885ebdf6911eeaae332a7a17b040c2dd06478e534bb20a"
+          },
+          "durable_attempts": {
+            "count": 18,
+            "sha256": "2310a2343fb1756a8fb09f70d0eb07d9ad1927242f40b79891ee86b91190e952"
+          },
+          "durable_checkpoints": {
+            "count": 36,
+            "sha256": "8fee384ea13be1dd9904d206074ec7c4d5252a66c3fcbc939c27c20ac920d823"
+          },
+          "durable_imports": {
+            "count": 0,
+            "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+          }
+        }
+      },
+      "admissions": [
+        {
+          "key": "claim-review-admission/52",
+          "value": {
+            "eligible": true,
+            "issues": [
+              39,
+              67
+            ],
+            "required_refs": [
+              52,
+              39,
+              67
+            ]
+          }
+        }
+      ],
+      "goal_verified": false,
+      "model_failures": [
+        {
+          "id": 73,
+          "agent": "critic",
+          "kind": "model_failure",
+          "payload": {
+            "error_type": "DecisionRejected",
+            "policy": "retain deterministic evidence; at most one validated regeneration",
+            "reason": "missing_required_causal_refs",
+            "rejected_response": {
+              "call": 5,
+              "elapsed": 10.626,
+              "model": "gemma4-12b",
+              "queue_seconds": 0.055,
+              "server_timing": {},
+              "transport": {
+                "authentication": "local_no_credentials",
+                "input_context_budget": 16384,
+                "model": "gemma4-12b",
+                "origin": "http://127.0.0.1:1234",
+                "output_token_limit": 1024,
+                "provider": "lmstudio",
+                "reasoning_requested": "off",
+                "transport": "/v1/chat/completions"
+              },
+              "transport_retries": 0,
+              "usage": {
+                "completion_tokens": 296,
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                },
+                "prompt_tokens": 2764,
+                "total_tokens": 3060
+              },
+              "value": {
+                "actions": [],
+                "assessment": "sufficient",
+                "claims": [
+                  {
+                    "abi": "sysv_amd64_int32_1arg",
+                    "arguments": [
+                      3
+                    ],
+                    "evidence_refs": [
+                      43,
+                      63,
+                      65
+                    ],
+                    "expected_return": 18,
+                    "kind": "function_return",
+                    "procedure": "checksum"
+                  }
+                ],
+                "evidence_refs": [
+                  34,
+                  39,
+                  43,
+                  63,
+                  65,
+                  67
+                ],
+                "hypotheses": [
+                  "The function performs a summation of the input 'x' and the loop index 'i' over four iterations."
+                ],
+                "rationale": "The 'checksum' function iterates four times (i=0 to 3), accumulating the sum of 'i + x'. For an input of 3, the calculation is (0+3) + (1+3) + (2+3) + (3+3) = 3 + 4 + 5 + 6 = 18. Previous claims of 15 were refuted by machine-code evaluation."
+              }
+            },
+            "repair_attempt": 0,
+            "repairable": true,
+            "retryable_transport_failure": false,
+            "role": "critic"
+          },
+          "parents": [
+            72
+          ],
+          "timestamp_ns": 14585642703466,
+          "thread_id": 230142
+        }
+      ],
+      "native_cleanup": [
+        {
+          "confirmed": true,
+          "pids": [
+            230455
+          ]
+        }
+      ]
+    }
+  ],
+  "tests_scope": "25 new narrative methods plus one Qt offscreen regression; full 54-suite Linux package. Real source-known ELF/objdump, scripted decision recovery, actual model/Ghidra flows separately labelled.",
+  "operator_admission": "Final Ghidra integration profiles constrain initial planner/analyst allowed_actions; model responses and actions are not rewritten. Not an autonomous engine-routing benchmark.",
+  "alternative": {
+    "run_id": "821fb6131b0245c7a8902a4bc0cd19ad",
+    "model": {
+      "provider": "lmstudio",
+      "model": "dolphin3.0-llama3.1-8b",
+      "origin": "http://127.0.0.1:1234",
+      "transport": "/v1/chat/completions",
+      "authentication": "local_no_credentials",
+      "reasoning_requested": "off",
+      "output_token_limit": 1024,
+      "input_context_budget": 16384
+    },
+    "raw_model": {
+      "rationale": "The 'checksum' function was decompiled as a loop summing 'i + x' for i=0..3, which would yield 15 for input 3. However, independent machine-code evaluation (IDs 39, 41, 43) consistently refuted this, returning 18. This indicates a decompiler inaccuracy regarding the loop boundary or accumulation logic.",
+      "evidence_refs": [
+        25,
+        27
+      ],
+      "hypotheses": [
+        "The decompiler incorrectly interpreted the loop boundary or the accumulation expression."
+      ],
+      "actions": [],
+      "assessment": "sufficient"
+    },
+    "narrative": {
+      "schema": "rea.narrative/1",
+      "text": "checksum(3): sınırlı bağımsız statik sonuç 18. Kanıt: #25.\nÇürütülen model değerleri: 15.\nModel açıklamasında sayı/hesap çelişkisi saptandı; ana açıklama bağımsız sonuçları kullanır.\nAnaliz motoruna kusur atfı bağımsız nedensel kanıtla desteklenmiyor; hata nedeni belirlenmiş sayılmaz.\nKapsam: beyan edilen ABI ve tekil girdiler; genel eşdeğerlik veya serbest metin doğrulaması değildir.",
+      "facts": [
+        {
+          "abi": "sysv_amd64_int32_1arg",
+          "entry_address": "0x401106",
+          "arguments": [
+            3
+          ],
+          "procedures": [
+            "checksum"
+          ],
+          "proof_ids": [
+            25
+          ],
+          "refuted_values": [
+            15
+          ],
+          "value": 18,
+          "identity": [
+            "d767fcf5b9c8f80fdf64dbd694812405614335ba376aed90c490e68a4e4a8869",
+            "204cde35b326790687e09e2d5dc6cb1f304455fce9277f98fd912cb2108f84a0"
+          ]
+        }
+      ],
+      "verifier_conflicts": [],
+      "audit_refs": [
+        27,
+        31
+      ],
+      "issue_refs": [
+        27,
+        31
+      ],
+      "raw_model_notes_verified": false,
+      "approved_text_origin": "deterministic evidence-only templates",
+      "escalation": {
+        "needed": true,
+        "reason": "Final model narrative remains inconsistent/unsupported",
+        "current_model": {
+          "provider": "lmstudio",
+          "model": "dolphin3.0-llama3.1-8b",
+          "origin": "http://127.0.0.1:1234",
+          "transport": "/v1/chat/completions",
+          "authentication": "local_no_credentials",
+          "reasoning_requested": "off",
+          "output_token_limit": 1024,
+          "input_context_budget": 16384
+        },
+        "executed": false,
+        "policy": "Use another explicitly configured local model or consented cloud transport in a versioned/new run; never reinterpret OAuth as an API key or change a pinned run identity.",
+        "model_independent": true
+      },
+      "evidence_ref": 33
+    },
+    "operator_selected_trial_executed": true,
+    "automatic_quality_routing": false,
+    "semantic_rewrite_success": false,
+    "inference_calls": 1,
+    "outcome": "Real alternate-local-model response repeated the inconsistent paragraph; numeric/causal guard withheld it and produced correct 18 from independent evidence."
+  },
+  "qwen": {
+    "model": "qwen3.5-9b-abliterated",
+    "status": "blocked_load",
+    "inference_tested": false,
+    "error": "qwen35.rope.dimension_sections has wrong array length; expected 4, got 3",
+    "runtime_changed": false,
+    "model_downloaded": false
+  },
+  "isolation": {
+    "unchanged": true,
+    "changed": [],
+    "entries": 104562
+  },
+  "history": [
+    "Baseline 759/759 passed.",
+    "First full package 780/781: new GUI fixture lacked target/goal; fixture completed, no production validation relaxed.",
+    "781/781 package passed; manual live review then found false numeric detection of first 8 in result 8+9=17. Fixed and regression added.",
+    "Unconstrained final arithmetic run selected radare2; its real result was not counted as Ghidra acceptance. Retained under live-final/.",
+    "Real narrative-report SIGKILL under run d55a7d64fb894ccc9179424e8aed40cd paused safely: review refs [52,39,67,70,71] changed to include later audit #81. Fixed by persisted review/no-review/ineligible admission; no pin bypass or old evidence removal.",
+    "784/784 package and subsequent real recovery passed, but manual review found a correct chained equality falsely interpreted as return 3. Corrected to compare full expressions across the chain; added positive/negative regression.",
+    "Final 785/785 and final three real model/Ghidra/narrative-checkpoint/repeated-resume profiles passed on current code identity.",
+    "Qwen load rejected by existing loader before inference. Existing Dolphin/Llama alternate loaded with TTL; its real bad response was detected, not reported as a successful rewrite."
+  ],
+  "limitations": [
+    "Bounded EN/TR prose patterns, not general NLI. No findings never verifies free text.",
+    "Primary approved text uses deterministic independent-claim templates only; raw rationale/hypotheses retained unverified.",
+    "Single-input declared-ABI independent static facts retain prior ELF/word-semantics coverage limits; no target execution or general equivalence proof.",
+    "Constant arithmetic AST accepts bounded mathematical integers with +,-,*; it is not a general floating-point/overflow/prose semantics proof.",
+    "No automatic model download or quality-driven model router in this slice; escalation signals and operator-selected alternative test only.",
+    "Existing cloud OAuth and transfer policy unchanged; no live cloud/VM/Procmon/KDE session acceptance in this task. GUI verification is offscreen."
+  ],
+  "source_files": [
+    {
+      "path": "app/rea_narrative.py",
+      "sha256": "083f850d158bdec3d417261eaff80a11437356bf9b77e312ce1f5515282d323f"
+    },
+    {
+      "path": "app/rea_llm_orchestration.py",
+      "sha256": "8c138be117fe6c8f1aa0abf1d14b9a244bd3a3652c3c9150f3435adc90589d73"
+    },
+    {
+      "path": "app/rehkc_goal_ui.py",
+      "sha256": "10cdfdf5f35d814edb878d03a2096f8f03ab7d089af85967e286f0b096bfb283"
+    },
+    {
+      "path": "tests/test_narrative.py",
+      "sha256": "1574fab89bf99058e0ca37f3acba6e2b8f61333f1b0a8a087be3fb42ea4d4329"
+    },
+    {
+      "path": "tests/test_goal_ui.py",
+      "sha256": "0ee1b25b7f62a0c533686ba3e3a96d50963526481fcf916a597cc8f50dd3306f"
+    },
+    {
+      "path": "tests/narrative_live.py",
+      "sha256": "35764104674e2b6812e7cb0956a73031a6eb4631975c237373771de93966079f"
+    },
+    {
+      "path": "tests/narrative_quality_live.py",
+      "sha256": "fbdccd9b2b1abb043e5d8c9ab4ff440813879115b54066d6747e00ed1af280d4"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-narrative-consistency/baseline/linux-full.json",
+      "sha256": "219dfa847c49ee499f3ca4064507020e897ebe32144f36fd91bfe269ab963ec3",
+      "bytes": 5133
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-narrative-consistency/regression-first/linux-full.json",
+      "sha256": "f4d2f70a115f860ac78111b104b2ede14ce5a8bc0ebd6e41c0bd0eb261c728db",
+      "bytes": 5225
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-narrative-consistency/final-regression/linux-full.json",
+      "sha256": "946e50f1f8431cd54aa666249bc5c5312617a7006a1527dbe963036222aaee06",
+      "bytes": 5227
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-narrative-consistency/final-regression-2/linux-full.json",
+      "sha256": "b4c3d8acebfbc23a5c93481a38666d55965fdfcce48da0e231a48d8076f2fe60",
+      "bytes": 5226
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-narrative-consistency/final-regression-3/linux-full.json",
+      "sha256": "4089906f32c2f505dc404a260b7db648069194d1ea222ac08600a1124dc752a9",
+      "bytes": 5224
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-narrative-consistency/final-regression-4/linux-full.json",
+      "sha256": "fb99bb114f4ffa8ca8c569cd510957a9229ce8f44b854108503415b6edeed588",
+      "bytes": 5226
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-narrative-consistency/qwen-load.log",
+      "sha256": "12a4bdcacba665cb663e0a664c93e19db614032402234125269cd74e0aabaefe",
+      "bytes": 716
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-narrative-consistency/llama-load.log",
+      "sha256": "c9df938c858f4652052afae0e980a3f885bed32a68c8953472e72c6e55fa60aa",
+      "bytes": 28067
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-narrative-consistency/model-inventory.json",
+      "sha256": "446edb1574be169361abaaa7f9ae03a5439b6cb8aed40fe7e7ba0ced2b665976",
+      "bytes": 36442
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-narrative-consistency/isolation.json",
+      "sha256": "9109d2d5ff74797c083550e232ba450d882051ab31b7ca6a5306a88996f2c938",
+      "bytes": 61
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-narrative-consistency/live-complete/proof.json",
+      "sha256": "72056a88fea03efd7000d2557197934e2e8b2af46879cd0bac6beff8b44a04d3",
+      "bytes": 22880
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-narrative-consistency/live-complete/narrative-proof.json",
+      "sha256": "59ee7ff2a8560b65c36c2c7458dfe797cf65664d062f51490c9b799efd761802",
+      "bytes": 24314
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-narrative-consistency/alternative-final2/report.json",
+      "sha256": "6748bbd0a3141d3100291c2f2281d5ce021f295a231a757b7714362c46d11930",
+      "bytes": 63302
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-narrative-consistency/alternative-final2/state.sqlite",
+      "sha256": "f7826d28867c8736423d14e504a127ca3adf0459f86bb7210740230b8c7c4451",
+      "bytes": 176128
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-narrative-consistency/live-verified/loop/final.json",
+      "sha256": "310a039e26a4137566943288efcba0d0f41b3363025443f63d0a760a9fe2ffe9",
+      "bytes": 187900
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-narrative-consistency/live-verified/loop/state.sqlite",
+      "sha256": "e553879ff6cfccb9dd1eddc06809e240d5e53cca84bf97c28a6a44d1944f2740",
+      "bytes": 385024
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-narrative-consistency/live-final/arithmetic/final.json",
+      "sha256": "d835ea6b4f991632b8cb7e0f38c6ffe55bdcaa447c24a8db9cd3ffa941a5d2d9",
+      "bytes": 154092
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-narrative-consistency/live-complete/arithmetic/state.sqlite",
+      "sha256": "b4eced77017315d1541269f3ab98b3bd0d3606b5193c6ce7002554ccf5fe43db",
+      "bytes": 352256
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-narrative-consistency/live-complete/arithmetic/final.json",
+      "sha256": "1694def0df0fc9d04826cc32da92407506aad368697c65043d2c0b021a1d9d23",
+      "bytes": 149750
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-narrative-consistency/live-complete/arithmetic/model-dispatch.jsonl",
+      "sha256": "17b3701692f6fad440691f08d53c4d37dda6848e3dc2c6e085ac6f7f713afd62",
+      "bytes": 190
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-narrative-consistency/live-complete/arithmetic/tool-dispatch.jsonl",
+      "sha256": "d0a2d80ce345ec40ffc866823fb1eecf732b84fbad0a25bcb5961ae20fc2bab6",
+      "bytes": 60
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-narrative-consistency/live-complete/arithmetic/decoder-dispatch.jsonl",
+      "sha256": "91ab4f01de7869f0a69fbe502da1fbabf3574cface38cd6b99aaea2e2393324d",
+      "bytes": 1460
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-narrative-consistency/live-complete/arithmetic/real-responses.jsonl",
+      "sha256": "63a736db3323a45baf34cd45d3b4226724ba9151f5c862da8f8a7448e387e175",
+      "bytes": 5809
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-narrative-consistency/live-complete/arithmetic/native-cleanup.jsonl",
+      "sha256": "668ed38c9fba55307e886d6933727935f03a3e89df3300f70c403214f0c96006",
+      "bytes": 38
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-narrative-consistency/live-complete/branch/state.sqlite",
+      "sha256": "8cf4f40414c93dbbd7b6311d475d60be41cf304e3a81fa4c34b05d72c8c09340",
+      "bytes": 430080
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-narrative-consistency/live-complete/branch/final.json",
+      "sha256": "8979234b68f664a5c3bb1e91201affe55c5dbf03f076136889832fdd803a0054",
+      "bytes": 208388
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-narrative-consistency/live-complete/branch/model-dispatch.jsonl",
+      "sha256": "3454bd3a9e963088ef2f0eb2649a2d959c0c66ef7e27d1e5a0b8a5cf317343bd",
+      "bytes": 190
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-narrative-consistency/live-complete/branch/tool-dispatch.jsonl",
+      "sha256": "e7cdb5ca32994bb0d3369dd90f8048caa03261d800603f928fdedaa4fbeabef2",
+      "bytes": 59
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-narrative-consistency/live-complete/branch/decoder-dispatch.jsonl",
+      "sha256": "eb86dc48e180cf719a4114f665ea5c4ef2320d5c4201ae1944531b91165afefd",
+      "bytes": 2880
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-narrative-consistency/live-complete/branch/real-responses.jsonl",
+      "sha256": "3f5f876a450deb8a8e3822abd20cc57fbf9589a882d3603db67ad53eb80e0058",
+      "bytes": 6933
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-narrative-consistency/live-complete/branch/native-cleanup.jsonl",
+      "sha256": "a02b83a1e3d4f11acd1a64fc4d7a9b4e68000732c5fc3fa0d84151bd1c6c1693",
+      "bytes": 38
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-narrative-consistency/live-complete/loop/state.sqlite",
+      "sha256": "f7e6c690b4e5469a28ba59549508c56a46944daa8ea75ff6c9e1a2ed4e2e5c62",
+      "bytes": 401408
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-narrative-consistency/live-complete/loop/final.json",
+      "sha256": "42ec3e2b8eb39904185234b266bdda8bc6a25579c9064594cfae9aaa4858df34",
+      "bytes": 202178
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-narrative-consistency/live-complete/loop/model-dispatch.jsonl",
+      "sha256": "c8f9c3279319f8974fd22586fb3e7809790fb81edb0df26e9f62067d92c8a549",
+      "bytes": 225
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-narrative-consistency/live-complete/loop/tool-dispatch.jsonl",
+      "sha256": "2b8cde777da3a7a72d013cfded3a13147b5560dc03b44c9fcd7c03d33f786624",
+      "bytes": 59
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-narrative-consistency/live-complete/loop/decoder-dispatch.jsonl",
+      "sha256": "709133d2486a1e5ee17f5c47b700bd9c99e54dc4f35c9c287247ab7ca203e4f7",
+      "bytes": 1692
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-narrative-consistency/live-complete/loop/real-responses.jsonl",
+      "sha256": "1ff68735a6a1fc95e6d65e1cf496b4216874e83567c9c9d82e7b3ebd72ff0fc1",
+      "bytes": 7482
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-narrative-consistency/live-complete/loop/native-cleanup.jsonl",
+      "sha256": "3be6c8c6a1e2efe21b48ce60e20faea7578c3e2d423fcdfbe33c704ad8d0881c",
+      "bytes": 38
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-narrative-consistency/live-complete/loop/before-cut.json",
+      "sha256": "a38f2683736f0405c581f778eea7f6f8d33e318b9febe37d7c13be1aa85ff482",
+      "bytes": 275970
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-narrative-consistency/live-complete/loop/ready.json",
+      "sha256": "86eb479b902a4cc5dc9ffa046d1d334a94190a71b9129ea9e2160325d8b4c773",
+      "bytes": 67
+    }
+  ]
+}

@@ -1,0 +1,575 @@
+{
+  "schema": "ankare.dynamic-context-live-evidence/1",
+  "branch": "feat/local-orchestration-core",
+  "head": "4a328ed3abd1a49fd5c03f324f2c56db99127048",
+  "acceptance": {
+    "run": "e3b90957fc9243039a5f1247e17983e0",
+    "response_id": "resp_62ffd4a5b08bc1faa0f028700e57b285f7f83e56d3f95431",
+    "terminal_event": "response.completed",
+    "model": "gemma4-12b",
+    "instance_api_id": "gemma4-12b",
+    "response_model_instance_id": null,
+    "selected_profile_sha256": "6d347fb9a2faa4899011b1bae1831422dabcf422fa54d45a435b4f65e1c5bd7c",
+    "elapsed_seconds": 27.493,
+    "actual_provider_usage": {
+      "input_tokens": 3424,
+      "input_tokens_details": {
+        "cached_tokens": 0
+      },
+      "output_tokens": 824,
+      "output_tokens_details": {
+        "reasoning_tokens": 824
+      },
+      "total_tokens": 4248
+    },
+    "reservation": {
+      "active_ms": 480000,
+      "attempts": 4,
+      "cost_micros": 0,
+      "model_calls": 1,
+      "tokens": 40960
+    },
+    "context": {
+      "budget": {
+        "accounting": "conservative serialized UTF-8 bytes; not exact tokens",
+        "adapter_sha256": "a03ad8883a78be8a789409adbc182a5616a72560fe91483b6e25cfda89ed00ab",
+        "client_context": 16384,
+        "declared_max_context": 262144,
+        "input_limit": 11776,
+        "loaded_context": 47360,
+        "output_reservation": 4096,
+        "reasoning_savings": 0,
+        "safety_bytes": 512
+      },
+      "evidence": [
+        {
+          "excerpt": {
+            "end": 199,
+            "projector": "LlmAnalysis.snapshot/1",
+            "sha256": "313a896c5d181ab1a917d2c1034ba56e619b79b69a54d3662169a3a061f4334e",
+            "start": 0,
+            "truncated": false
+          },
+          "id": 2,
+          "mandatory": true,
+          "parents": [],
+          "reasons": [
+            "mandatory_or_dependency",
+            "task_function_or_address",
+            "task_arguments"
+          ],
+          "score": 10280,
+          "source_sha256": "c7aed140d06a11b7c821df6e181a8f09e0b99533ef1f428945de4a35e6026e57"
+        },
+        {
+          "excerpt": {
+            "end": 345,
+            "projector": "LlmAnalysis.snapshot/1",
+            "sha256": "f3efdde3937a7dc97fdfaa2698bf2d83c5f873146c4645a739a9fb863a60ca7b",
+            "start": 0,
+            "truncated": false
+          },
+          "id": 1,
+          "mandatory": true,
+          "parents": [],
+          "reasons": [
+            "mandatory_or_dependency",
+            "task_function_or_address",
+            "task_arguments"
+          ],
+          "score": 10280,
+          "source_sha256": "250e684075891a687e5236acafa6d43f88c8ca47135841fb8e71e4c123577cbd"
+        },
+        {
+          "excerpt": {
+            "end": 253,
+            "projector": "LlmAnalysis.snapshot/1",
+            "sha256": "9cf4a172e57576961ddba3ad9ee01307200a6a9d86b3be35a05bfa03351e8a79",
+            "start": 0,
+            "truncated": false
+          },
+          "id": 6,
+          "mandatory": true,
+          "parents": [
+            2,
+            1
+          ],
+          "reasons": [
+            "mandatory_or_dependency",
+            "task_function_or_address",
+            "task_dependency",
+            "direct_observation"
+          ],
+          "score": 10270,
+          "source_sha256": "0ca64a14e2191f1226a1c6770433f5293f72c7e80cb1155fffab6ede2bb34e18"
+        },
+        {
+          "excerpt": {
+            "end": 193,
+            "projector": "LlmAnalysis.snapshot/1",
+            "sha256": "8b0a9d0ad638dae1e3cffec3e05ceec16877347650f8d9ccd49aa656ae7dfca5",
+            "start": 0,
+            "truncated": false
+          },
+          "id": 8,
+          "mandatory": false,
+          "parents": [
+            2,
+            5,
+            6,
+            7
+          ],
+          "reasons": [
+            "task_dependency"
+          ],
+          "score": 40,
+          "source_sha256": "bc5580185506464f09d25a074b18fae041efb6589af6f03f078c1ed7a2eedb42"
+        },
+        {
+          "excerpt": {
+            "end": 82,
+            "projector": "LlmAnalysis.snapshot/1",
+            "sha256": "978e1a14357ad788feefbe3c5f87eaefa05bc68c47909c8c73a57d657102ccb5",
+            "start": 0,
+            "truncated": false
+          },
+          "id": 10,
+          "mandatory": false,
+          "parents": [],
+          "reasons": [
+            "bounded_recent_context"
+          ],
+          "score": 0,
+          "source_sha256": "634bff9d172d8553822ee983fbc923d8eb9c58f5e72d024274839c3d06f12901"
+        },
+        {
+          "excerpt": {
+            "end": 27,
+            "projector": "LlmAnalysis.snapshot/1",
+            "sha256": "11232c1a499b9f61cca7298dd81a6a9067f9e4a338cc7ff3fc955050290a1454",
+            "start": 0,
+            "truncated": false
+          },
+          "id": 9,
+          "mandatory": false,
+          "parents": [],
+          "reasons": [
+            "bounded_recent_context"
+          ],
+          "score": 0,
+          "source_sha256": "43a4a27b885f7f9f29702ff8639a236d727205c25cf156082c43f06c40f54efb"
+        },
+        {
+          "excerpt": {
+            "end": 27,
+            "projector": "LlmAnalysis.snapshot/1",
+            "sha256": "3b144015b4601de267fa27ec8bbb2df36f9bd40beb2d45720de4e5f97e4e6359",
+            "start": 0,
+            "truncated": false
+          },
+          "id": 7,
+          "mandatory": false,
+          "parents": [],
+          "reasons": [
+            "bounded_recent_context"
+          ],
+          "score": 0,
+          "source_sha256": "43a4a27b885f7f9f29702ff8639a236d727205c25cf156082c43f06c40f54efb"
+        },
+        {
+          "excerpt": {
+            "end": 377,
+            "projector": "LlmAnalysis.snapshot/1",
+            "sha256": "0fe5ae57df4247b928a7f1817b119474535da942ed0af64319ebab3f014327e5",
+            "start": 0,
+            "truncated": false
+          },
+          "id": 3,
+          "mandatory": false,
+          "parents": [],
+          "reasons": [
+            "bounded_recent_context"
+          ],
+          "score": 0,
+          "source_sha256": "8a0c3a9b57a10415e0f2f2c6de15bacd4c1a21861355aa4fda2b5716c18219be"
+        }
+      ],
+      "high_water": 10,
+      "policy": {
+        "algorithm": "relevance-v1",
+        "excerpt_chars": 850,
+        "max_evidence": 24,
+        "safety_bytes": 512,
+        "schema": "rea.context-policy/1"
+      },
+      "reservation": {
+        "model_calls": 1,
+        "source": "existing decision issue checkpoint; not an extra reservation",
+        "tokens": 40960
+      },
+      "role": "analyst",
+      "run": "e3b90957fc9243039a5f1247e17983e0",
+      "schema": "rea.context-manifest/1",
+      "serialized_input_sha256": "0b8eee5d1988264e83767ea5c2bb79178b8af59d6b4a7f6cc11fdf543ac68e65",
+      "target_sha256": "681540b144ed58855313cc40a328fd96e7611861f1f7abb53ef09f905bc4f76a",
+      "task": "decision/analyst/0",
+      "task_contract_sha256": "f27efca5d5c65cc5b96aaf2fabafa2d50c7ece76c6b858c956cae44ee333ee55",
+      "used_input_bytes": 9125,
+      "working_sources": [
+        {
+          "id": 8,
+          "parents": [
+            2,
+            5,
+            6,
+            7
+          ],
+          "source_sha256": "bc5580185506464f09d25a074b18fae041efb6589af6f03f078c1ed7a2eedb42"
+        }
+      ],
+      "working_state": {
+        "completed": [
+          {
+            "evidence_refs": [
+              8
+            ],
+            "spec_sha256": "cf61dff3d31cd258304ee6b2aff7499a28f728c537a2367d4b54b451399d51b2",
+            "task": "stage-000/analysis-tool-0"
+          }
+        ],
+        "conflicts": [],
+        "independent_evidence": false,
+        "next_tasks": [
+          {
+            "spec_sha256": "30da371d85638abbf00f1c07e518794466d2bd17295da7c883363688baa36aaa",
+            "state": "running",
+            "status": "journal_state_not_execution_evidence",
+            "task": "decision/analyst/0"
+          }
+        ],
+        "open_questions": [],
+        "rejected_hypotheses": [],
+        "remaining_budget": {
+          "active_ms": 3120000,
+          "attempts": 6,
+          "cost_micros": 0,
+          "model_calls": 1,
+          "tokens": 65536
+        },
+        "truncated": {
+          "completed": false,
+          "conflicts": false,
+          "next_tasks": false,
+          "open_questions": false,
+          "rejected_hypotheses": false
+        }
+      }
+    },
+    "manifest_sha256": "e239ef65eb8374ec5eafe317ac738398e3aa8404507ee4d759ab9428ac24c0cd",
+    "input_hash": "0b8eee5d1988264e83767ea5c2bb79178b8af59d6b4a7f6cc11fdf543ac68e65",
+    "model_decision": {
+      "actions": [],
+      "assessment": "sufficient",
+      "claims": [
+        {
+          "abi": "sysv_amd64_int32_1arg",
+          "arguments": [
+            4
+          ],
+          "evidence_refs": [
+            6
+          ],
+          "expected_return": 19,
+          "kind": "function_return",
+          "procedure": "transform"
+        }
+      ],
+      "evidence_refs": [
+        6
+      ],
+      "hypotheses": [
+        "The function `transform` implements a linear transformation `y = 3x + 7` on its input."
+      ],
+      "rationale": "The Ghidra decompilation (ID 6) shows the function `transform` calculates `param_1 * 3 + 7`. Given an input of 4, the result is 19."
+    },
+    "finite_coverage": {
+      "contract_sha256": "f27efca5d5c65cc5b96aaf2fabafa2d50c7ece76c6b858c956cae44ee333ee55",
+      "satisfied": true,
+      "missing": [],
+      "functions": [
+        {
+          "arguments": [
+            4
+          ],
+          "procedure": "transform",
+          "proof_refs": [
+            20
+          ],
+          "tool_refs": [
+            6
+          ]
+        }
+      ],
+      "observations": [
+        {
+          "evidence_ref": 6,
+          "action": {
+            "operation": "ghidra_decompile",
+            "procedure": "transform"
+          },
+          "engine": "ghidra"
+        }
+      ],
+      "goal_verified": false,
+      "scope": "Requested function/inputs and explicit engine policy only; no whole-program proof"
+    },
+    "goal_verified": false,
+    "critic_executed": false,
+    "routing_receipt_evidence": 16,
+    "selected_kinds": {
+      "1": "task_contract",
+      "2": "analysis_request",
+      "3": "plan",
+      "6": "tool_result",
+      "7": "task_completed",
+      "8": "operation_receipt",
+      "9": "task_completed",
+      "10": "run_finished"
+    },
+    "native_dispatch": 1,
+    "model_http_posts": 1,
+    "replays": [
+      {
+        "process": 1,
+        "snapshot_equal": true,
+        "connect_syscalls": 0
+      },
+      {
+        "process": 2,
+        "snapshot_equal": true,
+        "connect_syscalls": 0
+      }
+    ],
+    "model_profile_unchanged": true,
+    "older_than_last_10_live_proven": false,
+    "reporting_note": "The original first.json usage field contains provenance due to a driver summary label error. It was preserved; actual usage comes from response.completed and routing receipt, equal above. Driver corrected for future runs; no new inference."
+  },
+  "regression": {
+    "suites": 91,
+    "tests": 1470,
+    "skipped": 2,
+    "failed_suites": [],
+    "source_unchanged": true
+  },
+  "passed": 1468,
+  "preservation": {
+    "total": 1342,
+    "unchanged": 1340,
+    "changed": [
+      "app/rea_context.py",
+      "tests/test_dynamic_context.py"
+    ],
+    "deleted": []
+  },
+  "user_preference": {
+    "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/AGENTS.md",
+    "sha256": "318db78e3815f71a3315ecf657561ae7d25f83d51e103d23fec7f9e3e1bb9f28",
+    "scope": "workspace"
+  },
+  "sources": {
+    "app/rea_context.py": "2c7caf0ca4677b47c49549086c2729d4e176cc9df1a7bfec010109837aaf3dc8",
+    "tests/test_dynamic_context.py": "6b33b56d675c7b702ff3f00a0ab1faf09cb49d362aad9c0f4bcf125df1449a27",
+    "tests/dynamic_context_live.py": "fad409761b54581661141f16da607e7b21e512f6403e780dd5d2009f57da331d",
+    "tests/test_dynamic_context_live.py": "e805c408c34b54bc02b77d97cdb646b025cc90206cf2ff183eb72645f890692d",
+    "docs/ANKARE-DYNAMIC-CONTEXT-LIVE.md": "b30453cf3604e9f68d9c271a02357c4774717655a2fbece381cc350692768912"
+  },
+  "artifacts": {
+    "../ankare-context-live-20261120/final-source-pin.json": "f1e02869f47986fb2e3bb9b55a529790f0dcba95d531a221b309e44c785851a3",
+    "../ankare-context-live-20261120/run_regression.py": "dea0b1598902dc7250955bae24ff8571f5eae930999e915f0c10b353594010f4",
+    "../ankare-context-live-20261120/narrow-context-fixed.log": "c1f8291b13dfb8fd6b615c06d9c8f40eaf323f1c65afc825e49af1a62434b67d",
+    "../ankare-context-live-20261120/openai-models.json": "283d12ba4f86dfa9813c8fbb384e42a37805d3ff751865bda463023d5a8813f5",
+    "../ankare-context-live-20261120/live-console.log": "2c5cc025dee00b39ed339292228838b01bd449666ac521f47ecf9ce4159dc6ac",
+    "../ankare-context-live-20261120/live-driver-at-dispatch.py": "b41bd892f1e5c421b941d32c913e71fe9da7f74f0149be9c558cbc4ae956874b",
+    "../ankare-context-live-20261120/narrow-live-driver-reporting.log": "4e6d45692ed1a035ad0ae66736d0f5aef7dfcf6425438ad113a7ef007707b9f4",
+    "../ankare-context-live-20261120/replay-1-console.log": "2c5cc025dee00b39ed339292228838b01bd449666ac521f47ecf9ce4159dc6ac",
+    "../ankare-context-live-20261120/native-models.json": "5a1b65b3d8182e284cacc145673e0e07832799133b2627e768227f62d21b8b68",
+    "../ankare-context-live-20261120/replay-2-connect.trace": "3ce5b9cb49f3302d1d3c09bfec87598eeaa8a5e38c00db689efdee5fdf60da93",
+    "../ankare-context-live-20261120/live-acceptance-summary.json": "b816cb075f2fc2c4f18266be6ff33cbd657a88f5d5461770460938a81121c56f",
+    "../ankare-context-live-20261120/native-preflight.json": "05e57308aa2fb5eaee5be251a4002f6d0777ed62900c7250c400bca8201ac707",
+    "../ankare-context-live-20261120/replay-1-connect.trace": "dcd98862008830ef78c056735b849d74cf4121ffdb106e09929d7877beea9719",
+    "../ankare-context-live-20261120/frozen-input.json": "fa6faf0c2f0f01ba63a6f93ddabec681cd41aa7436ecbb29ed80a6f67ca472b6",
+    "../ankare-context-live-20261120/postflight.json": "c09cc16a6e6af76af7ae8ecfc334e77cff64deafdb69b2a3c6334697c154a163",
+    "../ankare-context-live-20261120/narrow-live-driver.log": "921b60a7fd52e978fbb551cacd29df2d6708879400278e1fcc70fceeb0c6f8e0",
+    "../ankare-context-live-20261120/replay-2-console.log": "2c5cc025dee00b39ed339292228838b01bd449666ac521f47ecf9ce4159dc6ac",
+    "../ankare-context-live-20261120/protected-before.json": "3f88af0184d12f6606d813f2990d12ded6d4afa8f5c627f9afb7ed30d16e1e52",
+    "../ankare-context-live-20261120/narrow-responses.log": "f0c7e2625dd5d1c316a0f13dc30e5dbcde2cfa8e622936796c25ad173ba4c6ac",
+    "../ankare-context-live-20261120/regression-console.log": "229df7d0bb1d4e9593a6002865d949b5d3ac871d7a0f2a67d159de5f19aaf14b",
+    "../ankare-context-live-20261120/narrow-live-driver-fixed.log": "5e06aee10c2de1bbaffa08b672161cea21c41f0e74ea969d8c75841a0bf072e2",
+    "../ankare-context-live-20261120/narrow-live-driver-integration.log": "13298dcaea7fd516c6fb44fc8b19f609f37ac4f8ca14b5c39d67fa310e7669b3",
+    "../ankare-context-live-20261120/narrow-context.log": "262cfb11e87944592211336abb340033eb328fd976cd0b9a32f6b31c10e2993c",
+    "../ankare-context-live-20261120/preflight.json": "8474729537a5df4737f5c2431f99a2232c47516abbd44dec55a16a72edd8c719",
+    "../ankare-context-live-20261120/final-regression/windows_services.log": "ca06f8a2a1552c55d6aaa813864a43e3af4f05155124da376792d98ada9cab6b",
+    "../ankare-context-live-20261120/final-regression/windows_w4d.log": "f30d010c0822f8e179b3a8911294020a5abd4b3751001cab66864ada6397acb2",
+    "../ankare-context-live-20261120/final-regression/windows_management.log": "6bbebe1ad96eb5f292fac5606d8de50501b1719be4d19fd361a70738944d7e7c",
+    "../ankare-context-live-20261120/final-regression/windows_x64dbg.log": "d0f4cb4453a92a69d5dd26c24dffc24abb841b09c300bd1df43f899fc1976ff5",
+    "../ankare-context-live-20261120/final-regression/static_inspection.log": "db5fe92c6a039b5dd6de26fa9e26fa7078742aa0e500d2120568df9223dc7d50",
+    "../ankare-context-live-20261120/final-regression/results.json": "486d2850b201c70a0a88df72395914bdc268b6d57f14a0a12c112e4f817eae51",
+    "../ankare-context-live-20261120/final-regression/local_build.log": "d70df7d8f760863ca42dd401107dd10598056cc43dd06c9d7a7b6be55b7ec295",
+    "../ankare-context-live-20261120/final-regression/windows_frida.log": "ea5991aa76d511a2f19fb61d1e58da4a9ba6d392324a9040bea114bdaf8c2792",
+    "../ankare-context-live-20261120/final-regression/tool_environment.log": "53b77ed73b881186e0f76e3a51bce55b2d9b1423f4fc18759eb12e7a5b519b65",
+    "../ankare-context-live-20261120/final-regression/reference_state.log": "40ca486838d221c325895202ea121c5971fc2f6911a6dac3a4c81e3511c0952a",
+    "../ankare-context-live-20261120/final-regression/native_roles.log": "ebdd7797445ad6c4095d2650eefd1880e019056a76520bc7438f0ebb8957158c",
+    "../ankare-context-live-20261120/final-regression/windows_procmon.log": "fa5d3dcd9fb47c1ba854ccc1c710f96de5fc5d5537bcfd4abb196183dbac35cb",
+    "../ankare-context-live-20261120/final-regression/task_contract.log": "ff3318b5cbf562a30b5271b89056b1fcfca2ade66f0af9044b6afc11c26af7e7",
+    "../ankare-context-live-20261120/final-regression/direct_oauth.log": "6ce4e4049155908ce45346d16cc05971ea8ff1cee7165e3de3f0836064c57c53",
+    "../ankare-context-live-20261120/final-regression/decision_repair.log": "0e5f209291a1ada5334d35ae59526573a4ecd00fd63af65ca850621114bd0591",
+    "../ankare-context-live-20261120/final-regression/cleanup_runtime.log": "57e7af0423c2f8e7810fcc69441d12782f6240c1b2a1cfd9fef7a763926dfc14",
+    "../ankare-context-live-20261120/final-regression/durable_tasks.log": "57a68b679bdfc2557831fa3122f907c742be724f53e3a1b3492b93e037fa97f6",
+    "../ankare-context-live-20261120/final-regression/native_phase4.log": "cad4b5a6c7a3ead5c109e2d6fde865e8a8e6bb34d6d5fec7c4bd9f3be355982d",
+    "../ankare-context-live-20261120/final-regression/windows_broker.log": "baf49b59538192f3e136ca0404cac516ecb8dd2fe5ba1416604056f3080fa49c",
+    "../ankare-context-live-20261120/final-regression/critic_followup.log": "eb95bba7404ce6febe10e582188c9e6c3dc54b195e8d374ac334d0a59fd68d9f",
+    "../ankare-context-live-20261120/final-regression/routing_ui.log": "800aaf06a243b9ae5f60115c1c4d2909e9d9646ca10e390a6225c8af46f16b00",
+    "../ankare-context-live-20261120/final-regression/dynamic_context_live.log": "97b2f5a9d8feeedf564629023bd23afe8368f887dac126643c706d8bc935d90e",
+    "../ankare-context-live-20261120/final-regression/inflight_observation.log": "698d16d7b93c4bd9707d3cfacda6fb1e0fea99ed0cda6e69bedc42772940540a",
+    "../ankare-context-live-20261120/final-regression/windows_x64dbg_watchpoint.log": "34a82a30511a2175a5286cff0751874e9220ce5fb08cab87b09cc04e220f6b31",
+    "../ankare-context-live-20261120/final-regression/windows_package.log": "feabb4add9e2ca3374e538560634d1ec97dc4f4ce89aab12f3d726e36ea9b2f6",
+    "../ankare-context-live-20261120/final-regression/analysis_progress.log": "060292909e475d464956e4b0d40126a213c262c360a09c976d2024c46d3422b6",
+    "../ankare-context-live-20261120/final-regression/windows_procmon_lifecycle.log": "ac829fa8c62c5b4e79e507f3f14a4bd1330a7490df26ceefc632bc1af8228461",
+    "../ankare-context-live-20261120/final-regression/sandbox.log": "75f35c64ec74616288db66d9f27c2a5be2905248cbd32f21ae3c1aa73c03ff01",
+    "../ankare-context-live-20261120/final-regression/sdk_budget.log": "4ed91f6cc14bc0ce5bcc3516f8237958c4fe39f4f5417417cf18d8e21baf6551",
+    "../ankare-context-live-20261120/final-regression/windows_x64dbg_advanced.log": "9ce01e6bd96cf0c77c4bb986771d797cd66ad2d1863cf1963cb71c905c3d3ff3",
+    "../ankare-context-live-20261120/final-regression/lab_recovery.log": "0f71ebe32f701a8ff19445333c23a5c662597111f609821d8a9c6a17e2186c37",
+    "../ankare-context-live-20261120/final-regression/narrative_attribution.log": "3d453f7ecd962bb36560d335f8e8aa50dfc204a3d5e32f037d45a70cddcf84ea",
+    "../ankare-context-live-20261120/final-regression/windows_ida.log": "212d82d8a9b8795c19914ad3a93699c447cb898023841ea39b0ffaf97954f59a",
+    "../ankare-context-live-20261120/final-regression/task_contract_recovery.log": "a59b001c503597d87127fbb767d3df1864249a1f4f5490ec3cdac6b3d0349c17",
+    "../ankare-context-live-20261120/final-regression/windows_tshark.log": "c3c1fcd01b5cb541bf5c929d0ebf7079860e1fc33c2db1e7d1c7291d1289850f",
+    "../ankare-context-live-20261120/final-regression/task_form.log": "f5c554b08dc7e0ec3182025a32c0d80d02154bd328e40ae8f6ecb899be41a644",
+    "../ankare-context-live-20261120/final-regression/reference_analysis.log": "79e20038f412da82d0f7fe951701d3d01bfa829cf97b995b66b0bfaf09caf57b",
+    "../ankare-context-live-20261120/final-regression/analysis_sessions.log": "d52c7fa3723ec14addfc24b329c1f352f73b8574ddb23f7f683a315b9dd9a54b",
+    "../ankare-context-live-20261120/final-regression/role_inflight_recovery.log": "a3c1973c252401090ba52bfaa24637cdee4ce29c3d857a879160401e3521b77a",
+    "../ankare-context-live-20261120/final-regression/native_v2_live.log": "73a15557230fd4c9d1cd2d69d119b7cec9cb64ed7a7d62da970c11e0fb769196",
+    "../ankare-context-live-20261120/final-regression/goal_ui.log": "395c23e373411c4ad37976750247165d0e77b9f66c61b3d6555b772a2be0177f",
+    "../ankare-context-live-20261120/final-regression/critic_closure.log": "3bb69fd64d2aa48d47b1749320055106adb734ebdf03d3404528cc44c1667b31",
+    "../ankare-context-live-20261120/final-regression/wire_schema.log": "670a39115e7523a8984e4842e16547cb2094b03fad392b037b4b9dc8b2656e62",
+    "../ankare-context-live-20261120/final-regression/managed_tools.log": "bed49f2fb66b23f6bb85e96c718abdb5d8abec49b28a073980ec1121d1eb4925",
+    "../ankare-context-live-20261120/final-regression/lab_platform.log": "088229612360397d3c7626167a9e9838fa6e193bd14a0bc438aa258a034f9b51",
+    "../ankare-context-live-20261120/final-regression/model_capabilities.log": "20cf8e9005184f1362d2628d9c675a59c27dedd81ba319e4f1ff30c5b2e4e418",
+    "../ankare-context-live-20261120/final-regression/mcp_timeouts.log": "c17b18b92f041f0cfa23d6870d23d88755f6100b4d4d9aed2872cc0a59930881",
+    "../ankare-context-live-20261120/final-regression/task_contract_ui.log": "326ec1006fe0860424d6c3dd6d4f2871650ccd52eebfa260203b375b11336066",
+    "../ankare-context-live-20261120/final-regression/durable_engine_proof.log": "f8f7b0ac7f2b53ac4e96000f166430c488f2c37e059ad5502b09d60f29d363b8",
+    "../ankare-context-live-20261120/final-regression/negative_receipts.log": "fb34327a0771dcd252b33557d3f89a522e611e30fa6ba687c59edcb0988c3a11",
+    "../ankare-context-live-20261120/final-regression/lab_ssh.log": "f2e92f6f11b9465ed8fc8112334f943f0c86cf5997be8dac04bfe6c227fc42a3",
+    "../ankare-context-live-20261120/final-regression/sdk_public.log": "0963cee7375d41649ca9322f8eb94b0943071686408439872127231fdb13b203",
+    "../ankare-context-live-20261120/final-regression/staged_analysis.log": "68e5123697c00e24955c71f3385d5d1d7d0a8228ceb5683cbb987ea56d4eb1e4",
+    "../ankare-context-live-20261120/final-regression/local_responses.log": "25c344bcaf58b76faf4d76ff02836bb2a6271150264f536fd322a0cebde52b92",
+    "../ankare-context-live-20261120/final-regression/orchestration.log": "a2cd2a268075b6cfa3f022be3bdba85986bcb0956cd49c848fc2c625fd2847c5",
+    "../ankare-context-live-20261120/final-regression/function_picker.log": "df022649b6da8c2de038a0a2ce2144acc5e7a5328075f34b74f83e08a5a7b244",
+    "../ankare-context-live-20261120/final-regression/assurances.log": "a020f0c7709fa49820242e1e7784b6df12fce6b5029206675b26bc6b29836279",
+    "../ankare-context-live-20261120/final-regression/saved_code.log": "7b703b16a4722ac6e212bb7c41e0e74740ce3c3aceac4fec43e2de2cd8fe1267",
+    "../ankare-context-live-20261120/final-regression/role_panel.log": "3aff26a03da96f87ed3024eec0a091df9527f7afdb1cbf9b543de99f411e4978",
+    "../ankare-context-live-20261120/final-regression/sdk_reasoning.log": "42de24b425d4e01398ef84b02c534f73834ca52671be404118bf97b02080eafd",
+    "../ankare-context-live-20261120/final-regression/native_planner_prompt.log": "ba8dd02bb7437942124041e01665b154f224dfbcb0a07cdebc0a6802f7ac9c74",
+    "../ankare-context-live-20261120/final-regression/lab_registry.log": "d5b7036bbe23fe70d9478fd0fdcfe83ae4a268ef56cfc06a95c1c08d0049033a",
+    "../ankare-context-live-20261120/final-regression/lab_worker.log": "f17882196a51c7b8159901ae73f80a9a186f23179d41c7ad9077df819e957f6c",
+    "../ankare-context-live-20261120/final-regression/semantic_hybrid.log": "7dedc2ca5940d13ea02ce978640ec2e6f344797d42dd2a00ab2dfe1776c33623",
+    "../ankare-context-live-20261120/final-regression/summary.json": "7604dad6cd990d310162b53f5e42bc3201d0dfae03e5f2aed6fcffc291fdbdf3",
+    "../ankare-context-live-20261120/final-regression/decision_routing.log": "53c2e8f89804e80493eef1dee563e17a6ec95a42d193a34e28521e795c33de6e",
+    "../ankare-context-live-20261120/final-regression/system_dependencies.log": "d7d8a51afce3102e816f9ccd6da4cb5f41585e16e968da0ab52f242196500a26",
+    "../ankare-context-live-20261120/final-regression/model_evaluation_ui.log": "31266da30d332be9793f551b6648c76ff2bb7a3e57d23d970aef574e045ffb37",
+    "../ankare-context-live-20261120/final-regression/dynamic_context.log": "fbd9201197382798e4c46b0878419197ddbc89259236d5f29ab16b8036f467eb",
+    "../ankare-context-live-20261120/final-regression/role_models.log": "7cedd2bbf5dfadfdcd527f77aefcfac8eb8a4b2d4e698c27d7cf38f2aa389b5c",
+    "../ankare-context-live-20261120/final-regression/task_contract_live_driver.log": "652295db86ebe4e3670afbf60170669e03593244866d0e1d2c30987c8d7a249e",
+    "../ankare-context-live-20261120/final-regression/reference_ui.log": "7e3dea6436c8fcb4bd3197a16011ba4e405595529c5d8a1af0d74e222f4e73d7",
+    "../ankare-context-live-20261120/final-regression/platform_imports.log": "557dec0c6553b01d3ce9c6d8156cbb00ac828efa8745c48799e8352ce0c09b22",
+    "../ankare-context-live-20261120/final-regression/codex_boundary.log": "451a0775b11104562f21bab6cd0e6df184fe204fc44439cde7f429341d1d1538",
+    "../ankare-context-live-20261120/final-regression/claim_validation.log": "6a5b4eabd45f51f3ce8545a2842da3102f977d339c70832649d0c698fbe65105",
+    "../ankare-context-live-20261120/final-regression/narrative.log": "75d7e0600f295c4ac3c3b3ea469f799765fae11ef9407c3abb40de5d869653fb",
+    "../ankare-context-live-20261120/final-regression/quality_routing.log": "6c2bbbaf959ff7e43c87277aa980231e6fe0ef6d5b93ba5c429f081c91bf25cd",
+    "../ankare-context-live-20261120/final-regression/model_completion.log": "20ead410a5913d9da0e3b3c63c9eb2fca0ec5d02486df57cf46e77388eec0f89",
+    "../ankare-context-live-20261120/final-regression/sqlite_readiness.log": "0bbdda42dd98336ee13bb205017d83625382dfc19b1f7a12222fdde926df977f",
+    "../ankare-context-live-20261120/final-regression/windows_platform.log": "c8904f75939074499eaa0d8a5add9f1fd5007a4e4e5e75cc9b1ce324d8f4b69c",
+    "../ankare-context-live-20261120/final-regression/lab_execution.log": "e2bbf767b1f124484c037a77524fbecb32c02788d6e752b6a15aef00cb66d4b7",
+    "../ankare-context-live-20261120/final-regression/copilot_repetition.log": "9abef7f3a6b109c210579d6adf2c87719349800e0527151f32abe8a1d6a0187a",
+    "../ankare-context-live-20261120/final-regression/critic_routing.log": "e84bc90e0fbda613caf22696ded674e708375eaaa7c8a86ab39a691c1498d9bd",
+    "../ankare-context-live-20261120/final-regression/ida.log": "f8056854765904485ceab4531088fe94608c09f79c33d361cef981d56b0e2d5f",
+    "../ankare-context-live-20261120/final-regression/phase_assurances.log": "86b5826bbf53f036c4e89d28fc4baa393702bbdf19254da17dcb8d58a31bcc0b",
+    "../ankare-context-live-20261120/final-regression/durable_workflows.log": "d864448d4200dc3f1137885cd4f6b7feb951e9a3303f57b91d1ae4405058b5c5",
+    "../ankare-context-live-20261120/final-regression/lab_manager.log": "ff454e6e219fe5b05ac6a84ddae6e9e8bd058b2ec3feaebb992356ddee5484ad",
+    "../ankare-context-live-20261120/final-regression/tool_ui.log": "66370488f48ea8a566b0030aecc3ff5b85a2a494f5565343d271575db60fcd4e",
+    "../ankare-context-live-20261120/final-regression/functional_isolation.log": "068999550612e8a8047f24700f050a17750fc7d49c6837be0b05f781873a14e6",
+    "../ankare-context-live-20261120/final-regression/code_export.log": "a76d92d7d0979fb64eaf2ec9e20fcaf8744f51ccc21674b54aa51be22b095947",
+    "../ankare-context-live-20261120/final-regression/native_reasoning.log": "eef495018f701c10122fc6c9b4a468d3669e4bdc7369c235af7ef7ba43c5afd4",
+    "../ankare-context-live-20261120/final-regression/model_evaluation.log": "28a959b3e14cfc979741bdefff379449b7edbe9db79840bcec089d16777f2816",
+    "../ankare-context-live-20261120/final-regression/llm_orchestration.log": "848660d8816e8047e1a43a22a5cda413812c750a4daaf9739cd54a723b9fef31",
+    "../ankare-context-live-20261120/live/first.json": "838e9d85e7932d5c433c30d193800b970bf1d204045c3a5e6ed1232f80f29112",
+    "../ankare-context-live-20261120/live/case.json": "df30a6550fa3ec008da95015fd2526c454aabe4d09d0b1af15374e6191e4f122",
+    "../ankare-context-live-20261120/live/run-id": "994dc239accd07937af59616b91b77784802c701b03834386bd1237839657af1",
+    "../ankare-context-live-20261120/live/provider-provenance.json": "759576c7903be2d24bc1ac220e6d7511b3458149c2036df41b2b6fe87dc56465",
+    "../ankare-context-live-20261120/live/ghidra-cleanup.json": "e345bde30d1a868eca43e64d2826fde93dd25f73c191032476763c2549686361",
+    "../ankare-context-live-20261120/live/replay-1.json": "4eec87e2ef0e65fc770cb39ecd318619ead7fceb78db923cda8be21e7a5b971b",
+    "../ankare-context-live-20261120/live/response.sse": "ffe01daf75ade0c3c6311ef109d7d55e2abedc89a15283e9656e4bb5458e3aa1",
+    "../ankare-context-live-20261120/live/http-posts.jsonl": "acde327ed1d32c58ed388a46bbf058224440381f63cc39b2d1ca308d330aa139",
+    "../ankare-context-live-20261120/live/replay-2.json": "4eec87e2ef0e65fc770cb39ecd318619ead7fceb78db923cda8be21e7a5b971b",
+    "../ankare-context-live-20261120/live/native-dispatch.jsonl": "902c087ca556ee889b0303de4f109602d5f0d8285f1a75512dfcad3122c2da2c",
+    "../ankare-context-live-20261120/live/known.elf": "681540b144ed58855313cc40a328fd96e7611861f1f7abb53ef09f905bc4f76a",
+    "../ankare-context-live-20261120/live/started": "9f902beaff8cd2156baf6863a46e9c423e1e94b167c461662bb5aeef450692d3",
+    "../ankare-context-live-20261120/live/state.sqlite": "e5001834b0d3e7e59ea30511b0ee85e77bd16117cb5cb3e95774b4e977af56f6",
+    "../ankare-context-live-20261120/live/request.json": "69c1773c8b8428a3e04db1a597d0bcfb701b952bb4a4df35a5dcbe1436442b30",
+    "../ankare-context-live-20261120/live/data/native-runtime/b643e239755c2c22108ca176135f8e6d62a95a171962a8c3d98d48dbd004e71c.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "../ankare-context-live-20261120/live/data/native-runtime/b643e239755c2c22108ca176135f8e6d62a95a171962a8c3d98d48dbd004e71c/app/python-requirements.lock": "c6090ae7f1ef39b6185a417928d702b3f726c81dfe271c175c8d0857322a7d90",
+    "../ankare-context-live-20261120/live/data/native-runtime/b643e239755c2c22108ca176135f8e6d62a95a171962a8c3d98d48dbd004e71c/app/rea_analysis_session.py": "e7fb4a55fd74c3db1007d3d5cf2204b682e99f48f78f2c75f9bb46e31512c32c",
+    "../ankare-context-live-20261120/live/data/native-runtime/b643e239755c2c22108ca176135f8e6d62a95a171962a8c3d98d48dbd004e71c/app/rea_tools.py": "707ffafe735ac80ae5bd1352ec3a77d1d0c78b7b6ad209596bad8feddf1a2721",
+    "../ankare-context-live-20261120/live/data/native-runtime/b643e239755c2c22108ca176135f8e6d62a95a171962a8c3d98d48dbd004e71c/app/rea_gui.py": "c40121a61b5bdf39beb61981fa688c4c605869d7b5d190f9461e977696643e6a",
+    "../ankare-context-live-20261120/live/data/native-runtime/b643e239755c2c22108ca176135f8e6d62a95a171962a8c3d98d48dbd004e71c/app/rehkc_tools.py": "8b30ef8e53260f4ac16ff5a14b715306b02eaaa5bc57f6ff812b2f81e4e59f8b",
+    "../ankare-context-live-20261120/live/data/native-runtime/b643e239755c2c22108ca176135f8e6d62a95a171962a8c3d98d48dbd004e71c/app/rea_function_picker.py": "4c45960b0987b7f94b23e4f0fef21d23e979a1418b4c821a08f1f9b1c9cd5186",
+    "../ankare-context-live-20261120/live/data/native-runtime/b643e239755c2c22108ca176135f8e6d62a95a171962a8c3d98d48dbd004e71c/app/rea-cleanup-diag": "33352b770a5d62d474d9a8f5c0c9c36846d26ad8ff8f61010ad4e1c97d7e7196",
+    "../ankare-context-live-20261120/live/data/native-runtime/b643e239755c2c22108ca176135f8e6d62a95a171962a8c3d98d48dbd004e71c/app/rea_chatgpt.py": "e60f6180a3fcc1f356b60bf704cce618b8df18928252dfda0dcb6f5047d51cd7",
+    "../ankare-context-live-20261120/live/data/native-runtime/b643e239755c2c22108ca176135f8e6d62a95a171962a8c3d98d48dbd004e71c/app/rea_static_tools.py": "b40dbe6885c88595df5c46b83ab866ee18905345c656a8bff2c590be3943999d",
+    "../ankare-context-live-20261120/live/data/native-runtime/b643e239755c2c22108ca176135f8e6d62a95a171962a8c3d98d48dbd004e71c/app/rea_native_guard.py": "0ad2a5a0393c9e474cc8ef0b89b7d4a035c061669dff3623e5deab232756fa1d",
+    "../ankare-context-live-20261120/live/data/native-runtime/b643e239755c2c22108ca176135f8e6d62a95a171962a8c3d98d48dbd004e71c/app/rea_analysis.py": "40ccd14bdec6492883b0f2a1c64bcf1b7e1a12fb709c79fa004f584186283206",
+    "../ankare-context-live-20261120/live/data/native-runtime/b643e239755c2c22108ca176135f8e6d62a95a171962a8c3d98d48dbd004e71c/app/rea_mcp.py": "ccdeaec5cf37649b24d8db0ffcaa14ad66e577c87cd6029bea8a51f28f0719a6",
+    "../ankare-context-live-20261120/live/data/native-runtime/b643e239755c2c22108ca176135f8e6d62a95a171962a8c3d98d48dbd004e71c/app/ai-icon.png": "892fd99c9a5ad4ed4ed8d5a1bd5c57bd8d82decf7105027c18ba28ae12196823",
+    "../ankare-context-live-20261120/live/data/native-runtime/b643e239755c2c22108ca176135f8e6d62a95a171962a8c3d98d48dbd004e71c/app/rea_copilot.py": "1e30d6f2059cea9fd2aa6d9e222810a01608948653e30261e5d6083e34564d9f",
+    "../ankare-context-live-20261120/live/data/native-runtime/b643e239755c2c22108ca176135f8e6d62a95a171962a8c3d98d48dbd004e71c/app/analysis-tools.json": "d102cc5f90ecad63c4300a58330261390394a2ae8f30b9258c8ab122b813080f",
+    "../ankare-context-live-20261120/live/data/native-runtime/b643e239755c2c22108ca176135f8e6d62a95a171962a8c3d98d48dbd004e71c/app/rea-engine": "abc7d46d3849b063d577fd0ee72e4fbb23655d2ae8c89a2852e390a93cc65972",
+    "../ankare-context-live-20261120/live/data/native-runtime/b643e239755c2c22108ca176135f8e6d62a95a171962a8c3d98d48dbd004e71c/app/rea_compare.py": "4635571c5ebebfe08629888ddd307835a1775c4116ae340933029ba278328a06",
+    "../ankare-context-live-20261120/live/data/native-runtime/b643e239755c2c22108ca176135f8e6d62a95a171962a8c3d98d48dbd004e71c/app/rehkc_paths.py": "d72e7bc4387522a4c232994778766ccd5032840cb623ae6f3a1f7301dbb14e90",
+    "../ankare-context-live-20261120/live/data/native-runtime/b643e239755c2c22108ca176135f8e6d62a95a171962a8c3d98d48dbd004e71c/app/rea_extra_engines.py": "c93f4cc3648651533f69e9af213f45d4d920ccec45318477a087c3ba4115e559",
+    "../ankare-context-live-20261120/live/data/native-runtime/b643e239755c2c22108ca176135f8e6d62a95a171962a8c3d98d48dbd004e71c/app/rea_saved_code.py": "40fd66a4fe3cbed2df0e163ce9852f50ffe70cff21a99b68d662db335124f77c",
+    "../ankare-context-live-20261120/live/data/native-runtime/b643e239755c2c22108ca176135f8e6d62a95a171962a8c3d98d48dbd004e71c/app/rea_runtime.py": "5b9b30b56ac5fe655e3b7442afbdd10842b6c61c5507c69b8752ac517325b9af",
+    "../ankare-context-live-20261120/live/data/native-runtime/b643e239755c2c22108ca176135f8e6d62a95a171962a8c3d98d48dbd004e71c/app/rea_code_export.py": "9a404e0b4a563ac3050d023bd261fe679077a4fe8ff9287fb20f4a5b8f5cabe9",
+    "../ankare-context-live-20261120/live/data/native-runtime/b643e239755c2c22108ca176135f8e6d62a95a171962a8c3d98d48dbd004e71c/app/rehkc_boot.py": "6d2b252aa537ce5c6757e6488d6fab960c382591347d9154612229b6bebb2427",
+    "../ankare-context-live-20261120/live/data/native-runtime/b643e239755c2c22108ca176135f8e6d62a95a171962a8c3d98d48dbd004e71c/app/rehkc_tool_ui.py": "bfed6bfdd7ac4987537001caa53f09f757c6ef3758a6322845fe17560acf25f2",
+    "../ankare-context-live-20261120/live/data/native-runtime/b643e239755c2c22108ca176135f8e6d62a95a171962a8c3d98d48dbd004e71c/app/rea.bin": "e5767925df037ee1bd951ad2ccaa51a3c8eccd17791e9679d8058394c6a04968",
+    "../ankare-context-live-20261120/live/data/native-runtime/b643e239755c2c22108ca176135f8e6d62a95a171962a8c3d98d48dbd004e71c/app/rea_model_control.py": "0191e11764c63bf4ebb3881e5d680f89cba91e33cb4af3225ceb59ec894ddf2e",
+    "../ankare-context-live-20261120/live/data/native-runtime/b643e239755c2c22108ca176135f8e6d62a95a171962a8c3d98d48dbd004e71c/app/doctor-runtime/bundle-manifest.json": "9f508fd2ed7fef49f7bb4a17eccfc5ac529909174da161ec25eaa60464b8d15b",
+    "../ankare-context-live-20261120/live/data/native-runtime/b643e239755c2c22108ca176135f8e6d62a95a171962a8c3d98d48dbd004e71c/app/doctor-runtime/LICENSE-REA": "798f9e4d18e49b30bf2f12696c8ced73dc4e1413da375a333d01281543a1ea8b",
+    "../ankare-context-live-20261120/live/data/native-runtime/b643e239755c2c22108ca176135f8e6d62a95a171962a8c3d98d48dbd004e71c/app/doctor-runtime/scripts/cleanup-diagnostic.mjs": "7df37293f340fa8155085a35d9f019c84c430561965172940db9391d9a393005",
+    "../ankare-context-live-20261120/live/data/native-runtime/b643e239755c2c22108ca176135f8e6d62a95a171962a8c3d98d48dbd004e71c/app/doctor-runtime/scripts/entry-binary.mjs": "32485c2a8aa066dc1285d9de0fa168f6919007e1b33feda051b861628d68261c",
+    "../ankare-context-live-20261120/live/data/native-runtime/b643e239755c2c22108ca176135f8e6d62a95a171962a8c3d98d48dbd004e71c/app/doctor-runtime/scripts/entry-cleanup.mjs": "2058de1737dd7081d72acb293e6c09beb45746a5f881b0c7fbae19904c9815a8",
+    "../ankare-context-live-20261120/live/data/native-runtime/b643e239755c2c22108ca176135f8e6d62a95a171962a8c3d98d48dbd004e71c/app/bridge/ghidra/ReaGhidraMipsSoftFloat.java": "5bb12cdedb4586576570fe781eeef47b554e8f255433246673ba714b6f48d375",
+    "../ankare-context-live-20261120/live/data/native-runtime/b643e239755c2c22108ca176135f8e6d62a95a171962a8c3d98d48dbd004e71c/app/bridge/ghidra/ReaGhidraExtensions.java": "23ed86c0f1c2144f8f0371398ba946883fa1607643b04c9eb02c883b3d4f4dfa",
+    "../ankare-context-live-20261120/live/data/native-runtime/b643e239755c2c22108ca176135f8e6d62a95a171962a8c3d98d48dbd004e71c/app/bridge/ghidra/ReaGhidraBridge.java": "f1e812df5fc09894a22a1e66e5048dc26edfd21ec1580cd4a7cc734c1a650410",
+    "../ankare-context-live-20261120/live/data/native-runtime/b643e239755c2c22108ca176135f8e6d62a95a171962a8c3d98d48dbd004e71c/app/bridge/ghidra/ReaGhidraAnalysisOptions.java": "8e6a403378c9e92b5dbd4797e0a3de59d3e12661540e14d124f0c8d20cab661d",
+    "../ankare-context-live-20261120/live/data/native-runtime/b643e239755c2c22108ca176135f8e6d62a95a171962a8c3d98d48dbd004e71c/app/bridge/ghidra/ReaGhidraNoReturnFix.java": "ceae3f352e96e8e0cebc4c2d66fa261a3732104eb1a2f84a32a6fc35a7281785",
+    "../ankare-context-live-20261120/live/data/native-runtime/b643e239755c2c22108ca176135f8e6d62a95a171962a8c3d98d48dbd004e71c/app/bridge/ghidra/ReaGhidraPrepareRaw.java": "e858b93df3c23f1407fb79ad2abe20f05c52687ba5d082ccefb824ece92a3953",
+    "../ankare-context-live-20261120/live/data/native-runtime/b643e239755c2c22108ca176135f8e6d62a95a171962a8c3d98d48dbd004e71c/app/bridge/ghidra/ReaGhidraPrepareCom.java": "5a95ad24b70fe7430e1b3717781624faafdea47c463507f3245e7f22eb3cde46",
+    "../ankare-context-live-20261120/live/data/native-runtime/b643e239755c2c22108ca176135f8e6d62a95a171962a8c3d98d48dbd004e71c/app/bridge/ghidra/ReaGhidraBundleActivator.java": "3e1fb42dc9b87c117dafd99bcec9cb51b3f0c9f0e7a2e9d4abd1f73ed7c0240e",
+    "../ankare-context-live-20261120/live/data/native-runtime/b643e239755c2c22108ca176135f8e6d62a95a171962a8c3d98d48dbd004e71c/app/bridge/ghidra/ReaGhidraApplySeeds.java": "27892a70bf0fbc72d1edc9bf070ddb21268f8d0e4edea074164488e68f45d51a",
+    "../ankare-context-live-20261120/live/data/native-runtime/b643e239755c2c22108ca176135f8e6d62a95a171962a8c3d98d48dbd004e71c/app/skills/reverse-engineer-anything/SKILL.md": "883d7e599d5d578899f80fe2e2a84c098fc662f7bbbede7eca501d9bb1558fe8",
+    "../ankare-context-live-20261120/live/data/native-runtime/b643e239755c2c22108ca176135f8e6d62a95a171962a8c3d98d48dbd004e71c/app/skills/reverse-engineer-anything/references/evidence-workflows.md": "c9595c275aa7a55953e4977be5e1ba5c39afffc83342e1a4762c61d2a01a0e49",
+    "../ankare-context-live-20261120/live/data/native-runtime/b643e239755c2c22108ca176135f8e6d62a95a171962a8c3d98d48dbd004e71c/app/skills/reverse-engineer-anything/references/connection-and-recovery.md": "ce2d122b873fb84d98cdb56afd84a34ee8de362b65760855838dfb29c2282e50",
+    "../ankare-context-live-20261120/live/data/native-runtime/b643e239755c2c22108ca176135f8e6d62a95a171962a8c3d98d48dbd004e71c/app/skills/reverse-engineer-anything/references/runtime-observation.md": "852bd1e25e9f83f0e8c7d4f8441a043e2b2a7d5e39f729bf22ac77259a0207bd",
+    "../ankare-context-live-20261120/live/data/native-runtime/b643e239755c2c22108ca176135f8e6d62a95a171962a8c3d98d48dbd004e71c/app/skills/reverse-engineer-anything/references/javascript-applications.md": "d488f245da4de0d35f6e9ad7521aa94dee37c272622c897ad7c3ccdd33f8baeb",
+    "../ankare-context-live-20261120/live/data/native-runtime/b643e239755c2c22108ca176135f8e6d62a95a171962a8c3d98d48dbd004e71c/app/skills/reverse-engineer-anything/references/native-and-artifacts.md": "8f3f525ffdcc68c2ff6168e00ad0da1ed0fc1ca94b9268ca62fad8b50a87f0ff",
+    "../ankare-context-live-20261120/live/data/native-runtime/b643e239755c2c22108ca176135f8e6d62a95a171962a8c3d98d48dbd004e71c/app/skills/reverse-engineer-anything/references/android-applications.md": "ae66f8c26098fed21acf97ca2faeb6bd3c03fcdd7c6bac66323f8c45fd985095"
+  },
+  "cloud_inference": 0,
+  "model_load_unload": 0,
+  "retry": 0,
+  "repair": 0,
+  "fallback": 0,
+  "production_admission": "blocked",
+  "commit": false,
+  "push": false
+}

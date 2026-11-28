@@ -1,0 +1,2175 @@
+{
+  "schema": "rea.w5c-evidence/1",
+  "status": "blocked",
+  "stage": "runtime_compatibility_preparation",
+  "analysis_verified": false,
+  "base_commit": "e45f0afb9b54c0d1d9e46c7bc859bceae539e420",
+  "branch": "feat/local-orchestration-core",
+  "raw_root": "../orchestration-windows-w5c",
+  "controller_code_identity": "f93457f8ff14634b62c04db8d45d3723e6b5fc66f288f1d75f0e6b1ece86b289",
+  "final_windows_code_identity": "f93457f8ff14634b62c04db8d45d3723e6b5fc66f288f1d75f0e6b1ece86b289",
+  "runtime": {
+    "version": "4.01",
+    "archive_sha256": "d4ed579fdc1957fde0124dd41efd8d72af0529254984bfa5a3864ecd8b539252",
+    "executable_sha256": "3e15995894f38b2eead95f7ff714585471f34f3af3d8f50a7f83344781502468",
+    "driver_sha256": "2a5a61bda7b7b5d6e69b588ffbf625a1534d5a94f39801f6e0376774aa103dd9",
+    "signatures": [
+      {
+        "path": "C:\\Users\\rea-lab\\AppData\\Local\\REA-W5C-c42c0c5e0ed1482ead90f791a2884393\\Procmon401.sys",
+        "sha256": "2a5a61bda7b7b5d6e69b588ffbf625a1534d5a94f39801f6e0376774aa103dd9",
+        "version": "4.01",
+        "signature": {
+          "subject": "CN=Microsoft Windows Hardware Compatibility Publisher, O=Microsoft Corporation, L=Redmond, S=Washington, C=US",
+          "status": "Valid",
+          "thumbprint": "B043259A25F2AE5CBF47A95F432DD48BEEBF140E"
+        },
+        "product": "4.01"
+      },
+      {
+        "path": "C:\\Users\\rea-lab\\AppData\\Local\\REA-W5C-c42c0c5e0ed1482ead90f791a2884393\\Procmon64.exe",
+        "sha256": "3e15995894f38b2eead95f7ff714585471f34f3af3d8f50a7f83344781502468",
+        "version": "4.01",
+        "signature": {
+          "subject": "CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US",
+          "status": "Valid",
+          "thumbprint": "C2048FB509F1C37A8C3E9EC6648118458AA01780"
+        },
+        "product": "4.01"
+      }
+    ],
+    "installed_412_preserved": true,
+    "full_capture_compatibility_verified": false
+  },
+  "claims": {
+    "real_kernel_events_validated": 0,
+    "pml_finalize_verified": false,
+    "pml_native_reopen_verified": false,
+    "pml_export_verified": false,
+    "fixture_execution_verified": false,
+    "model_selected_procmon": false,
+    "agent_durable_run_verified": false,
+    "cross_engine_correlation_verified": false,
+    "capture_control_executor_ssh_recovery_verified": false,
+    "duplicate_resume_verified": false,
+    "planned_collector_crash_verified": false,
+    "real_quota_cut_observed": true,
+    "global_foreign_driver_rejection_observed": true,
+    "driver_unload_performed": false,
+    "vm_reboot_performed": false
+  },
+  "limits": {
+    "current": {
+      "capture_seconds": 8,
+      "wall_seconds": 35,
+      "pml_bytes": 201326592,
+      "export_bytes": 16777216,
+      "min_free_bytes": 536870912,
+      "events": 50000,
+      "parser_bytes": 16777216,
+      "evidence_bytes": 65536,
+      "memory_bytes": 536870912,
+      "cpu_seconds": 20
+    },
+    "initial_pml_bytes": 67108864,
+    "observed_initial_backing_file_logical_bytes": 134217728,
+    "quotas_end_to_end_verified": false,
+    "notes": "Event/parser/evidence limits are not yet integrated in a validated capture path."
+  },
+  "cases": [
+    {
+      "number": 1,
+      "status": "blocked",
+      "analysis_verified": false,
+      "source": "compatibility-1/report.json",
+      "code_identity": "88b342d287b156b167f75b0ccab77ec9079718cd6fbbd7274bb30ca9fad59664",
+      "service_cleanup": {
+        "removed": [
+          "REA-Test-585ae86f00a04941850949bd6ac28e85-Control",
+          "REA-Test-585ae86f00a04941850949bd6ac28e85-Broker"
+        ],
+        "evidence_preserved": true,
+        "root": "C:\\ProgramData\\REA-Lab-be6e997e100b4729902bf618226ed07b"
+      },
+      "native_operations": [],
+      "dispatches": 0,
+      "sqlite_sha256": "70d051524c037909e6b3e75aaf00e3a0c568a2b964c5896ca58c9fee8d7425fe",
+      "source_observations": [],
+      "retained_reservations": [],
+      "setup_error": "TimeoutError: REA SCM state deadline: REA-Test-585ae86f00a04941850949bd6ac28e85-Broker -> 4; last {'type': 16, 'state': 1, 'accepted': 0, 'exit': 1066, 'specific': 1, 'checkpoint': 0, 'wait_hint': 0, 'pid': 0, 'flags': 0}",
+      "collector_starts": 0,
+      "canonical_packet_verified": false
+    },
+    {
+      "number": 2,
+      "status": "blocked",
+      "analysis_verified": false,
+      "source": "compatibility-2/report.json",
+      "code_identity": "2dd45ec939a1051bc42e90eba2f6bf727c2bc61f0a9f90f2c84a9f50850a8a86",
+      "service_cleanup": {
+        "removed": [
+          "REA-Test-e313daba7f8e497dafcfb8f94f8b8c24-Control",
+          "REA-Test-e313daba7f8e497dafcfb8f94f8b8c24-Broker"
+        ],
+        "evidence_preserved": true,
+        "root": "C:\\ProgramData\\REA-Lab-d0fd29bc6e024802ae9f009df6e2cc09"
+      },
+      "native_operations": [
+        {
+          "operation_id": "9fa51687fb65c1f4b9722b4c64f716256371e529061231fead43d3796ecc2e63",
+          "run_id": "72f996f343254500a03f10c2e84a3c04",
+          "task_id": "compatibility",
+          "state": "unknown",
+          "receipt_sha256": null,
+          "error": "RuntimeError: Compatibility watchdog has no final outcome"
+        }
+      ],
+      "dispatches": 1,
+      "sqlite_sha256": "d27ddfb5110d12ceef39b0c829c68399583e00a2545fc540dc9f1081207ee43d",
+      "source_observations": [],
+      "retained_reservations": [
+        {
+          "key": "60958779d12f42b28fe74c3f4ff8f610/machine-global-procmon",
+          "operation_id": "9fa51687fb65c1f4b9722b4c64f716256371e529061231fead43d3796ecc2e63"
+        }
+      ],
+      "setup_error": "AssertionError: No final successful receipt: {'ended': None, 'error': 'RuntimeError: Compatibility watchdog has no final outcome', 'id': '9fa51687fb65c1f4b9722b4c64f716256371e529061231fead43d3796ecc2e63', 'input_sha': '9f3f8676c92db3913bb25e259029ff3ab11feafcc559c14aeb1f02dfb14920fb', 'receipt_sha': None, 'run': '72f996f343254500a03f10c2e84a3c04', 'session': '0dcf933deda1421c84b486e14201512e', 'started': 1793806736.998389, 'state': 'unknown', 'task': 'compatibility'}",
+      "collector_starts": 1,
+      "canonical_packet_verified": false,
+      "watchdog": {
+        "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+        "created_filetime": 134382803370361009,
+        "image_path_sha256": "95637ad10377b6dd10fddbbc167dc3edad42e671e107ed19fcb0ec5a7f31d199",
+        "pid": 4484,
+        "schema": "rea.windows-process/1",
+        "session_id": 0,
+        "sid": "S-1-5-18"
+      },
+      "events": [
+        {
+          "driver_before": [],
+          "event": "admitted",
+          "processes_before": [],
+          "utc": 1793806737.355722
+        },
+        {
+          "event": "collector_started",
+          "identity": {
+            "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+            "created_filetime": 134382803373782570,
+            "image_path_sha256": "d0009958612c884469cc6d0c019a370521ce6c401db1c1402ea6e524485cd6fd",
+            "pid": 4312,
+            "schema": "rea.windows-process/1",
+            "session_id": 0,
+            "sid": "S-1-5-18"
+          },
+          "job_id": "d62b09e7e0844f04ba748d715492be40",
+          "utc": 1793806737.3713782
+        }
+      ],
+      "receipt_state": null,
+      "receipt_sha256": null
+    },
+    {
+      "number": 3,
+      "status": "blocked",
+      "analysis_verified": false,
+      "source": "compatibility-3/report.json",
+      "code_identity": "f0dde2134dbded5f5e24ae81c6e94dcc3eae2239c0de854d9e96426d7ffc6cd4",
+      "service_cleanup": {
+        "removed": [
+          "REA-Test-6dcaef6f42a8448b8e247743a2d219a6-Control",
+          "REA-Test-6dcaef6f42a8448b8e247743a2d219a6-Broker"
+        ],
+        "evidence_preserved": true,
+        "root": "C:\\ProgramData\\REA-Lab-dae18f7b98a8401e9b70fa0dff05983e"
+      },
+      "native_operations": [
+        {
+          "operation_id": "9d018483b1fe081ee4fde06f6740eda49ec9aad91be07b920d8ec926739e9d5a",
+          "run_id": "ddb06410ae2e44b19281921f66b38f70",
+          "task_id": "compatibility",
+          "state": "completed",
+          "receipt_sha256": "64ddcd05b1456cd73ee995b2e21eb5f83b681ad4dab174777f91c70f6068ae74",
+          "error": null
+        }
+      ],
+      "dispatches": 1,
+      "sqlite_sha256": "5e19c4256b6ec13ed3ab6e9f33df2966ecd0d980c65505b946d15e04506360b3",
+      "source_observations": [
+        {
+          "operation_id": "9d018483b1fe081ee4fde06f6740eda49ec9aad91be07b920d8ec926739e9d5a",
+          "id": 1
+        }
+      ],
+      "retained_reservations": [],
+      "setup_error": null,
+      "collector_starts": 0,
+      "canonical_packet_verified": true,
+      "document": {
+        "operation_id": "9d018483b1fe081ee4fde06f6740eda49ec9aad91be07b920d8ec926739e9d5a",
+        "run_id": "ddb06410ae2e44b19281921f66b38f70",
+        "task_id": "compatibility",
+        "operation": "lab.procmon.compatibility",
+        "parameters": {},
+        "target_sha256": "d09adfef3f4ece0d12f52e324c3490fd86d1f76b5f7563a098f0f6ef37b3fa0c",
+        "machine_id": "85a2ee855c0e49abb0da9559718843f0",
+        "manifest_sha256": "eca68f4cf84e1abfa1a720f875e2f411921212f76894e4d3aeb313ce40baecd0"
+      },
+      "receipt_sha256": "64ddcd05b1456cd73ee995b2e21eb5f83b681ad4dab174777f91c70f6068ae74",
+      "receipt_state": "completed",
+      "worker_id": "2cb323ab0f744acf91d1f6f63495150a",
+      "worker_session": "1cc4c537b62147ec9f483ee4542de196",
+      "diagnostic_status": "reconciliation_required",
+      "diagnostic_error": "FileNotFoundError: [WinError 2] Sistem belirtilen dosyayÄ± bulamÄ±yor",
+      "watchdog": {
+        "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+        "created_filetime": 134382805444645899,
+        "image_path_sha256": "4f6ba5e32b61be88836e17388f58eba3e85b3f31168ba3e25ad6d65073317c7c",
+        "pid": 4732,
+        "schema": "rea.windows-process/1",
+        "session_id": 0,
+        "sid": "S-1-5-18"
+      },
+      "events": [],
+      "driver_postflight": null,
+      "process_postflight": null
+    },
+    {
+      "number": 4,
+      "status": "blocked",
+      "analysis_verified": false,
+      "source": "compatibility-4/report.json",
+      "code_identity": "160136e508c476a8ccfd8f704e726672ee8b9476348f46369788c31a4e7f0f41",
+      "service_cleanup": {
+        "removed": [
+          "REA-Test-54dac39bad3d4f4bba6ef4bb892fbdca-Control",
+          "REA-Test-54dac39bad3d4f4bba6ef4bb892fbdca-Broker"
+        ],
+        "evidence_preserved": true,
+        "root": "C:\\ProgramData\\REA-Lab-7d8f1988318543d092786ebdbfd28adf"
+      },
+      "native_operations": [
+        {
+          "operation_id": "ccdbedaf284668a070dd53dae68d6ab11afba14c5b908bf5471f56809fd18950",
+          "run_id": "a70a231aef5240f78bd78b90b8d29a8e",
+          "task_id": "compatibility",
+          "state": "completed",
+          "receipt_sha256": "9c947c29a3970800cacb72a1b4e8e309372ed2c59b20b9a8771e8750074bea4e",
+          "error": null
+        }
+      ],
+      "dispatches": 1,
+      "sqlite_sha256": "eb5e5bdf5e3cee8fce0cea392b326038ace9c86009ba177eca6c73eb379f1d2c",
+      "source_observations": [
+        {
+          "operation_id": "ccdbedaf284668a070dd53dae68d6ab11afba14c5b908bf5471f56809fd18950",
+          "id": 1
+        }
+      ],
+      "retained_reservations": [],
+      "setup_error": null,
+      "collector_starts": 1,
+      "canonical_packet_verified": true,
+      "document": {
+        "operation_id": "ccdbedaf284668a070dd53dae68d6ab11afba14c5b908bf5471f56809fd18950",
+        "run_id": "a70a231aef5240f78bd78b90b8d29a8e",
+        "task_id": "compatibility",
+        "operation": "lab.procmon.compatibility",
+        "parameters": {},
+        "target_sha256": "d09adfef3f4ece0d12f52e324c3490fd86d1f76b5f7563a098f0f6ef37b3fa0c",
+        "machine_id": "6799c8f3e0644fa7977b7d9d0dcbea77",
+        "manifest_sha256": "2da464d03197e12678f0a61903cd57714b6d940f6216fb87e18909b7387dedaa"
+      },
+      "receipt_sha256": "9c947c29a3970800cacb72a1b4e8e309372ed2c59b20b9a8771e8750074bea4e",
+      "receipt_state": "completed",
+      "worker_id": "9c45f8cddacb426e90122f1889928f6e",
+      "worker_session": "618c152a24534d9c832aa63a79c11348",
+      "diagnostic_status": "incomplete",
+      "diagnostic_error": "ValueError: Procmon capture quota exceeded; coverage is incomplete",
+      "watchdog": {
+        "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+        "created_filetime": 134382807504970075,
+        "image_path_sha256": "c388124d1d6161f6cb670e6fa51a7b84baaa1b2341b0bb5a89e476719ef2f015",
+        "pid": 4904,
+        "schema": "rea.windows-process/1",
+        "session_id": 0,
+        "sid": "S-1-5-18"
+      },
+      "events": [
+        {
+          "driver_before": [
+            {
+              "name": "PROCMON24",
+              "path": "C:\\Windows\\System32\\drivers\\PROCMON24.sys",
+              "sha256": "2a5a61bda7b7b5d6e69b588ffbf625a1534d5a94f39801f6e0376774aa103dd9",
+              "state": "registry_cache",
+              "status": null
+            }
+          ],
+          "event": "admitted",
+          "processes_before": [],
+          "utc": 1793807150.8040743
+        },
+        {
+          "event": "collector_started",
+          "identity": {
+            "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+            "created_filetime": 134382807508273886,
+            "image_path_sha256": "5bf6571d6cb10c03d7818abb60533a16866a17c067223137142227183c8d8c6d",
+            "pid": 2996,
+            "schema": "rea.windows-process/1",
+            "session_id": 0,
+            "sid": "S-1-5-18"
+          },
+          "job_id": "bde1d7aee0c841b1a96ba1855ce7226a",
+          "utc": 1793807150.8197205
+        }
+      ],
+      "driver_postflight": [
+        {
+          "name": "PROCMON24",
+          "path": "C:\\Windows\\System32\\drivers\\PROCMON24.sys",
+          "sha256": "2a5a61bda7b7b5d6e69b588ffbf625a1534d5a94f39801f6e0376774aa103dd9",
+          "state": "registry_cache",
+          "status": null
+        }
+      ],
+      "process_postflight": []
+    },
+    {
+      "number": 5,
+      "status": "blocked",
+      "analysis_verified": false,
+      "source": "compatibility-5/report.json",
+      "code_identity": "af0c2d0961de3e02c27034e1d2c2cecf4725407438b26541b97a1f6ccb87124a",
+      "service_cleanup": {
+        "removed": [
+          "REA-Test-46f62933e32d44139c23ed2519508fb9-Control",
+          "REA-Test-46f62933e32d44139c23ed2519508fb9-Broker"
+        ],
+        "evidence_preserved": true,
+        "root": "C:\\ProgramData\\REA-Lab-99edf211351747c1abf164f5ee9163c7"
+      },
+      "native_operations": [
+        {
+          "operation_id": "92ebcaacfc0c9ffb5ea40b7992e1a74ceb1dcb8cfd7303ddd4b26d9313356913",
+          "run_id": "f6d2fcee51534a319a6c6971cc16bc3a",
+          "task_id": "compatibility",
+          "state": "completed",
+          "receipt_sha256": "b6dcb90b15b0bf87ea601584f1e5d6a1cf03f951cb46e06affd07e1b2962dc18",
+          "error": null
+        }
+      ],
+      "dispatches": 1,
+      "sqlite_sha256": "55269d61986219fa35720d71a0fafa08f73be8b555931ac71891e041e65c8385",
+      "source_observations": [
+        {
+          "operation_id": "92ebcaacfc0c9ffb5ea40b7992e1a74ceb1dcb8cfd7303ddd4b26d9313356913",
+          "id": 1
+        }
+      ],
+      "retained_reservations": [],
+      "setup_error": null,
+      "collector_starts": 1,
+      "canonical_packet_verified": true,
+      "document": {
+        "operation_id": "92ebcaacfc0c9ffb5ea40b7992e1a74ceb1dcb8cfd7303ddd4b26d9313356913",
+        "run_id": "f6d2fcee51534a319a6c6971cc16bc3a",
+        "task_id": "compatibility",
+        "operation": "lab.procmon.compatibility",
+        "parameters": {},
+        "target_sha256": "d09adfef3f4ece0d12f52e324c3490fd86d1f76b5f7563a098f0f6ef37b3fa0c",
+        "machine_id": "d51ba962b32647628df9f1446ae375e4",
+        "manifest_sha256": "0b0b942eac8ed0d28ed6c7d224ae15003597da0d3f539a45222c132f290204b6"
+      },
+      "receipt_sha256": "b6dcb90b15b0bf87ea601584f1e5d6a1cf03f951cb46e06affd07e1b2962dc18",
+      "receipt_state": "completed",
+      "worker_id": "cb4fca2ef1c94fe0acb79e33f72dea21",
+      "worker_session": "e4486fe3c5a34708ad874aa600554293",
+      "diagnostic_status": "incomplete",
+      "diagnostic_error": "TimeoutError: Pinned driver did not become ready",
+      "watchdog": {
+        "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+        "created_filetime": 134382809308579264,
+        "image_path_sha256": "734510797a223e50405535762607ca93561a9bd506d00f58acdf784f6949b6ea",
+        "pid": 2416,
+        "schema": "rea.windows-process/1",
+        "session_id": 0,
+        "sid": "S-1-5-18"
+      },
+      "events": [
+        {
+          "driver_before": [
+            {
+              "name": "PROCMON24",
+              "path": "C:\\Windows\\System32\\drivers\\PROCMON24.sys",
+              "sha256": "2a5a61bda7b7b5d6e69b588ffbf625a1534d5a94f39801f6e0376774aa103dd9",
+              "state": "registry_cache",
+              "status": null
+            }
+          ],
+          "event": "admitted",
+          "processes_before": [],
+          "utc": 1793807331.184031
+        },
+        {
+          "event": "collector_started",
+          "identity": {
+            "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+            "created_filetime": 134382809312036168,
+            "image_path_sha256": "aa2deaafbadb5f4ea4a9133076d99555d6904336eaae33a999ef9dd3ed27e1f4",
+            "pid": 3856,
+            "schema": "rea.windows-process/1",
+            "session_id": 0,
+            "sid": "S-1-5-18"
+          },
+          "job_id": "eaeaaa149095439498dfab4713e981b2",
+          "utc": 1793807331.1996527
+        }
+      ],
+      "driver_postflight": [
+        {
+          "name": "PROCMON24",
+          "path": "C:\\Windows\\System32\\drivers\\PROCMON24.sys",
+          "sha256": "2a5a61bda7b7b5d6e69b588ffbf625a1534d5a94f39801f6e0376774aa103dd9",
+          "state": "registry_cache",
+          "status": null
+        }
+      ],
+      "process_postflight": []
+    },
+    {
+      "number": 6,
+      "status": "blocked",
+      "analysis_verified": false,
+      "source": "compatibility-6/report.json",
+      "code_identity": "cfc2a22629364cb5b3e2abca861a7985661c1178bbee76c1db68dcbce426dd3a",
+      "service_cleanup": {
+        "removed": [
+          "REA-Test-897f74cff41e4bff8c279a4d61a976d1-Control",
+          "REA-Test-897f74cff41e4bff8c279a4d61a976d1-Broker"
+        ],
+        "evidence_preserved": true,
+        "root": "C:\\ProgramData\\REA-Lab-321c212b6bf949c992fee2b3d23eb827"
+      },
+      "native_operations": [
+        {
+          "operation_id": "11c929a68208030cfd020915ae415a82cafba39236a0dd9af5316e53e7ea5760",
+          "run_id": "8d2d7277543d4fce8cf460d10ca763ed",
+          "task_id": "compatibility",
+          "state": "completed",
+          "receipt_sha256": "6bf750c55f1b6b0e8963ce27f5b41e654556c0539e133a3b7800a1e37e0f1d3a",
+          "error": null
+        }
+      ],
+      "dispatches": 1,
+      "sqlite_sha256": "a6119f1a05c27524cf6910393899435b27e760716db3c882905c443d83d43447",
+      "source_observations": [
+        {
+          "operation_id": "11c929a68208030cfd020915ae415a82cafba39236a0dd9af5316e53e7ea5760",
+          "id": 1
+        }
+      ],
+      "retained_reservations": [],
+      "setup_error": null,
+      "collector_starts": 0,
+      "canonical_packet_verified": true,
+      "document": {
+        "operation_id": "11c929a68208030cfd020915ae415a82cafba39236a0dd9af5316e53e7ea5760",
+        "run_id": "8d2d7277543d4fce8cf460d10ca763ed",
+        "task_id": "compatibility",
+        "operation": "lab.procmon.compatibility",
+        "parameters": {},
+        "target_sha256": "d09adfef3f4ece0d12f52e324c3490fd86d1f76b5f7563a098f0f6ef37b3fa0c",
+        "machine_id": "e3342416676142f2a4456b9aa6804405",
+        "manifest_sha256": "2dba09f7e891b961ea3382aade2f927f2a5a23a779916e642edc68107d7d892c"
+      },
+      "receipt_sha256": "6bf750c55f1b6b0e8963ce27f5b41e654556c0539e133a3b7800a1e37e0f1d3a",
+      "receipt_state": "completed",
+      "worker_id": "2e1226b7306a4daf98829c5a42797f18",
+      "worker_session": "c601e7fa69fe4dcba687cb59aba7f802",
+      "diagnostic_status": "incomplete",
+      "diagnostic_error": "PermissionError: Preexisting Procmon or driver is not REA-owned; capture refused",
+      "watchdog": {
+        "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+        "created_filetime": 134382811809292410,
+        "image_path_sha256": "eadd52ccef53112c4d94b5bbcc42472f9ef7fa7bc7ae93693bf6b0d54c828f46",
+        "pid": 4456,
+        "schema": "rea.windows-process/1",
+        "session_id": 0,
+        "sid": "S-1-5-18"
+      },
+      "events": [],
+      "driver_postflight": [
+        {
+          "kernel_loaded": true,
+          "kernel_source": "PSAPI, no kernel address exported",
+          "name": "PROCMON24",
+          "path": "C:\\Windows\\System32\\drivers\\PROCMON24.sys",
+          "sha256": "2a5a61bda7b7b5d6e69b588ffbf625a1534d5a94f39801f6e0376774aa103dd9",
+          "state": "loaded",
+          "status": null
+        }
+      ],
+      "process_postflight": []
+    },
+    {
+      "number": 7,
+      "status": "blocked",
+      "analysis_verified": false,
+      "source": "compatibility-7/report.json",
+      "code_identity": "4a822deda324f48f67182f12d4733abcec5aa8640cdf431801b3ed3e54f8706d",
+      "service_cleanup": {
+        "removed": [
+          "REA-Test-ea7eddf8e9334342a030f729a3ed45a4-Control",
+          "REA-Test-ea7eddf8e9334342a030f729a3ed45a4-Broker"
+        ],
+        "evidence_preserved": true,
+        "root": "C:\\ProgramData\\REA-Lab-c9f75eaa564543ef90e257502050bfea"
+      },
+      "native_operations": [
+        {
+          "operation_id": "f617a209343cc3f63fbc6fc87bd0ab93af7c7220b1ffabbb10217c26c20736f8",
+          "run_id": "810f10bfa075422584a47fadb5c75226",
+          "task_id": "compatibility",
+          "state": "completed",
+          "receipt_sha256": "6485f067fb863922c619e472e998aab0274138a781f8af8d6a888e08c730ebdd",
+          "error": null
+        }
+      ],
+      "dispatches": 1,
+      "sqlite_sha256": "bd8e33167ca133b93aa8aa5c6f1620e07c287b8cacf543876ad33d4332c88d7c",
+      "source_observations": [
+        {
+          "operation_id": "f617a209343cc3f63fbc6fc87bd0ab93af7c7220b1ffabbb10217c26c20736f8",
+          "id": 1
+        }
+      ],
+      "retained_reservations": [],
+      "setup_error": null,
+      "collector_starts": 0,
+      "canonical_packet_verified": true,
+      "document": {
+        "operation_id": "f617a209343cc3f63fbc6fc87bd0ab93af7c7220b1ffabbb10217c26c20736f8",
+        "run_id": "810f10bfa075422584a47fadb5c75226",
+        "task_id": "compatibility",
+        "operation": "lab.procmon.compatibility",
+        "parameters": {},
+        "target_sha256": "d09adfef3f4ece0d12f52e324c3490fd86d1f76b5f7563a098f0f6ef37b3fa0c",
+        "machine_id": "d2648bae051f47b8a702b91f4a769f02",
+        "manifest_sha256": "ecdcdb7e235546b905f8000bd897e7ea9fdad05c52bedb32a18ed7bb7c978019"
+      },
+      "receipt_sha256": "6485f067fb863922c619e472e998aab0274138a781f8af8d6a888e08c730ebdd",
+      "receipt_state": "completed",
+      "worker_id": "641fc68d6966483ca2d6ccbfab886f7f",
+      "worker_session": "8eecb8abc99545619fc024c1b3472f06",
+      "diagnostic_status": "incomplete",
+      "diagnostic_error": "PermissionError: Preexisting Procmon or driver is not REA-owned; capture refused",
+      "watchdog": {
+        "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+        "created_filetime": 134382816304314655,
+        "image_path_sha256": "c4abab91c1807e41002c8856869cc585b2639409906afb9665b11bacfb91e79f",
+        "pid": 4888,
+        "schema": "rea.windows-process/1",
+        "session_id": 0,
+        "sid": "S-1-5-18"
+      },
+      "events": [],
+      "driver_postflight": [
+        {
+          "kernel_loaded": true,
+          "kernel_source": "PSAPI, no kernel address exported",
+          "name": "PROCMON24",
+          "path": "C:\\Windows\\System32\\drivers\\PROCMON24.sys",
+          "sha256": "2a5a61bda7b7b5d6e69b588ffbf625a1534d5a94f39801f6e0376774aa103dd9",
+          "state": "loaded",
+          "status": null
+        }
+      ],
+      "process_postflight": []
+    },
+    {
+      "number": 8,
+      "status": "blocked",
+      "analysis_verified": false,
+      "source": "compatibility-8/report.json",
+      "code_identity": "f93457f8ff14634b62c04db8d45d3723e6b5fc66f288f1d75f0e6b1ece86b289",
+      "service_cleanup": {
+        "removed": [
+          "REA-Test-e84438751bb746ed97b2923b75abeb93-Control",
+          "REA-Test-e84438751bb746ed97b2923b75abeb93-Broker"
+        ],
+        "evidence_preserved": true,
+        "root": "C:\\ProgramData\\REA-Lab-2280c9342bce489e927bb75ad267b45e"
+      },
+      "native_operations": [
+        {
+          "operation_id": "cd05beeb48207c502c720c55e759a4ebed66f19f1a6a51845e5413f2eedcde94",
+          "run_id": "b65d7783a1a043439e9af0db98aa2883",
+          "task_id": "compatibility",
+          "state": "completed",
+          "receipt_sha256": "18d02565b4c1a05d6e1faa5162f0b0073ef862fa8997975fad9d171d84c377d4",
+          "error": null
+        }
+      ],
+      "dispatches": 1,
+      "sqlite_sha256": "7da428ed178c08e55398549d1d84b7605fb6da9bceaf050f1314e29f3b8f4f95",
+      "source_observations": [
+        {
+          "operation_id": "cd05beeb48207c502c720c55e759a4ebed66f19f1a6a51845e5413f2eedcde94",
+          "id": 1
+        }
+      ],
+      "retained_reservations": [],
+      "setup_error": null,
+      "collector_starts": 0,
+      "canonical_packet_verified": true,
+      "document": {
+        "operation_id": "cd05beeb48207c502c720c55e759a4ebed66f19f1a6a51845e5413f2eedcde94",
+        "run_id": "b65d7783a1a043439e9af0db98aa2883",
+        "task_id": "compatibility",
+        "operation": "lab.procmon.compatibility",
+        "parameters": {},
+        "target_sha256": "d09adfef3f4ece0d12f52e324c3490fd86d1f76b5f7563a098f0f6ef37b3fa0c",
+        "machine_id": "e4bdbd78ea5f49378c9d428a20dd9c12",
+        "manifest_sha256": "1506abf510d2e976f31dc067f0a347b713454d3a4d05efe491d0be526b5c7758"
+      },
+      "receipt_sha256": "18d02565b4c1a05d6e1faa5162f0b0073ef862fa8997975fad9d171d84c377d4",
+      "receipt_state": "completed",
+      "worker_id": "6685585d99f04ae39c2cdba41b893887",
+      "worker_session": "fa035b60da4649ebb1cd4b8ceebb60e4",
+      "diagnostic_status": "incomplete",
+      "diagnostic_error": "PermissionError: Preexisting Procmon or driver is not REA-owned; capture refused",
+      "watchdog": {
+        "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+        "created_filetime": 134382818502844284,
+        "image_path_sha256": "fc3824117f388246098b357cf5dd789d6d4d01eaf8c4ea7d3d464ce3762655ed",
+        "pid": 4024,
+        "schema": "rea.windows-process/1",
+        "session_id": 0,
+        "sid": "S-1-5-18"
+      },
+      "events": [],
+      "driver_postflight": [
+        {
+          "kernel_loaded": true,
+          "kernel_source": "PSAPI, no kernel address exported",
+          "name": "PROCMON24",
+          "path": "C:\\Windows\\System32\\drivers\\PROCMON24.sys",
+          "sha256": "2a5a61bda7b7b5d6e69b588ffbf625a1534d5a94f39801f6e0376774aa103dd9",
+          "state": "loaded",
+          "status": null
+        }
+      ],
+      "process_postflight": []
+    }
+  ],
+  "tests": {
+    "baseline": {
+      "source": "baseline/linux-full.json",
+      "suites": 44,
+      "tests": 622,
+      "failed_suites": 0
+    },
+    "final": {
+      "source": "final-regression-final/linux-full.json",
+      "suites": 45,
+      "tests": 641,
+      "failed_suites": 0
+    },
+    "new_portable_tests": 19
+  },
+  "diagnostic_import": {
+    "schema": "rea.w5c-diagnostic-import/1",
+    "classification": "compatibility_only",
+    "analysis_verified": false,
+    "imports": [
+      {
+        "case": 2,
+        "run_id": "72f996f343254500a03f10c2e84a3c04",
+        "operation_id": "9fa51687fb65c1f4b9722b4c64f716256371e529061231fead43d3796ecc2e63",
+        "evidence_ref": 1,
+        "receipt_sha256": null,
+        "state": "unknown"
+      },
+      {
+        "case": 3,
+        "run_id": "ddb06410ae2e44b19281921f66b38f70",
+        "operation_id": "9d018483b1fe081ee4fde06f6740eda49ec9aad91be07b920d8ec926739e9d5a",
+        "native_observation_ids": [
+          1
+        ],
+        "evidence_ref": 2,
+        "receipt_sha256": "64ddcd05b1456cd73ee995b2e21eb5f83b681ad4dab174777f91c70f6068ae74",
+        "diagnostic_status": "reconciliation_required"
+      },
+      {
+        "case": 4,
+        "run_id": "a70a231aef5240f78bd78b90b8d29a8e",
+        "operation_id": "ccdbedaf284668a070dd53dae68d6ab11afba14c5b908bf5471f56809fd18950",
+        "native_observation_ids": [
+          1
+        ],
+        "evidence_ref": 3,
+        "receipt_sha256": "9c947c29a3970800cacb72a1b4e8e309372ed2c59b20b9a8771e8750074bea4e",
+        "diagnostic_status": "incomplete"
+      },
+      {
+        "case": 5,
+        "run_id": "f6d2fcee51534a319a6c6971cc16bc3a",
+        "operation_id": "92ebcaacfc0c9ffb5ea40b7992e1a74ceb1dcb8cfd7303ddd4b26d9313356913",
+        "native_observation_ids": [
+          1
+        ],
+        "evidence_ref": 4,
+        "receipt_sha256": "b6dcb90b15b0bf87ea601584f1e5d6a1cf03f951cb46e06affd07e1b2962dc18",
+        "diagnostic_status": "incomplete"
+      },
+      {
+        "case": 6,
+        "run_id": "8d2d7277543d4fce8cf460d10ca763ed",
+        "operation_id": "11c929a68208030cfd020915ae415a82cafba39236a0dd9af5316e53e7ea5760",
+        "native_observation_ids": [
+          1
+        ],
+        "evidence_ref": 5,
+        "receipt_sha256": "6bf750c55f1b6b0e8963ce27f5b41e654556c0539e133a3b7800a1e37e0f1d3a",
+        "diagnostic_status": "incomplete"
+      },
+      {
+        "case": 7,
+        "run_id": "810f10bfa075422584a47fadb5c75226",
+        "operation_id": "f617a209343cc3f63fbc6fc87bd0ab93af7c7220b1ffabbb10217c26c20736f8",
+        "native_observation_ids": [
+          1
+        ],
+        "evidence_ref": 6,
+        "receipt_sha256": "6485f067fb863922c619e472e998aab0274138a781f8af8d6a888e08c730ebdd",
+        "diagnostic_status": "incomplete"
+      },
+      {
+        "case": 8,
+        "run_id": "b65d7783a1a043439e9af0db98aa2883",
+        "operation_id": "cd05beeb48207c502c720c55e759a4ebed66f19f1a6a51845e5413f2eedcde94",
+        "native_observation_ids": [
+          1
+        ],
+        "evidence_ref": 7,
+        "receipt_sha256": "18d02565b4c1a05d6e1faa5162f0b0073ef862fa8997975fad9d171d84c377d4",
+        "diagnostic_status": "incomplete"
+      }
+    ],
+    "quick_check": "ok",
+    "count": 7,
+    "sqlite_sha256": "95fb1eb6fe8b670217806acebba011d4f481d980c77409e032941979fa69c8b4"
+  },
+  "postflight": {
+    "status": "reconciliation_required",
+    "test_services_absent": true,
+    "test_service_count": 16,
+    "permanent_unchanged": true,
+    "original_x64dbg_unchanged": true,
+    "original_procmon412_unchanged": true,
+    "manalyze_unchanged": true,
+    "ssh_running": true,
+    "procmon_processes_observed": 0,
+    "kernel_drivers": [
+      {
+        "name": "PROCMON24",
+        "path": "C:\\Windows\\System32\\drivers\\PROCMON24.sys",
+        "sha256": "2a5a61bda7b7b5d6e69b588ffbf625a1534d5a94f39801f6e0376774aa103dd9",
+        "status": null,
+        "state": "loaded",
+        "kernel_loaded": true,
+        "kernel_source": "PSAPI, no kernel address exported"
+      }
+    ],
+    "filter_manager": {
+      "exit_code": 0,
+      "procmon_lines": [
+        "PROCMON24                               0       385200         0"
+      ],
+      "stdout_sha256": "fcb7db4026b225a55cdf8fefc1507722a4a0d5d622b2312e38efbcc10d5bbb26"
+    },
+    "ida": "blocked",
+    "native_dispatches": 7,
+    "native_unknown_operations": [
+      {
+        "operation_id": "9fa51687fb65c1f4b9722b4c64f716256371e529061231fead43d3796ecc2e63",
+        "run_id": "72f996f343254500a03f10c2e84a3c04",
+        "task_id": "compatibility",
+        "state": "unknown",
+        "receipt_sha256": null,
+        "error": "RuntimeError: Compatibility watchdog has no final outcome"
+      }
+    ],
+    "kernel_cleanup_complete": false,
+    "owned_generations_exited": true,
+    "owned_generation_count": 10
+  },
+  "fixture_build": {
+    "schema": "rea.procmon-fixture-build/1",
+    "compiler": "gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+    "sources": {
+      "windows_procmon_fixture.c": "c345c0d4996061280b5c21fbb7adeb821d7286ca1b194719cb05bbf32163dc8e",
+      "windows_procmon_witness.s": "cd7613aab3413423d9c55fc80c8d4aad12ac9fa4c5ed5f26d641370872e30da7",
+      "fixture.s": "c6a309db1baf2f4c363418ef2fee50ea38ca9944ac9a8be1e30b14cd9a582c38"
+    },
+    "outputs": {
+      "fixture.exe": "5b5778227a1155b1bfa094d089d0dc2144abd8643e636dc5531e1562d2d3c8e2",
+      "witness.dll": "67ce00706764c98a1caed08b226e9746e3a0500ef4926729ee8f970f6d2155aa"
+    }
+  },
+  "sources": [
+    {
+      "url": "https://learn.microsoft.com/en-us/sysinternals/downloads/procmon",
+      "local": "upstream/procmon-current.md",
+      "scope": "4.12 current supported client Windows11+"
+    },
+    {
+      "url": "https://github.com/MicrosoftDocs/sysinternals/blob/6e0c6db78047d5c6a20f73339b27a0618ac27af8/sysinternals/downloads/procmon.md",
+      "local": "upstream/procmon-401-official.md",
+      "scope": "historical4.01 Windows10 support"
+    },
+    {
+      "url": "https://techcommunity.microsoft.com/blog/sysinternals-blog/process-monitor-v4-01/4172999",
+      "local": "upstream/procmon-401-announcement-excerpt.md",
+      "scope": "official release announcement excerpt"
+    },
+    {
+      "url": "https://github.com/microsoft/winget-pkgs/blob/983dc7089961b11ae992aa81d00ff5b5b1483561/manifests/m/Microsoft/Sysinternals/ProcessMonitor/4.01/Microsoft.Sysinternals.ProcessMonitor.installer.yaml",
+      "local": "upstream/winget-401.yaml",
+      "scope": "immutable official package pin"
+    },
+    {
+      "url": "https://web.archive.org/web/20240621150444id_/http://download.sysinternals.com/files/ProcessMonitor.zip",
+      "local": "upstream/archive-401.zip",
+      "scope": "archived original Microsoft binary; package pin and Windows signatures independently verified"
+    },
+    {
+      "url": "https://learn.microsoft.com/en-us/windows/win32/api/psapi/nf-psapi-enumdevicedrivers",
+      "local": "upstream/EnumDeviceDrivers.md",
+      "scope": "kernel module enumeration"
+    },
+    {
+      "url": "https://learn.microsoft.com/en-us/windows/win32/api/psapi/nf-psapi-getdevicedriverfilenamew",
+      "local": "upstream/GetDeviceDriverFileNameW.md",
+      "scope": "loaded kernel module image path"
+    },
+    {
+      "local": "upstream/usage-dialog.bin",
+      "scope": "actual4.01 usage resource, /Terminate means ALL instances"
+    }
+  ],
+  "source_files": [
+    {
+      "path": "app/rea_lab_scm.py",
+      "bytes": 8250,
+      "sha256": "8e78ab96038f80bf2ebc097221f3bef965f93c6f18744c51bd479973159fce4a"
+    },
+    {
+      "path": "app/rea_lab_service_policy.py",
+      "bytes": 4223,
+      "sha256": "459523a92c4fb2c79ca883d107daa89ed844524f0fa33608f74626b155e37f04"
+    },
+    {
+      "path": "app/rea_lab_windows_backend.py",
+      "bytes": 8667,
+      "sha256": "c63097e4774f3e0400beaa790f7b4e6eaa87a2f1a1a1ed9a24377cd661c78be9"
+    },
+    {
+      "path": "app/rea_lab_windows_process.py",
+      "bytes": 20372,
+      "sha256": "0d96fa14e480dbe18d4dcb70f8f79eab9a4f688d018e19618390bc3373ecc5cc"
+    },
+    {
+      "path": "app/rea_lab_windows_procmon_probe.py",
+      "bytes": 16362,
+      "sha256": "d93069814ccaaf09d3e5d1e5d5cec309508083939998b9628601676768ec06a7"
+    },
+    {
+      "path": "app/rea_lab_windows_service.py",
+      "bytes": 14184,
+      "sha256": "2816fd7e2ba44fd58813a6f403d8630014ace7377df93c6e7f652ed42a948948"
+    },
+    {
+      "path": "app/rea_lab_windows_service_install.py",
+      "bytes": 32855,
+      "sha256": "c30f0840e80484d2840e1c7de803fb9cc7d0214eaaa7f43097ef964ca391bc6e"
+    },
+    {
+      "path": "app/rea_procmon.py",
+      "bytes": 6328,
+      "sha256": "5122a06083be87fb10c68f6711badd5630af02bc19e2ab5a3d22f2d9209c9d64"
+    },
+    {
+      "path": "tests/build_windows_procmon_fixture.py",
+      "bytes": 3465,
+      "sha256": "6335668dcc94ae433f8e8c5b0cd0285803626670187339888d13a17d536aa402"
+    },
+    {
+      "path": "tests/fixtures/windows_procmon_fixture.c",
+      "bytes": 5300,
+      "sha256": "c345c0d4996061280b5c21fbb7adeb821d7286ca1b194719cb05bbf32163dc8e"
+    },
+    {
+      "path": "tests/fixtures/windows_procmon_witness.s",
+      "bytes": 135,
+      "sha256": "cd7613aab3413423d9c55fc80c8d4aad12ac9fa4c5ed5f26d641370872e30da7"
+    },
+    {
+      "path": "tests/test_windows_procmon.py",
+      "bytes": 7854,
+      "sha256": "61b1c23fcec67de06d07d2efe9b42ca7b1b8f85b3ee5b9bd792768b0ec61c8fa"
+    },
+    {
+      "path": "tests/windows_ida_service_bootstrap.py",
+      "bytes": 4434,
+      "sha256": "268f3f4461ada5b444c32823019f9089818b80ed05e762ac80ee933c5dfef8b2"
+    },
+    {
+      "path": "tests/windows_procmon_service_driver.py",
+      "bytes": 2582,
+      "sha256": "dee53e9b609c29d17ffe190645e10381cd42246ec21f494d54bdefb902710fca"
+    },
+    {
+      "path": "tests/windows_procmon_service_live.py",
+      "bytes": 2346,
+      "sha256": "ae06fe0322617ad491f02c50d643fe38649015098bdef3d0cdfe103101d23ad5"
+    }
+  ],
+  "raw_files": [
+    {
+      "path": "baseline/linux-analysis_progress.log",
+      "bytes": 714,
+      "sha256": "c083ff2fbfd6a0b93cdeb98208d48a513b01e5478cd49f1133f96d8c2660c1fb"
+    },
+    {
+      "path": "baseline/linux-analysis_sessions.log",
+      "bytes": 2502,
+      "sha256": "47e79136f7affbbbc78d34112dd649562952ac45e949946baf3d671748905881"
+    },
+    {
+      "path": "baseline/linux-code_export.log",
+      "bytes": 1861,
+      "sha256": "f671da36d6637f584cf85c6025824f87c19770f8cce997deed1da3a33577e66e"
+    },
+    {
+      "path": "baseline/linux-copilot_repetition.log",
+      "bytes": 1337,
+      "sha256": "39a2a036693320724930aec2c66fbfca2fc281197d2c15b03e11e5e0cf35ee87"
+    },
+    {
+      "path": "baseline/linux-critic_followup.log",
+      "bytes": 131,
+      "sha256": "5802d4f26ca8c7ce48d61b745b6c973360070fac15a8d3b7c6e9fe3a11bff86b"
+    },
+    {
+      "path": "baseline/linux-durable_engine_proof.log",
+      "bytes": 106,
+      "sha256": "f8f7b0ac7f2b53ac4e96000f166430c488f2c37e059ad5502b09d60f29d363b8"
+    },
+    {
+      "path": "baseline/linux-durable_tasks.log",
+      "bytes": 131,
+      "sha256": "b2bc2616db705de091e2d01a47c1dfb8e48cfa7986088c8be50660f8abc8f84a"
+    },
+    {
+      "path": "baseline/linux-durable_workflows.log",
+      "bytes": 110,
+      "sha256": "3907af094b7825a5490629d7a69d6dc73bb3a06a94e0aaff93a5a090fa08f3cd"
+    },
+    {
+      "path": "baseline/linux-full.json",
+      "bytes": 4258,
+      "sha256": "eb8ba2c95552c32ea909ec4fab28a57b8069c227bd06436fdf961dfbb86904f6"
+    },
+    {
+      "path": "baseline/linux-function_picker.log",
+      "bytes": 990,
+      "sha256": "984b9f565bcd599a36f58d0358d7d77b4ac89dace5acef2257f1d6d3dd16c5a4"
+    },
+    {
+      "path": "baseline/linux-ida.log",
+      "bytes": 130,
+      "sha256": "0ce63fa4ae71fe44c9772ebf48372596c7d6fbfba7b574f358c22055ca22d9c3"
+    },
+    {
+      "path": "baseline/linux-lab_execution.log",
+      "bytes": 117,
+      "sha256": "89f151715d588614dbfc81723da28fb61fa5bcacf5c478d1a2bd410fe73e1887"
+    },
+    {
+      "path": "baseline/linux-lab_manager.log",
+      "bytes": 111,
+      "sha256": "b0e06bf895de7c18d5c769e520008cc259968201ec88c05441df5e5bbff8e0e9"
+    },
+    {
+      "path": "baseline/linux-lab_platform.log",
+      "bytes": 120,
+      "sha256": "ddee9ac784f50d7f8c3b222e6f6d6f54ab51077b912bbb779f7ec434fc17b961"
+    },
+    {
+      "path": "baseline/linux-lab_recovery.log",
+      "bytes": 109,
+      "sha256": "ac82ea422a353c7ebcef5067f86b46fd2ea30295baa1f5a6cf6712b3586cdaee"
+    },
+    {
+      "path": "baseline/linux-lab_registry.log",
+      "bytes": 115,
+      "sha256": "27aeba3f06b9768b07439464dd1a417ec055fc6e211e01b225ad0a3ae8e4ec21"
+    },
+    {
+      "path": "baseline/linux-lab_ssh.log",
+      "bytes": 113,
+      "sha256": "aea4a04c50d256f7b1b8e46ed1c4c06f80537e0a022611f3efa19f0263c1a7d2"
+    },
+    {
+      "path": "baseline/linux-lab_worker.log",
+      "bytes": 130,
+      "sha256": "8d306747b71b5e523ad216161d85bd7bc5e76f9246ee7389f2d7e4e5465ada16"
+    },
+    {
+      "path": "baseline/linux-llm_orchestration.log",
+      "bytes": 112,
+      "sha256": "4bce5c0fdb1a280b74f292a075cd2a02c6a54e2ca7ad65cf51d91ee7eab4b222"
+    },
+    {
+      "path": "baseline/linux-local_build.log",
+      "bytes": 614,
+      "sha256": "d70df7d8f760863ca42dd401107dd10598056cc43dd06c9d7a7b6be55b7ec295"
+    },
+    {
+      "path": "baseline/linux-managed_tools.log",
+      "bytes": 1572,
+      "sha256": "be7937f95a8c6a926f6fe04f29c3e5daa992cef045b68bf2c78b02acb5d8a345"
+    },
+    {
+      "path": "baseline/linux-mcp_timeouts.log",
+      "bytes": 1967,
+      "sha256": "c17b18b92f041f0cfa23d6870d23d88755f6100b4d4d9aed2872cc0a59930881"
+    },
+    {
+      "path": "baseline/linux-model_completion.log",
+      "bytes": 112,
+      "sha256": "8e56781e85dd94d3a543b913b4072ebe64e611ae608e4096bbe38c3e400a4914"
+    },
+    {
+      "path": "baseline/linux-orchestration.log",
+      "bytes": 120,
+      "sha256": "a2cd2a268075b6cfa3f022be3bdba85986bcb0956cd49c848fc2c625fd2847c5"
+    },
+    {
+      "path": "baseline/linux-platform_imports.log",
+      "bytes": 100,
+      "sha256": "2ab7cc5d1dfe53744f0c191ae817791f5f9e381bd59b7c6f0dc72e77f7ded3c0"
+    },
+    {
+      "path": "baseline/linux-sandbox.log",
+      "bytes": 130,
+      "sha256": "72d0301bebf691548ba38fd0dad3cadb2051e18ee3585dc6ccc3954d2f7970ef"
+    },
+    {
+      "path": "baseline/linux-saved_code.log",
+      "bytes": 1939,
+      "sha256": "585d1242803d6805773ef2491221edfc7b267cf7a7403d9c038fb44e8022b4c5"
+    },
+    {
+      "path": "baseline/linux-semantic_hybrid.log",
+      "bytes": 113,
+      "sha256": "f9ef00017caa2702daf282381ab6c7f1ab6d560d0023b5d78f4f51e57461cbf8"
+    },
+    {
+      "path": "baseline/linux-staged_analysis.log",
+      "bytes": 3730,
+      "sha256": "dfeee51aded4265b2e00a8f1a3a399a5dc00636faf2e7fd9dc3a1eab2b786a1d"
+    },
+    {
+      "path": "baseline/linux-static_inspection.log",
+      "bytes": 1918,
+      "sha256": "c3c520e6c283b15021e218c3bad3aaea76abd6bd2f385e12019c926b2ff8cba2"
+    },
+    {
+      "path": "baseline/linux-system_dependencies.log",
+      "bytes": 1672,
+      "sha256": "d7d8a51afce3102e816f9ccd6da4cb5f41585e16e968da0ab52f242196500a26"
+    },
+    {
+      "path": "baseline/linux-tool_environment.log",
+      "bytes": 100,
+      "sha256": "279538fe812d165bb22f5a84ab94b40efa9072957816601b6c80f1ba281fa35e"
+    },
+    {
+      "path": "baseline/linux-tool_ui.log",
+      "bytes": 376,
+      "sha256": "dbc7a07dd37a04dbb18e43820be29be85fb165116722a861b253b267a96499ff"
+    },
+    {
+      "path": "baseline/linux-windows_broker.log",
+      "bytes": 103,
+      "sha256": "d03ce458f2a6cd2b4f27522f3aacad03ce1872c028853507c3ad02ca621bdcad"
+    },
+    {
+      "path": "baseline/linux-windows_frida.log",
+      "bytes": 113,
+      "sha256": "d1bfc2753ce484fff512989b3c6d1f771ad9c84465cd42d139f3407c5cf492f7"
+    },
+    {
+      "path": "baseline/linux-windows_ida.log",
+      "bytes": 122,
+      "sha256": "0a95a7bd238cd7bc01df20c81710012149df26e88800f511d1b7406fd2be65bd"
+    },
+    {
+      "path": "baseline/linux-windows_management.log",
+      "bytes": 107,
+      "sha256": "75fba743710fa8701bf5b43b3a05777218c0adb981f5677e7360b6f3b6247ae8"
+    },
+    {
+      "path": "baseline/linux-windows_package.log",
+      "bytes": 102,
+      "sha256": "feabb4add9e2ca3374e538560634d1ec97dc4f4ce89aab12f3d726e36ea9b2f6"
+    },
+    {
+      "path": "baseline/linux-windows_platform.log",
+      "bytes": 105,
+      "sha256": "9cc0643aeaf70342ed108acf2a56eea754ecd0f58b95f2628cbd78ee953f49c7"
+    },
+    {
+      "path": "baseline/linux-windows_services.log",
+      "bytes": 112,
+      "sha256": "ca06f8a2a1552c55d6aaa813864a43e3af4f05155124da376792d98ada9cab6b"
+    },
+    {
+      "path": "baseline/linux-windows_tshark.log",
+      "bytes": 122,
+      "sha256": "194fba4d8dbe6b77d3e47f033b04878e1970952b0df19af1352be6d3bbaa1c6e"
+    },
+    {
+      "path": "baseline/linux-windows_w4d.log",
+      "bytes": 109,
+      "sha256": "658ee8f6638e043f6c54394b34e4db8d602800e29e7a22d408d54348127930fd"
+    },
+    {
+      "path": "baseline/linux-windows_x64dbg.log",
+      "bytes": 109,
+      "sha256": "d5c42298542e8087193ca809f6dfcba308030c868c5e717efbc32ab0ad47b9de"
+    },
+    {
+      "path": "baseline/linux-windows_x64dbg_advanced.log",
+      "bytes": 115,
+      "sha256": "029f0579c18a4af28202bf8627d2baac53095a9f7587b1963728327f461ce610"
+    },
+    {
+      "path": "baseline/linux-windows_x64dbg_watchpoint.log",
+      "bytes": 110,
+      "sha256": "34a82a30511a2175a5286cff0751874e9220ce5fb08cab87b09cc04e220f6b31"
+    },
+    {
+      "path": "baseline.log",
+      "bytes": 3273,
+      "sha256": "04718108a0e86ac590ce35caec8005070dbb8015f723dda38f77a14a391f2762"
+    },
+    {
+      "path": "baseline.py",
+      "bytes": 1372,
+      "sha256": "e9f3e3bbe04230815d6532b92b039a8abe24dc8228ce60907a5b8ec43b05196d"
+    },
+    {
+      "path": "compatibility-1/report.json",
+      "bytes": 20070,
+      "sha256": "66ddc09fce1a441ea05848a12020e62662c600c4d39b16a8c047c177eb1f5d37"
+    },
+    {
+      "path": "compatibility-1/service-events.json",
+      "bytes": 1450,
+      "sha256": "c4b108cf53df03c42ee0caee66e516dc0cc546519f303601d3852584657adce1"
+    },
+    {
+      "path": "compatibility-1/stderr.log",
+      "bytes": 222,
+      "sha256": "048e2ba89ae430962e02f5341cf60c694fb7e131cb417790075a56b32ca09992"
+    },
+    {
+      "path": "compatibility-1/stdout.json",
+      "bytes": 6931,
+      "sha256": "a2cb8c832e1fddd3ceba00c1e0d177118c4c763ae7cc2507ac0710f358f45423"
+    },
+    {
+      "path": "compatibility-2/private-journal.json",
+      "bytes": 1690,
+      "sha256": "7c7c99be2b567cba738f7a4f8f519a55a82fa9c2108f0ec056479a9c500412b2"
+    },
+    {
+      "path": "compatibility-2/report.json",
+      "bytes": 20256,
+      "sha256": "055b58e1fb644bb71b913474d52f4a40286ac75791c8c3f7eb04de503e178a8e"
+    },
+    {
+      "path": "compatibility-2/stderr.log",
+      "bytes": 222,
+      "sha256": "048e2ba89ae430962e02f5341cf60c694fb7e131cb417790075a56b32ca09992"
+    },
+    {
+      "path": "compatibility-2/stdout.json",
+      "bytes": 7117,
+      "sha256": "1512f25417f4d2ca2576dffefeb0b14c2dc479c22ea6954282dd9368e2e9f7e6"
+    },
+    {
+      "path": "compatibility-3/report.json",
+      "bytes": 44892,
+      "sha256": "170f72ea9713c4e6b543d9dbce4ec336b6a6672b424453e4da1295777c2ddffc"
+    },
+    {
+      "path": "compatibility-3/stderr.log",
+      "bytes": 222,
+      "sha256": "048e2ba89ae430962e02f5341cf60c694fb7e131cb417790075a56b32ca09992"
+    },
+    {
+      "path": "compatibility-3/stdout.json",
+      "bytes": 24369,
+      "sha256": "98fb684bffd2c7312862f006ae9b31de3951f1f850234e66ba505a776c280f55"
+    },
+    {
+      "path": "compatibility-4/quota-details.json",
+      "bytes": 217,
+      "sha256": "a847fd0a0aa81b3dc8782960f0941220eb9843e119c7b9739fce5b4b0dd8276d"
+    },
+    {
+      "path": "compatibility-4/report.json",
+      "bytes": 49713,
+      "sha256": "6137d9226f60bb1844c4d0e63c9666a109b969c6d46bc0bd5014a971b258bb34"
+    },
+    {
+      "path": "compatibility-4/stderr.log",
+      "bytes": 222,
+      "sha256": "048e2ba89ae430962e02f5341cf60c694fb7e131cb417790075a56b32ca09992"
+    },
+    {
+      "path": "compatibility-4/stdout.json",
+      "bytes": 26904,
+      "sha256": "d35f17d2f83e2cb6275c228231be463c5a7cb96c949527879c1a767352ca9ee5"
+    },
+    {
+      "path": "compatibility-5/report.json",
+      "bytes": 48498,
+      "sha256": "39c2e0edd467f06a65385bd637a9bfff8244cedf2682bafbf35cca9913621be1"
+    },
+    {
+      "path": "compatibility-5/stderr.log",
+      "bytes": 222,
+      "sha256": "048e2ba89ae430962e02f5341cf60c694fb7e131cb417790075a56b32ca09992"
+    },
+    {
+      "path": "compatibility-5/stdout.json",
+      "bytes": 25689,
+      "sha256": "9fc660537ed039a6c04098782dde3f97dbc898b8d89b5f5463c2c071f0ba0549"
+    },
+    {
+      "path": "compatibility-6/report.json",
+      "bytes": 46011,
+      "sha256": "2bf4c58fcc8a7aa9a7b2ac3e11ef13f0d24fd312f6fa1a20344ffeb46bd0e591"
+    },
+    {
+      "path": "compatibility-6/stderr.log",
+      "bytes": 222,
+      "sha256": "048e2ba89ae430962e02f5341cf60c694fb7e131cb417790075a56b32ca09992"
+    },
+    {
+      "path": "compatibility-6/stdout.json",
+      "bytes": 24774,
+      "sha256": "23be517c516242ce1d5944158b215f2a0e32e31e8d2a9c3e531b22fbeda630c6"
+    },
+    {
+      "path": "compatibility-7/report.json",
+      "bytes": 46029,
+      "sha256": "764f3c18ab8f4da63f83e55576bc779361783aa1735dbce9610c9e47229bf9be"
+    },
+    {
+      "path": "compatibility-7/stderr.log",
+      "bytes": 222,
+      "sha256": "048e2ba89ae430962e02f5341cf60c694fb7e131cb417790075a56b32ca09992"
+    },
+    {
+      "path": "compatibility-7/stdout.json",
+      "bytes": 24792,
+      "sha256": "80e8087845a54679ee25dfc0e9ceef2e947f7ff5ff5277f68738916120b13b2a"
+    },
+    {
+      "path": "compatibility-8/report.json",
+      "bytes": 46026,
+      "sha256": "9e494d904e65689fd239c14e100ffb9d71f308c228c84d21a69b02cd304cddf7"
+    },
+    {
+      "path": "compatibility-8/stderr.log",
+      "bytes": 222,
+      "sha256": "048e2ba89ae430962e02f5341cf60c694fb7e131cb417790075a56b32ca09992"
+    },
+    {
+      "path": "compatibility-8/stdout.json",
+      "bytes": 24789,
+      "sha256": "ea9f151d2487ff72f14f92c786b8b075ee10e633db8b1143c84859a4e5037613"
+    },
+    {
+      "path": "diagnostic-evidence.sqlite",
+      "bytes": 81920,
+      "sha256": "95fb1eb6fe8b670217806acebba011d4f481d980c77409e032941979fa69c8b4"
+    },
+    {
+      "path": "diagnostic-import.json",
+      "bytes": 2818,
+      "sha256": "2ad902d559b5c8194adf6dd8e92ce8d14b077024bbc4ac7b8fdee8347c49c9a2"
+    },
+    {
+      "path": "driver-residue.json",
+      "bytes": 275,
+      "sha256": "5af7d56a18439915e837d67751c8390ed5cad0d8403b341125e6e2105f358586"
+    },
+    {
+      "path": "final-regression/linux-analysis_progress.log",
+      "bytes": 714,
+      "sha256": "4db883b874cebb01ee4e2065bcd843da29c2c6febaad89ef1c006e56a9c58d2e"
+    },
+    {
+      "path": "final-regression/linux-analysis_sessions.log",
+      "bytes": 2502,
+      "sha256": "d52c7fa3723ec14addfc24b329c1f352f73b8574ddb23f7f683a315b9dd9a54b"
+    },
+    {
+      "path": "final-regression/linux-code_export.log",
+      "bytes": 1861,
+      "sha256": "38776d6ae54e83e61caa50f6904ca4d99f4fd5bef325cce8ecbfa88a2ea0c848"
+    },
+    {
+      "path": "final-regression/linux-copilot_repetition.log",
+      "bytes": 1337,
+      "sha256": "21fa8c7c47792ef44931a830aa03878c7898ed4bd1829fd1db4df8582c074ccf"
+    },
+    {
+      "path": "final-regression/linux-critic_followup.log",
+      "bytes": 131,
+      "sha256": "81352fa066f94d7809608a1d18799a15beb23157ce1bfb92b61e2df74ac774ca"
+    },
+    {
+      "path": "final-regression/linux-durable_engine_proof.log",
+      "bytes": 106,
+      "sha256": "f8f7b0ac7f2b53ac4e96000f166430c488f2c37e059ad5502b09d60f29d363b8"
+    },
+    {
+      "path": "final-regression/linux-durable_tasks.log",
+      "bytes": 131,
+      "sha256": "2c90f975fc094a2f949eff652421fe45b2c8b4cc6b6452f5ac0dd77b14e3f280"
+    },
+    {
+      "path": "final-regression/linux-durable_workflows.log",
+      "bytes": 110,
+      "sha256": "69567d4fd046890e78fd601c1fe5a59b01a68ff8acddd2b2b145c3474f7d0c0a"
+    },
+    {
+      "path": "final-regression/linux-full.json",
+      "bytes": 4357,
+      "sha256": "99db3a4da9bb162c5174e4dc495c470e4ee20157b570a8a3453d13a50cf9e5c9"
+    },
+    {
+      "path": "final-regression/linux-function_picker.log",
+      "bytes": 990,
+      "sha256": "5f2fba375e94cf63e40c2ffa527ec5b92756567b3c5de8de43dda5ca939b6092"
+    },
+    {
+      "path": "final-regression/linux-ida.log",
+      "bytes": 1503,
+      "sha256": "e49b1e998720f012f270835f5d97222c1822ce70163e9f56ab4bc38e33fea6f1"
+    },
+    {
+      "path": "final-regression/linux-lab_execution.log",
+      "bytes": 117,
+      "sha256": "8c4da07d79a74a611c5b10635769eb7daad1838013c398390797dd95d19c5192"
+    },
+    {
+      "path": "final-regression/linux-lab_manager.log",
+      "bytes": 111,
+      "sha256": "1d36edcbadb38b8329f5d7fa36e05dee74ae2e55ca16d914765807306912fb67"
+    },
+    {
+      "path": "final-regression/linux-lab_platform.log",
+      "bytes": 120,
+      "sha256": "ddee9ac784f50d7f8c3b222e6f6d6f54ab51077b912bbb779f7ec434fc17b961"
+    },
+    {
+      "path": "final-regression/linux-lab_recovery.log",
+      "bytes": 109,
+      "sha256": "4b7cb41e8cfb88c352669db6baf5384eb007a38f459b07ad53d671d4eecd9ed3"
+    },
+    {
+      "path": "final-regression/linux-lab_registry.log",
+      "bytes": 115,
+      "sha256": "27aeba3f06b9768b07439464dd1a417ec055fc6e211e01b225ad0a3ae8e4ec21"
+    },
+    {
+      "path": "final-regression/linux-lab_ssh.log",
+      "bytes": 113,
+      "sha256": "6013cbcc3da1a27d58e892526d896f1015c9244839eb984dc31c488a1fefe881"
+    },
+    {
+      "path": "final-regression/linux-lab_worker.log",
+      "bytes": 130,
+      "sha256": "413407e0ded4ef8844db5448d98ebceb28d0b6b7baf4e073cab204f0da34929e"
+    },
+    {
+      "path": "final-regression/linux-llm_orchestration.log",
+      "bytes": 112,
+      "sha256": "9972dffd580cb57a5ac848f19d720095df5532dfa0e11c6ffc2062cf174dbbc0"
+    },
+    {
+      "path": "final-regression/linux-local_build.log",
+      "bytes": 614,
+      "sha256": "d70df7d8f760863ca42dd401107dd10598056cc43dd06c9d7a7b6be55b7ec295"
+    },
+    {
+      "path": "final-regression/linux-managed_tools.log",
+      "bytes": 1572,
+      "sha256": "a68f859edbab3c744dfd8c6505b9c76f976132b04c06f876887257d46cc34c8a"
+    },
+    {
+      "path": "final-regression/linux-mcp_timeouts.log",
+      "bytes": 1967,
+      "sha256": "1a0e1a982a52d378611fc20409dbdab387ac9324a766f00c5e7a9f44fceb70c3"
+    },
+    {
+      "path": "final-regression/linux-model_completion.log",
+      "bytes": 112,
+      "sha256": "4557fa8df8c747e9f8712301ed03eef6a65a80ce4b33f72f74993a49cedf564c"
+    },
+    {
+      "path": "final-regression/linux-orchestration.log",
+      "bytes": 120,
+      "sha256": "39c4be8eb3ee25bbbb2e15a8b2353f5f44100f91c611697af50013b87d357b7b"
+    },
+    {
+      "path": "final-regression/linux-platform_imports.log",
+      "bytes": 100,
+      "sha256": "14f3eb472f1dbc4091858b9749c8e955c67ace908a12ab68a60d6a5879494575"
+    },
+    {
+      "path": "final-regression/linux-sandbox.log",
+      "bytes": 130,
+      "sha256": "72d0301bebf691548ba38fd0dad3cadb2051e18ee3585dc6ccc3954d2f7970ef"
+    },
+    {
+      "path": "final-regression/linux-saved_code.log",
+      "bytes": 1939,
+      "sha256": "69db29d86a9f7d43b20412663609f4e857170e80d068ef70280b70065bab0fd9"
+    },
+    {
+      "path": "final-regression/linux-semantic_hybrid.log",
+      "bytes": 113,
+      "sha256": "b52502e107e47c12ade55744e35f7f0ab726600cba16104a05d81ffb5acd75a5"
+    },
+    {
+      "path": "final-regression/linux-staged_analysis.log",
+      "bytes": 3730,
+      "sha256": "7126279027e8f50ba7c0e0c81deb2f1b4c465bc94b426b742006c4e9c1cce2ba"
+    },
+    {
+      "path": "final-regression/linux-static_inspection.log",
+      "bytes": 1918,
+      "sha256": "c3c520e6c283b15021e218c3bad3aaea76abd6bd2f385e12019c926b2ff8cba2"
+    },
+    {
+      "path": "final-regression/linux-system_dependencies.log",
+      "bytes": 1672,
+      "sha256": "d7d8a51afce3102e816f9ccd6da4cb5f41585e16e968da0ab52f242196500a26"
+    },
+    {
+      "path": "final-regression/linux-tool_environment.log",
+      "bytes": 100,
+      "sha256": "279538fe812d165bb22f5a84ab94b40efa9072957816601b6c80f1ba281fa35e"
+    },
+    {
+      "path": "final-regression/linux-tool_ui.log",
+      "bytes": 376,
+      "sha256": "66370488f48ea8a566b0030aecc3ff5b85a2a494f5565343d271575db60fcd4e"
+    },
+    {
+      "path": "final-regression/linux-windows_broker.log",
+      "bytes": 103,
+      "sha256": "d03ce458f2a6cd2b4f27522f3aacad03ce1872c028853507c3ad02ca621bdcad"
+    },
+    {
+      "path": "final-regression/linux-windows_frida.log",
+      "bytes": 113,
+      "sha256": "41ea9252b44670a57a72940c4adf17509c37f9379b820969cd906a2db6c18c8e"
+    },
+    {
+      "path": "final-regression/linux-windows_ida.log",
+      "bytes": 122,
+      "sha256": "0a95a7bd238cd7bc01df20c81710012149df26e88800f511d1b7406fd2be65bd"
+    },
+    {
+      "path": "final-regression/linux-windows_management.log",
+      "bytes": 107,
+      "sha256": "092f3ef0c082b5e2a61888b77b1f68ffbd0afb7284e19601ea6250cb7141c478"
+    },
+    {
+      "path": "final-regression/linux-windows_package.log",
+      "bytes": 102,
+      "sha256": "feabb4add9e2ca3374e538560634d1ec97dc4f4ce89aab12f3d726e36ea9b2f6"
+    },
+    {
+      "path": "final-regression/linux-windows_platform.log",
+      "bytes": 105,
+      "sha256": "172358797007957d0034e0c9b59820dbb3926be31f1162ce892415cc9026c089"
+    },
+    {
+      "path": "final-regression/linux-windows_procmon.log",
+      "bytes": 118,
+      "sha256": "6c8c1a8651788dce6946e46de4400c61813f0c775d80eacdeade775e8fb0d327"
+    },
+    {
+      "path": "final-regression/linux-windows_services.log",
+      "bytes": 112,
+      "sha256": "ca06f8a2a1552c55d6aaa813864a43e3af4f05155124da376792d98ada9cab6b"
+    },
+    {
+      "path": "final-regression/linux-windows_tshark.log",
+      "bytes": 122,
+      "sha256": "acdb17634dfa4fc48a5b03355da436ece16fa4863d69f913967622d3d774ba7c"
+    },
+    {
+      "path": "final-regression/linux-windows_w4d.log",
+      "bytes": 109,
+      "sha256": "364ca0b93f5162b017c2499855565f2b0038c3dfc20bcf089068ec93470f42bb"
+    },
+    {
+      "path": "final-regression/linux-windows_x64dbg.log",
+      "bytes": 109,
+      "sha256": "c0a234441cecc9937a09c7cbc31cee2a9774cd3f1dce8048b17104e7e417c7f1"
+    },
+    {
+      "path": "final-regression/linux-windows_x64dbg_advanced.log",
+      "bytes": 115,
+      "sha256": "208b8a85bf390f818ba5a616b7747246860e4c126df5afc0eeb54eb759d5ae51"
+    },
+    {
+      "path": "final-regression/linux-windows_x64dbg_watchpoint.log",
+      "bytes": 110,
+      "sha256": "34a82a30511a2175a5286cff0751874e9220ce5fb08cab87b09cc04e220f6b31"
+    },
+    {
+      "path": "final-regression-final/linux-analysis_progress.log",
+      "bytes": 714,
+      "sha256": "c6108d85b83e50d3a55a6e32e75f2fed01a13efad04ea7873837f00d2d876fbd"
+    },
+    {
+      "path": "final-regression-final/linux-analysis_sessions.log",
+      "bytes": 2502,
+      "sha256": "e25100c0c6f1017d900d3984de1d613651214eedf3a02b7c634caf52ee2b7dec"
+    },
+    {
+      "path": "final-regression-final/linux-code_export.log",
+      "bytes": 1861,
+      "sha256": "d0e1f70227c392fb8e7fc936fcbd68be2b588aa99379d9928acb12a4e90fb63d"
+    },
+    {
+      "path": "final-regression-final/linux-copilot_repetition.log",
+      "bytes": 1337,
+      "sha256": "d18c0bb9d0697fae759cdf3655cf14c688e27f6551177a8341474ff242571d40"
+    },
+    {
+      "path": "final-regression-final/linux-critic_followup.log",
+      "bytes": 131,
+      "sha256": "996bf1eedba74f2a39f18de9b5c63208af2bfe7442eb5b90df4caf806b78c588"
+    },
+    {
+      "path": "final-regression-final/linux-durable_engine_proof.log",
+      "bytes": 106,
+      "sha256": "f8f7b0ac7f2b53ac4e96000f166430c488f2c37e059ad5502b09d60f29d363b8"
+    },
+    {
+      "path": "final-regression-final/linux-durable_tasks.log",
+      "bytes": 131,
+      "sha256": "36fd1bca54a15dc671e03909677bfd5f7fe7c8ae501ddd5758c363f5f7b85656"
+    },
+    {
+      "path": "final-regression-final/linux-durable_workflows.log",
+      "bytes": 110,
+      "sha256": "a21da609516bb737982b49625ec2e4b8549233edde7ef98c33734235e1961a09"
+    },
+    {
+      "path": "final-regression-final/linux-full.json",
+      "bytes": 4355,
+      "sha256": "7f2955233220766c18764485b37052f7febd0416e8e5ad429280724d997ba07e"
+    },
+    {
+      "path": "final-regression-final/linux-function_picker.log",
+      "bytes": 990,
+      "sha256": "8ad28597d1747e5102c6624b7527e10198d2b2d08c1d555267b95a7de975185f"
+    },
+    {
+      "path": "final-regression-final/linux-ida.log",
+      "bytes": 130,
+      "sha256": "362d4ffa8183f55701ff7d9c8261222d138be8aa9620d7d5ee4e413a962585bc"
+    },
+    {
+      "path": "final-regression-final/linux-lab_execution.log",
+      "bytes": 117,
+      "sha256": "a3a24b810e712fcbb0023d77b6b2dd0bb1161d62537c9cf02345a8b09cef7275"
+    },
+    {
+      "path": "final-regression-final/linux-lab_manager.log",
+      "bytes": 111,
+      "sha256": "df69db1f65ae2fede4596d6ce8b0a5956c718851731c2d4de85d24a057900249"
+    },
+    {
+      "path": "final-regression-final/linux-lab_platform.log",
+      "bytes": 120,
+      "sha256": "088229612360397d3c7626167a9e9838fa6e193bd14a0bc438aa258a034f9b51"
+    },
+    {
+      "path": "final-regression-final/linux-lab_recovery.log",
+      "bytes": 109,
+      "sha256": "0b3bf853c9bb1fc145747b6b2ca32359138356aa9f68b4510e40dfc88c0fede5"
+    },
+    {
+      "path": "final-regression-final/linux-lab_registry.log",
+      "bytes": 115,
+      "sha256": "27aeba3f06b9768b07439464dd1a417ec055fc6e211e01b225ad0a3ae8e4ec21"
+    },
+    {
+      "path": "final-regression-final/linux-lab_ssh.log",
+      "bytes": 113,
+      "sha256": "6013cbcc3da1a27d58e892526d896f1015c9244839eb984dc31c488a1fefe881"
+    },
+    {
+      "path": "final-regression-final/linux-lab_worker.log",
+      "bytes": 130,
+      "sha256": "ce21e2f6fc4c9d76b972ac3a063190964edb9cf902e60b59daccf9a53699bbb9"
+    },
+    {
+      "path": "final-regression-final/linux-llm_orchestration.log",
+      "bytes": 112,
+      "sha256": "4bce5c0fdb1a280b74f292a075cd2a02c6a54e2ca7ad65cf51d91ee7eab4b222"
+    },
+    {
+      "path": "final-regression-final/linux-local_build.log",
+      "bytes": 614,
+      "sha256": "d70df7d8f760863ca42dd401107dd10598056cc43dd06c9d7a7b6be55b7ec295"
+    },
+    {
+      "path": "final-regression-final/linux-managed_tools.log",
+      "bytes": 1572,
+      "sha256": "bed49f2fb66b23f6bb85e96c718abdb5d8abec49b28a073980ec1121d1eb4925"
+    },
+    {
+      "path": "final-regression-final/linux-mcp_timeouts.log",
+      "bytes": 1967,
+      "sha256": "94cba699d8b0d39a3193ebe3e185dc4b78be76731a60ac562adc44df717e9ba0"
+    },
+    {
+      "path": "final-regression-final/linux-model_completion.log",
+      "bytes": 112,
+      "sha256": "77bd8c3d7901efeca7ffd2b598296b708a2ad43c45eb0393ff2d1e7389b017ba"
+    },
+    {
+      "path": "final-regression-final/linux-orchestration.log",
+      "bytes": 120,
+      "sha256": "2dceb577e0f924cd86c5b45184f2287f889d9c71a926d1cb0bb6db7ed6e8e5db"
+    },
+    {
+      "path": "final-regression-final/linux-platform_imports.log",
+      "bytes": 100,
+      "sha256": "7cc15dd6772bdcde21d87257e3ebf40c0d31cf0fb71af4274d9dc1f0c578a0d6"
+    },
+    {
+      "path": "final-regression-final/linux-sandbox.log",
+      "bytes": 130,
+      "sha256": "c1fded3a84be49454caf3a8f2ae57c410dc7e13a1f27804d92dcb3a9d21bc7a8"
+    },
+    {
+      "path": "final-regression-final/linux-saved_code.log",
+      "bytes": 1939,
+      "sha256": "a0e0e181b8a8979acbc588452fd0c8e5dc4c9bb89a9fd02c1a60b7ac310d29dd"
+    },
+    {
+      "path": "final-regression-final/linux-semantic_hybrid.log",
+      "bytes": 113,
+      "sha256": "88938a4e6dacae447005887560cdc1b05b801080fbba3f2f9f3b92c87e74d7b0"
+    },
+    {
+      "path": "final-regression-final/linux-staged_analysis.log",
+      "bytes": 3730,
+      "sha256": "e407b99b92dad431942f70878d81b95ee0333f90169aaf000c8f8cbd4d741c15"
+    },
+    {
+      "path": "final-regression-final/linux-static_inspection.log",
+      "bytes": 1918,
+      "sha256": "b1f37be8a478ffa0cb9909b8c2300227799af11a31bf0f41c0fffbe317bc2ba7"
+    },
+    {
+      "path": "final-regression-final/linux-system_dependencies.log",
+      "bytes": 1672,
+      "sha256": "d7d8a51afce3102e816f9ccd6da4cb5f41585e16e968da0ab52f242196500a26"
+    },
+    {
+      "path": "final-regression-final/linux-tool_environment.log",
+      "bytes": 100,
+      "sha256": "279538fe812d165bb22f5a84ab94b40efa9072957816601b6c80f1ba281fa35e"
+    },
+    {
+      "path": "final-regression-final/linux-tool_ui.log",
+      "bytes": 376,
+      "sha256": "d8ebb6a369f86ab07de67a3cc3da35d7b3ed5de711c74d3f896c833c79d2e582"
+    },
+    {
+      "path": "final-regression-final/linux-windows_broker.log",
+      "bytes": 103,
+      "sha256": "d03ce458f2a6cd2b4f27522f3aacad03ce1872c028853507c3ad02ca621bdcad"
+    },
+    {
+      "path": "final-regression-final/linux-windows_frida.log",
+      "bytes": 113,
+      "sha256": "8e66a87b9618661dd98a360d1142fe51620621e19b0512f5a45def68657e4bf6"
+    },
+    {
+      "path": "final-regression-final/linux-windows_ida.log",
+      "bytes": 122,
+      "sha256": "5e8eda633076724da0ac904d732de5dfab6db871b1f5333e10fc7893a1c6d63d"
+    },
+    {
+      "path": "final-regression-final/linux-windows_management.log",
+      "bytes": 107,
+      "sha256": "092f3ef0c082b5e2a61888b77b1f68ffbd0afb7284e19601ea6250cb7141c478"
+    },
+    {
+      "path": "final-regression-final/linux-windows_package.log",
+      "bytes": 102,
+      "sha256": "feabb4add9e2ca3374e538560634d1ec97dc4f4ce89aab12f3d726e36ea9b2f6"
+    },
+    {
+      "path": "final-regression-final/linux-windows_platform.log",
+      "bytes": 105,
+      "sha256": "d0e0085ddf95446911817d30fe7f13e707652a1db88457062aa2dce5bc0a8ae6"
+    },
+    {
+      "path": "final-regression-final/linux-windows_procmon.log",
+      "bytes": 118,
+      "sha256": "d4faf86a3e0e3f034891f8e187cca6a2b8bc14006bb329295d67d71150c8a5a5"
+    },
+    {
+      "path": "final-regression-final/linux-windows_services.log",
+      "bytes": 112,
+      "sha256": "848660d8816e8047e1a43a22a5cda413812c750a4daaf9739cd54a723b9fef31"
+    },
+    {
+      "path": "final-regression-final/linux-windows_tshark.log",
+      "bytes": 122,
+      "sha256": "1ce9a6f95696b3b8b31609f72a32243669c850a4af802336115fce9609350fe7"
+    },
+    {
+      "path": "final-regression-final/linux-windows_w4d.log",
+      "bytes": 109,
+      "sha256": "f21cf8f81dbfe5d72a7e0bee6069a3c3fc0e651e4938e2d690e9e9ff41748af0"
+    },
+    {
+      "path": "final-regression-final/linux-windows_x64dbg.log",
+      "bytes": 109,
+      "sha256": "c0a234441cecc9937a09c7cbc31cee2a9774cd3f1dce8048b17104e7e417c7f1"
+    },
+    {
+      "path": "final-regression-final/linux-windows_x64dbg_advanced.log",
+      "bytes": 115,
+      "sha256": "208b8a85bf390f818ba5a616b7747246860e4c126df5afc0eeb54eb759d5ae51"
+    },
+    {
+      "path": "final-regression-final/linux-windows_x64dbg_watchpoint.log",
+      "bytes": 110,
+      "sha256": "34a82a30511a2175a5286cff0751874e9220ce5fb08cab87b09cc04e220f6b31"
+    },
+    {
+      "path": "final-regression-final.log",
+      "bytes": 3347,
+      "sha256": "eea8d1392917921b12ddf8cdaabcb5ac9b70bd6dbbdc6dc7b94bab4862bca9fa"
+    },
+    {
+      "path": "final-regression-final.py",
+      "bytes": 1414,
+      "sha256": "9c733a86dac4046a582b41f2eff2029b0f2ecaeeff5a4936b30d1bd813bd1afe"
+    },
+    {
+      "path": "final-regression.log",
+      "bytes": 3349,
+      "sha256": "0b818966d4581fdc84c74dcd289aa4ca8a286bfc00993beee214ef9b8bf93f3b"
+    },
+    {
+      "path": "final-regression.py",
+      "bytes": 1408,
+      "sha256": "2965a3b40a5808b869c2ffe394e368b6dd9aa7fa4f5f9d9b523ad1afa4e3e88a"
+    },
+    {
+      "path": "fixture-build/advapi32.a",
+      "bytes": 6860,
+      "sha256": "f70684201cdd30e9fde50d38274b671bd3131838790c16352a034f905173c252"
+    },
+    {
+      "path": "fixture-build/advapi32.def",
+      "bytes": 125,
+      "sha256": "6cca55f4741ea37985ddf4d03a510575867d25accda8288f8d8ab4fdb8d19e14"
+    },
+    {
+      "path": "fixture-build/fixture.def",
+      "bytes": 60,
+      "sha256": "4ee68df6c63d57e52fb01ba11bdfb32265ff40a34333f71ba6017377a003d020"
+    },
+    {
+      "path": "fixture-build/fixture.s",
+      "bytes": 10378,
+      "sha256": "babbeee7a7ab3df0c41ea0db6463ce84028503e290bb56e331c5cdb171aa8ccb"
+    },
+    {
+      "path": "fixture-build/host.s",
+      "bytes": 11164,
+      "sha256": "e719e91f5e0935f00ae88943e855cc4f7f68b2daf3e11110dd8943ebcab86870"
+    },
+    {
+      "path": "fixture-build/kernel32.a",
+      "bytes": 16018,
+      "sha256": "e079761655f6a8bacd42a3d0d585b11182b61a48ed446a9d79be4d14ea336bcc"
+    },
+    {
+      "path": "fixture-build/kernel32.def",
+      "bytes": 298,
+      "sha256": "5214f72ba1287606390b048dc8e71addc769c977ba8bad57a09f463c25e1526d"
+    },
+    {
+      "path": "fixture-build-2/advapi32.a",
+      "bytes": 6898,
+      "sha256": "d33e2ea43313f1e917c0e01b31bbbc95ed1c1524028fb8c569b1fbee10eac8cf"
+    },
+    {
+      "path": "fixture-build-2/advapi32.def",
+      "bytes": 125,
+      "sha256": "6cca55f4741ea37985ddf4d03a510575867d25accda8288f8d8ab4fdb8d19e14"
+    },
+    {
+      "path": "fixture-build-2/fixture.def",
+      "bytes": 60,
+      "sha256": "4ee68df6c63d57e52fb01ba11bdfb32265ff40a34333f71ba6017377a003d020"
+    },
+    {
+      "path": "fixture-build-2/fixture.o",
+      "bytes": 5563,
+      "sha256": "cbeb667e46485955de83c10f35962dfa3b65cd5fca937ea0f12e35df62d5cb8a"
+    },
+    {
+      "path": "fixture-build-2/fixture.s",
+      "bytes": 10233,
+      "sha256": "16e099a119995e8830882095d91b73ba3d808a62874d1fbf804e4ba558ca417e"
+    },
+    {
+      "path": "fixture-build-2/host.s",
+      "bytes": 11164,
+      "sha256": "e719e91f5e0935f00ae88943e855cc4f7f68b2daf3e11110dd8943ebcab86870"
+    },
+    {
+      "path": "fixture-build-2/kernel32.a",
+      "bytes": 16100,
+      "sha256": "5bddf98c61806812c81e9e7a3691e6f568e0733e83f781788d00f505585836f9"
+    },
+    {
+      "path": "fixture-build-2/kernel32.def",
+      "bytes": 298,
+      "sha256": "5214f72ba1287606390b048dc8e71addc769c977ba8bad57a09f463c25e1526d"
+    },
+    {
+      "path": "fixture-build-3/advapi32.a",
+      "bytes": 6898,
+      "sha256": "e37a3878f5f71dbff9b657585a02474e3e923c535d06ccf4036b74cd7629983c"
+    },
+    {
+      "path": "fixture-build-3/advapi32.def",
+      "bytes": 125,
+      "sha256": "6cca55f4741ea37985ddf4d03a510575867d25accda8288f8d8ab4fdb8d19e14"
+    },
+    {
+      "path": "fixture-build-3/build.json",
+      "bytes": 599,
+      "sha256": "3e8617c27c46902adc3e9c836c607ca078a8975cda167afba1d08cdcefef7327"
+    },
+    {
+      "path": "fixture-build-3/fixture.def",
+      "bytes": 60,
+      "sha256": "4ee68df6c63d57e52fb01ba11bdfb32265ff40a34333f71ba6017377a003d020"
+    },
+    {
+      "path": "fixture-build-3/fixture.exe",
+      "bytes": 6144,
+      "sha256": "5b5778227a1155b1bfa094d089d0dc2144abd8643e636dc5531e1562d2d3c8e2"
+    },
+    {
+      "path": "fixture-build-3/fixture.o",
+      "bytes": 5263,
+      "sha256": "d7107df4dc3e781d5aee960c6eb92a274de27c9b24fb60254138134c9bc28d5f"
+    },
+    {
+      "path": "fixture-build-3/fixture.s",
+      "bytes": 10423,
+      "sha256": "c6a309db1baf2f4c363418ef2fee50ea38ca9944ac9a8be1e30b14cd9a582c38"
+    },
+    {
+      "path": "fixture-build-3/host.s",
+      "bytes": 11164,
+      "sha256": "e719e91f5e0935f00ae88943e855cc4f7f68b2daf3e11110dd8943ebcab86870"
+    },
+    {
+      "path": "fixture-build-3/kernel32.a",
+      "bytes": 16100,
+      "sha256": "6faee930423cb7be8c758993f3c8fb7e891612d1890b2f9aa3a0ef6a182cc80b"
+    },
+    {
+      "path": "fixture-build-3/kernel32.def",
+      "bytes": 298,
+      "sha256": "5214f72ba1287606390b048dc8e71addc769c977ba8bad57a09f463c25e1526d"
+    },
+    {
+      "path": "fixture-build-3/witness.def",
+      "bytes": 41,
+      "sha256": "423b19c902765cb7364b322861f8331f37517b3064f2b93dbd0dc676afae90f6"
+    },
+    {
+      "path": "fixture-build-3/witness.dll",
+      "bytes": 3072,
+      "sha256": "67ce00706764c98a1caed08b226e9746e3a0500ef4926729ee8f970f6d2155aa"
+    },
+    {
+      "path": "fixture-build-3/witness.o",
+      "bytes": 352,
+      "sha256": "c87e3efa7a4113974359f726c22b13461bbdb274e027c235bfe5885e0c3ddd41"
+    },
+    {
+      "path": "import-diagnostics.py",
+      "bytes": 2860,
+      "sha256": "0a6a7bc8b9e8a17c38dd0f06ebfb1e62f18a85ab1088e2fdae5858e3a3ee00be"
+    },
+    {
+      "path": "inventory-expanded-ssh.json",
+      "bytes": 5232,
+      "sha256": "ea4c9296178eb7672ffd7b9e95ce4b6677c7470131931a4cea3a51be22718dc4"
+    },
+    {
+      "path": "inventory-expanded-ssh.stderr",
+      "bytes": 222,
+      "sha256": "048e2ba89ae430962e02f5341cf60c694fb7e131cb417790075a56b32ca09992"
+    },
+    {
+      "path": "inventory-expanded.json",
+      "bytes": 3856,
+      "sha256": "b9792d94b043efdcfbc8bbe4e6520afa5be328b8cb6df909051488f91c084d0f"
+    },
+    {
+      "path": "inventory-expanded.ps1",
+      "bytes": 2902,
+      "sha256": "f09ded672a21a8d8eb843e7624a15a88b13af96958799f346021d2a64f17305e"
+    },
+    {
+      "path": "inventory-expanded.py",
+      "bytes": 1571,
+      "sha256": "3348e13ba8e7274ac6eec8b7b4d7e5993898e9281b6ff58e6b16fc2f10ade9e3"
+    },
+    {
+      "path": "inventory-ssh.json",
+      "bytes": 5233,
+      "sha256": "fc9506a1c9f170826a680d1adbeb40bfa2f77684a9a1e16bb792aa069cd25db5"
+    },
+    {
+      "path": "inventory-ssh.stderr",
+      "bytes": 222,
+      "sha256": "048e2ba89ae430962e02f5341cf60c694fb7e131cb417790075a56b32ca09992"
+    },
+    {
+      "path": "inventory.json",
+      "bytes": 3856,
+      "sha256": "a7a596af155845abf3cb2a089374f6a7b3b4cac48438d36fd3c5de6122e71018"
+    },
+    {
+      "path": "inventory.ps1",
+      "bytes": 2766,
+      "sha256": "903b3767374c41929f0bba0560d225a40037438eb87a540398eb3065350a87ba"
+    },
+    {
+      "path": "inventory.py",
+      "bytes": 1535,
+      "sha256": "16036dec4b259aa3e1f4f38b1865fb75f41494e96721a8777851a0e21e0d37e0"
+    },
+    {
+      "path": "postflight-final-native.json",
+      "bytes": 12442,
+      "sha256": "68bc44731504c8f96e82e4320ce306752caf2691566a508da6440fe4580430a0"
+    },
+    {
+      "path": "postflight-final.json",
+      "bytes": 1392,
+      "sha256": "07b28f9fd4e165e349888329d5d7a457567e2a26278a7bebeaf321d0bdd5588a"
+    },
+    {
+      "path": "postflight-final.py",
+      "bytes": 7210,
+      "sha256": "1a490fd4b70b8c3d8e5f6b4b790b5d1634c3d066d7acb177c29da117d56c5446"
+    },
+    {
+      "path": "postflight-final.stderr",
+      "bytes": 222,
+      "sha256": "048e2ba89ae430962e02f5341cf60c694fb7e131cb417790075a56b32ca09992"
+    },
+    {
+      "path": "postflight-native.json",
+      "bytes": 8720,
+      "sha256": "30be562b5bb0fa2805738374387e7b6f3dddc7debf389e563e7b3160d783807d"
+    },
+    {
+      "path": "postflight.json",
+      "bytes": 1324,
+      "sha256": "83dc4408644cf1e208645bc008695ee56e71e245d71e71eb2855e1ba532593e2"
+    },
+    {
+      "path": "postflight.py",
+      "bytes": 6362,
+      "sha256": "622916077e7cb5bb42445cfb7784e536269c67394c238594d3a50f54d4443aa5"
+    },
+    {
+      "path": "postflight.stderr",
+      "bytes": 222,
+      "sha256": "048e2ba89ae430962e02f5341cf60c694fb7e131cb417790075a56b32ca09992"
+    },
+    {
+      "path": "postprobe-ssh.json",
+      "bytes": 5232,
+      "sha256": "180e869e97451e61c9b9ce58d88092c69f49296c487c1989faf3e19234590752"
+    },
+    {
+      "path": "postprobe-ssh.stderr",
+      "bytes": 222,
+      "sha256": "048e2ba89ae430962e02f5341cf60c694fb7e131cb417790075a56b32ca09992"
+    },
+    {
+      "path": "postprobe.json",
+      "bytes": 3856,
+      "sha256": "00f23e41893c3559743eb2842e05f304dde22caf078039e0396710d53133c0f3"
+    },
+    {
+      "path": "postprobe.py",
+      "bytes": 1535,
+      "sha256": "aeaf6e6170f56143fbae7207d5f02f71bfdd207ef6262a38139c231f92bcde82"
+    },
+    {
+      "path": "probe-progress.json",
+      "bytes": 272,
+      "sha256": "88be07d15ce92b58d2b0b2610c506d97357588876a01b7ca1adb6a53007a504c"
+    },
+    {
+      "path": "runtime-metadata.json",
+      "bytes": 1061,
+      "sha256": "de5e5c270a8f2e4bc72dcf0b6946e267a7830145bf099d16b66a1b8c24b16b57"
+    },
+    {
+      "path": "runtime-metadata.stderr",
+      "bytes": 222,
+      "sha256": "048e2ba89ae430962e02f5341cf60c694fb7e131cb417790075a56b32ca09992"
+    },
+    {
+      "path": "upstream/EnumDeviceDrivers.md",
+      "bytes": 5758,
+      "sha256": "e39c42f4c54fe62c32b3720295138e6a89a5275cc14f1d9b6eabf45503001857"
+    },
+    {
+      "path": "upstream/GetDeviceDriverFileNameW.md",
+      "bytes": 5521,
+      "sha256": "56d9b7ecae18626a548e79f6fc2fdab763122170fb46e74252143de745d06789"
+    },
+    {
+      "path": "upstream/Procmon401.sys",
+      "bytes": 82344,
+      "sha256": "2a5a61bda7b7b5d6e69b588ffbf625a1534d5a94f39801f6e0376774aa103dd9"
+    },
+    {
+      "path": "upstream/Procmon64.exe",
+      "bytes": 2142648,
+      "sha256": "3e15995894f38b2eead95f7ff714585471f34f3af3d8f50a7f83344781502468"
+    },
+    {
+      "path": "upstream/archive-401.zip",
+      "bytes": 3013762,
+      "sha256": "d4ed579fdc1957fde0124dd41efd8d72af0529254984bfa5a3864ecd8b539252"
+    },
+    {
+      "path": "upstream/archive-index.json",
+      "bytes": 726,
+      "sha256": "bebb5fb3958bf8f82d70604afce883286a22f9b0fae5188f16d9a848b8ab1a29"
+    },
+    {
+      "path": "upstream/docs-history.json",
+      "bytes": 4447,
+      "sha256": "9a361440429eee875b33f596b1a4ab9fdacc2b080ac536ebcada653dbe6d9d9e"
+    },
+    {
+      "path": "upstream/historical-retrieval.json",
+      "bytes": 1486,
+      "sha256": "d7100a8023790e1a84111e4f26356d97f9546618638e9fe991e943d0f601f99f"
+    },
+    {
+      "path": "upstream/procmon-401-announcement-excerpt.md",
+      "bytes": 1742,
+      "sha256": "9d586903590771f49d67c12682e1c1ba6e072fa9a1bfa311e8ae520ad5fc009d"
+    },
+    {
+      "path": "upstream/procmon-401-official.md",
+      "bytes": 3871,
+      "sha256": "a727c048425eb078fededdb13493a6a3516ad368adbea2d9cd453687fad775ae"
+    },
+    {
+      "path": "upstream/procmon-401-pe.txt",
+      "bytes": 36635,
+      "sha256": "27bae4b8ede618ddc6ec6494ba89256ef3572daafe26d1bff1be63155930eeab"
+    },
+    {
+      "path": "upstream/procmon-current.md",
+      "bytes": 5697,
+      "sha256": "5a8a9372bc53b3cd3655f9d1fc9783cd3bc0da4edb32ae0eb42767b3653110e4"
+    },
+    {
+      "path": "upstream/retrieval.json",
+      "bytes": 317,
+      "sha256": "6937f520b1f78ed1971dc6e786e618cdca4253c24c8456f6255f9daf419b0ef8"
+    },
+    {
+      "path": "upstream/usage-dialog.bin",
+      "bytes": 4578,
+      "sha256": "0379e1556ad55ec40e2e055fa95c27a77afcb98cf76d1ee9ce079770b0e16e0b"
+    },
+    {
+      "path": "upstream/winget-401.yaml",
+      "bytes": 1337,
+      "sha256": "d6c723ed4f3780dff442bccf2d4fd8849316ad1776af80ab16ea20284405cc1a"
+    },
+    {
+      "path": "upstream/winget-history.json",
+      "bytes": 13490,
+      "sha256": "d5d94b28ce8fce2e25cbbba9cbd52e66289866df6377abeda2d186b3f117266d"
+    },
+    {
+      "path": "verify-runtime.py",
+      "bytes": 2893,
+      "sha256": "28cc033d448bd21240aac43f513bdc05f791b2873a026ab995bbb55e578a8854"
+    }
+  ],
+  "limitations": [
+    "No PSAPI kernel-absence baseline before initial native start; current load ownership cannot be retroactively proved.",
+    "PROCMON24 remains loaded: source image and version known, loading session ownership unresolved; no forced unload/reboot.",
+    "SCM record absence and zero minifilter instances are not kernel unload or ownership proofs.",
+    "Process discovery is standard-name scoped; renamed foreign collectors are not accepted as a solved production contract.",
+    "Only a compatibility operation is registered in an isolated operator test Broker; no production model capture action or remote capture route.",
+    "Machine-global persistent collector journal/inspect/reconcile/release remains incomplete.",
+    "Prepared PE/DLL was built statically, not run on Windows; previous fixtures unchanged.",
+    "A completed diagnostic receipt with incomplete payload is not a completed analysis.",
+    "IDA listener absent; no IDA session/service/license changes.",
+    "No claimed real Frida/x64dbg/TShark/Manalyze reruns in this blocked W5-C stage."
+  ]
+}

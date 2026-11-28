@@ -10,6 +10,7 @@ import signal
 import stat
 import subprocess
 import time
+from rea_lab_platform import get_platform
 from rea_analysis import (StaticAnalysis, ResultCache, digest_file, engine_identity,
                           memory_policy, signature, evidence, observation)
 
@@ -42,39 +43,16 @@ def target_signature(path):
     return signature(path)
 
 
-def owned_children(root_pid):
-    """Remember descendant start identities before their parent can exit/reparent them."""
-    entries = {}
-    for path in Path('/proc').glob('[0-9]*/stat'):
-        try:
-            fields = path.read_text().rsplit(') ', 1)[1].split()
-            entries[int(path.parent.name)] = (int(fields[1]), fields[19])
-        except (OSError, ValueError, IndexError):
-            continue
-    owned = {root_pid}
-    changed = True
-    while changed:
-        changed = False
-        for pid, (parent, _) in entries.items():
-            if parent in owned and pid not in owned:
-                owned.add(pid); changed = True
-    return {pid: entries[pid][1] for pid in owned if pid != root_pid and pid in entries}
+def owned_children(root_pid):return get_platform().processes.children(root_pid)
 
-
-def signal_owned(children, sig):
-    for pid, started in children.items():
-        try:
-            fields = Path('/proc', str(pid), 'stat').read_text().rsplit(') ', 1)[1].split()
-            if fields[19] == started:
-                os.kill(pid, sig)
-        except (OSError, ValueError, IndexError):
-            pass
+def signal_owned(children,sig):return get_platform().processes.signal_children(children,sig)
 
 
 class McpClient:
     MAX_MESSAGE = 8 * 1024 * 1024
 
     def __init__(self, binary, stopped, deadline, started=None):
+        get_platform().require('mcp_stdio')
         self.binary = binary
         self.stopped, self.deadline = stopped, deadline
         self.started = time.monotonic() if started is None else started
@@ -87,8 +65,11 @@ class McpClient:
         if not re.fullmatch(r'[1-9]\d*', raw) or int(raw) > 2147483647:
             raise ValueError('REA_GHIDRA_STARTUP_TIMEOUT_MS, 1..2147483647 arasında milisaniye olmalı.')
         self.ghidra_initial_timeout = int(raw)/1000 + GHIDRA_RESPONSE_GRACE
-        self.process = subprocess.Popen([binary, '--mcp'], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE, bufsize=0, start_new_session=True,
+        from rea_cleanup_runtime import mcp_command
+        command, runtime_environment = mcp_command(binary)
+        environment.update(runtime_environment)
+        self.process = get_platform().processes.spawn(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE, bufsize=0,
             env=environment)
         self.selector = selectors.DefaultSelector()
         for stream, name in [(self.process.stdout, 'stdout'), (self.process.stderr, 'stderr')]:
@@ -240,14 +221,12 @@ class McpClient:
             except OSError:pass
             try:process.wait(timeout=.7)
             except subprocess.TimeoutExpired:pass
-            try:os.killpg(process.pid, signal.SIGTERM)
-            except ProcessLookupError:pass
-            signal_owned(children, signal.SIGTERM)
+            get_platform().processes.signal_group(process.pid)
+            get_platform().processes.signal_children(children,'terminate')
             try:process.wait(timeout=.3)
             except subprocess.TimeoutExpired:pass
-            try:os.killpg(process.pid, signal.SIGKILL)
-            except ProcessLookupError:pass
-            signal_owned(children, signal.SIGKILL)
+            get_platform().processes.signal_group(process.pid,force=True)
+            get_platform().processes.signal_children(children,'kill')
             process.wait()
         finally:
             self.selector.close()
@@ -271,7 +250,7 @@ SCHEMAS = {
 
 
 class SelectedTargetTools:
-    def __init__(self, client, path, inventory, emit, max_calls=8, digest=None, expected_signature=None, read_cache=True):
+    def __init__(self, client, path, inventory, emit, max_calls=8, digest=None, expected_signature=None, read_cache=True, enable_cache=True):
         self.client, self.path, self.inventory, self.emit = client, str(Path(path).absolute()), inventory, emit
         self.signature = target_signature(self.path)
         if expected_signature is not None and self.signature != expected_signature:
@@ -284,7 +263,8 @@ class SelectedTargetTools:
         self.primary_failed = None
         self.analysis = StaticAnalysis(self.path, self.check,progress=getattr(client,'progress',None))
         self.cache = None
-        if getattr(client, 'binary', None):
+        # The opt-in orchestrator disables cache-coupled fallback to expose real failures.
+        if enable_cache and getattr(client, 'binary', None):
             self.cache = ResultCache(digest or digest_file(self.path, self.check), engine_identity(client.binary,self.check),
                 target=self.path,read_enabled=read_cache)
         self.available = {name for name in SCHEMAS if name in inventory}

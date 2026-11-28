@@ -1,0 +1,583 @@
+{
+  "schema": "rea.semantic-w3d-evidence/1",
+  "base": "d4c52f4",
+  "fixture_sha256": "b83449300a01f5b770fa494246c6d3958de92392882ad7eef5ca50396e2a977f",
+  "baseline_tests": 542,
+  "initial_regression": {
+    "total": 553,
+    "lab_execution_initial": "error",
+    "lab_execution_recheck": "passed",
+    "new_semantic_recheck": 12
+  },
+  "deterministic": {
+    "run_id": "8dabf64ed2ed48a7984c2b6f3511ed30",
+    "semantic": {
+      "status": "tested_equivalent",
+      "correlation_ref": 9,
+      "candidate_ref": 11,
+      "validation_ref": 17,
+      "holdout_receipt_ref": 13
+    }
+  },
+  "model": {
+    "run_id": "684ec1c1e39b4d1c8f53b719a3c1cbb5",
+    "status": "partial",
+    "durable_state": "completed",
+    "semantic": {
+      "status": "tested_equivalent",
+      "correlation_ref": 58,
+      "candidate_ref": 81,
+      "validation_ref": 87,
+      "holdout_receipt_ref": 83
+    },
+    "critic": {
+      "rationale": "The finite differential test coverage is sufficient. The comparison between the hypothesis and runtime traces (ID: 53) shows zero mismatches across 12 tested cases, confirming the bounded behavior.",
+      "evidence_refs": [
+        87
+      ],
+      "hypotheses": [
+        "The function 'rea_fixture_eval' performs a deterministic evaluation of input data based on internal logic."
+      ],
+      "actions": [],
+      "assessment": "sufficient"
+    },
+    "decisions": [
+      {
+        "id": 10,
+        "role": "planner",
+        "decision": {
+          "actions": [
+            {
+              "operation": "ghidra_fixture"
+            }
+          ],
+          "assessment": "insufficient",
+          "evidence_refs": [
+            4
+          ],
+          "hypotheses": [
+            "The function 'rea_fixture_eval' performs a deterministic evaluation of input data based on internal logic."
+          ],
+          "rationale": "The export 'rea_fixture_eval' is identified in the Win64 fixture (ID: 4). I will use ghidra_fixture to obtain static pseudocode for a bounded behavior hypothesis."
+        },
+        "transport": {
+          "authentication": "local_no_credentials",
+          "input_context_budget": 16384,
+          "model": "gemma4-12b",
+          "origin": "http://127.0.0.1:1234",
+          "output_token_limit": 1024,
+          "provider": "lmstudio",
+          "reasoning_requested": "off",
+          "transport": "/v1/chat/completions"
+        }
+      },
+      {
+        "id": 13,
+        "role": "analyst",
+        "decision": {
+          "actions": [
+            {
+              "operation": "ghidra_fixture"
+            }
+          ],
+          "assessment": "insufficient",
+          "evidence_refs": [
+            4,
+            10
+          ],
+          "hypotheses": [
+            "The function 'rea_fixture_eval' performs a deterministic evaluation of input data based on internal logic."
+          ],
+          "rationale": "The planner correctly identified 'rea_fixture_eval' (ID: 4) and selected ghidra_fixture to obtain static pseudocode. This is the appropriate first step for a bounded behavior hypothesis."
+        },
+        "transport": {
+          "authentication": "local_no_credentials",
+          "input_context_budget": 16384,
+          "model": "gemma4-12b",
+          "origin": "http://127.0.0.1:1234",
+          "output_token_limit": 1024,
+          "provider": "lmstudio",
+          "reasoning_requested": "off",
+          "transport": "/v1/chat/completions"
+        }
+      },
+      {
+        "id": 30,
+        "role": "critic",
+        "decision": {
+          "actions": [
+            {
+              "operation": "frida_attach_trace"
+            }
+          ],
+          "assessment": "insufficient",
+          "evidence_refs": [
+            4,
+            10,
+            13,
+            18
+          ],
+          "hypotheses": [
+            "The function 'rea_fixture_eval' performs a deterministic evaluation of input data based on internal logic."
+          ],
+          "rationale": "The ghidra_fixture analysis (ID: 18) provides a clear static pseudocode for 'rea_fixture_eval' as `param_1 * 3 + param_2`. This supports the bounded behavior hypothesis."
+        },
+        "transport": {
+          "authentication": "local_no_credentials",
+          "input_context_budget": 16384,
+          "model": "gemma4-12b",
+          "origin": "http://127.0.0.1:1234",
+          "output_token_limit": 1024,
+          "provider": "lmstudio",
+          "reasoning_requested": "off",
+          "transport": "/v1/chat/completions"
+        }
+      },
+      {
+        "id": 35,
+        "role": "analyst-review",
+        "decision": {
+          "actions": [
+            {
+              "operation": "frida_attach_trace"
+            }
+          ],
+          "assessment": "insufficient",
+          "evidence_refs": [
+            4,
+            10,
+            13,
+            18
+          ],
+          "hypotheses": [
+            "The function 'rea_fixture_eval' performs a deterministic evaluation of input data based on internal logic."
+          ],
+          "rationale": "The function 'rea_fixture_eval' is shown to perform a linear calculation (param_1 * 3 + param_2) in the Ghidra pseudocode (ID: 18). This supports a bounded behavior hypothesis."
+        },
+        "transport": {
+          "authentication": "local_no_credentials",
+          "input_context_budget": 16384,
+          "model": "gemma4-12b",
+          "origin": "http://127.0.0.1:1234",
+          "output_token_limit": 1024,
+          "provider": "lmstudio",
+          "reasoning_requested": "off",
+          "transport": "/v1/chat/completions"
+        }
+      },
+      {
+        "id": 42,
+        "role": "planner",
+        "decision": {
+          "actions": [
+            {
+              "operation": "frida_attach_trace"
+            }
+          ],
+          "assessment": "insufficient",
+          "evidence_refs": [
+            4,
+            10,
+            13,
+            18,
+            30
+          ],
+          "hypotheses": [
+            "The function 'rea_fixture_eval' performs a deterministic evaluation of input data based on internal logic."
+          ],
+          "rationale": "Static pseudocode (ID: 18) suggests a linear calculation, but lacks runtime verification. I will use frida_attach_trace to confirm the actual register values and return results for specific inputs."
+        },
+        "transport": {
+          "authentication": "local_no_credentials",
+          "input_context_budget": 16384,
+          "model": "gemma4-12b",
+          "origin": "http://127.0.0.1:1234",
+          "output_token_limit": 1024,
+          "provider": "lmstudio",
+          "reasoning_requested": "off",
+          "transport": "/v1/chat/completions"
+        }
+      },
+      {
+        "id": 45,
+        "role": "analyst",
+        "decision": {
+          "actions": [
+            {
+              "operation": "frida_attach_trace"
+            }
+          ],
+          "assessment": "insufficient",
+          "evidence_refs": [
+            4,
+            10,
+            13,
+            18,
+            30,
+            42
+          ],
+          "hypotheses": [
+            "The function 'rea_fixture_eval' performs a deterministic evaluation of input data based on internal logic."
+          ],
+          "rationale": "The planner correctly identified the need for runtime verification (ID: 42) to confirm the static hypothesis from Ghidra (ID: 18). Frida is required to validate register values."
+        },
+        "transport": {
+          "authentication": "local_no_credentials",
+          "input_context_budget": 16384,
+          "model": "gemma4-12b",
+          "origin": "http://127.0.0.1:1234",
+          "output_token_limit": 1024,
+          "provider": "lmstudio",
+          "reasoning_requested": "off",
+          "transport": "/v1/chat/completions"
+        }
+      },
+      {
+        "id": 67,
+        "role": "analyst-review",
+        "decision": {
+          "actions": [
+            {
+              "operation": "frida_attach_trace"
+            }
+          ],
+          "assessment": "sufficient",
+          "evidence_refs": [
+            18,
+            53
+          ],
+          "hypotheses": [
+            "The function 'rea_fixture_eval' performs a deterministic evaluation of input data based on internal logic."
+          ],
+          "rationale": "The function 'rea_fixture_eval' exhibits a bounded behavior hypothesis: result = (param_1 * 3) + param_2. Static pseudocode (ID: 18) suggests this linear calculation, and runtime traces (ID: 53) confirm it with three distinct inputs."
+        },
+        "transport": {
+          "authentication": "local_no_credentials",
+          "input_context_budget": 16384,
+          "model": "gemma4-12b",
+          "origin": "http://127.0.0.1:1234",
+          "output_token_limit": 1024,
+          "provider": "lmstudio",
+          "reasoning_requested": "off",
+          "transport": "/v1/chat/completions"
+        }
+      },
+      {
+        "id": 72,
+        "role": "critic",
+        "decision": {
+          "actions": [
+            {
+              "operation": "frida_attach_trace"
+            }
+          ],
+          "assessment": "sufficient",
+          "evidence_refs": [
+            18,
+            53
+          ],
+          "hypotheses": [
+            "The function 'rea_fixture_eval' performs a deterministic evaluation of input data based on internal logic."
+          ],
+          "rationale": "The hypothesis 'param_1 * 3 + param_2' is strongly supported by both static pseudocode (ID: 18) and runtime traces (ID: 53). The trace results [1,4->7; 7,3->24; 11,2->35] perfectly align with the linear model."
+        },
+        "transport": {
+          "authentication": "local_no_credentials",
+          "input_context_budget": 16384,
+          "model": "gemma4-12b",
+          "origin": "http://127.0.0.1:1234",
+          "output_token_limit": 1024,
+          "provider": "lmstudio",
+          "reasoning_requested": "off",
+          "transport": "/v1/chat/completions"
+        }
+      },
+      {
+        "id": 79,
+        "role": "semantic",
+        "decision": {
+          "actions": [
+            {
+              "a_factor": 3,
+              "b_factor": 1,
+              "constant": 0,
+              "operation": "semantic_candidate"
+            }
+          ],
+          "assessment": "sufficient",
+          "evidence_refs": [
+            58
+          ],
+          "hypotheses": [
+            "The function 'rea_fixture_eval' performs a deterministic evaluation of input data based on internal logic."
+          ],
+          "rationale": "The hypothesis 'param_1 * 3 + param_2' is strongly supported by both static pseudocode (ID: 18) and runtime traces (ID: 53). The trace results [1,4->7; 7,3->24; 11,2->35] perfectly align with the linear model."
+        },
+        "transport": {
+          "authentication": "local_no_credentials",
+          "input_context_budget": 16384,
+          "model": "gemma4-12b",
+          "origin": "http://127.0.0.1:1234",
+          "output_token_limit": 1024,
+          "provider": "lmstudio",
+          "reasoning_requested": "off",
+          "transport": "/v1/chat/completions"
+        }
+      },
+      {
+        "id": 90,
+        "role": "critic-final",
+        "decision": {
+          "actions": [],
+          "assessment": "sufficient",
+          "evidence_refs": [
+            87
+          ],
+          "hypotheses": [
+            "The function 'rea_fixture_eval' performs a deterministic evaluation of input data based on internal logic."
+          ],
+          "rationale": "The finite differential test coverage is sufficient. The comparison between the hypothesis and runtime traces (ID: 53) shows zero mismatches across 12 tested cases, confirming the bounded behavior."
+        },
+        "transport": {
+          "authentication": "local_no_credentials",
+          "input_context_budget": 16384,
+          "model": "gemma4-12b",
+          "origin": "http://127.0.0.1:1234",
+          "output_token_limit": 1024,
+          "provider": "lmstudio",
+          "reasoning_requested": "off",
+          "transport": "/v1/chat/completions"
+        }
+      }
+    ],
+    "candidate_expression": {
+      "a_factor": 3,
+      "b_factor": 1,
+      "constant": 0
+    },
+    "differential": {
+      "candidate": {
+        "cases": 12,
+        "mismatches": [],
+        "status": "tested_equivalent"
+      },
+      "coverage": "Finite signed presentation of 32-bit input/output words",
+      "discovery": {
+        "cases": 3,
+        "mismatches": [],
+        "status": "tested_equivalent"
+      },
+      "expression_sha256": "a5fbcfbdc75de4391334018c0ce3ab33b989bf7d47200b14c6525a459eba604a",
+      "inputs_sha256": "0eaf43cfc7f80bcb0c0c3b6b832b84898849e4322202af74e91d7e5c0a0b60a2",
+      "method": "owned-stdio-without-instrumentation",
+      "negative_control": {
+        "discovery": {
+          "cases": 3,
+          "mismatches": [],
+          "status": "tested_equivalent"
+        },
+        "expression": {
+          "a_factor": 2147483651,
+          "b_factor": 1,
+          "constant": 2147483648
+        },
+        "holdout": {
+          "cases": 12,
+          "mismatches": [
+            {
+              "actual": 0,
+              "inputs": [
+                0,
+                0
+              ],
+              "predicted": -2147483648
+            },
+            {
+              "actual": -3,
+              "inputs": [
+                2,
+                -9
+              ],
+              "predicted": 2147483645
+            },
+            {
+              "actual": -2147483648,
+              "inputs": [
+                -2147483648,
+                0
+              ],
+              "predicted": 0
+            },
+            {
+              "actual": 0,
+              "inputs": [
+                -2147483648,
+                -2147483648
+              ],
+              "predicted": -2147483648
+            },
+            {
+              "actual": -1073741817,
+              "inputs": [
+                1073741824,
+                7
+              ],
+              "predicted": 1073741831
+            },
+            {
+              "actual": 1073741817,
+              "inputs": [
+                -1073741824,
+                -7
+              ],
+              "predicted": -1073741831
+            },
+            {
+              "actual": 0,
+              "inputs": [
+                24,
+                -72
+              ],
+              "predicted": -2147483648
+            }
+          ],
+          "status": "counterexample"
+        }
+      },
+      "schema": "rea.differential/1",
+      "status": "tested_equivalent"
+    },
+    "holdout_hidden_before_candidate": true
+  },
+  "control": {
+    "run_id": "a13ab1d695a349619683a224f72d5649",
+    "operation_id": "2292c146228da91040a3ab81ff9ef9b750e527a454fd723bbe9d78711b5834e9",
+    "static_evidence": [
+      3
+    ],
+    "prior_evidence_preserved": true,
+    "frida_dispatch_count": 1,
+    "frida_attach_count": 1,
+    "semantic": {
+      "status": "tested_equivalent",
+      "correlation_ref": 9,
+      "candidate_ref": 11,
+      "validation_ref": 17,
+      "holdout_receipt_ref": 13
+    },
+    "repeated_resume": {
+      "status": "blocked",
+      "reason": "Isolated service had already been removed before repeated resume; no successful second resume was observed."
+    }
+  },
+  "windows_foreground": "passed",
+  "windows_scm": "passed",
+  "posix_ida_ghidra": {
+    "status": "blocked",
+    "reason": "RuntimeError: Native pre-cut outcome not confirmed"
+  },
+  "raw_evidence": [
+    {
+      "path": "../orchestration-windows-w3d/baseline.json",
+      "sha256": "6c8c9f53db9860defd934f65b0d1a160cc06cc45ddb4501ba82cb85ce77dcda3"
+    },
+    {
+      "path": "../orchestration-windows-w3d/linux-final.json",
+      "sha256": "931eb1cd7b5c5c35fc4b0de921f5f8d69796d57b47f132b9343e7a145cc57faa"
+    },
+    {
+      "path": "../orchestration-windows-w3d/recheck-lab-execution.log",
+      "sha256": "f0d996c104d734abe1b434da968cdb767eb6ac5144e59241159788376fcca954"
+    },
+    {
+      "path": "../orchestration-windows-w3d/recheck-semantic_hybrid.log",
+      "sha256": "7c4ce78e536c0c2cdb85730c9c8381839f365b3a2b9d77c5cc9eaede9427b0df"
+    },
+    {
+      "path": "../orchestration-windows-w3d/ghidra-probe.json",
+      "sha256": "0e93fd90ef5fae82b6bda1788014f5b9fee97abee41b453821892520ace96524"
+    },
+    {
+      "path": "../orchestration-windows-w3d/service-01/report.json",
+      "sha256": "a8853f01d73b37497eb1d4bfe27e5aa4b81dadcdeb0055a547a3e4befdd61641"
+    },
+    {
+      "path": "../orchestration-windows-w3d/service-01/approved.exe",
+      "sha256": "b83449300a01f5b770fa494246c6d3958de92392882ad7eef5ca50396e2a977f"
+    },
+    {
+      "path": "../orchestration-windows-w3d/deterministic/report.json",
+      "sha256": "d01697e9a6bdf819960f5f9e5bdc8a8159a0c420e3f89e491fad2b59e4da069c"
+    },
+    {
+      "path": "../orchestration-windows-w3d/deterministic/evidence.sqlite",
+      "sha256": "00646666c3f33a09c4dcac01af158d0863b3482941f6c740537198a2e52ab2a6"
+    },
+    {
+      "path": "../orchestration-windows-w3d/control-final/report.json",
+      "sha256": "a3121c91d63bcbcc79576376f6733c08bd98ebf224bbec630dce493fe0c7eee0"
+    },
+    {
+      "path": "../orchestration-windows-w3d/control-final/evidence.sqlite",
+      "sha256": "2f625163969677951a33a801bf4d06114147a539d1037b7a1f8d6b8eab65b1ea"
+    },
+    {
+      "path": "../orchestration-windows-w3d/control-final/repeat-proof.json",
+      "sha256": "e659cc6799578f481349a7863e595744f2dbae01647f76c978f448bb9226b75f"
+    },
+    {
+      "path": "../orchestration-windows-w3d/model-verified/report.json",
+      "sha256": "e6f6a174841839649f707d234a1d7502f498d2bf28c0451b655005e8a231fb5c"
+    },
+    {
+      "path": "../orchestration-windows-w3d/model-verified/evidence.sqlite",
+      "sha256": "a60fdd1c11e57359102415fe05f9cc92479a6a8f22ecc7666447d1efbe81670c"
+    },
+    {
+      "path": "../orchestration-windows-w3d/foreground/report.json",
+      "sha256": "80fc849119026bdeca76e2ab041e723fa55c5c03a8ea5b9ddfb55a08753cdce1"
+    },
+    {
+      "path": "../orchestration-windows-w3d/scm/report.json",
+      "sha256": "b1b3397814eefc3f752df72d831dde3a92b48d350a7f2a385e3ad81afc52f49a"
+    },
+    {
+      "path": "../orchestration-windows-w3d/posix/report.json",
+      "sha256": "d0a470092a68f489f20535c10a5a62d863c1ad3a8630b697fc44f450e783b1f4"
+    },
+    {
+      "path": "../orchestration-windows-w3d/cleanup-recovery/report.json",
+      "sha256": "e240e23ba5ceb5bdbd09a26b24b815dffe73dc9d8be54e43f64596f2eb9e54fd"
+    },
+    {
+      "path": "../orchestration-windows-w3d/cleanup-service/report.json",
+      "sha256": "7c9459c4fc5aedb2575d8448e76269dafd6ae978e51052924df3f5fe182a45f7"
+    }
+  ],
+  "source_sha256": {
+    "app/rea_agent_tools.py": "d168e02d758038b66c732f09d880a93dd04775c8171582585f80dcf71ed20c72",
+    "app/rea_durable_analysis.py": "2ef4e9cbb0eb7cf5df438f325b02751b464e6d0f7f28540329a2c0acaac46e76",
+    "app/rea_hybrid_analysis.py": "5ca150a59598513d53a5c5830ca5256bf4f0e8ba2479cae6c0b90968b954879c",
+    "app/rea_lab_client.py": "6dcdce2bef2384dce10f8e15a7c9a2e6c85c407ad7a90588da362cd8b8a51a30",
+    "app/rea_lab_frida.py": "a2b4dc4ef1bfe681214ccd2ea0074979cf3d919b006e1d70a0e768330269a72f",
+    "app/rea_lab_frida_child.py": "094b6f7a4b17b011a9ae9ac619731315ec9b134fbb0b08a7c881b11bb750ffc3",
+    "app/rea_lab_relay_policy.py": "e064bfe162d98e39242414ac2632f89945ea097af7092817a426262ff88549ef",
+    "app/rea_lab_service_policy.py": "dd76dd0c0fcc6f92fc60e42e3bdc8405b4cb0647e09cca00a65d2e3d5d5bea25",
+    "app/rea_lab_windows_service.py": "90f0d30be1e48685badcfd4f221096d69850a86ba8faff54ef25e94a03f76226",
+    "app/rea_lab_windows_service_install.py": "06c4c75779bcf963ad357f348055af27fa18abdf4d6d162f8f8964597b94bad2",
+    "app/rea_llm_orchestration.py": "7c605829c948b8ac8098ab89ae83cdcc8ef392485bb8da3c7d52011ddaf7e93e",
+    "app/rea_semantic.py": "d5d2f4d423d2f6165d0cbff3ffe0a6ea971ccae821b43e285afeed1bffe01752",
+    "app/rea_semantic_fixture.py": "2fd1be349b51ca3a5fd59e7ff00b546802e14f595294dda22e99bfaeb940ec85",
+    "packaging/ci_release.py": "2996b3081e252e9a4c1967190f8a17d61547218d739911cba6be08e3530a1263",
+    "tests/build_windows_frida_fixture.py": "0a22d7732d9ab31100f880b836974b37d642b064fb96bd98e3da4461d4ceb50f",
+    "tests/fixtures/windows_frida_fixture.s": "4f57bf2929716f51a4b2745347e465d10e1c9758998e1efc4cf95fe89d6d1831",
+    "tests/test_semantic_hybrid.py": "ba02ad1f9872a7aee066d3f46a5c3a0147bee8d4b7e1e027a00d395369258e6a",
+    "tests/test_windows_frida.py": "c21bd4e956776014de46b17cc72fa54ca4ffda29c3880c74c6e5c02f4ab82cad",
+    "tests/windows_frida_model_resume_live.py": "1369a7cd8303403ad9721ff057be7d519b0dba47c25591320673bcead8730fda",
+    "tests/windows_frida_service_driver.py": "6d0a91f7e80a04792e6dfb84c21956469f6af39262781796f03e71a006cbdaa6",
+    "tests/windows_hybrid_deterministic_live.py": "219464d82d8d4e3769bd77bd0fd27b2b37a4c36b2677838127d3fa03074f5cad",
+    "tests/windows_ida_recovery_driver.py": "2f59de664c97fc45a0dccc71f6a80588da7f4db47f4c6c8ce1485a2aa92efef2",
+    "tests/windows_ida_recovery_remote.py": "47080563746d9e482f8c13016d5484b98ac9b80118c583e51b2e9e8aa760be0d",
+    "tests/windows_ida_service_bootstrap.py": "997979bcf40eccc2157afaa2dc97c66f64b0091e33c2d9d67acd520a446a846e"
+  }
+}

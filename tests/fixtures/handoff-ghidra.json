@@ -1,0 +1,12 @@
+{
+  "fixture_only": true,
+  "source_run": "ebd90ab7133b4e4faef8979912865b03",
+  "pseudocode": {
+    "normalize_units": "\nint normalize_units(int param_1)\n\n{\n  if (param_1 < 0) {\n    param_1 = 0;\n  }\n  else if (0x14 < param_1) {\n    param_1 = 0x14;\n  }\n  return param_1;\n}\n\n",
+    "base_charge": "\nint base_charge(int param_1)\n\n{\n  return param_1 * 7 + 0x1e;\n}\n\n",
+    "discount_charge": "\nint discount_charge(int param_1)\n\n{\n  if (param_1 < 5) {\n    param_1 = 0;\n  }\n  else {\n    param_1 = param_1 * 2;\n  }\n  return param_1;\n}\n\n",
+    "delivery_charge": "\nundefined8 delivery_charge(int param_1)\n\n{\n  undefined8 uVar1;\n  \n  if (param_1 < 10) {\n    uVar1 = 0xc;\n  }\n  else {\n    uVar1 = 0;\n  }\n  return uVar1;\n}\n\n",
+    "loop_charge": "\nint loop_charge(int param_1)\n\n{\n  undefined4 local_10;\n  undefined4 local_c;\n  \n  local_c = 0;\n  for (local_10 = 0; local_10 < 3; local_10 = local_10 + 1) {\n    local_c = local_c + local_10 + param_1;\n  }\n  return local_c;\n}\n\n",
+    "quote_total": "\nint quote_total(undefined4 param_1)\n\n{\n  undefined4 uVar1;\n  int iVar2;\n  int iVar3;\n  int iVar4;\n  int iVar5;\n  \n  uVar1 = normalize_units(param_1);\n  iVar2 = base_charge(uVar1);\n  iVar3 = discount_charge(uVar1);\n  iVar4 = delivery_charge(uVar1);\n  iVar5 = loop_charge(uVar1);\n  return iVar5 + (iVar2 - iVar3) + iVar4;\n}\n\n"
+  }
+}

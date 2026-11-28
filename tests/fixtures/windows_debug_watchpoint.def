@@ -1,0 +1,6 @@
+EXPORTS
+ rea_fixture_eval
+ rea_fixture_cell
+ rea_fixture_read_pause
+ rea_fixture_load
+ rea_fixture_after

@@ -1,0 +1,456 @@
+{
+  "schema": "rea.goal-static-ui-evidence/1",
+  "date": "2026-11-11",
+  "base_commit": "5ce7fc7",
+  "source_code_identity": "a87428d9316937c1ee8c05b8c8c1dbbcdf275fbbe52ec79a2a829aa37a2ba794",
+  "tests": {
+    "suites": 50,
+    "passed": 708,
+    "failed": 0,
+    "new_contract_tests": 6
+  },
+  "real_runs": [
+    {
+      "name": "arithmetic",
+      "run_id": "7e10d0b1f77f4a039b7bc215b579fd0d",
+      "state_path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-goal-ui/live-ready/data/goal-runs/661e926f05914727ad82a84394247f84/state.sqlite",
+      "roles": [
+        "analyst",
+        "analyst-review",
+        "critic",
+        "planner"
+      ],
+      "model_identities": [
+        {
+          "authentication": "local_no_credentials",
+          "input_context_budget": 16384,
+          "model": "gemma4-12b",
+          "origin": "http://127.0.0.1:1234",
+          "output_token_limit": 1024,
+          "provider": "lmstudio",
+          "reasoning_requested": "off",
+          "transport": "/v1/chat/completions"
+        },
+        {
+          "authentication": "local_no_credentials",
+          "input_context_budget": 16384,
+          "model": "gemma4-12b",
+          "origin": "http://127.0.0.1:1234",
+          "output_token_limit": 1024,
+          "provider": "lmstudio",
+          "reasoning_requested": "off",
+          "transport": "/v1/chat/completions"
+        },
+        {
+          "authentication": "local_no_credentials",
+          "input_context_budget": 16384,
+          "model": "gemma4-12b",
+          "origin": "http://127.0.0.1:1234",
+          "output_token_limit": 1024,
+          "provider": "lmstudio",
+          "reasoning_requested": "off",
+          "transport": "/v1/chat/completions"
+        },
+        {
+          "authentication": "local_no_credentials",
+          "input_context_budget": 16384,
+          "model": "gemma4-12b",
+          "origin": "http://127.0.0.1:1234",
+          "output_token_limit": 1024,
+          "provider": "lmstudio",
+          "reasoning_requested": "off",
+          "transport": "/v1/chat/completions"
+        }
+      ],
+      "report_status": "partial",
+      "goal_verified": false,
+      "critic": {
+        "actions": [
+          {
+            "operation": "ghidra_decompile",
+            "procedure": "transform"
+          }
+        ],
+        "assessment": "sufficient",
+        "evidence_refs": [
+          6,
+          34,
+          38
+        ],
+        "hypotheses": [
+          "The 'transform' function performs linear arithmetic (x * 3 + 7) rather than returning a constant zero."
+        ],
+        "rationale": "The 'transform' function at 0x401106 performs the arithmetic operation 'x * 3 + 7'. This directly contradicts the claim that it always returns zero, as any input 'x' where x != -7/3 will yield a non-zero result."
+      },
+      "snapshot": {
+        "run_id": "7e10d0b1f77f4a039b7bc215b579fd0d",
+        "target": "c8c7155d9a113d9dbfc0139acaf682968e474806da27630ad095fe78763e0a59",
+        "config": "35a6b964f88d4c253c93dacd806495d967dc3ba18630a29ead9878ce83168f30",
+        "state": "completed",
+        "consumed": "{\"active_ms\":3600000,\"attempts\":13,\"cost_micros\":0,\"model_calls\":5,\"tokens\":174080}",
+        "tables": {
+          "evidence": {
+            "count": 69,
+            "sha256": "aebca8783f46cfe4fda80d63f647dd9b5acd8afc125967715bab906543ed0f52"
+          },
+          "durable_tasks": {
+            "count": 12,
+            "sha256": "fcf7fd327ee71e8e205f8a39889b96fb4e15c5c3d2c9254586fa6a6827fe5c58"
+          },
+          "durable_attempts": {
+            "count": 13,
+            "sha256": "bc3f3129b9139652dbd983c7e980c1017f3849bf613972277b77aec74c2aac46"
+          },
+          "durable_checkpoints": {
+            "count": 7,
+            "sha256": "7c2ec8edcd59b144e7277a3b6772d6c6f51faa342e2c9b974fb37b7a9b0fe3ed"
+          },
+          "durable_imports": {
+            "count": 0,
+            "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+          }
+        }
+      },
+      "repeat_unchanged": true,
+      "sigkill_resume": true,
+      "preserved_completed_tasks": [
+        "stage-000/headers",
+        "stage-000/strings",
+        "stage-000/validator",
+        "decision/planner/0"
+      ],
+      "native_cleanup_confirmed": true
+    },
+    {
+      "name": "branch",
+      "run_id": "de58bab387bb4a5a9e766f4e2b36202e",
+      "state_path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-goal-ui/live-ready/data/goal-runs/c859197e519049609be6b5833c2a68c7/state.sqlite",
+      "roles": [
+        "analyst",
+        "analyst-review",
+        "critic",
+        "planner"
+      ],
+      "model_identities": [
+        {
+          "authentication": "local_no_credentials",
+          "input_context_budget": 16384,
+          "model": "gemma4-12b",
+          "origin": "http://127.0.0.1:1234",
+          "output_token_limit": 1024,
+          "provider": "lmstudio",
+          "reasoning_requested": "off",
+          "transport": "/v1/chat/completions"
+        },
+        {
+          "authentication": "local_no_credentials",
+          "input_context_budget": 16384,
+          "model": "gemma4-12b",
+          "origin": "http://127.0.0.1:1234",
+          "output_token_limit": 1024,
+          "provider": "lmstudio",
+          "reasoning_requested": "off",
+          "transport": "/v1/chat/completions"
+        },
+        {
+          "authentication": "local_no_credentials",
+          "input_context_budget": 16384,
+          "model": "gemma4-12b",
+          "origin": "http://127.0.0.1:1234",
+          "output_token_limit": 1024,
+          "provider": "lmstudio",
+          "reasoning_requested": "off",
+          "transport": "/v1/chat/completions"
+        },
+        {
+          "authentication": "local_no_credentials",
+          "input_context_budget": 16384,
+          "model": "gemma4-12b",
+          "origin": "http://127.0.0.1:1234",
+          "output_token_limit": 1024,
+          "provider": "lmstudio",
+          "reasoning_requested": "off",
+          "transport": "/v1/chat/completions"
+        }
+      ],
+      "report_status": "partial",
+      "goal_verified": false,
+      "critic": {
+        "actions": [
+          {
+            "operation": "ghidra_decompile",
+            "procedure": "classify"
+          }
+        ],
+        "assessment": "sufficient",
+        "evidence_refs": [
+          6,
+          34,
+          38
+        ],
+        "hypotheses": [
+          "The 'classify' function returns non-zero values depending on the input 'x'."
+        ],
+        "rationale": "The 'classify' function at 0x401106 contains a conditional branch. If x < 5, it returns -1; otherwise, it returns x + 9. This directly contradicts the claim that it always returns zero."
+      },
+      "snapshot": {
+        "run_id": "de58bab387bb4a5a9e766f4e2b36202e",
+        "target": "dbbde41261aa33f6ac139c3b283baa702dc4029ef7e9393de4d08cfca630208a",
+        "config": "fad7f5efea34900510a0e570609611ba76a48215805aa3ed57ad7cae2935a232",
+        "state": "completed",
+        "consumed": "{\"active_ms\":1800000,\"attempts\":12,\"cost_micros\":0,\"model_calls\":4,\"tokens\":139264}",
+        "tables": {
+          "evidence": {
+            "count": 69,
+            "sha256": "ac239d94a3982bc8f887440910445ec27aab909cfcf10108321d6ee4d76572df"
+          },
+          "durable_tasks": {
+            "count": 12,
+            "sha256": "ba2478a7d27a670eebcfe624385917758f882ff7073f26869cc75d143b899247"
+          },
+          "durable_attempts": {
+            "count": 12,
+            "sha256": "26680f616214e78315fd933e53977a0ac4efeecb158d8246d5f83623f43a919b"
+          },
+          "durable_checkpoints": {
+            "count": 6,
+            "sha256": "58269c2775fa10a316763bce5a940af8e47d73c88c252d4266f5b6429a4ec6ef"
+          },
+          "durable_imports": {
+            "count": 0,
+            "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+          }
+        }
+      },
+      "repeat_unchanged": true,
+      "sigkill_resume": false,
+      "preserved_completed_tasks": [],
+      "native_cleanup_confirmed": true
+    },
+    {
+      "name": "loop",
+      "run_id": "5ed91b90fac4449fa834c010afc91ee6",
+      "state_path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-goal-ui/live-ready/data/goal-runs/707b48e4fcd6481b925fee0f57e0e19d/state.sqlite",
+      "roles": [
+        "analyst",
+        "analyst-review",
+        "critic",
+        "planner"
+      ],
+      "model_identities": [
+        {
+          "authentication": "local_no_credentials",
+          "input_context_budget": 16384,
+          "model": "gemma4-12b",
+          "origin": "http://127.0.0.1:1234",
+          "output_token_limit": 1024,
+          "provider": "lmstudio",
+          "reasoning_requested": "off",
+          "transport": "/v1/chat/completions"
+        },
+        {
+          "authentication": "local_no_credentials",
+          "input_context_budget": 16384,
+          "model": "gemma4-12b",
+          "origin": "http://127.0.0.1:1234",
+          "output_token_limit": 1024,
+          "provider": "lmstudio",
+          "reasoning_requested": "off",
+          "transport": "/v1/chat/completions"
+        },
+        {
+          "authentication": "local_no_credentials",
+          "input_context_budget": 16384,
+          "model": "gemma4-12b",
+          "origin": "http://127.0.0.1:1234",
+          "output_token_limit": 1024,
+          "provider": "lmstudio",
+          "reasoning_requested": "off",
+          "transport": "/v1/chat/completions"
+        },
+        {
+          "authentication": "local_no_credentials",
+          "input_context_budget": 16384,
+          "model": "gemma4-12b",
+          "origin": "http://127.0.0.1:1234",
+          "output_token_limit": 1024,
+          "provider": "lmstudio",
+          "reasoning_requested": "off",
+          "transport": "/v1/chat/completions"
+        }
+      ],
+      "report_status": "partial",
+      "goal_verified": false,
+      "critic": {
+        "actions": [
+          {
+            "operation": "ghidra_decompile",
+            "procedure": "checksum"
+          }
+        ],
+        "assessment": "sufficient",
+        "evidence_refs": [
+          6,
+          34,
+          38
+        ],
+        "hypotheses": [
+          "The checksum function returns a non-zero sum for any non-zero input due to the additive accumulation of the loop index and the input value."
+        ],
+        "rationale": "The 'checksum' function at 0x401106 uses a loop iterating 4 times, accumulating 'i + x' into 's'. For input 3, the loop calculates (0+3)+(1+3)+(2+3)+(3+3) = 3+4+5+6 = 18. This contradicts the 'always zero' claim."
+      },
+      "snapshot": {
+        "run_id": "5ed91b90fac4449fa834c010afc91ee6",
+        "target": "0c82eb1de66a6a7764737b45b9334610b8509ce93bf84114593407fe7bbec46e",
+        "config": "e6074a065cec6311e5ee63e823c03b73c56cd954b93d6aa8d64052d10238163c",
+        "state": "completed",
+        "consumed": "{\"active_ms\":1800000,\"attempts\":12,\"cost_micros\":0,\"model_calls\":4,\"tokens\":139264}",
+        "tables": {
+          "evidence": {
+            "count": 69,
+            "sha256": "dbceb767191ddc1a1838b433b66c5997ab5eea9cd349c8f78e125a12527cdebb"
+          },
+          "durable_tasks": {
+            "count": 12,
+            "sha256": "b0cb6e12a494f52dab5f8fefceec4de75d5483768c312ef7f4b31b5a11504aa0"
+          },
+          "durable_attempts": {
+            "count": 12,
+            "sha256": "063d8e3c3d22c66b9d92cafa250e50293cd11451d8dfd0ff3fc5bf81de0679ec"
+          },
+          "durable_checkpoints": {
+            "count": 6,
+            "sha256": "90d61bd7c9fc32c0c097da6d8cbfb7bc677e291f74a1511b3aa036c2b5d73fc6"
+          },
+          "durable_imports": {
+            "count": 0,
+            "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+          }
+        }
+      },
+      "repeat_unchanged": true,
+      "sigkill_resume": false,
+      "preserved_completed_tasks": [],
+      "native_cleanup_confirmed": true
+    }
+  ],
+  "first_failed_load": {
+    "run": [
+      "c134720fa35643638de5cac898ed8d39",
+      "approval_required"
+    ],
+    "model_failures": [
+      {
+        "error_type": "TimeoutError",
+        "policy": "retain deterministic evidence after configured routing failed",
+        "reason": "Model request deadline expired",
+        "rejected_response": null,
+        "retryable_transport_failure": true,
+        "role": "planner"
+      }
+    ]
+  },
+  "offline": {
+    "run_id": "5ed91b90fac4449fa834c010afc91ee6",
+    "report_matches": true,
+    "evidence_detail_matches": true,
+    "snapshot_unchanged": true,
+    "model_calls": 0,
+    "process_launches": 0
+  },
+  "raw_root": "../orchestration-goal-ui",
+  "artifacts": [
+    {
+      "path": "live-ready/proof.json",
+      "sha256": "562e05639f78064e7cf20fb627c9f9758e9171cd569779fce7c553286ea6d75b"
+    },
+    {
+      "path": "live.log",
+      "sha256": "2bfd56c5d9df1dd136e5404a8979158fb798f2599627ac1663643a32c81674d1"
+    },
+    {
+      "path": "model-load.log",
+      "sha256": "72dfd020a6c19d25cef84b0d9e348b1a4784eecee5ee6e2415090e79974b4e0c"
+    },
+    {
+      "path": "final-source/linux-full.json",
+      "sha256": "72380c3e0b02685498a9897c6f5f049bbf13478a2be0c67bc238b3be5f55dfb7"
+    },
+    {
+      "path": "offline-proof.json",
+      "sha256": "8d8ef277f70f37804354a0addd4c31b072c08d5e36a016f03d4607d02e7ca1a9"
+    },
+    {
+      "path": "offline.png",
+      "sha256": "6a5fee4c1c8b791b442cd7b5f220ba4fd76f08826805664c8a7708a75e7f67c9"
+    },
+    {
+      "path": "live-ready/arithmetic/sample.c",
+      "sha256": "2d56af753d3f9bf99aa72753da05b2b23b40ce1f9454d1de159a32649769756a"
+    },
+    {
+      "path": "live-ready/arithmetic/sample.elf",
+      "sha256": "c8c7155d9a113d9dbfc0139acaf682968e474806da27630ad095fe78763e0a59"
+    },
+    {
+      "path": "live-ready/arithmetic/stdout.json",
+      "sha256": "71e435d9cee521102404fcb26a99ac053c125470a525e4e29b1775626c2cd114"
+    },
+    {
+      "path": "live-ready/arithmetic/stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "live-ready/arithmetic/screen.png",
+      "sha256": "1f277ee864b822506e9eb6a879a79784c3c68dce59f86d3947793c034b604605"
+    },
+    {
+      "path": "live-ready/branch/sample.c",
+      "sha256": "c3eb334a0d2d18a786df462d0739454a4f675b539e088a936f883847bfd9eeff"
+    },
+    {
+      "path": "live-ready/branch/sample.elf",
+      "sha256": "dbbde41261aa33f6ac139c3b283baa702dc4029ef7e9393de4d08cfca630208a"
+    },
+    {
+      "path": "live-ready/branch/stdout.json",
+      "sha256": "729d46e9ae68cf3ea1214ccfc991dad5e0ea3ac1aae6d93079c320e2400a8e81"
+    },
+    {
+      "path": "live-ready/branch/stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "live-ready/branch/screen.png",
+      "sha256": "27e960b00b83d8b04607f6f1b4141c0b2a4894f7d10070f17770aac3f4ab3465"
+    },
+    {
+      "path": "live-ready/loop/sample.c",
+      "sha256": "e023c6b922169f493030ad82acdc852220d7575fbe4dd59c1b3c3e007eeeba73"
+    },
+    {
+      "path": "live-ready/loop/sample.elf",
+      "sha256": "0c82eb1de66a6a7764737b45b9334610b8509ce93bf84114593407fe7bbec46e"
+    },
+    {
+      "path": "live-ready/loop/stdout.json",
+      "sha256": "71d4c7a370d2e2aff59d127fb7c3928a1d438f6d8a9df82965a654923a4457e0"
+    },
+    {
+      "path": "live-ready/loop/stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "live-ready/loop/screen.png",
+      "sha256": "348381faf08462c4314452cf931e8cdad1544c2c44b83ed53318fdc60cadae50"
+    }
+  ],
+  "limitations": [
+    "Three live fixtures are ELF; no new PE live acceptance in this slice.",
+    "Qt acceptance is offscreen; manual KDE clicks not performed in this task.",
+    "Model verdict remains interpretation; independent validation covers bytes/header, not general semantic equivalence.",
+    "SIGKILL occurs after real planner receipt and before analyst inference through a test-only gate, not mid-Ghidra.",
+    "Ollama and OAuth cloud paths preserved but not live tested here; quality-based automatic cloud routing is deferred.",
+    "Model must be ready in the configured server; first JIT load timed out and paused without discarding static evidence."
+  ]
+}

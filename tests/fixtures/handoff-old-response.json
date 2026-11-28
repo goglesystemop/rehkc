@@ -1,0 +1,29 @@
+{
+  "id": "chatcmpl-r596wzt82y5m8563x1pvp",
+  "object": "chat.completion",
+  "created": 1795174330,
+  "model": "gemma4-12b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\n  \"rationale\": \"The logic for quote_total is derived by tracing the input through normalize_units, then aggregating the results of the five sub-charges. Branching occurs in normalize_units, discount_charge, and delivery_charge.\",\n  \"evidence_refs\": [\n    11,\n    17,\n    23,\n    29,\n    35,\n    41\n  ],\n  \"hypotheses\": [\n    \"quote_total(x) = loop_charge(norm) + (base_charge(norm) - discount_charge(norm)) + delivery_charge(norm) where norm = clamp(x, 0, 20).\"\n  ],\n  \"actions\": [],\n  \"assessment\": \"sufficient\",\n  \"claims\": [\n    {\n      \"abi\": \"sysv_amd64_int32_1arg\",\n      \"arguments\": [12],\n      \"evidence_refs\": [\n        11,\n        17,\n        23,\n        29,\n        35,\n        41\n      ],\n      \"expected_return\": 114,\n      \"kind\": \"function_return\",\n      \"procedure\": \"quote_total\"\n    },\n    {\n      \"abi\": \"sysv_amd64_int32_1arg\",\n      \"arguments\": [6],\n      \"evidence_refs\": [\n        11,\n        17,\n        23,\n        29,\n        35,\n        41\n      ],\n      \"expected_return\": 54,\n      \"kind\": \"function_return\",\n      \"procedure\": \"quote_total\"\n    },\n    {\n      \"abi\": \"sysv_amd64_int32_1arg\",\n      \"arguments\": [-2],\n      \"evidence_refs\": [\n        11,\n        17,\n        23,\n        29,\n        35,\n        41\n      ],\n      \"expected_return\": 30,\n      \"kind\": \"function_return\",\n      \"procedure\": \"quote_total\"\n    }\n  ]\n}",
+        "reasoning_content": "",
+        "tool_calls": []
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 3768,
+    "completion_tokens": 520,
+    "total_tokens": 4288,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    }
+  },
+  "stats": {},
+  "system_fingerprint": "gemma4-12b"
+}

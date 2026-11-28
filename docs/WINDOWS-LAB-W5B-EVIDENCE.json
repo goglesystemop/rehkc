@@ -1,0 +1,744 @@
+{
+  "schema": "rea.w5b-evidence/1",
+  "base_commit": "710b8b61d381d970273ad02b6f1400165ea8cce1",
+  "branch": "feat/local-orchestration-core",
+  "raw_root": "../orchestration-windows-w5b",
+  "controller_code_identity": "91271fda7450f01c1d2d8bbfd2e702584f694147629dff68f8bb8d99e5c527e2",
+  "target_sha256": "b70fb917a54fdc1e39b12e8ec11d312b5527d312720900e6abda80ecccd69ffe",
+  "claims": {
+    "instructions": 272,
+    "loop_branches": 64,
+    "metadata_unwound_frames": 3,
+    "write_watchpoint": "verified_4_bytes",
+    "readwrite_watchpoint": "armed_not_observed",
+    "general_equivalence": false
+  },
+  "cases": {
+    "reference": {
+      "status": "passed_with_explicit_readwrite_limitation",
+      "run_id": "c96b1ffe31404f329b231772fce60ff9",
+      "native_receipt": {
+        "worker_id": "a02ec3cfce6a4c6e881e3a293a9b48fe",
+        "operation_id": "bde7ca8f020084285f250bc766fb39b80aaede9d3838bc43ebcc939bfbb54b15",
+        "receipt_sha256": "0d5652334d6f61fb46930b732bd16d52afae4520b5cdd16a01e61cb4504fde32"
+      },
+      "trace": {
+        "bytes": 13986,
+        "sha256": "81cbf02b6646191aa2c754c91ada96e3f0fb39ca6c22a72a63dc62bcd982faff",
+        "store": "lab-artifacts/1"
+      },
+      "evidence_ids": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "independent_parse": {
+        "status": "passed",
+        "run_id": "c96b1ffe31404f329b231772fce60ff9",
+        "artifact": {
+          "bytes": 13986,
+          "sha256": "81cbf02b6646191aa2c754c91ada96e3f0fb39ca6c22a72a63dc62bcd982faff",
+          "store": "lab-artifacts/1"
+        },
+        "count": 272,
+        "loop_branches": 64,
+        "all_instructions_equal": true
+      }
+    },
+    "control": {
+      "status": "passed",
+      "run_id": "6b5b2094b5b34f779233bdbb35dd4a7f",
+      "operation_id": "56d61f74f4fdfcd69451a4d250294a98e6e9b83f8b112ea16e1dd905643b44cc",
+      "receipt_sha256": "fb4f19dac966317270bdf7b1f5a9d970534c3df10ff40ee5e0105614c548fcbb",
+      "dispatches": 1,
+      "durable_task": {
+        "id": "debug",
+        "state": "completed",
+        "attempts": 1,
+        "receipt": 13
+      },
+      "correlation_ref": 14,
+      "active_rejections": {
+        "active_release": "Lab rejected operation: RecoveryRequired: Unknown outcome required; active release refused",
+        "stale_fence": "Lab rejected operation: OwnershipLost: Expired/stale Lab Worker fence"
+      },
+      "same_executor_session": true,
+      "repeat_resumes": 2,
+      "sqlite_equal": true,
+      "native_checks": [
+        "faf4e3aa85a4f7e1d46c991012040fd0e75fc004010deeacc87960d677ba1630",
+        "faf4e3aa85a4f7e1d46c991012040fd0e75fc004010deeacc87960d677ba1630"
+      ]
+    },
+    "debugger": {
+      "status": "passed",
+      "run_id": "5e798db9ffbe42a4baf9bee41ff4a8be",
+      "old_operation_id": "ed538d40d86f04fefbe1f9c66d8f89b07a6a838f9950355504fc5fce9e5f002a",
+      "old_state": "unknown",
+      "old_receipt_sha256": null,
+      "new_operation_id": "02ed5b4222734b808382b0dab9f8aeac044d4dff8548eca16554ed4735041db1",
+      "new_receipt_sha256": "07b71c2881cc4074b64f2279deb6a93185512d5be25d6f2c4711a17abc1b1fe4",
+      "same_worker": true,
+      "new_generation_session": "5b73caf355614acd8909582517ff4867",
+      "old_generation_session": "5b73caf355614acd8909582517ff4867",
+      "release_proof_sha256": "516711d9f8515b6dd389d8249266187e01e66a12e8ddee5ca7b24aff0bb65e3b",
+      "release_fence": 2,
+      "local_release_evidence_ref": 2,
+      "native_proof": [
+        {
+          "closed_by_current_executor": true,
+          "executor": {
+            "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+            "created_filetime": 134382608241638216,
+            "image_path_sha256": "3b0cb549c87d51c750de7ceecd158bef07607f81cc9da1ff5e4da205001b47f7",
+            "pid": 380,
+            "schema": "rea.windows-process/1",
+            "session_id": 0,
+            "sid": "S-1-5-80-1295175109-3336602556-2327728381-1528784989-1818592922"
+          },
+          "executor_exited": false,
+          "identity": {
+            "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+            "created_filetime": 134382613426547407,
+            "image_path_sha256": "e992bf327b3a902a35c2ab607e5bc751a696852d84dd129a92b7bd49d250f76a",
+            "pid": 3176,
+            "schema": "rea.windows-process/1",
+            "session_id": 0,
+            "sid": "S-1-5-80-1295175109-3336602556-2327728381-1528784989-1818592922"
+          },
+          "job_absent": true,
+          "job_id": "cc2733aedb8e42b9badd0e0d1d0ac8b9",
+          "job_name": "Local\\REA-debug-8af26c535e934d5ca7ec9a2930c3aa6c",
+          "process_exited": true,
+          "role": "target"
+        },
+        {
+          "closed_by_current_executor": true,
+          "executor": {
+            "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+            "created_filetime": 134382608241638216,
+            "image_path_sha256": "3b0cb549c87d51c750de7ceecd158bef07607f81cc9da1ff5e4da205001b47f7",
+            "pid": 380,
+            "schema": "rea.windows-process/1",
+            "session_id": 0,
+            "sid": "S-1-5-80-1295175109-3336602556-2327728381-1528784989-1818592922"
+          },
+          "executor_exited": false,
+          "identity": {
+            "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+            "created_filetime": 134382613426650629,
+            "image_path_sha256": "933835c362149975ae9584e699e3e88141957383c039ae6eea6ae9a3f437d768",
+            "pid": 2452,
+            "schema": "rea.windows-process/1",
+            "session_id": 0,
+            "sid": "S-1-5-80-1295175109-3336602556-2327728381-1528784989-1818592922"
+          },
+          "job_absent": true,
+          "job_id": "1500ca8973e94b78a06e321a08377b77",
+          "job_name": "Local\\REA-debug-dd857ee8a30f4aa0a3d5bd3279b85685",
+          "process_exited": true,
+          "role": "debugger"
+        }
+      ],
+      "initial_admission_rejection": "RecoveryRequired: Lab rejected operation: RecoveryRequired: Native resource reserved by unknown operation",
+      "wrong_proof_rejection": "RecoveryRequired: Lab rejected operation: RecoveryRequired: Ownership proof changed or wrong release request",
+      "old_dispatches": 1,
+      "new_dispatches": 1
+    },
+    "executor": {
+      "status": "passed",
+      "run_id": "d84fbc8e0a614f559a79b4db80cd51a6",
+      "old_operation_id": "7129df92c4c7c4f7a970ff3fd5d9ee83254f0bbf443f3aac3cbc40e62da4b3b7",
+      "old_state": "unknown",
+      "old_receipt_sha256": null,
+      "new_operation_id": "41ff45340c1c3dfa5d7fbad37f28d91b35f529790313f7f2136167b029a51c1a",
+      "new_receipt_sha256": "a009d1fee48d73c38bdf97a419b69e6a31910c81f39567cf804293d36c1e7909",
+      "same_worker": true,
+      "new_generation_session": "929cf52253a64ef893637d7b99246331",
+      "old_generation_session": "5b73caf355614acd8909582517ff4867",
+      "release_proof_sha256": "9a8731779c45a2f931fa13da3297fe573b6f37117416e37416f4fcafcc38aa5c",
+      "release_fence": 2,
+      "local_release_evidence_ref": 2,
+      "native_proof": [
+        {
+          "closed_by_current_executor": false,
+          "executor": {
+            "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+            "created_filetime": 134382608241638216,
+            "image_path_sha256": "3b0cb549c87d51c750de7ceecd158bef07607f81cc9da1ff5e4da205001b47f7",
+            "pid": 380,
+            "schema": "rea.windows-process/1",
+            "session_id": 0,
+            "sid": "S-1-5-80-1295175109-3336602556-2327728381-1528784989-1818592922"
+          },
+          "executor_exited": true,
+          "identity": {
+            "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+            "created_filetime": 134382613978539690,
+            "image_path_sha256": "e992bf327b3a902a35c2ab607e5bc751a696852d84dd129a92b7bd49d250f76a",
+            "pid": 816,
+            "schema": "rea.windows-process/1",
+            "session_id": 0,
+            "sid": "S-1-5-80-1295175109-3336602556-2327728381-1528784989-1818592922"
+          },
+          "job_absent": true,
+          "job_id": "8fb3e85f17914d74809ee5061fa5d8d8",
+          "job_name": "Local\\REA-debug-030107cc0e974dcbac9dd92d5269b59f",
+          "process_exited": true,
+          "role": "target"
+        },
+        {
+          "closed_by_current_executor": false,
+          "executor": {
+            "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+            "created_filetime": 134382608241638216,
+            "image_path_sha256": "3b0cb549c87d51c750de7ceecd158bef07607f81cc9da1ff5e4da205001b47f7",
+            "pid": 380,
+            "schema": "rea.windows-process/1",
+            "session_id": 0,
+            "sid": "S-1-5-80-1295175109-3336602556-2327728381-1528784989-1818592922"
+          },
+          "executor_exited": true,
+          "identity": {
+            "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+            "created_filetime": 134382613978719841,
+            "image_path_sha256": "933835c362149975ae9584e699e3e88141957383c039ae6eea6ae9a3f437d768",
+            "pid": 4624,
+            "schema": "rea.windows-process/1",
+            "session_id": 0,
+            "sid": "S-1-5-80-1295175109-3336602556-2327728381-1528784989-1818592922"
+          },
+          "job_absent": true,
+          "job_id": "aa44db7ddcac4a5884612989b67a8efc",
+          "job_name": "Local\\REA-debug-0aac8adeba2c42a09a96a21322dd386d",
+          "process_exited": true,
+          "role": "debugger"
+        }
+      ],
+      "initial_admission_rejection": "RecoveryRequired: Lab rejected operation: RecoveryRequired: Native resource reserved by unknown operation",
+      "wrong_proof_rejection": "RecoveryRequired: Lab rejected operation: RecoveryRequired: Ownership proof changed or wrong release request",
+      "old_dispatches": 1,
+      "new_dispatches": 1
+    },
+    "agent": {
+      "status": "partial",
+      "run_id": "816f3d554a9a437ebfd62275e766b3fd",
+      "model": "gemma4-12b",
+      "transport": "LM Studio OpenAI-compatible loopback http://127.0.0.1:1234/v1/chat/completions",
+      "cloud": false,
+      "model_decisions": 11,
+      "model_failures": 0,
+      "budget": {
+        "normal_rounds_limit": 2,
+        "normal_rounds_completed": 2,
+        "tool_calls": 3,
+        "max_tool_calls": 5,
+        "followup_used": true,
+        "followup_state": "reviewed",
+        "stop_reason": "bounded_critic_followup_closed",
+        "deadline_extended": false
+      },
+      "goal_verified": false,
+      "final_critic": {
+        "rationale": "The analysis successfully transitioned from static structural identification (ID: 32) to dynamic behavior tracing as planned in ID: 61. The x64dbg_behavior_trace (ID: 67) provided the necessary evidence for loop execution and memory side effects that were previously unprovable via Ghidra. Specifically, it captured a hardware write hit at RVA 4145, confirming a transition from 0xFFFFFFFF to 24, which validates the calculation logic for the target function.",
+        "evidence_refs": [
+          84,
+          103,
+          108,
+          109
+        ],
+        "hypotheses": [
+          "The executable performs a calculation where the result of [7, 3] is 24, evidenced by the hardware write hit at RVA 4145.",
+          "Static analysis alone cannot determine the exact loop count or stack depth; only the x64dbg trace provides these dynamic properties."
+        ],
+        "actions": [
+          {
+            "operation": "frida_attach_trace"
+          }
+        ],
+        "assessment": "insufficient"
+      },
+      "decisions": [
+        {
+          "id": 24,
+          "role": "planner",
+          "actions": [
+            {
+              "operation": "ghidra_fixture"
+            }
+          ],
+          "assessment": "insufficient",
+          "refs": [
+            6
+          ]
+        },
+        {
+          "id": 27,
+          "role": "analyst",
+          "actions": [
+            {
+              "operation": "ghidra_fixture"
+            }
+          ],
+          "assessment": "insufficient",
+          "refs": [
+            6,
+            18,
+            24
+          ]
+        },
+        {
+          "id": 44,
+          "role": "critic",
+          "actions": [
+            {
+              "operation": "x64dbg_behavior_trace"
+            },
+            {
+              "operation": "frida_attach_trace"
+            }
+          ],
+          "assessment": "insufficient",
+          "refs": [
+            24,
+            27,
+            32
+          ]
+        },
+        {
+          "id": 49,
+          "role": "analyst-review",
+          "actions": [
+            {
+              "operation": "x64dbg_behavior_trace"
+            },
+            {
+              "operation": "frida_attach_trace"
+            }
+          ],
+          "assessment": "insufficient",
+          "refs": [
+            24,
+            27,
+            32
+          ]
+        },
+        {
+          "id": 56,
+          "role": "planner",
+          "actions": [
+            {
+              "operation": "x64dbg_behavior_trace"
+            }
+          ],
+          "assessment": "insufficient",
+          "refs": [
+            27,
+            32,
+            44
+          ]
+        },
+        {
+          "id": 59,
+          "role": "analyst",
+          "actions": [
+            {
+              "operation": "x64dbg_behavior_trace"
+            }
+          ],
+          "assessment": "insufficient",
+          "refs": [
+            32,
+            44,
+            56
+          ]
+        },
+        {
+          "id": 79,
+          "role": "analyst-review",
+          "actions": [
+            {
+              "operation": "x64dbg_behavior_trace"
+            },
+            {
+              "operation": "frida_attach_trace"
+            }
+          ],
+          "assessment": "insufficient",
+          "refs": [
+            61,
+            66,
+            67
+          ]
+        },
+        {
+          "id": 84,
+          "role": "critic",
+          "actions": [
+            {
+              "operation": "frida_attach_trace"
+            }
+          ],
+          "assessment": "insufficient",
+          "refs": [
+            61,
+            67
+          ]
+        },
+        {
+          "id": 92,
+          "role": "planner",
+          "actions": [
+            {
+              "operation": "frida_attach_trace"
+            }
+          ],
+          "assessment": "insufficient",
+          "refs": [
+            84,
+            67,
+            67
+          ]
+        },
+        {
+          "id": 95,
+          "role": "analyst",
+          "actions": [
+            {
+              "operation": "frida_attach_trace"
+            }
+          ],
+          "assessment": "insufficient",
+          "refs": [
+            84,
+            92
+          ]
+        },
+        {
+          "id": 112,
+          "role": "critic",
+          "actions": [
+            {
+              "operation": "frida_attach_trace"
+            }
+          ],
+          "assessment": "insufficient",
+          "refs": [
+            84,
+            103,
+            108,
+            109
+          ]
+        }
+      ],
+      "strategy_changes": [
+        {
+          "id": 61,
+          "payload": {
+            "proposed": [
+              {
+                "operation": "x64dbg_behavior_trace"
+              }
+            ],
+            "reason": "The static analysis provided by ghidra_fixture (ID: 32) establishes the structural foundation of the x86_64 PE executable but is insufficient to determine dynamic execution properties. As identified in the analyst's assessment (ID: 27) and the critic's feedback (ID: 44), static evidence cannot prove executed loop counts, specific memory cell writes, or the active call stack. To address these limitations, x64dbg_behavior_trace is selected to obtain a bounded native instruction trace, hardware write/read hits, and metadata-backed call stacks. Frida is included to provide independent input/return",
+            "round": 2,
+            "scheduled": [
+              {
+                "operation": "x64dbg_behavior_trace"
+              }
+            ],
+            "source": "llm_replanning"
+          },
+          "parents": [
+            56,
+            59,
+            44
+          ]
+        },
+        {
+          "id": 97,
+          "payload": {
+            "reason": "The current analysis has successfully transitioned from static structural identification (ID: 32) to dynamic behavior tracing via x64dbg_behavior_trace (ID: 67). While the hardware write hit at RVA 4145 confirms a memory side effect (0xFFFFFFFF to 24), and the trace provides bounded native instructions, static evidence remains insufficient to prove exact loop counts or full call stack depth for all execution paths. To fulfill the goal of independent input/return validation and ensure the integrity of the observed logic against potential environment-specific variations, frida_attach_trace is a'",
+            "scheduled": [
+              {
+                "operation": "frida_attach_trace"
+              }
+            ],
+            "source": "llm_replanning"
+          },
+          "parents": [
+            84,
+            90,
+            92,
+            95
+          ]
+        }
+      ],
+      "correlations": [
+        {
+          "id": 108,
+          "status": "consistent",
+          "conflicts": []
+        },
+        {
+          "id": 109,
+          "status": "conflict",
+          "conflicts": [
+            {
+              "area": "memory",
+              "detail": "Hardware hit differs from second function result",
+              "expected": 24,
+              "instruction_rva": 4145,
+              "observed": 7
+            }
+          ]
+        }
+      ]
+    },
+    "focused_critic": {
+      "status": "observed",
+      "run_id": "d5b1c1d568954da5b8d423e33dd3cc41",
+      "source_run_id": "816f3d554a9a437ebfd62275e766b3fd",
+      "source_refs": [
+        2,
+        4
+      ],
+      "decision_ref": 6,
+      "model_calls": 1,
+      "decision": {
+        "rationale": "The actual debugger observation and the synthetic counterexample do not agree. Evidence ID 2 (x64dbg_behavior_observation) shows a hardware write hit at instruction RVA 4145 where the value changed from 4294967295 to 24, corresponding to the input [7, 3] resulting in 24. In contrast, Evidence ID 4 (debug_counterexample) identifies a conflict where the 'observed' value is listed as 7 for the same instruction RVA 4145, while the 'expected' value is 24. The value of 24 is the actual observation from the debugger trace, whereas the value of 7 is the falsified candidate provided in the synthetic-l1",
+        "evidence_refs": [
+          2,
+          4
+        ],
+        "hypotheses": [
+          "The synthetic counterexample (Evidence ID 4) correctly identifies a discrepancy between its own internal logic and the actual runtime behavior captured in Evidence ID 2."
+        ],
+        "actions": [],
+        "assessment": "insufficient"
+      }
+    },
+    "baseline": {
+      "tests": 595,
+      "failed": []
+    },
+    "linux": {
+      "tests": 611,
+      "failed": []
+    },
+    "postflight": {
+      "status": "passed",
+      "all_test_services_absent": true,
+      "test_service_count": 20,
+      "permanent_unchanged": true,
+      "original_x64dbg_unchanged": true,
+      "original_file_count": 36,
+      "manalyze_unchanged": true,
+      "ssh_running": true
+    },
+    "fixture_compatibility": {
+      "status": "passed",
+      "compiled_only": true,
+      "fixtures": {
+        "compat-v2.exe": {
+          "sha256": "b83449300a01f5b770fa494246c6d3958de92392882ad7eef5ca50396e2a977f",
+          "matches": true
+        },
+        "compat-v3.exe": {
+          "sha256": "63fd8f2dffbc3e4f6aec633cb78ac92b3ad76caed845c60ab9deeaf855b663b9",
+          "matches": true
+        }
+      }
+    }
+  },
+  "files": [
+    {
+      "path": "baseline/linux-full.json",
+      "bytes": 4045,
+      "sha256": "0e8304d7e11d9758c290126974780140a01880504ab2aacb10203002e9d8e20d"
+    },
+    {
+      "path": "verified-regression/linux-full.json",
+      "bytes": 4148,
+      "sha256": "7d91279f51832194275d373ea147ed93622d7a832fbeba7b6b9a6ca755936820"
+    },
+    {
+      "path": "verified-regression.log",
+      "bytes": 3186,
+      "sha256": "845d37779f358885529de172b139b19d8a7e1c25f8e422d3d72fd2b370dca2bc"
+    },
+    {
+      "path": "fixture.exe",
+      "bytes": 5120,
+      "sha256": "b70fb917a54fdc1e39b12e8ec11d312b5527d312720900e6abda80ecccd69ffe"
+    },
+    {
+      "path": "fixture-objdump.txt",
+      "bytes": 10798,
+      "sha256": "c0ff0d27b33ecd2146f4bec889c816e8c710872098d1cc73c7f178d9dafab46e"
+    },
+    {
+      "path": "verified-profile/report.json",
+      "bytes": 66647,
+      "sha256": "4d11e148fdd427b6f14d53a0eb04fa78c56f369f3323029e5af036e37f240931"
+    },
+    {
+      "path": "verified-reference/report.json",
+      "bytes": 4426809,
+      "sha256": "717347a9082368045fd664128514377a168ca2361bbc407c724aae357579ebba"
+    },
+    {
+      "path": "verified-reference/proof.sqlite",
+      "bytes": 1503232,
+      "sha256": "0211f2b507cb21e405a68c6189ce128a907a9f5e963db668f140e8245cdb04f7"
+    },
+    {
+      "path": "reference.trace64",
+      "bytes": 13986,
+      "sha256": "81cbf02b6646191aa2c754c91ada96e3f0fb39ca6c22a72a63dc62bcd982faff"
+    },
+    {
+      "path": "independent-reference.json",
+      "bytes": 299,
+      "sha256": "90b994bd3b4a47b07038af04228146f966fe76687e62d2f2e088246e59fac606"
+    },
+    {
+      "path": "control/report.json",
+      "bytes": 2765235,
+      "sha256": "2efaeec171379b710d3b3e6ee33ad0c5d95f0715c553a5ce480670026ea7cb24"
+    },
+    {
+      "path": "control/proof.sqlite",
+      "bytes": 1208320,
+      "sha256": "438150d87aba7fce4907f755344f77cbbe5cf27d327da490f4940bf120cf2338"
+    },
+    {
+      "path": "control/repeats.json",
+      "bytes": 2456,
+      "sha256": "f8400eaecf1a02c27517168218ecd4fd18de7de3b89cbb9e8d697e80ea616e59"
+    },
+    {
+      "path": "debugger/report.json",
+      "bytes": 6518154,
+      "sha256": "cc405087b5740e9761d775464632d6845a8f5416a6f9bf27bf5f55da20bc8be8"
+    },
+    {
+      "path": "debugger/proof.sqlite",
+      "bytes": 1511424,
+      "sha256": "231fef3b44da8744b9378ef8aeed7114fa69d264796f990f7c6f6b1ed6d3c1a7"
+    },
+    {
+      "path": "executor/report.json",
+      "bytes": 6504428,
+      "sha256": "4da9da60af5c81a08726ef407e4e79d667c0332a8a3add55261d90966a76fb91"
+    },
+    {
+      "path": "executor/proof.sqlite",
+      "bytes": 1515520,
+      "sha256": "ae1490dbd58d3b734dfd739e32e31abc9e469ab6b318573a9cb4448f9502671f"
+    },
+    {
+      "path": "agent.json",
+      "bytes": 1952762,
+      "sha256": "767d3b3388987eec46dc4fd65ea40fec744f0ad6ae04caa20b4eacc2c6eb7f64"
+    },
+    {
+      "path": "agent.sqlite",
+      "bytes": 1392640,
+      "sha256": "e2820f2f7d498759dc789063a8a9c36e20fb07ebbc2c942e1a0ba8463d6311ae"
+    },
+    {
+      "path": "negative-review.json",
+      "bytes": 860201,
+      "sha256": "a315c7d05fbffd15b9e11804dd8019501441c63e4247445cbac2b37a1237863a"
+    },
+    {
+      "path": "negative-review.sqlite",
+      "bytes": 454656,
+      "sha256": "75a0364bf2da429727849f523b38948ba4d8e13be735ff502fb6fce8cec2e945"
+    },
+    {
+      "path": "static-probe.json",
+      "bytes": 7303,
+      "sha256": "e666fdb3edde4870abd6fa30f02496148358ad8054f3a67ab6c334efbf53f4e2"
+    },
+    {
+      "path": "postflight.json",
+      "bytes": 238,
+      "sha256": "a7faf76bea98e840b8239dfd068e5f3bfc625a6cf1af2950abc9ee86f0418f31"
+    },
+    {
+      "path": "postflight-native-final.json",
+      "bytes": 4224,
+      "sha256": "89f650fd5119c515510d48bc53d56887bd52d59d112acb21eafc2e7c73d049b2"
+    },
+    {
+      "path": "cleanup-verified/report.json",
+      "bytes": 546,
+      "sha256": "cbf261d8b50f2f1c4803e8b571c71700ae8b3913e1dfe6d8ce71c647b6b2c938"
+    },
+    {
+      "path": "compat-fixtures.json",
+      "bytes": 341,
+      "sha256": "b7ef576753f2c4efd4eb32402ad1a814ceefae758b0b4f5fd631a17bec67d8b0"
+    }
+  ],
+  "worker_id": "a02ec3cfce6a4c6e881e3a293a9b48fe",
+  "native_code_identity": "91271fda7450f01c1d2d8bbfd2e702584f694147629dff68f8bb8d99e5c527e2",
+  "limits": [
+    "Read/write hardware hit not observed in this pinned headless/VM profile; no claim of successful read watchpoint.",
+    "Quota prefix/corruption/late completion and wrong ownership tests are portable simulations, not live OOM or quota injection.",
+    "Three bounded unwind frames; no general Windows stack unwinder or multi-thread debugger.",
+    "Original final Critic repeated an already executed Frida suggestion; scheduler suppressed replay. Focused negative review is a separate run.",
+    "Historical failed probes retained unknown; their test services removed without deleting evidence."
+  ],
+  "initial_attempts": [
+    {
+      "path": "native-probe.json",
+      "bytes": 2239,
+      "sha256": "b454b501066eb001864c9ce3343905036003d77116255e8a01d41c29478f1a7b"
+    },
+    {
+      "path": "native-probe-2.json",
+      "bytes": 15386,
+      "sha256": "4ef597bc3bd4a3004ed7e278311ebcc359bfe614e20f2d63a8288ed6d034018b"
+    },
+    {
+      "path": "native-probe-3.json",
+      "bytes": 15586,
+      "sha256": "57f327f8156d830dc33f895b7442c61b0d68d0ad0bb146c369dc1c8e465079be"
+    },
+    {
+      "path": "native-probe-4.json",
+      "bytes": 18163,
+      "sha256": "45d30352f15307941e306911ed4e4aaaf830e8500055ebded8cc22bbc8f4d8e5"
+    },
+    {
+      "path": "native-probe-5.json",
+      "bytes": 25557,
+      "sha256": "03cf59673fed26b1069aff122f21146ee37117c0dd915bf4238fa225a6cba741"
+    },
+    {
+      "path": "native-probe-6.json",
+      "bytes": 25461,
+      "sha256": "36f82dbdf9fb28e30821f6b74d85f5bed0fef9da7bcde4fac6994e6a6069e7c2"
+    },
+    {
+      "path": "native-probe-7.json",
+      "bytes": 27979,
+      "sha256": "331145d667fed46283d234660097c9868dd2a7b5946be6cb4b3eb7577d8fa2de"
+    },
+    {
+      "path": "native-probe-8.json",
+      "bytes": 18175,
+      "sha256": "a7bf487dbcf329839c73329cf8b0e9422cd27767379271b6bb59f22f2f199b80"
+    },
+    {
+      "path": "reference/report.json",
+      "bytes": 29511,
+      "sha256": "01e056859471b0698a865c7368cf009eed89ffa7f6a05d24d46f41393b86f141"
+    }
+  ]
+}

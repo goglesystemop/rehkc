@@ -1,0 +1,487 @@
+{
+  "schema": "ankare.sdk-public-evidence/1",
+  "live_inference": 0,
+  "root": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120",
+  "files": {
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/baseline-budget.log": {
+      "bytes": 113,
+      "sha256": "b05eeda1490387aee34b3fcbc8463073d560b986b9aa3751d976a191b7ff1a99"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/baseline-sdk.log": {
+      "bytes": 130,
+      "sha256": "fe797e527b88bf73c0748508cb76f7710e91c37cc418e9f2e4b9269b9f6d63e4"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/before.json": {
+      "bytes": 217743,
+      "sha256": "c539191fca6530e20a0be7b575eebdf4c6fe9dca587982faeaf087102e7725e9"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/analysis_progress.log": {
+      "bytes": 714,
+      "sha256": "152c2dd6877be6cd1448bbd37bd37a8d3ce3c703954b06dc99b904934549cd4a"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/analysis_sessions.log": {
+      "bytes": 2502,
+      "sha256": "7cf8fa3ed4cf1491911b65e7cd912958c8e66687515dfdeec450aea507497350"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/claim_validation.log": {
+      "bytes": 119,
+      "sha256": "38fee01ca35c1b8fa21ed43f3681942c4202623f4b997b90666d4b98a01caf11"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/cleanup_runtime.log": {
+      "bytes": 102,
+      "sha256": "2a017d31f068bc02e85ada78f2f9a5723d83146bc0823f949251504a03d69eed"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/code_export.log": {
+      "bytes": 1861,
+      "sha256": "63b1f778027c7fc1a56c732897e6bcd67028fb170fc4b6d1d41e6f2c9856d035"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/codex_boundary.log": {
+      "bytes": 123,
+      "sha256": "451a0775b11104562f21bab6cd0e6df184fe204fc44439cde7f429341d1d1538"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/copilot_repetition.log": {
+      "bytes": 1337,
+      "sha256": "d18c0bb9d0697fae759cdf3655cf14c688e27f6551177a8341474ff242571d40"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/critic_closure.log": {
+      "bytes": 119,
+      "sha256": "a763ffe27c90c8ee6ee7f47f297a2bbe07518f42bbb3ef589ecba72b58bc279a"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/critic_followup.log": {
+      "bytes": 131,
+      "sha256": "35c5081af72ce3ce84cf7a491f87e0cef6f09fa6cefd2bbf791ad5ccf5bc6416"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/critic_routing.log": {
+      "bytes": 131,
+      "sha256": "c9778973124efe35a4d446ad7e5e93c5e05dbc95f8a6e6fe67173ddafd7528e3"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/decision_repair.log": {
+      "bytes": 125,
+      "sha256": "ab8fff0c15ca2a52d280d435f4646a8a79a4eaafa961ff191128bc639e25fcc3"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/decision_routing.log": {
+      "bytes": 129,
+      "sha256": "9caad27f200cd69d2dc02812d25803582d520944b9774c2d84f7af29cd4fdca2"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/direct_oauth.log": {
+      "bytes": 126,
+      "sha256": "7bc35c7870d2e019f71263ddf9e0dcc110cc4b116f884a089de63957e2b46fe9"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/durable_engine_proof.log": {
+      "bytes": 106,
+      "sha256": "f8f7b0ac7f2b53ac4e96000f166430c488f2c37e059ad5502b09d60f29d363b8"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/durable_tasks.log": {
+      "bytes": 132,
+      "sha256": "6d76f8b6db4bd7f173f2d79bf447a0defbae3bf016dd690a89cd877aafe28478"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/durable_workflows.log": {
+      "bytes": 110,
+      "sha256": "50bf5ce8ad2615e4450029ce5fb490017f733aa9a6b2c83427b93d672f6443ca"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/function_picker.log": {
+      "bytes": 990,
+      "sha256": "e0ee8d0350b6c9b29abaf79bf05eeea7a2d8e0aae11b0894ca1f98dcbab4db4b"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/functional_isolation.log": {
+      "bytes": 1740,
+      "sha256": "e9e6d4ab90bcd233f99a575361cf626007454065514cfc07b981de93504daf6d"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/goal_ui.log": {
+      "bytes": 106,
+      "sha256": "3925fdc9720ea0acfb70d190536ec2098889b81e26b863c8ad0c0115b2ed47f8"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/ida.log": {
+      "bytes": 130,
+      "sha256": "cb4232008ead392ba04a1d09c6bc0b24962eab3ab39c9da9ca3e40024df8566d"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/inflight_observation.log": {
+      "bytes": 106,
+      "sha256": "698d16d7b93c4bd9707d3cfacda6fb1e0fea99ed0cda6e69bedc42772940540a"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/lab_execution.log": {
+      "bytes": 117,
+      "sha256": "6ab5367dbf65fd3c103ed68e4ed0cbf76c9121611cef52b7b6c2b6141f5ff6b7"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/lab_manager.log": {
+      "bytes": 111,
+      "sha256": "d4db8184549d44f05336c481aaf37d0c1d22d047b1e437db2ec66d797153664c"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/lab_platform.log": {
+      "bytes": 120,
+      "sha256": "14052c6da13f80c8a5def0d941f27de51db071cdbc9a7f0a4c5ecc6654df29f0"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/lab_recovery.log": {
+      "bytes": 109,
+      "sha256": "5997fb2eaaf84516b5449df15f35c84ee8b66668866e0dbc4abd41829828b0bb"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/lab_registry.log": {
+      "bytes": 115,
+      "sha256": "ad39657e9a93015fea4ac1851d18700cb486bc60497c740c21a23113b02c3119"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/lab_ssh.log": {
+      "bytes": 113,
+      "sha256": "6013cbcc3da1a27d58e892526d896f1015c9244839eb984dc31c488a1fefe881"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/lab_worker.log": {
+      "bytes": 130,
+      "sha256": "3b73faa1c876a4353a85a18b7f1b4e73ce21242da267fbc02e0ab0e61eb1a751"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/llm_orchestration.log": {
+      "bytes": 112,
+      "sha256": "513dce91d5da218f9cfd52f1b8d7f56f9766016d7126be81e45b22f70d0df6d8"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/local_build.log": {
+      "bytes": 614,
+      "sha256": "d70df7d8f760863ca42dd401107dd10598056cc43dd06c9d7a7b6be55b7ec295"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/local_responses.log": {
+      "bytes": 126,
+      "sha256": "68b1bd6eeb42839fe416b270156a999f10a3fb0aec2c1a556ac2b01106bd79c6"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/managed_tools.log": {
+      "bytes": 1572,
+      "sha256": "a68f859edbab3c744dfd8c6505b9c76f976132b04c06f876887257d46cc34c8a"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/mcp_timeouts.log": {
+      "bytes": 1967,
+      "sha256": "d12335bd90aa48674675b2984a258b71b48fd859097e0f16db40f5c151ecb328"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/model_capabilities.log": {
+      "bytes": 124,
+      "sha256": "5ef8048fc088e1cef92a1f2ffdaa204f3b86773dab1f8fc2590bd01b3eb4382a"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/model_completion.log": {
+      "bytes": 112,
+      "sha256": "c2632527d9acd69c4b286d1abda4e87bec54eb072f78d6f3c63505db26c66b52"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/model_evaluation.log": {
+      "bytes": 118,
+      "sha256": "850b2ce0933a95fe99662bf4df24ba9c7ea0baeab3b1df334b3b8789f883df97"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/model_evaluation_ui.log": {
+      "bytes": 104,
+      "sha256": "f987968754f3c451d9804adc42b7c333be25f077c838782953446995ebfd1b9f"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/narrative.log": {
+      "bytes": 129,
+      "sha256": "b371b05bf26960a1ea2db10f428f73e4d81759104fffda624dce3847d3d1ff67"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/narrative_attribution.log": {
+      "bytes": 141,
+      "sha256": "3d453f7ecd962bb36560d335f8e8aa50dfc204a3d5e32f037d45a70cddcf84ea"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/native_phase4.log": {
+      "bytes": 107,
+      "sha256": "203e8d11dc9529763cb172c4d4acdffe3b67db7d123ed6f2223ef9c377a8923b"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/native_planner_prompt.log": {
+      "bytes": 104,
+      "sha256": "35e173770e8b2ae664bb6a561f29ed51afa8d5f7cc9761dbdfa594317be439b2"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/native_reasoning.log": {
+      "bytes": 127,
+      "sha256": "f23b1c8ab7f26b977e8ac9a5589491a0e92591caf11af811585e39b6bc7f574e"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/native_roles.log": {
+      "bytes": 107,
+      "sha256": "1f6388f0e60b77f4d084b3b49dc4e30172ac14312e18d7e0e79b9c87f61f3ce6"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/native_v2_live.log": {
+      "bytes": 105,
+      "sha256": "9575eb237faa020ef5a9ff85235ef647f952bcdfac2c686bb9ada9055bb122fb"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/negative_receipts.log": {
+      "bytes": 123,
+      "sha256": "949e1abeeec67f88a288684a4123e1c8aa8c37bbf1f33109f47b951ce3dc1286"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/orchestration.log": {
+      "bytes": 120,
+      "sha256": "2f571b692ba00f4b16f9a766315b86e770c61a428f332784c2d13cf2fc3c15f5"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/platform_imports.log": {
+      "bytes": 100,
+      "sha256": "9aa03da17ad8967ebfabbae806ad8c45b186637a7ef830cafc32c9c51f54d90a"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/quality_routing.log": {
+      "bytes": 141,
+      "sha256": "685c7c05d3d385e162c80c41969840740771411edd9459dbf3a61406cd9e42a4"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/reference_analysis.log": {
+      "bytes": 106,
+      "sha256": "8f995b9ff015107c1f92c6fd8c7b8065308955913874a8e321adbd21768d5077"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/reference_state.log": {
+      "bytes": 106,
+      "sha256": "ec8a6150f097266554ef52c02cc2998b35a62bf8c8adb052b9124600823597c4"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/reference_ui.log": {
+      "bytes": 2577,
+      "sha256": "43f9f89f054cae944e2ef56aeac2ae4ce4507d60293b2b4e0dfa933b9f732e1e"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/results.json": {
+      "bytes": 10109,
+      "sha256": "b4032fb10896dd6d615769797a947b069ddca32664efaf70f3337b9910004988"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/role_inflight_recovery.log": {
+      "bytes": 109,
+      "sha256": "f350221068f9edf060f5b3c8872ff5c10aa259784f285c7dfdd58bb483bde68b"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/role_models.log": {
+      "bytes": 105,
+      "sha256": "1069ca04e9ffc4ef32cee8cff0126de657439e9faab7276877cd8e7f8a753f5c"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/role_panel.log": {
+      "bytes": 117,
+      "sha256": "47515c604f3bff8415c2a01f9fbc89d345c6ec6912b5bcd73920c3ad0d24c458"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/routing_ui.log": {
+      "bytes": 107,
+      "sha256": "89258a73013e6416f5ab274f6a4c1ddbcbe422f9fad352800576202d96d9e83d"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/sandbox.log": {
+      "bytes": 130,
+      "sha256": "75f35c64ec74616288db66d9f27c2a5be2905248cbd32f21ae3c1aa73c03ff01"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/saved_code.log": {
+      "bytes": 1939,
+      "sha256": "4f3bc73ee261e3f87caa47bbab1a8da022e43051508f8c4424866b0548f01905"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/sdk_budget.log": {
+      "bytes": 113,
+      "sha256": "f1d11fd27a101e6446162c00bcf3f1f7c961cefece0d146df098fca839007e2c"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/sdk_public.log": {
+      "bytes": 135,
+      "sha256": "64f170fc44d2066adc8e5bc3caab7c6ddcb7fa4ef93b9c1bd4a2eb183f077498"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/sdk_reasoning.log": {
+      "bytes": 130,
+      "sha256": "f82d14df902accb920e5494997dcf08da65a0af20a0d4f7e613d67b3040f6e23"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/semantic_hybrid.log": {
+      "bytes": 113,
+      "sha256": "004071ba4bb7431a4e9b3b1b0193c9b768b0cc1b60801af7fa374bb3aa3de4e6"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/sqlite_readiness.log": {
+      "bytes": 107,
+      "sha256": "987b5b06cb290480b4d980e72f37bbf2477a60bdd0e9dc768573667e7f42e94f"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/staged_analysis.log": {
+      "bytes": 3730,
+      "sha256": "e407b99b92dad431942f70878d81b95ee0333f90169aaf000c8f8cbd4d741c15"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/static_inspection.log": {
+      "bytes": 1918,
+      "sha256": "db5fe92c6a039b5dd6de26fa9e26fa7078742aa0e500d2120568df9223dc7d50"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/summary.json": {
+      "bytes": 102,
+      "sha256": "c62ac784e1e462f14abcea945037d9a73692a122a2347abbeda54ca91f1c67d1"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/system_dependencies.log": {
+      "bytes": 1672,
+      "sha256": "d7d8a51afce3102e816f9ccd6da4cb5f41585e16e968da0ab52f242196500a26"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/task_contract.log": {
+      "bytes": 142,
+      "sha256": "4cb2e078b5ec934ce7dd250f16d270ef3bacb71fee14864831a2688aabd63ef8"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/task_contract_live_driver.log": {
+      "bytes": 102,
+      "sha256": "6bdff07fdc138a5a5f4194affc0c860a207398c8c95f4ca6da6a15c0bae861b2"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/task_contract_recovery.log": {
+      "bytes": 102,
+      "sha256": "eeb1d8c9cb4a488cba5cb1336b5afe0eb0750e52f58994ee64777537becb0431"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/task_contract_ui.log": {
+      "bytes": 104,
+      "sha256": "3b4125dbd5e7f4356789c8aaf8a361dce9b02e49454dbb719b1a5f10e6f016e4"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/task_form.log": {
+      "bytes": 122,
+      "sha256": "6a0111e17a1ec1d0dfda758fd3bc51917b72f44141debf435df7dadcb86584e7"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/tool_environment.log": {
+      "bytes": 100,
+      "sha256": "82e6aa80926086b192e1c363d80225ddd8ee1f1e21f5575a3d491df9fd1b6bfd"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/tool_ui.log": {
+      "bytes": 376,
+      "sha256": "a17b92a5d0a9cef963609b92a8a10927e3d90672457a5a3299832b1151db6826"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/windows_broker.log": {
+      "bytes": 103,
+      "sha256": "d03ce458f2a6cd2b4f27522f3aacad03ce1872c028853507c3ad02ca621bdcad"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/windows_frida.log": {
+      "bytes": 113,
+      "sha256": "e410b41ac2902a8f37002362c9d51c92596174b5c48501223a69246485292fbe"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/windows_ida.log": {
+      "bytes": 122,
+      "sha256": "799ec047ed0df73af716562d17d06fb5231062f31fb10254d2c43c97e4a7ed79"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/windows_management.log": {
+      "bytes": 107,
+      "sha256": "25660486d75d5f4b9efa5b4fdd11e9e694dfc634802c6601b239be93e2d13722"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/windows_package.log": {
+      "bytes": 102,
+      "sha256": "feabb4add9e2ca3374e538560634d1ec97dc4f4ce89aab12f3d726e36ea9b2f6"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/windows_platform.log": {
+      "bytes": 105,
+      "sha256": "59556b5f857b8d4802f69e174582a57e7e47b1139565260c8c81d0d8175f3fb3"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/windows_procmon.log": {
+      "bytes": 118,
+      "sha256": "b7ae7dc8fed6fd70865c62c16a103accad887e06d2abfbb3f883be7edaa97a94"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/windows_procmon_lifecycle.log": {
+      "bytes": 136,
+      "sha256": "89382131b7d39ba232d92cf19be6e8e18e181f4c84285d1705cae909b565f53d"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/windows_services.log": {
+      "bytes": 112,
+      "sha256": "3ef9045127be9d7fc2d61c5060aa1b61abf864c65f1c8f71fcdba48474d640ae"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/windows_tshark.log": {
+      "bytes": 122,
+      "sha256": "339a978a4a9021bb4d237013c7885fc626291f5bd5c91a61de29ef557909dab8"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/windows_w4d.log": {
+      "bytes": 109,
+      "sha256": "364ca0b93f5162b017c2499855565f2b0038c3dfc20bcf089068ec93470f42bb"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/windows_x64dbg.log": {
+      "bytes": 109,
+      "sha256": "d0f4cb4453a92a69d5dd26c24dffc24abb841b09c300bd1df43f899fc1976ff5"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/windows_x64dbg_advanced.log": {
+      "bytes": 115,
+      "sha256": "9aa93753b9ab48c248183981fdc8678fdf23ce8f63f829d54b7ac22420a0f8ff"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/windows_x64dbg_watchpoint.log": {
+      "bytes": 110,
+      "sha256": "34a82a30511a2175a5286cff0751874e9220ce5fb08cab87b09cc04e220f6b31"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-regression/wire_schema.log": {
+      "bytes": 105,
+      "sha256": "21c7e48d0b1ec908feef784bbce1fa55f2c9a7acf76382fa7578754a78bd1ed8"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/final-source-pin.json": {
+      "bytes": 34584,
+      "sha256": "35200e81986e99765cf30e8e617d390c4c0178c13f3f174de7533bb5ea90a022"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/git-before.txt": {
+      "bytes": 4861,
+      "sha256": "ce1a5ea9c3db3c7fb4493c0a914f4c3c24da8753920863e52325944b2bb4092b"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/historical-connect.log": {
+      "bytes": 28,
+      "sha256": "51851b96c25cacbe439355834b8ddaf4ff8e524aa9e6c0bf40705f151de92ae5"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/historical-console.log": {
+      "bytes": 412,
+      "sha256": "0372615539531f9127048dd18bad39e98ec917afeb93227cf8bb18e6a2c7e60e"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/historical-receipt-proof.json": {
+      "bytes": 355945,
+      "sha256": "b5b45a9ee1e5b8cf69a46c53f79f830fe7e35bcdbfa2f908bdeb23426fdd6c42"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/historical-receipts/ankare-native-v2-live-20261120/state.sqlite": {
+      "bytes": 143360,
+      "sha256": "fdbed8cb910802574cf210db5353af5f266e3a8e8ee0c141c30e0e55a7b975e2"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/historical-receipts/ankare-sdk-budget128-20261120/state.sqlite": {
+      "bytes": 999424,
+      "sha256": "7760978cdd6484b75d21d01284d394941c2cc93005e59383422cd308363dbfee"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/historical-receipts/ankare-sdk-combined-20261120/state.sqlite": {
+      "bytes": 999424,
+      "sha256": "533326d2f3eec5ffd6a7b5be60a51397c2886089c02f32f2bc4cd98bd21da151"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/historical_replay.py": {
+      "bytes": 1857,
+      "sha256": "eaedb6c6ce98867495be50c46d4802121e61e275642a644e56a5d3089fc52542"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/original-sources/rea_sdk_bridge.cjs": {
+      "bytes": 4887,
+      "sha256": "8bcaa19ef6d0a461929d973383f1f3796761d79f3f46035e9921f18de7ffc4ba"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/original-sources/rea_sdk_reasoning_experiment.py": {
+      "bytes": 15561,
+      "sha256": "d032df34931a9bea023fdeda085ff0eb22701777e662eeb6c164c4c630f315ab"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/original-sources/sdk_combined_live.py": {
+      "bytes": 8431,
+      "sha256": "64b9792720d7ae517d91c3df67369353ebeebaccf6ed0727824e50cebcf94fb8"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/proof.json": {
+      "bytes": 361979,
+      "sha256": "4e51c1ca4239031e535d397d6fc7a9f1e82873f8731c80bd54ff1a716f833ff1"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/public-tests-connect.log": {
+      "bytes": 3832,
+      "sha256": "c8cb5650992d2f300f46963e832f522610e6bc58ce39598c9f55029e88ecd90d"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/public-tests-final.log": {
+      "bytes": 134,
+      "sha256": "b4b44be5239b60bc75de3b0d8642611cabeffec7c417832f9ca03e66bf302655"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/public-tests-first.log": {
+      "bytes": 92822,
+      "sha256": "8c9f8dd02b0e72b964a0caee73ff40a30354fe593d1c1acf0495e59e0a74d6af"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/public-tests-second.log": {
+      "bytes": 131,
+      "sha256": "7df6e59f40985c9773a0e867b7287186455436d00fad5a633482559abd1da58f"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/public-tests-strace.log": {
+      "bytes": 136,
+      "sha256": "3def2be695d676bd5fd40ace0bda5fa4f97038aa824f5b8270c1ec698ad162c2"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/public-tests-verified.log": {
+      "bytes": 135,
+      "sha256": "d5aaad9d90953d2a582767f663876c4155aad335fe196d83a09d3014eab4cc6f"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/regression-console.log": {
+      "bytes": 7849,
+      "sha256": "df3c4d323bd2a720a66463c07bbe5815c5a4e4f371474b61555a1e87d9b348b2"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/run_regression.py": {
+      "bytes": 2545,
+      "sha256": "758dfd4ba640d20d29a11f5015d8b73b0522416c21173df2fb0c6e161b2634f4"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-sdk-public-20261120/sdk-api-contract.txt": {
+      "bytes": 6662,
+      "sha256": "5526e5c35aff44b38b7129f98d4869750e72cca3a7166b98ddde3c4f14da6eb4"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/rehkc/app/rea_sdk_public_bridge.cjs": {
+      "bytes": 5787,
+      "sha256": "5558c41a8e57ae5422ed37708f2c56b244ac180b90f4e7fd34102b0b691d8082"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/rehkc/app/rea_sdk_public_experiment.py": {
+      "bytes": 10099,
+      "sha256": "7bff598aa5bd266cd3ced262de68957e02165279da7a31b4befdca8b2f38d192"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/rehkc/app/rea_sdk_reasoning_experiment.py": {
+      "bytes": 16255,
+      "sha256": "a4bb1fdb43df6102259484602401fb7f80c2314d45f26f5c501112b597217e7b"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/rehkc/docs/ANKARE-SDK-PUBLIC.md": {
+      "bytes": 10908,
+      "sha256": "39a765bcfe738833bb211e909f03737f74feea072042cf7586e03eda1d728e32"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/rehkc/tests/sdk_combined_live.py": {
+      "bytes": 8864,
+      "sha256": "74701a48ebe09111e5350be107a95d7f06c5505df7b22b6bd1f4618df4747d00"
+    },
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/rehkc/tests/test_sdk_public.py": {
+      "bytes": 20571,
+      "sha256": "70eb559e463d13e67d60c4e2f0f00e1870d671472413f836f91b189fd32fb477"
+    }
+  }
+}

@@ -1,0 +1,1629 @@
+{
+  "schema": "rea.windows-ida-w3a-evidence/1",
+  "date": "2026-11-03",
+  "base": "31a7ac3",
+  "branch": "feat/local-orchestration-core",
+  "runtime_code_identity": "c92d708b21591670e665963a2c00e738a3c55e912c11fccbab0941a3942c7ac7",
+  "linux": {
+    "baseline": 482,
+    "final": 505,
+    "new_tests": 23,
+    "suites": [
+      {
+        "suite": "tool_environment",
+        "exit_code": 0,
+        "tests": 2
+      },
+      {
+        "suite": "local_build",
+        "exit_code": 0,
+        "tests": 4
+      },
+      {
+        "suite": "system_dependencies",
+        "exit_code": 0,
+        "tests": 11
+      },
+      {
+        "suite": "managed_tools",
+        "exit_code": 0,
+        "tests": 11
+      },
+      {
+        "suite": "tool_ui",
+        "exit_code": 0,
+        "tests": 2
+      },
+      {
+        "suite": "mcp_timeouts",
+        "exit_code": 0,
+        "tests": 14
+      },
+      {
+        "suite": "staged_analysis",
+        "exit_code": 0,
+        "tests": 27
+      },
+      {
+        "suite": "static_inspection",
+        "exit_code": 0,
+        "tests": 13
+      },
+      {
+        "suite": "analysis_sessions",
+        "exit_code": 0,
+        "tests": 17
+      },
+      {
+        "suite": "analysis_progress",
+        "exit_code": 0,
+        "tests": 4
+      },
+      {
+        "suite": "code_export",
+        "exit_code": 0,
+        "tests": 14
+      },
+      {
+        "suite": "copilot_repetition",
+        "exit_code": 0,
+        "tests": 9
+      },
+      {
+        "suite": "saved_code",
+        "exit_code": 0,
+        "tests": 13
+      },
+      {
+        "suite": "function_picker",
+        "exit_code": 0,
+        "tests": 7
+      },
+      {
+        "suite": "orchestration",
+        "exit_code": 0,
+        "tests": 21
+      },
+      {
+        "suite": "llm_orchestration",
+        "exit_code": 0,
+        "tests": 13
+      },
+      {
+        "suite": "model_completion",
+        "exit_code": 0,
+        "tests": 13
+      },
+      {
+        "suite": "sandbox",
+        "exit_code": 0,
+        "tests": 31
+      },
+      {
+        "suite": "ida",
+        "exit_code": 0,
+        "tests": 31
+      },
+      {
+        "suite": "critic_followup",
+        "exit_code": 0,
+        "tests": 32
+      },
+      {
+        "suite": "durable_tasks",
+        "exit_code": 0,
+        "tests": 32
+      },
+      {
+        "suite": "durable_workflows",
+        "exit_code": 0,
+        "tests": 11
+      },
+      {
+        "suite": "durable_engine_proof",
+        "exit_code": 0,
+        "tests": 8
+      },
+      {
+        "suite": "lab_worker",
+        "exit_code": 0,
+        "tests": 31
+      },
+      {
+        "suite": "lab_recovery",
+        "exit_code": 0,
+        "tests": 10
+      },
+      {
+        "suite": "lab_execution",
+        "exit_code": 0,
+        "tests": 16
+      },
+      {
+        "suite": "lab_registry",
+        "exit_code": 0,
+        "tests": 16
+      },
+      {
+        "suite": "lab_ssh",
+        "exit_code": 0,
+        "tests": 14
+      },
+      {
+        "suite": "lab_manager",
+        "exit_code": 0,
+        "tests": 12
+      },
+      {
+        "suite": "lab_platform",
+        "exit_code": 0,
+        "tests": 21
+      },
+      {
+        "suite": "platform_imports",
+        "exit_code": 0,
+        "tests": 2
+      },
+      {
+        "suite": "windows_platform",
+        "exit_code": 0,
+        "tests": 7
+      },
+      {
+        "suite": "windows_services",
+        "exit_code": 0,
+        "tests": 13
+      },
+      {
+        "suite": "windows_ida",
+        "exit_code": 0,
+        "tests": 23
+      }
+    ],
+    "classification": "Linux automated tests including simulation; not Windows native proof"
+  },
+  "windows_ida": {
+    "status": "passed",
+    "runtime": {
+      "account": "NT SERVICE\\REA-Test-9f3b1c8632a94bf6a7ad4c82fe9c981d-Executor",
+      "hosting": "SCM own-process",
+      "installation_manifest_sha256": "e4574aa5e0314dd76b5c0972321e05efe92e22b877bf757f4c749446f9f05ddf",
+      "isolated": true,
+      "name": "REA-Test-9f3b1c8632a94bf6a7ad4c82fe9c981d-Executor",
+      "privileges": [
+        {
+          "enabled": true,
+          "name": "SeChangeNotifyPrivilege"
+        }
+      ],
+      "python_version": "3.11.9",
+      "role": "executor",
+      "runtime_prefix": "%ProgramData%/REA-Lab-<UUID>/runtime",
+      "session_id": 0,
+      "sid": "S-1-5-80-1837027820-1199696555-1729069611-3637525860-880455810",
+      "site_loaded": false
+    },
+    "operations": [
+      {
+        "run_id": "1a0f19c00c2f4a1ca959aa10a5f79300",
+        "task_id": "deterministic/ida_functions",
+        "operation_id": "ce8e0e8653b3a93f60fcec28ee15712b5766dc2ee84acba23080711893cced8f",
+        "operation": "analysis.ida_functions",
+        "worker_id": "a1a78eaf90c145c28016482591323adc",
+        "machine_id": "35889d7eda6149a9957aded2337be404",
+        "worker_session": "13e77235c2a14920bdc02afc0de7048e",
+        "input_sha256": "dcb54c606f17ba0a853a2ad8a04c2d42d42c6f813f7c8428d97fa65695c135f9",
+        "target_sha256": "baefafd4c558e8ec66a5772b8ac8dc18d51789ccaf97be5fc66cd63a71caf75c",
+        "state": "completed",
+        "receipt_sha256": "9b6f195bb3884fc7fe50b58acfad709bca2de67d9737a38a4ee2affcc8744d37",
+        "artifact": {
+          "bytes": 126866,
+          "sha256": "99549b1cb6699d5922784a75cfd4cb2c5f257474eee8584436f1c55f10117a44",
+          "store": "lab-artifacts/1"
+        },
+        "observation_ids": [
+          1
+        ],
+        "native_dispatches": 1,
+        "execute_python_phases": [
+          "started",
+          "completed"
+        ],
+        "address": null,
+        "database": {
+          "instance_id": "d5f62e1e51f5",
+          "opened_by_rea": false,
+          "path": "C:\\Windows\\System32\\notepad.exe"
+        },
+        "protocol": "2025-03-26",
+        "server": {
+          "name": "ida",
+          "version": "20261028.0.3"
+        },
+        "template_version": "rea.ida-read/1",
+        "template_sha256": "053fc93b216596199d3e1305f8869eed7f9bc7edf406bf1770b75ef822d05728",
+        "provider_source_sha256": "f0848233bf82da7d3fb0724edf2654fb08629bab78387023b456ffe87f2960e8",
+        "domain_reference_version": "0.5.1",
+        "counts": {
+          "functions": 505,
+          "text_characters": 0,
+          "incoming": 0,
+          "outgoing": 0,
+          "truncated": false
+        }
+      },
+      {
+        "run_id": "1a0f19c00c2f4a1ca959aa10a5f79300",
+        "task_id": "deterministic/ida_disassemble",
+        "operation_id": "c7f4775fe72136870f3b80a940b471f7c30859656fe3ec1abd66c757d02e86d0",
+        "operation": "analysis.ida_disassemble",
+        "worker_id": "a1a78eaf90c145c28016482591323adc",
+        "machine_id": "35889d7eda6149a9957aded2337be404",
+        "worker_session": "13e77235c2a14920bdc02afc0de7048e",
+        "input_sha256": "b7ff7146223d1b61165282d223e944b8e3afb9cbd219be574580036133599f44",
+        "target_sha256": "baefafd4c558e8ec66a5772b8ac8dc18d51789ccaf97be5fc66cd63a71caf75c",
+        "state": "completed",
+        "receipt_sha256": "2e1472770209df0b76c736b448f63fe239d7b5543b5d3dca413c209e72ba5358",
+        "artifact": {
+          "bytes": 20464,
+          "sha256": "c882cc9c21fd65f64253acac1bb72d3fcb45541a14d673f8db7a1cfb84e1decc",
+          "store": "lab-artifacts/1"
+        },
+        "observation_ids": [
+          1
+        ],
+        "native_dispatches": 1,
+        "execute_python_phases": [
+          "started",
+          "completed"
+        ],
+        "address": "0x14000ad5c",
+        "database": {
+          "instance_id": "d5f62e1e51f5",
+          "opened_by_rea": false,
+          "path": "C:\\Windows\\System32\\notepad.exe"
+        },
+        "protocol": "2025-03-26",
+        "server": {
+          "name": "ida",
+          "version": "20261028.0.3"
+        },
+        "template_version": "rea.ida-read/1",
+        "template_sha256": "ba65fe4b6e09a237e741982c5e1355c29ccc77893aeb66d2a3c2eed81880b7e7",
+        "provider_source_sha256": "f0848233bf82da7d3fb0724edf2654fb08629bab78387023b456ffe87f2960e8",
+        "domain_reference_version": "0.5.1",
+        "counts": {
+          "functions": null,
+          "text_characters": 7627,
+          "incoming": 0,
+          "outgoing": 0,
+          "truncated": false
+        }
+      },
+      {
+        "run_id": "1a0f19c00c2f4a1ca959aa10a5f79300",
+        "task_id": "deterministic/ida_pseudocode",
+        "operation_id": "d08858b5c2cede8049455164928d3a474cd4c7d7440081833551aa5156c49078",
+        "operation": "analysis.ida_pseudocode",
+        "worker_id": "a1a78eaf90c145c28016482591323adc",
+        "machine_id": "35889d7eda6149a9957aded2337be404",
+        "worker_session": "13e77235c2a14920bdc02afc0de7048e",
+        "input_sha256": "048a39b250ef640535d1889428461f0c1981302fa861d44762db2769d446654d",
+        "target_sha256": "baefafd4c558e8ec66a5772b8ac8dc18d51789ccaf97be5fc66cd63a71caf75c",
+        "state": "completed",
+        "receipt_sha256": "319d6762f39e0752eef6deca6e4ce7da75f8baca039c7d0c599f58f389eebb0d",
+        "artifact": {
+          "bytes": 14192,
+          "sha256": "98a217a5ebac8985da1ec1453298e708646283780bcf228a60d3104bdc1995e9",
+          "store": "lab-artifacts/1"
+        },
+        "observation_ids": [
+          1
+        ],
+        "native_dispatches": 1,
+        "execute_python_phases": [
+          "started",
+          "completed"
+        ],
+        "address": "0x14000ad5c",
+        "database": {
+          "instance_id": "d5f62e1e51f5",
+          "opened_by_rea": false,
+          "path": "C:\\Windows\\System32\\notepad.exe"
+        },
+        "protocol": "2025-03-26",
+        "server": {
+          "name": "ida",
+          "version": "20261028.0.3"
+        },
+        "template_version": "rea.ida-read/1",
+        "template_sha256": "63f42236f249487a3f22ee1a387b91ef18666bcec93659170c982617a7eb1dba",
+        "provider_source_sha256": "f0848233bf82da7d3fb0724edf2654fb08629bab78387023b456ffe87f2960e8",
+        "domain_reference_version": "0.5.1",
+        "counts": {
+          "functions": null,
+          "text_characters": 4588,
+          "incoming": 0,
+          "outgoing": 0,
+          "truncated": false
+        }
+      },
+      {
+        "run_id": "1a0f19c00c2f4a1ca959aa10a5f79300",
+        "task_id": "deterministic/ida_xrefs",
+        "operation_id": "549f5cac2dcf3158cea58d637f56dee2d7cc2c14b2f11b5539f6aceb83df4e95",
+        "operation": "analysis.ida_xrefs",
+        "worker_id": "a1a78eaf90c145c28016482591323adc",
+        "machine_id": "35889d7eda6149a9957aded2337be404",
+        "worker_session": "13e77235c2a14920bdc02afc0de7048e",
+        "input_sha256": "8a9b4155ea63d1f7c11703b6f94b430c71765e38f4536ff9ddb81e0dcb7f5b75",
+        "target_sha256": "baefafd4c558e8ec66a5772b8ac8dc18d51789ccaf97be5fc66cd63a71caf75c",
+        "state": "completed",
+        "receipt_sha256": "45b75209853c3641ce6ccdf8205a77d8d7631fe07110f41fdb5d36590a2fe031",
+        "artifact": {
+          "bytes": 5234,
+          "sha256": "bca875cb7a9d9ff7aa238761be483ca1d8c12a2723e01acfb8a795331871bfd5",
+          "store": "lab-artifacts/1"
+        },
+        "observation_ids": [
+          1
+        ],
+        "native_dispatches": 1,
+        "execute_python_phases": [
+          "started",
+          "completed"
+        ],
+        "address": "0x14000ad5c",
+        "database": {
+          "instance_id": "d5f62e1e51f5",
+          "opened_by_rea": false,
+          "path": "C:\\Windows\\System32\\notepad.exe"
+        },
+        "protocol": "2025-03-26",
+        "server": {
+          "name": "ida",
+          "version": "20261028.0.3"
+        },
+        "template_version": "rea.ida-read/1",
+        "template_sha256": "c90ca04c1abf5f6c2f2ca1182e5810d7f1fe7525bfba12547caf0cd4bb37b476",
+        "provider_source_sha256": "f0848233bf82da7d3fb0724edf2654fb08629bab78387023b456ffe87f2960e8",
+        "domain_reference_version": "0.5.1",
+        "counts": {
+          "functions": null,
+          "text_characters": 0,
+          "incoming": 2,
+          "outgoing": 1,
+          "truncated": false
+        }
+      }
+    ],
+    "classification": "real isolated Session 0 SCM and borrowed IDA; no target execution"
+  },
+  "deterministic": {
+    "status": "passed",
+    "run_id": "36e90ca2efc94555977042b2fc0571c1",
+    "document": {
+      "operation_id": "bca1743e4adf01d6a0f6ee4cac89d630ad12969df1153110dfbdd86b25abc11c",
+      "run_id": "36e90ca2efc94555977042b2fc0571c1",
+      "task_id": "native/ida-pseudocode",
+      "target_sha256": "baefafd4c558e8ec66a5772b8ac8dc18d51789ccaf97be5fc66cd63a71caf75c",
+      "operation": "analysis.ida_pseudocode",
+      "parameters": {
+        "procedure": "0x14000ad5c"
+      },
+      "manifest_sha256": "32d85ef30cee7797b14e33310ad95803ff06f31ea90a1738ffb6a9bb9d9e5968",
+      "machine_id": "35889d7eda6149a9957aded2337be404"
+    },
+    "receipt_id": 2,
+    "provider_id": 3,
+    "tool_result_id": 4
+  },
+  "model_final": {
+    "run_id": "aba2b0b8106845269a4979eda83193e5",
+    "status": "partial",
+    "durable_state": "completed",
+    "budget": {
+      "normal_rounds_limit": 2,
+      "normal_rounds_completed": 1,
+      "tool_calls": 2,
+      "max_tool_calls": 5,
+      "followup_used": false,
+      "followup_state": "not_needed",
+      "stop_reason": "critic_sufficient",
+      "deadline_extended": false
+    },
+    "critic": {
+      "rationale": "The analyst successfully retrieved the IDA pseudocode and cross-references for address 0x14000ad5c. The pseudocode identifies the function as 'WinMain', confirming its role in the Notepad binary's entry point logic.",
+      "evidence_refs": [
+        34,
+        42
+      ],
+      "hypotheses": [
+        "The address 0x14000ad5c corresponds to the WinMain function of the notepad.exe binary."
+      ],
+      "actions": [
+        {
+          "operation": "ida_pseudocode",
+          "procedure": "0x14000ad5c"
+        },
+        {
+          "operation": "ida_xrefs",
+          "procedure": "0x14000ad5c"
+        }
+      ],
+      "assessment": "sufficient"
+    },
+    "decision_records": [
+      {
+        "id": 24,
+        "role": "planner",
+        "model": "gemma4-12b",
+        "transport": {
+          "authentication": "local_no_credentials",
+          "input_context_budget": 16384,
+          "model": "gemma4-12b",
+          "origin": "http://127.0.0.1:1234",
+          "output_token_limit": 1024,
+          "provider": "lmstudio",
+          "reasoning_requested": "off",
+          "transport": "/v1/chat/completions"
+        },
+        "actions": [
+          {
+            "operation": "ida_pseudocode",
+            "procedure": "0x14000ad5c"
+          },
+          {
+            "operation": "ida_xrefs",
+            "procedure": "0x14000ad5c"
+          }
+        ],
+        "evidence_refs": [
+          6
+        ],
+        "assessment": "insufficient"
+      },
+      {
+        "id": 27,
+        "role": "analyst",
+        "model": "gemma4-12b",
+        "transport": {
+          "authentication": "local_no_credentials",
+          "input_context_budget": 16384,
+          "model": "gemma4-12b",
+          "origin": "http://127.0.0.1:1234",
+          "output_token_limit": 1024,
+          "provider": "lmstudio",
+          "reasoning_requested": "off",
+          "transport": "/v1/chat/completions"
+        },
+        "actions": [
+          {
+            "operation": "ida_pseudocode",
+            "procedure": "0x14000ad5c"
+          },
+          {
+            "operation": "ida_xrefs",
+            "procedure": "0x14000ad5c"
+          }
+        ],
+        "evidence_refs": [
+          6,
+          24
+        ],
+        "assessment": "insufficient"
+      },
+      {
+        "id": 55,
+        "role": "analyst-review",
+        "model": "gemma4-12b",
+        "transport": {
+          "authentication": "local_no_credentials",
+          "input_context_budget": 16384,
+          "model": "gemma4-12b",
+          "origin": "http://127.0.0.1:1234",
+          "output_token_limit": 1024,
+          "provider": "lmstudio",
+          "reasoning_requested": "off",
+          "transport": "/v1/chat/completions"
+        },
+        "actions": [
+          {
+            "operation": "ida_pseudocode",
+            "procedure": "0x14000ad5f"
+          }
+        ],
+        "evidence_refs": [
+          34,
+          42
+        ],
+        "assessment": "insufficient"
+      },
+      {
+        "id": 60,
+        "role": "critic",
+        "model": "gemma4-12b",
+        "transport": {
+          "authentication": "local_no_credentials",
+          "input_context_budget": 16384,
+          "model": "gemma4-12b",
+          "origin": "http://127.0.0.1:1234",
+          "output_token_limit": 1024,
+          "provider": "lmstudio",
+          "reasoning_requested": "off",
+          "transport": "/v1/chat/completions"
+        },
+        "actions": [
+          {
+            "operation": "ida_pseudocode",
+            "procedure": "0x14000ad5c"
+          },
+          {
+            "operation": "ida_xrefs",
+            "procedure": "0x14000ad5c"
+          }
+        ],
+        "evidence_refs": [
+          34,
+          42
+        ],
+        "assessment": "sufficient"
+      }
+    ],
+    "tool_results": [
+      {
+        "id": 34,
+        "provider_id": 33,
+        "receipt_id": 32,
+        "action": {
+          "operation": "ida_pseudocode",
+          "procedure": "0x14000ad5c"
+        },
+        "operation_id": "5fb10fe6febb18bc588c9c05a7c73efb9831e5d629bd9864717cc9cab38aac21",
+        "receipt_sha256": "cc2c4f2bc216e2ba528ad2495f11d7851908fdf458de473bcbba43a592e1b5f5",
+        "provider_truncated": false,
+        "native_dispatches": 1,
+        "execute_python_phases": [
+          "started",
+          "completed"
+        ]
+      },
+      {
+        "id": 42,
+        "provider_id": 41,
+        "receipt_id": 40,
+        "action": {
+          "operation": "ida_xrefs",
+          "procedure": "0x14000ad5c"
+        },
+        "operation_id": "9753965946111f62fd0283dba65c2c1a3891797040f159520ce1a94ff48d24b2",
+        "receipt_sha256": "dbfa8b3d717cd9705fd15c3ec4c4b2f88b7c5809a260bd7c9d752cf1b258d258",
+        "provider_truncated": false,
+        "native_dispatches": 1,
+        "execute_python_phases": [
+          "started",
+          "completed"
+        ]
+      }
+    ],
+    "strategy_change_ids": [],
+    "tool_failure_ids": [],
+    "native_operations": [
+      {
+        "operation_id": "5fb10fe6febb18bc588c9c05a7c73efb9831e5d629bd9864717cc9cab38aac21",
+        "state": "completed",
+        "native_dispatches": 1,
+        "execute_python_phases": [
+          "started",
+          "completed"
+        ]
+      },
+      {
+        "operation_id": "9753965946111f62fd0283dba65c2c1a3891797040f159520ce1a94ff48d24b2",
+        "state": "completed",
+        "native_dispatches": 1,
+        "execute_python_phases": [
+          "started",
+          "completed"
+        ]
+      }
+    ]
+  },
+  "earlier_model_proofs": [
+    {
+      "run_id": "7bc3ef24adab4dbbb75595537844ecb8",
+      "status": "partial",
+      "durable_state": "completed",
+      "budget": {
+        "normal_rounds_limit": 2,
+        "normal_rounds_completed": 2,
+        "tool_calls": 2,
+        "max_tool_calls": 5,
+        "followup_used": false,
+        "followup_state": "no_novel_static_action",
+        "stop_reason": "bounded_critic_followup_closed",
+        "deadline_extended": false
+      },
+      "critic": {
+        "rationale": "The initial attempt to retrieve pseudocode at 0x14000ad5c failed because the address is not a recognized function entry point (Evidence 33). The analyst correctly identified that identifying the parent function via ida_functions is required. However, the current tool output for ida_functions (Evidence 69) does not yet show the specific function containing 0x14000ad5c.",
+        "evidence_refs": [
+          33,
+          69
+        ],
+        "hypotheses": [
+          "The address 0x14000ad5c is an internal offset within a larger function that has not yet been identified in the provided ida_functions output."
+        ],
+        "actions": [
+          {
+            "operation": "ida_functions",
+            "procedure": ""
+          }
+        ],
+        "assessment": "insufficient"
+      },
+      "decision_records": [
+        {
+          "id": 24,
+          "role": "planner",
+          "model": "gemma4-12b",
+          "transport": {
+            "authentication": "local_no_credentials",
+            "input_context_budget": 16384,
+            "model": "gemma4-12b",
+            "origin": "http://127.0.0.1:1234",
+            "output_token_limit": 1024,
+            "provider": "lmstudio",
+            "reasoning_requested": "off",
+            "transport": "/v1/chat/completions"
+          },
+          "actions": [
+            {
+              "operation": "ida_pseudocode",
+              "procedure": "ida_pseudocode_at_address_0x14000ad5c"
+            },
+            {
+              "operation": "ida_xrefs",
+              "procedure": "ida_xrefs_at_address_0x14000ad5c"
+            }
+          ],
+          "evidence_refs": [
+            6
+          ],
+          "assessment": "insufficient"
+        },
+        {
+          "id": 27,
+          "role": "analyst",
+          "model": "gemma4-12b",
+          "transport": {
+            "authentication": "local_no_credentials",
+            "input_context_budget": 16384,
+            "model": "gemma4-12b",
+            "origin": "http://127.0.0.1:1234",
+            "output_token_limit": 1024,
+            "provider": "lmstudio",
+            "reasoning_requested": "off",
+            "transport": "/v1/chat/completions"
+          },
+          "actions": [
+            {
+              "operation": "ida_pseudocode",
+              "procedure": "ida_pseudocode_at_address_0x14000ad5c"
+            }
+          ],
+          "evidence_refs": [
+            6,
+            24
+          ],
+          "assessment": "insufficient"
+        },
+        {
+          "id": 46,
+          "role": "critic",
+          "model": "gemma4-12b",
+          "transport": {
+            "authentication": "local_no_credentials",
+            "input_context_budget": 16384,
+            "model": "gemma4-12b",
+            "origin": "http://127.0.0.1:1234",
+            "output_token_limit": 1024,
+            "provider": "lmstudio",
+            "reasoning_requested": "off",
+            "transport": "/v1/chat/completions"
+          },
+          "actions": [
+            {
+              "operation": "ida_functions",
+              "procedure": ""
+            }
+          ],
+          "evidence_refs": [
+            33
+          ],
+          "assessment": "insufficient"
+        },
+        {
+          "id": 51,
+          "role": "analyst-review",
+          "model": "gemma4-12b",
+          "transport": {
+            "authentication": "local_no_credentials",
+            "input_context_budget": 16384,
+            "model": "gemma4-12b",
+            "origin": "http://127.0.0.1:1234",
+            "output_token_limit": 1024,
+            "provider": "lmstudio",
+            "reasoning_requested": "off",
+            "transport": "/v1/chat/completions"
+          },
+          "actions": [
+            {
+              "operation": "ida_functions",
+              "procedure": ""
+            }
+          ],
+          "evidence_refs": [
+            6,
+            33
+          ],
+          "assessment": "insufficient"
+        },
+        {
+          "id": 58,
+          "role": "planner",
+          "model": "gemma4-12b",
+          "transport": {
+            "authentication": "local_no_credentials",
+            "input_context_budget": 16384,
+            "model": "gemma4-12b",
+            "origin": "http://127.0.0.1:1234",
+            "output_token_limit": 1024,
+            "provider": "lmstudio",
+            "reasoning_requested": "off",
+            "transport": "/v1/chat/completions"
+          },
+          "actions": [
+            {
+              "operation": "ida_functions",
+              "procedure": ""
+            }
+          ],
+          "evidence_refs": [
+            6,
+            33,
+            46,
+            51
+          ],
+          "assessment": "insufficient"
+        },
+        {
+          "id": 61,
+          "role": "analyst",
+          "model": "gemma4-12b",
+          "transport": {
+            "authentication": "local_no_credentials",
+            "input_context_budget": 16384,
+            "model": "gemma4-12b",
+            "origin": "http://127.0.0.1:1234",
+            "output_token_limit": 1024,
+            "provider": "lmstudio",
+            "reasoning_requested": "off",
+            "transport": "/v1/chat/completions"
+          },
+          "actions": [
+            {
+              "operation": "ida_functions",
+              "procedure": ""
+            }
+          ],
+          "evidence_refs": [
+            6,
+            33,
+            46,
+            58
+          ],
+          "assessment": "insufficient"
+        },
+        {
+          "id": 82,
+          "role": "analyst-review",
+          "model": "gemma4-12b",
+          "transport": {
+            "authentication": "local_no_credentials",
+            "input_context_budget": 16384,
+            "model": "gemma4-12b",
+            "origin": "http://127.0.0.1:1234",
+            "output_token_limit": 1024,
+            "provider": "lmstudio",
+            "reasoning_requested": "off",
+            "transport": "/v1/chat/completions"
+          },
+          "actions": [
+            {
+              "operation": "ida_functions",
+              "procedure": ""
+            }
+          ],
+          "evidence_refs": [
+            33,
+            69
+          ],
+          "assessment": "insufficient"
+        },
+        {
+          "id": 87,
+          "role": "critic",
+          "model": "gemma4-12b",
+          "transport": {
+            "authentication": "local_no_credentials",
+            "input_context_budget": 16384,
+            "model": "gemma4-12b",
+            "origin": "http://127.0.0.1:1234",
+            "output_token_limit": 1024,
+            "provider": "lmstudio",
+            "reasoning_requested": "off",
+            "transport": "/v1/chat/completions"
+          },
+          "actions": [
+            {
+              "operation": "ida_functions",
+              "procedure": ""
+            }
+          ],
+          "evidence_refs": [
+            33,
+            69
+          ],
+          "assessment": "insufficient"
+        }
+      ],
+      "tool_results": [
+        {
+          "id": 69,
+          "provider_id": 68,
+          "receipt_id": 67,
+          "action": {
+            "operation": "ida_functions",
+            "procedure": ""
+          },
+          "operation_id": "a7046dfe5d4647e94025894c70c090f4773c4eb757f0246cbcf4db6210880705",
+          "receipt_sha256": "2ac68a848d42a07650493a1b1a9cce8774f73b8c24945a3981f52aeb9345896d",
+          "provider_truncated": false,
+          "native_dispatches": 1,
+          "execute_python_phases": [
+            "started",
+            "completed"
+          ]
+        }
+      ],
+      "strategy_change_ids": [
+        63
+      ],
+      "tool_failure_ids": [
+        33
+      ],
+      "native_operations": [
+        {
+          "operation_id": "e510c3114630df2b69ca04765e456e298a081d2e8353cd9bbb1a733b5c56f394",
+          "state": "failed",
+          "native_dispatches": 1,
+          "execute_python_phases": [
+            "started",
+            "tool_error"
+          ]
+        },
+        {
+          "operation_id": "a7046dfe5d4647e94025894c70c090f4773c4eb757f0246cbcf4db6210880705",
+          "state": "completed",
+          "native_dispatches": 1,
+          "execute_python_phases": [
+            "started",
+            "completed"
+          ]
+        }
+      ]
+    },
+    {
+      "run_id": "b66c1ef769d049d08938a46841b20d3a",
+      "status": "partial",
+      "durable_state": "completed",
+      "budget": {
+        "normal_rounds_limit": 2,
+        "normal_rounds_completed": 2,
+        "tool_calls": 3,
+        "max_tool_calls": 5,
+        "followup_used": false,
+        "followup_state": "no_novel_static_action",
+        "stop_reason": "bounded_critic_followup_closed",
+        "deadline_extended": false
+      },
+      "critic": {
+        "rationale": "The analyst identified the function at 0x14000ad5c as 'WinMain' [42, 60]. However, both IDA pseudocode [34] and disassembly [79] were truncated, preventing a complete logic evaluation of the Notepad entry point. The goal to inspect the function remains partially unfulfilled due to data loss.",
+        "evidence_refs": [
+          42,
+          60,
+          79
+        ],
+        "hypotheses": [
+          "The address 0x14000ad5c is the primary WinMain entry point for notepad.exe."
+        ],
+        "actions": [
+          {
+            "operation": "ida_disassemble",
+            "procedure": "0x14000ad5c"
+          }
+        ],
+        "assessment": "insufficient"
+      },
+      "decision_records": [
+        {
+          "id": 24,
+          "role": "planner",
+          "model": "gemma4-12b",
+          "transport": {
+            "authentication": "local_no_credentials",
+            "input_context_budget": 16384,
+            "model": "gemma4-12b",
+            "origin": "http://127.0.0.1:1234",
+            "output_token_limit": 1024,
+            "provider": "lmstudio",
+            "reasoning_requested": "off",
+            "transport": "/v1/chat/completions"
+          },
+          "actions": [
+            {
+              "operation": "ida_pseudocode",
+              "procedure": "0x14000ad5c"
+            },
+            {
+              "operation": "ida_xrefs",
+              "procedure": "0x14000ad5c"
+            }
+          ],
+          "evidence_refs": [
+            6
+          ],
+          "assessment": "insufficient"
+        },
+        {
+          "id": 27,
+          "role": "analyst",
+          "model": "gemma4-12b",
+          "transport": {
+            "authentication": "local_no_credentials",
+            "input_context_budget": 16384,
+            "model": "gemma4-12b",
+            "origin": "http://127.0.0.1:1234",
+            "output_token_limit": 1024,
+            "provider": "lmstudio",
+            "reasoning_requested": "off",
+            "transport": "/v1/chat/completions"
+          },
+          "actions": [
+            {
+              "operation": "ida_pseudocode",
+              "procedure": "0x14000ad5c"
+            },
+            {
+              "operation": "ida_xrefs",
+              "procedure": "0x14000ad5c"
+            }
+          ],
+          "evidence_refs": [
+            6,
+            24
+          ],
+          "assessment": "insufficient"
+        },
+        {
+          "id": 55,
+          "role": "analyst-review",
+          "model": "gemma4-12b",
+          "transport": {
+            "authentication": "local_no_credentials",
+            "input_context_budget": 16384,
+            "model": "gemma4-12b",
+            "origin": "http://127.0.0.1:1234",
+            "output_token_limit": 1024,
+            "provider": "lmstudio",
+            "reasoning_requested": "off",
+            "transport": "/v1/chat/completions"
+          },
+          "actions": [],
+          "evidence_refs": [
+            34,
+            42
+          ],
+          "assessment": "insufficient"
+        },
+        {
+          "id": 60,
+          "role": "critic",
+          "model": "gemma4-12b",
+          "transport": {
+            "authentication": "local_no_credentials",
+            "input_context_budget": 16384,
+            "model": "gemma4-12b",
+            "origin": "http://127.0.0.1:1234",
+            "output_token_limit": 1024,
+            "provider": "lmstudio",
+            "reasoning_requested": "off",
+            "transport": "/v1/chat/completions"
+          },
+          "actions": [
+            {
+              "operation": "ida_pseudocode",
+              "procedure": "0x14000ad5c"
+            }
+          ],
+          "evidence_refs": [
+            34,
+            42
+          ],
+          "assessment": "insufficient"
+        },
+        {
+          "id": 67,
+          "role": "planner",
+          "model": "gemma4-12b",
+          "transport": {
+            "authentication": "local_no_credentials",
+            "input_context_budget": 16384,
+            "model": "gemma4-12b",
+            "origin": "http://127.0.0.1:1234",
+            "output_token_limit": 1024,
+            "provider": "lmstudio",
+            "reasoning_requested": "off",
+            "transport": "/v1/chat/completions"
+          },
+          "actions": [
+            {
+              "operation": "ida_pseudocode",
+              "procedure": "0x14000ad5c"
+            },
+            {
+              "operation": "ida_disassemble",
+              "procedure": "0x14000ad5c"
+            }
+          ],
+          "evidence_refs": [
+            34,
+            60
+          ],
+          "assessment": "insufficient"
+        },
+        {
+          "id": 70,
+          "role": "analyst",
+          "model": "gemma4-12b",
+          "transport": {
+            "authentication": "local_no_credentials",
+            "input_context_budget": 16384,
+            "model": "gemma4-12b",
+            "origin": "http://127.0.0.1:1234",
+            "output_token_limit": 1024,
+            "provider": "lmstudio",
+            "reasoning_requested": "off",
+            "transport": "/v1/chat/completions"
+          },
+          "actions": [
+            {
+              "operation": "ida_pseudocode",
+              "procedure": "0x14000ad5c"
+            },
+            {
+              "operation": "ida_disassemble",
+              "procedure": "0x14000ad5c"
+            }
+          ],
+          "evidence_refs": [
+            34,
+            60,
+            67
+          ],
+          "assessment": "insufficient"
+        },
+        {
+          "id": 92,
+          "role": "critic",
+          "model": "gemma4-12b",
+          "transport": {
+            "authentication": "local_no_credentials",
+            "input_context_budget": 16384,
+            "model": "gemma4-12b",
+            "origin": "http://127.0.0.1:1234",
+            "output_token_limit": 1024,
+            "provider": "lmstudio",
+            "reasoning_requested": "off",
+            "transport": "/v1/chat/completions"
+          },
+          "actions": [
+            {
+              "operation": "ida_disassemble",
+              "procedure": "0x14000ad5c"
+            }
+          ],
+          "evidence_refs": [
+            42,
+            60,
+            79
+          ],
+          "assessment": "insufficient"
+        },
+        {
+          "id": 97,
+          "role": "analyst-review",
+          "model": "gemma4-12b",
+          "transport": {
+            "authentication": "local_no_credentials",
+            "input_context_budget": 16384,
+            "model": "gemma4-12b",
+            "origin": "http://127.0.0.1:1234",
+            "output_token_limit": 1024,
+            "provider": "lmstudio",
+            "reasoning_requested": "off",
+            "transport": "/v1/chat/completions"
+          },
+          "actions": [
+            {
+              "operation": "ida_pseudocode",
+              "procedure": "0x14000ad5c"
+            }
+          ],
+          "evidence_refs": [
+            42,
+            55,
+            60,
+            70,
+            79
+          ],
+          "assessment": "insufficient"
+        }
+      ],
+      "tool_results": [
+        {
+          "id": 34,
+          "provider_id": 33,
+          "receipt_id": 32,
+          "action": {
+            "operation": "ida_pseudocode",
+            "procedure": "0x14000ad5c"
+          },
+          "operation_id": "9a22739a631ca1d98b1863379cef49896bf9f5348ecda9e39d7e9aa2246028d8",
+          "receipt_sha256": "b4ed21973546fe8419bd86aeb97fcdcc0e05cd8133e23cb4968d589a1a0ec9a0",
+          "provider_truncated": false,
+          "native_dispatches": 1,
+          "execute_python_phases": [
+            "started",
+            "completed"
+          ]
+        },
+        {
+          "id": 42,
+          "provider_id": 41,
+          "receipt_id": 40,
+          "action": {
+            "operation": "ida_xrefs",
+            "procedure": "0x14000ad5c"
+          },
+          "operation_id": "4243facced8f24853ef429e6f5804d2775d1142da47004da56daec409b86f183",
+          "receipt_sha256": "d2fabe15f4edf8ce9c188a3d0b713782785f1f25eb4c1d58e2a65214dc070031",
+          "provider_truncated": false,
+          "native_dispatches": 1,
+          "execute_python_phases": [
+            "started",
+            "completed"
+          ]
+        },
+        {
+          "id": 79,
+          "provider_id": 78,
+          "receipt_id": 77,
+          "action": {
+            "operation": "ida_disassemble",
+            "procedure": "0x14000ad5c"
+          },
+          "operation_id": "108e424f4075f6b6ee12a63c4229726bf0a56c11de6d166a351810dcc0487fe6",
+          "receipt_sha256": "2da8c66d51de6ffba15fcc881ed414c8e300c0ace9f288eae74c66e7ae6226db",
+          "provider_truncated": false,
+          "native_dispatches": 1,
+          "execute_python_phases": [
+            "started",
+            "completed"
+          ]
+        }
+      ],
+      "strategy_change_ids": [
+        73
+      ],
+      "tool_failure_ids": [],
+      "native_operations": [
+        {
+          "operation_id": "9a22739a631ca1d98b1863379cef49896bf9f5348ecda9e39d7e9aa2246028d8",
+          "state": "completed",
+          "native_dispatches": 1,
+          "execute_python_phases": [
+            "started",
+            "completed"
+          ]
+        },
+        {
+          "operation_id": "4243facced8f24853ef429e6f5804d2775d1142da47004da56daec409b86f183",
+          "state": "completed",
+          "native_dispatches": 1,
+          "execute_python_phases": [
+            "started",
+            "completed"
+          ]
+        },
+        {
+          "operation_id": "108e424f4075f6b6ee12a63c4229726bf0a56c11de6d166a351810dcc0487fe6",
+          "state": "completed",
+          "native_dispatches": 1,
+          "execute_python_phases": [
+            "started",
+            "completed"
+          ]
+        }
+      ]
+    }
+  ],
+  "control_recovery": {
+    "run_id": "47dde3e454e5492a9226feff5e228633",
+    "operation_id": "8d7bf0b96331e64017593595501be94135fb3abecf79b75767b44a03e7a57b4f",
+    "client_exit": -9,
+    "cut_observed_state": "running",
+    "events_at_cut": {
+      "native_dispatches": 1,
+      "execute_python_phases": []
+    },
+    "after_state": "completed",
+    "prior_evidence_preserved": true,
+    "after": {
+      "native_dispatches": 1,
+      "execute_python_phases": [
+        "started",
+        "completed"
+      ]
+    },
+    "resume_status": "passed",
+    "local_tasks": {
+      "native/ida-pseudocode": {
+        "state": "completed",
+        "attempts": 1
+      }
+    },
+    "same_executor": true,
+    "completed_after_control_exit": true,
+    "receipt": {
+      "run_id": "47dde3e454e5492a9226feff5e228633",
+      "task_id": "native/ida-pseudocode",
+      "operation_id": "8d7bf0b96331e64017593595501be94135fb3abecf79b75767b44a03e7a57b4f",
+      "operation": "analysis.ida_pseudocode",
+      "worker_id": "a1a78eaf90c145c28016482591323adc",
+      "machine_id": "35889d7eda6149a9957aded2337be404",
+      "worker_session": "151a08043f264a0fa282b7e504c0d461",
+      "input_sha256": "0e8ad2367b38b4146b6679fe689fc3603dc6b36a177dfba18a30ad9d6bd59482",
+      "target_sha256": "baefafd4c558e8ec66a5772b8ac8dc18d51789ccaf97be5fc66cd63a71caf75c",
+      "state": "completed",
+      "receipt_sha256": "e935090a8bc2f168fad6b8220a8f031b3dac6081581ff1627bbfc8a9a040d3ac",
+      "artifact": {
+        "bytes": 14178,
+        "sha256": "2abc02fb31816643dbb7c8634f93346ece92f412b73bc56cdd8e53b06cf4a833",
+        "store": "lab-artifacts/1"
+      },
+      "observation_ids": [
+        1
+      ]
+    },
+    "evidence_refs": {
+      "receipt_id": 2,
+      "provider_id": 3,
+      "tool_result_id": 4
+    },
+    "repeat_unchanged": true
+  },
+  "executor_recovery": {
+    "run_id": "76c9fee6e840414fa4ec45f476a9d68e",
+    "operation_id": "000c9163ad64b18859092b769cef486433963502aec246dbf7ee673b451960be",
+    "client_exit": -9,
+    "cut_observed_state": "running",
+    "events_at_cut": {
+      "native_dispatches": 1,
+      "execute_python_phases": [
+        "started"
+      ]
+    },
+    "after_state": "unknown",
+    "prior_evidence_preserved": true,
+    "after": {
+      "native_dispatches": 1,
+      "execute_python_phases": [
+        "started"
+      ]
+    },
+    "resume_status": "blocked",
+    "local_tasks": {
+      "native/ida-pseudocode": {
+        "state": "unknown",
+        "attempts": 1
+      }
+    },
+    "unknown_no_receipt": true,
+    "executor_changed": true,
+    "resume_error": "RecoveryRequired: Worker requires reconciliation: unknown Worker interrupted; native outcome unconfirmed"
+  },
+  "actual_permission_rejections": {
+    "wrong_target": "RecoveryRequired",
+    "stale_fence": "RecoveryRequired",
+    "wrong_sid": "PermissionError"
+  },
+  "actual_integrity_checks": {
+    "status": "passed",
+    "database_lookup": "real existing Kubuntu MCP tunnel; not Windows service context",
+    "database_instance_rejection": "Approved IDA database instance changed",
+    "mcp_calls": [
+      {
+        "phase": "started",
+        "tool": "reference"
+      },
+      {
+        "phase": "completed",
+        "tool": "reference"
+      },
+      {
+        "phase": "started",
+        "tool": "list_databases"
+      },
+      {
+        "phase": "completed",
+        "tool": "list_databases"
+      }
+    ],
+    "execute_python_called": false,
+    "real_receipt_copy_tamper_rejected": {
+      "hash": "Lab completion receipt/input/result integrity mismatch",
+      "observation_link": "Windows provider/template/database provenance mismatch",
+      "worker_session": "Windows provider/template/database provenance mismatch"
+    }
+  },
+  "foreground": {
+    "total": 19,
+    "real_native": 18,
+    "fault_injection": 1,
+    "second_ssh": "passed"
+  },
+  "scm_regression": {
+    "cases": 12,
+    "second_ssh": "passed"
+  },
+  "posix": {
+    "run_id": "1d67ef6d62d3439ba83d9ed559441306",
+    "same_executor": true,
+    "native_dispatches": {
+      "d0e53d5b801ae769ecd8ae98a2e500ec4d694e7f700bd1cb153aa3a6d1b93386": 1,
+      "44e28abb4f0051f20b3ec21590b7fdb241669baf9df953385cc2088173be3a81": 1
+    },
+    "packets": [
+      {
+        "run_id": "1d67ef6d62d3439ba83d9ed559441306",
+        "task_id": "native/ida_pseudocode",
+        "operation_id": "d0e53d5b801ae769ecd8ae98a2e500ec4d694e7f700bd1cb153aa3a6d1b93386",
+        "operation": "analysis.ida_pseudocode",
+        "worker_id": "d2144db5d3f64a3ba76e14896776d108",
+        "machine_id": "1ed94bccd0c248aba7fe4786bbae0909",
+        "worker_session": "6a050f4e25ec49eb9b0a64e57beb1cff",
+        "input_sha256": "138e02f02a1866a250cace4e92678d5ad3d376efeadd82dc930327adceadaf0c",
+        "target_sha256": "baefafd4c558e8ec66a5772b8ac8dc18d51789ccaf97be5fc66cd63a71caf75c",
+        "state": "completed",
+        "receipt_sha256": "db64b18b94dbf28cb7095b12c537612f426fe1bce0cbf19d2c6c4d27ef823d2b",
+        "artifact": {
+          "bytes": 12278,
+          "sha256": "07f85267ec7f10142dec3198c095ff8e094c1565412bbbadc012eae57100bc02",
+          "store": "lab-artifacts/1"
+        },
+        "observation_ids": [
+          1
+        ]
+      },
+      {
+        "run_id": "1d67ef6d62d3439ba83d9ed559441306",
+        "task_id": "native/ghidra_decompile",
+        "operation_id": "44e28abb4f0051f20b3ec21590b7fdb241669baf9df953385cc2088173be3a81",
+        "operation": "analysis.ghidra_decompile",
+        "worker_id": "d2144db5d3f64a3ba76e14896776d108",
+        "machine_id": "1ed94bccd0c248aba7fe4786bbae0909",
+        "worker_session": "6a050f4e25ec49eb9b0a64e57beb1cff",
+        "input_sha256": "13fe1b0e12eed489c375968caba5d75ab5e1eced02fea4fcb160b8b4a07955f3",
+        "target_sha256": "baefafd4c558e8ec66a5772b8ac8dc18d51789ccaf97be5fc66cd63a71caf75c",
+        "state": "completed",
+        "receipt_sha256": "34f671544ce0def3aeb28562832e8f5397f863df12d3b638a3d9473d643cb8a0",
+        "artifact": {
+          "bytes": 12262,
+          "sha256": "b0b2dad90507408210a34943b9f3e459c866a7cb1cf0c5e38474e0637a51e58b",
+          "store": "lab-artifacts/1"
+        },
+        "observation_ids": []
+      }
+    ],
+    "own_executor_drained": true,
+    "llm_called": false
+  },
+  "preservation": {
+    "status": "passed",
+    "existing_process_identity_count": 5,
+    "preexisting_processes_unchanged": true,
+    "permanent_scm_configuration_and_pids_unchanged": true,
+    "sshd_metadata_unchanged": true,
+    "existing_ida_tunnel_and_instance_verified": true,
+    "ida_server": {
+      "name": "ida",
+      "version": "20261028.0.3"
+    },
+    "borrowed_instance": "d5f62e1e51f5",
+    "target_sha256_unchanged": true,
+    "w3_test_services_removed": [
+      "REA-Test-9f3b1c8632a94bf6a7ad4c82fe9c981d-Control",
+      "REA-Test-9f3b1c8632a94bf6a7ad4c82fe9c981d-Executor"
+    ],
+    "w3_state_and_receipts_retained": true,
+    "desktop_release": "0.4.0",
+    "permanent_journal_modified_by_this_work": false,
+    "proxmox_network_snapshot_mutations": false,
+    "github_push_or_release": false,
+    "reboot_tested": false
+  },
+  "source_sha256": {
+    "app/rea_durable_analysis.py": "e4fc91fdc2fdbc5ef221cdd4591ffd661e7ad4516c6ba0036f08e9461a5e9d31",
+    "app/rea_ida.py": "f0848233bf82da7d3fb0724edf2654fb08629bab78387023b456ffe87f2960e8",
+    "app/rea_lab_client.py": "c1aeed73137f345e86b1ca3224bc97ccaac45523f7b5b910ff0b3d28098d070e",
+    "app/rea_lab_relay_policy.py": "5a167c2e4e85e66c69a2733d13677ea45baa7867e779a5bb7b38cfae30146597",
+    "app/rea_lab_service_policy.py": "fcdb4cb3e272b39cc490fcf53cdd17087ed07492a0733e23ec6a27eaa0028018",
+    "app/rea_lab_ssh_relay.py": "45f4d9147ac262bc75c7d7e6ee71d244099c518109db23c6a97ac3206c5f9f81",
+    "app/rea_lab_ssh_transport.py": "5c4d896bfd3df1a8c6b224826ee16e6cbaedad3ab55ab2b4059160a6d53b5fa8",
+    "app/rea_lab_windows_backend.py": "813adb0cd7bea4183a3a05beb9d9c8d25e7f55eae48a8c05ed2e02f8cd243ee7",
+    "app/rea_lab_windows_service.py": "bd8989a486aa1dc0bb9d9fbe6e22b02def8a53bc192ef005553b9322ed52f5e5",
+    "app/rea_lab_windows_service_install.py": "ca4246db43a336becf82b80c60948a5033474354641b28a245d7522ce86f20e4",
+    "app/rea_lab_worker.py": "4660e1c76a465f648d42d2db8d0073bb4fa6a99c7ffb6b3906277dc47fb5ce2e",
+    "app/rea_llm_orchestration.py": "a59b9a5f58e1fe5cf4f5e1cdcd31b67aa5f229a3849431d0ecf7bf8b9d7f6e60",
+    "packaging/ci_release.py": "96495e335ff7a9b991be6ac2f983784792b60fe1237f66503681478d208b6793",
+    "tests/test_windows_ida.py": "6975e8a354477ee084ec1a6c2b909e488c942c1cbf3aac8ef88feae597090cce",
+    "tests/windows_backend_live.py": "da5cbab663da56681ed3cce4a9a5b26d1c43c849c6a478eac111c05f2de76ed1",
+    "tests/windows_ida_client_live.py": "3e8a4d240d816fa37d08f5e1ef503bfe3c8fa443e4bb42bfc0e3f9a72734dc93",
+    "tests/windows_ida_recovery_driver.py": "5da61b93942fdf33483f71999ce8b339fae757fe454dd3a8949f2f48a2ac3a9d",
+    "tests/windows_ida_recovery_remote.py": "e6b9127cc0bdf9cdc3d28ed3fe6d1ea2e4f45e0e4bbffaaa418569f51e5c9994",
+    "tests/windows_ida_service_bootstrap.py": "f5655a3ebbfade1ee481942c02a84d45576ed4ce783feb5c92594f704cb231b6",
+    "tests/windows_ida_service_driver.py": "a77bdb2a6bd22aa65f940257938b9d5e99921cdb2616764cd6f54a177e384faf",
+    "tests/windows_ida_service_live.py": "fab7ebafa5e5c173cc4bd369e42af1ab163efc06f27f7f20065c3fc0520e527e"
+  },
+  "raw_evidence": [
+    {
+      "path": "../orchestration-windows-w3a/baseline.json",
+      "sha256": "3d0b55d663d1125c8ac0d108f291566818ac49983e02867f254d43b456160561"
+    },
+    {
+      "path": "../orchestration-windows-w3a/proof-regression.json",
+      "sha256": "0d88579fe64f8a04b71ecf74d52053671c0fcaa77d644e0e20b5f25baeedfd8e"
+    },
+    {
+      "path": "../orchestration-windows-w3a/service-final/report.json",
+      "sha256": "e5ab86685621fbe0a8ee98e58af9c44b46a171f4e5df53cc01e7e9c3e301ff61"
+    },
+    {
+      "path": "../orchestration-windows-w3a/deterministic-final/initial-report.json",
+      "sha256": "1b02fc464f224b6b38e77a46e74b2a7bcf4b31e4554fc2d6a5f8d47689901e7c"
+    },
+    {
+      "path": "../orchestration-windows-w3a/model-final/report.json",
+      "sha256": "ff38c14d43bfaaf57524a83787aaf918bfb6f511b8f92eaeb90b55bee49f9a14"
+    },
+    {
+      "path": "../orchestration-windows-w3a/model-final-journal/report.json",
+      "sha256": "e0e99a09a8529b76ac2b7f827109ed8e60f315777f8e78f1e8e08aea655fb0dd"
+    },
+    {
+      "path": "../orchestration-windows-w3a/control-cut-final/report.json",
+      "sha256": "d9c206b3d33cb6344a0854dac03a0a2a76181666d0e0c95994205f46f29ccf4e"
+    },
+    {
+      "path": "../orchestration-windows-w3a/control-cut-final/repeat-proof.json",
+      "sha256": "62eb7a38c23ce9486e6ab47b4a5f0b00b2ec54caeeb565f3fe31f71c0e4e1ab6"
+    },
+    {
+      "path": "../orchestration-windows-w3a/executor-cut-final/report.json",
+      "sha256": "929a499fb0f3270e09fe968128ee753157ece1cc3714ac6937d139e435ef5017"
+    },
+    {
+      "path": "../orchestration-windows-w3a/negative-final/report.json",
+      "sha256": "b47c592c13f6db2bce7e709bd10ef529d55b7a04c95519c79aacc3d2938dbaca"
+    },
+    {
+      "path": "../orchestration-windows-w3a/integrity-final.json",
+      "sha256": "a9dda10f5b7c145a260727130c32c91bbd048397d1054c181d4caf2923f3793f"
+    },
+    {
+      "path": "../orchestration-windows-w3a/foreground-proof/report.json",
+      "sha256": "e9abdc0cb63b87b4b49c3c10fcee7c730954971280895fa40a02c600e776e65e"
+    },
+    {
+      "path": "../orchestration-windows-w3a/scm-final/report.json",
+      "sha256": "4673f480277fdb7dccf4bda02599cd262d2313dc1c88e1957f4b12398c626922"
+    },
+    {
+      "path": "../orchestration-windows-w3a/posix-final-live/report.json",
+      "sha256": "5b6dceb6db9bbb2f061b3b74a34786ae0599ae8e189e5ae66ad78b545ec8cf60"
+    },
+    {
+      "path": "../orchestration-windows-w3a/cleanup-final/report.json",
+      "sha256": "53502a0c24cf3b1e52351fa1520bca6b94ed6e97bb87ddff873abfab5564b758"
+    },
+    {
+      "path": "../orchestration-windows-w3a/protected-before-final.json",
+      "sha256": "1a280d6446c9e3ba36d54b0c54b9459ed82c073931462631e56022a3c2356f3c"
+    },
+    {
+      "path": "../orchestration-windows-w3a/protected-final.json",
+      "sha256": "df6a2e3694cf8863a0d452027e280c69160ca11d47118fd387d2a065f86fecc2"
+    },
+    {
+      "path": "../orchestration-windows-w3a/service-01/report.json",
+      "sha256": "b44b764d4ea1e6a777cf083a1c764ed1709fb4d3021886045ecc12850d1f497e"
+    },
+    {
+      "path": "../orchestration-windows-w3a/model-01/report.json",
+      "sha256": "33e47b735c776d635205bab6f9a5b60e0007b4f28eb71f69cc7d7ed37063ac51"
+    },
+    {
+      "path": "../orchestration-windows-w3a/model-01-journal/report.json",
+      "sha256": "8f51e5004ecb29790c3a4546293995132a1a8e5db1e5445659f1ffedaa8892db"
+    },
+    {
+      "path": "../orchestration-windows-w3a/model-02/report.json",
+      "sha256": "f67ecfa715b2177c84e8dc083d61de3794e46c5be4b15b07e71c40b121f3a881"
+    },
+    {
+      "path": "../orchestration-windows-w3a/model-02-journal/report.json",
+      "sha256": "88689531b1c7de1acfbe4cbeb3ffdf2c06619a86db0d04af6523dc4528866ea9"
+    },
+    {
+      "path": "../orchestration-windows-w3a/control-cut-01/report.json",
+      "sha256": "c7672bb366af2fbace7d9cf218a100bd08978d36ee4c501747cbb33a8d7ad2e0"
+    },
+    {
+      "path": "../orchestration-windows-w3a/cleanup-01/report.json",
+      "sha256": "9e55599c79df26ca98db64ec25f4901ec77730d1136702517da03867bd9bcfb8"
+    },
+    {
+      "path": "../orchestration-windows-w3a/foreground-final/report.json",
+      "sha256": "9907a7f99523e43b140212d4508abc714514e85caa423eed4db569b09ef6cb12"
+    },
+    {
+      "path": "../orchestration-windows-w3a/protected-after-final-raw.json",
+      "sha256": "5302605a306cc6035e3f85057f2aa333f498c97d931b427c70c75bda820c7c32"
+    },
+    {
+      "path": "../orchestration-windows-w3a/deterministic-final/evidence.sqlite",
+      "sha256": "69e92657e11e133748370f467d141ad5775e5226dc347eb7cf7742402c92bef2"
+    },
+    {
+      "path": "../orchestration-windows-w3a/model-final/evidence.sqlite",
+      "sha256": "2ec20dc707253a97f422734178b389d61f8eca4cf737eb8318f4967181a90c14"
+    },
+    {
+      "path": "../orchestration-windows-w3a/control-cut-final/evidence.sqlite",
+      "sha256": "f13d1d1d3ae7b9acccb0986d126b37bdd298e90bbee6a54ed03c297b533b1672"
+    },
+    {
+      "path": "../orchestration-windows-w3a/executor-cut-final/evidence.sqlite",
+      "sha256": "a2dfc96507be8e5eaed4b6b20e0270e5ed451a98a50c30009ee68ef18dfd3909"
+    }
+  ],
+  "limits": [
+    "Isolated test profiles only; permanent W2b-B not upgraded",
+    "No independent server-side completion/remote cancellation attestation",
+    "MCP execute_python started is local intent audit; not proof of server completion",
+    "No reboot, desktop logoff or power loss tested",
+    "No Windows Ghidra/stdio/TShark or general arbitrary SSH RPC",
+    "Model excerpts can be misread as provider truncation"
+  ]
+}

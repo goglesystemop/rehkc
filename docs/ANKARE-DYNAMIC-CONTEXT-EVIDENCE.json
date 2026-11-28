@@ -1,0 +1,875 @@
+{
+  "schema": "ankare.dynamic-context-evidence/1",
+  "branch": "feat/local-orchestration-core",
+  "head": "4a328ed3abd1a49fd5c03f324f2c56db99127048",
+  "regression": {
+    "suites": 90,
+    "tests": 1465,
+    "skipped": 2,
+    "failed_suites": [],
+    "source_unchanged": true
+  },
+  "passed": 1463,
+  "new_tests": 30,
+  "real_inference": 0,
+  "cloud_inference": 0,
+  "native_dispatch": 0,
+  "connect_syscalls": 0,
+  "preservation": {
+    "total": 1191,
+    "unchanged": 1189,
+    "changed": [
+      "app/rea_orchestrator.py",
+      "app/rea_llm_orchestration.py"
+    ],
+    "deleted": []
+  },
+  "acceptance": {
+    "selection": {
+      "run": "e27d59597cf84612851062e80f8549cb",
+      "old_evidence": 3,
+      "contradiction": 4,
+      "refuted": 5,
+      "failed": 6,
+      "roles": {
+        "planner": {
+          "decision_evidence": 1008,
+          "manifest_sha256": "1e102e7640b02df6612d1bac624a2316edecca73be7ed497324da1efaf485aaa",
+          "high_water": 1006,
+          "selected": [
+            {
+              "id": 1,
+              "score": 10280,
+              "reasons": [
+                "mandatory_or_dependency",
+                "task_function_or_address",
+                "task_arguments"
+              ]
+            },
+            {
+              "id": 5,
+              "score": 425,
+              "reasons": [
+                "task_function_or_address",
+                "task_arguments",
+                "validation_or_comparison",
+                "negative_finding"
+              ]
+            },
+            {
+              "id": 4,
+              "score": 330,
+              "reasons": [
+                "task_function_or_address",
+                "task_arguments",
+                "direct_observation"
+              ]
+            },
+            {
+              "id": 3,
+              "score": 330,
+              "reasons": [
+                "task_function_or_address",
+                "task_arguments",
+                "direct_observation"
+              ]
+            },
+            {
+              "id": 6,
+              "score": 270,
+              "reasons": [
+                "task_function_or_address",
+                "failure_or_strategy"
+              ]
+            },
+            {
+              "id": 1006,
+              "score": 0,
+              "reasons": [
+                "bounded_recent_context"
+              ]
+            },
+            {
+              "id": 1005,
+              "score": 0,
+              "reasons": [
+                "bounded_recent_context"
+              ]
+            },
+            {
+              "id": 1004,
+              "score": 0,
+              "reasons": [
+                "bounded_recent_context"
+              ]
+            },
+            {
+              "id": 1003,
+              "score": 0,
+              "reasons": [
+                "bounded_recent_context"
+              ]
+            },
+            {
+              "id": 1002,
+              "score": 0,
+              "reasons": [
+                "bounded_recent_context"
+              ]
+            },
+            {
+              "id": 1001,
+              "score": 0,
+              "reasons": [
+                "bounded_recent_context"
+              ]
+            },
+            {
+              "id": 1000,
+              "score": 0,
+              "reasons": [
+                "bounded_recent_context"
+              ]
+            },
+            {
+              "id": 999,
+              "score": 0,
+              "reasons": [
+                "bounded_recent_context"
+              ]
+            },
+            {
+              "id": 998,
+              "score": 0,
+              "reasons": [
+                "bounded_recent_context"
+              ]
+            },
+            {
+              "id": 997,
+              "score": 0,
+              "reasons": [
+                "bounded_recent_context"
+              ]
+            },
+            {
+              "id": 996,
+              "score": 0,
+              "reasons": [
+                "bounded_recent_context"
+              ]
+            },
+            {
+              "id": 995,
+              "score": 0,
+              "reasons": [
+                "bounded_recent_context"
+              ]
+            },
+            {
+              "id": 994,
+              "score": 0,
+              "reasons": [
+                "bounded_recent_context"
+              ]
+            },
+            {
+              "id": 993,
+              "score": 0,
+              "reasons": [
+                "bounded_recent_context"
+              ]
+            },
+            {
+              "id": 992,
+              "score": 0,
+              "reasons": [
+                "bounded_recent_context"
+              ]
+            },
+            {
+              "id": 991,
+              "score": 0,
+              "reasons": [
+                "bounded_recent_context"
+              ]
+            }
+          ],
+          "used_input_bytes": 15006,
+          "budget": {
+            "accounting": "conservative serialized UTF-8 bytes; not exact tokens",
+            "adapter_sha256": "9aa9b287bb1bc6462a0c5ee121ecfdc66e91dca9d3ee6246c68c64757439413e",
+            "client_context": 16384,
+            "declared_max_context": null,
+            "input_limit": 15104,
+            "loaded_context": null,
+            "output_reservation": 768,
+            "reasoning_savings": 0,
+            "safety_bytes": 512
+          }
+        },
+        "analyst": {
+          "decision_evidence": 1011,
+          "manifest_sha256": "a9663c1b792401e2b41e71284166a43c880109f1d1dd85f1996302bfdbe44b63",
+          "high_water": 1009,
+          "selected": [
+            {
+              "id": 1,
+              "score": 10280,
+              "reasons": [
+                "mandatory_or_dependency",
+                "task_function_or_address",
+                "task_arguments"
+              ]
+            },
+            {
+              "id": 5,
+              "score": 425,
+              "reasons": [
+                "task_function_or_address",
+                "task_arguments",
+                "validation_or_comparison",
+                "negative_finding"
+              ]
+            },
+            {
+              "id": 4,
+              "score": 330,
+              "reasons": [
+                "task_function_or_address",
+                "task_arguments",
+                "direct_observation"
+              ]
+            },
+            {
+              "id": 3,
+              "score": 330,
+              "reasons": [
+                "task_function_or_address",
+                "task_arguments",
+                "direct_observation"
+              ]
+            },
+            {
+              "id": 6,
+              "score": 245,
+              "reasons": [
+                "task_function_or_address",
+                "failure_or_strategy"
+              ]
+            },
+            {
+              "id": 1008,
+              "score": 40,
+              "reasons": [
+                "task_dependency"
+              ]
+            },
+            {
+              "id": 1009,
+              "score": 0,
+              "reasons": [
+                "bounded_recent_context"
+              ]
+            },
+            {
+              "id": 1006,
+              "score": 0,
+              "reasons": [
+                "bounded_recent_context"
+              ]
+            },
+            {
+              "id": 1005,
+              "score": 0,
+              "reasons": [
+                "bounded_recent_context"
+              ]
+            },
+            {
+              "id": 1004,
+              "score": 0,
+              "reasons": [
+                "bounded_recent_context"
+              ]
+            },
+            {
+              "id": 1003,
+              "score": 0,
+              "reasons": [
+                "bounded_recent_context"
+              ]
+            },
+            {
+              "id": 1002,
+              "score": 0,
+              "reasons": [
+                "bounded_recent_context"
+              ]
+            },
+            {
+              "id": 1001,
+              "score": 0,
+              "reasons": [
+                "bounded_recent_context"
+              ]
+            },
+            {
+              "id": 1000,
+              "score": 0,
+              "reasons": [
+                "bounded_recent_context"
+              ]
+            },
+            {
+              "id": 999,
+              "score": 0,
+              "reasons": [
+                "bounded_recent_context"
+              ]
+            },
+            {
+              "id": 998,
+              "score": 0,
+              "reasons": [
+                "bounded_recent_context"
+              ]
+            },
+            {
+              "id": 997,
+              "score": 0,
+              "reasons": [
+                "bounded_recent_context"
+              ]
+            },
+            {
+              "id": 996,
+              "score": 0,
+              "reasons": [
+                "bounded_recent_context"
+              ]
+            },
+            {
+              "id": 995,
+              "score": 0,
+              "reasons": [
+                "bounded_recent_context"
+              ]
+            }
+          ],
+          "used_input_bytes": 15005,
+          "budget": {
+            "accounting": "conservative serialized UTF-8 bytes; not exact tokens",
+            "adapter_sha256": "9aa9b287bb1bc6462a0c5ee121ecfdc66e91dca9d3ee6246c68c64757439413e",
+            "client_context": 16384,
+            "declared_max_context": null,
+            "input_limit": 15104,
+            "loaded_context": null,
+            "output_reservation": 768,
+            "reasoning_savings": 0,
+            "safety_bytes": 512
+          }
+        },
+        "critic": {
+          "decision_evidence": 1014,
+          "manifest_sha256": "fa2a22a5fbd9e1d18f2bacadd7b7585a262f1fb5bad1a819547f5abd4d097052",
+          "high_water": 1012,
+          "selected": [
+            {
+              "id": 1,
+              "score": 10280,
+              "reasons": [
+                "mandatory_or_dependency",
+                "task_function_or_address",
+                "task_arguments"
+              ]
+            },
+            {
+              "id": 1006,
+              "score": 10000,
+              "reasons": [
+                "mandatory_or_dependency"
+              ]
+            },
+            {
+              "id": 5,
+              "score": 475,
+              "reasons": [
+                "task_function_or_address",
+                "task_arguments",
+                "validation_or_comparison",
+                "negative_finding"
+              ]
+            },
+            {
+              "id": 4,
+              "score": 330,
+              "reasons": [
+                "task_function_or_address",
+                "task_arguments",
+                "direct_observation"
+              ]
+            },
+            {
+              "id": 3,
+              "score": 330,
+              "reasons": [
+                "task_function_or_address",
+                "task_arguments",
+                "direct_observation"
+              ]
+            },
+            {
+              "id": 6,
+              "score": 245,
+              "reasons": [
+                "task_function_or_address",
+                "failure_or_strategy"
+              ]
+            },
+            {
+              "id": 1011,
+              "score": 40,
+              "reasons": [
+                "task_dependency"
+              ]
+            },
+            {
+              "id": 1008,
+              "score": 40,
+              "reasons": [
+                "task_dependency"
+              ]
+            },
+            {
+              "id": 1012,
+              "score": 0,
+              "reasons": [
+                "bounded_recent_context"
+              ]
+            },
+            {
+              "id": 1009,
+              "score": 0,
+              "reasons": [
+                "bounded_recent_context"
+              ]
+            },
+            {
+              "id": 1005,
+              "score": 0,
+              "reasons": [
+                "bounded_recent_context"
+              ]
+            },
+            {
+              "id": 1004,
+              "score": 0,
+              "reasons": [
+                "bounded_recent_context"
+              ]
+            },
+            {
+              "id": 1003,
+              "score": 0,
+              "reasons": [
+                "bounded_recent_context"
+              ]
+            },
+            {
+              "id": 1002,
+              "score": 0,
+              "reasons": [
+                "bounded_recent_context"
+              ]
+            },
+            {
+              "id": 2,
+              "score": 0,
+              "reasons": [
+                "bounded_recent_context"
+              ]
+            }
+          ],
+          "used_input_bytes": 14931,
+          "budget": {
+            "accounting": "conservative serialized UTF-8 bytes; not exact tokens",
+            "adapter_sha256": "9aa9b287bb1bc6462a0c5ee121ecfdc66e91dca9d3ee6246c68c64757439413e",
+            "client_context": 16384,
+            "declared_max_context": null,
+            "input_limit": 15104,
+            "loaded_context": null,
+            "output_reservation": 768,
+            "reasoning_savings": 0,
+            "safety_bytes": 512
+          }
+        }
+      },
+      "snapshot": {
+        "run": "e27d59597cf84612851062e80f8549cb",
+        "target": "3a3e4b7e6548d1511bd0a93ee949c7d88bf55a6c8272626c1b0d22f6e7c26d28",
+        "config": "f54be5fba5695d0d0f01cba901b80849aa00c6822ce1b86282a24ca116b34971",
+        "state": "completed",
+        "consumed": {
+          "active_ms": 30000,
+          "attempts": 3,
+          "cost_micros": 0,
+          "model_calls": 3,
+          "tokens": 102912
+        },
+        "tables": {
+          "evidence": {
+            "count": 1015,
+            "sha256": "127ae596e285a8489c6e1a588e880c1e1e92370d6c3bc155c2ca57d103c1a1b5"
+          },
+          "durable_tasks": {
+            "count": 3,
+            "sha256": "3d7e740a2a29a322132f52d1737a04160e3004a51e1b7d308da8212595130eec"
+          },
+          "durable_attempts": {
+            "count": 3,
+            "sha256": "6b3e43d14160d84482ba97a94a82aa27f7fd15ca5b7003bf0f3524649b70964f"
+          },
+          "durable_checkpoints": {
+            "count": 14,
+            "sha256": "079c2611b94ca955df75d5fb4ca307131facc5ecca63fad47983700960a76559"
+          },
+          "durable_imports": {
+            "count": 0,
+            "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+          }
+        }
+      },
+      "scripted_model_calls": 3,
+      "real_inference": 0,
+      "offline_replays": 2
+    },
+    "crashes": {
+      "input": {
+        "run": "032b09f2883847b989bce24fa5127611",
+        "manifest_sha256": "5d9b8c09f06b76b9b2c0867949ff3ce9fc7372b2543ba557d1396c2f322e04c4",
+        "high_water": 3,
+        "added_evidence": 4,
+        "result": "pinned_input_dispatched_once",
+        "scripted_calls": 1,
+        "real_inference": 0,
+        "consumed": {
+          "active_ms": 60000,
+          "attempts": 2,
+          "cost_micros": 0,
+          "model_calls": 1,
+          "tokens": 34304
+        }
+      },
+      "inflight": {
+        "run": "bcd7ee51aca149c889752c65d1663ffe",
+        "manifest_sha256": "c1bf7ebd8293145fdd438f878b0f8c443ef49a84323e8b8ad9052919e5ef5f39",
+        "high_water": 3,
+        "added_evidence": 5,
+        "result": "unknown_preserved",
+        "scripted_calls": 1,
+        "real_inference": 0,
+        "consumed": {
+          "active_ms": 60000,
+          "attempts": 2,
+          "cost_micros": 0,
+          "model_calls": 1,
+          "tokens": 34304
+        }
+      },
+      "outcome": {
+        "run": "d9814430a12346648dc312521eba2dd2",
+        "manifest_sha256": "f4166f678b688eca1e3e7711a7244569ddcd31abe63c5b2076c380477c33e1d7",
+        "high_water": 3,
+        "added_evidence": 6,
+        "result": "decision_reused",
+        "scripted_calls": 1,
+        "real_inference": 0,
+        "consumed": {
+          "active_ms": 60000,
+          "attempts": 2,
+          "cost_micros": 0,
+          "model_calls": 1,
+          "tokens": 34304
+        }
+      }
+    }
+  },
+  "sources": {
+    "app/rea_orchestrator.py": "518c762e678d73ba5679b059da33e313cca97965bf59f6a9d430f84bb6183bb1",
+    "app/rea_llm_orchestration.py": "26683127b561a898574f74b1709a186a9469d32d0306f782095dd37063bc7aee",
+    "app/rea_context.py": "73616b5bbfbf78505f80b512297e1f75b81aad211e97044e0d08d4b0206d4119",
+    "tests/test_dynamic_context.py": "91d3e2a4db55cbc978698cc2257b699a8b1f130cde96096599451b08cacf7958",
+    "docs/ANKARE-DYNAMIC-CONTEXT.md": "88a8216a348434cfa095ac00d04f1f34bee0c86f92f36bb2a49521f685e25ad0"
+  },
+  "artifacts": {
+    "../ankare-context-20261120/final-source-pin.json": "5cb97dcb4931aa30c628285cd185a261b0eecbee255994723f1b09b8263f0f16",
+    "../ankare-context-20261120/run_regression.py": "4ef36f9d9710e4e12aa9d22da204de365c981be2d7e608c73b2e5fa8fd5a14c4",
+    "../ankare-context-20261120/second-tests.log": "21ab6579f2ba15ec734644297602d216fc576e6423de37e5a4b612cad9964245",
+    "../ankare-context-20261120/acceptance.py": "649c687d6f2eac234211a976dfcdf9796c7aacbe31a1968bdd13ab88aee3159c",
+    "../ankare-context-20261120/before.json": "c5f5814c2ddb7211d46ec9715c9ee260ccf2e588e67c73bc3d63daff15924b86",
+    "../ankare-context-20261120/third-tests.log": "876910c626f5481d95f44c35327e0d55f65f39d1003569ab12b12ea81ed6c121",
+    "../ankare-context-20261120/first-tests.log": "1f574ff5088cf71aa17953ae12cf44f02f43a841cdb93a23f7202729399fd753",
+    "../ankare-context-20261120/legacy-decision.log": "727f7b1d897a4b3443aada316253740becf821181f6f392e68c96d8950bbf6c1",
+    "../ankare-context-20261120/acceptance-connect.trace": "3f5b3bda511151261cb826d8670009284b4b4f8a5a7391244b9ded7999294e0f",
+    "../ankare-context-20261120/regression-console.log": "9f12f83a967efe20d63fddf81e3188fee7fcd1654d256cf8b393acad17f00d6e",
+    "../ankare-context-20261120/baseline-decision.log": "67889e5ec3f2f1b429ae30978e31e1d7d67ad00483f121d057457a168bc4486c",
+    "../ankare-context-20261120/acceptance-console.log": "2af9acea027ec55c6cdb3ed96b04ce30250d6506564acb516b37bf29859dad10",
+    "../ankare-context-20261120/acceptance.json": "11d295722a00cafe6ddcc328cf1e05a7d025fad294f513fc27102a164d88307a",
+    "../ankare-context-20261120/crash-inflight/run-id": "ccf3a662cd1a0839ad63cf77a7763df34a4edbd8583a90cf3fb4879dff3a5d01",
+    "../ankare-context-20261120/crash-inflight/dispatch.jsonl": "ccdaccb326037c430648731dcc8809be6880474ff575d21cd5bdc0fe9b5519e5",
+    "../ankare-context-20261120/crash-inflight/ready": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+    "../ankare-context-20261120/crash-inflight/owned.elf": "3a3e4b7e6548d1511bd0a93ee949c7d88bf55a6c8272626c1b0d22f6e7c26d28",
+    "../ankare-context-20261120/crash-inflight/frozen-input.json": "e258f0b1244140f3e603cb45a80eddb134182748d40be30f025a7402affa2d25",
+    "../ankare-context-20261120/crash-inflight/state.sqlite": "c3270810ac58913290641994631e4982771b8cb14168e79c0627df5ce3713653",
+    "../ankare-context-20261120/selection/critic-input.json": "96a2a927c73a41165a2a27c1f27bffb651562d054d658c940a24bf3e5d2972fe",
+    "../ankare-context-20261120/selection/dispatch.jsonl": "749fed14fa495fe72d6a6fd77acd2dfba24c535237729264fa98ee1aa893db5d",
+    "../ankare-context-20261120/selection/replay-1.json": "4048ac1f68736f276da7e5a040498ed86405cc41e145eca53990edd47633548e",
+    "../ankare-context-20261120/selection/owned.elf": "3a3e4b7e6548d1511bd0a93ee949c7d88bf55a6c8272626c1b0d22f6e7c26d28",
+    "../ankare-context-20261120/selection/replay-2.json": "4048ac1f68736f276da7e5a040498ed86405cc41e145eca53990edd47633548e",
+    "../ankare-context-20261120/selection/state.sqlite": "bdb7110eac8eb85439195a7d62aeb7756bdbf5358139b51d96a73af84e18caad",
+    "../ankare-context-20261120/selection/analyst-input.json": "d9546568884f4aacee6d57e90a21072fc86fd9048a0edc2b0aeadd2ce9f6f95f",
+    "../ankare-context-20261120/selection/planner-input.json": "40dcb54dfe6d01aa8f38cff092d720967113e32057f990ad40ca8947b4cbcff5",
+    "../ankare-context-20261120/crash-input/run-id": "4bd918b92e4d0c1bbf234a6fae45b992fa777694f0eb6b1beca758dac20bdc12",
+    "../ankare-context-20261120/crash-input/dispatch.jsonl": "ff50f9fa673634bf7828d74716c75034d57156029af1fbd3e3fd92fc2365e919",
+    "../ankare-context-20261120/crash-input/ready": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+    "../ankare-context-20261120/crash-input/owned.elf": "3a3e4b7e6548d1511bd0a93ee949c7d88bf55a6c8272626c1b0d22f6e7c26d28",
+    "../ankare-context-20261120/crash-input/frozen-input.json": "c20faffb03ffa7fbbc8803c68f93e191b83b9295b5eff4b2d2429a90671213b7",
+    "../ankare-context-20261120/crash-input/state.sqlite": "ab66d72dc3f2c826cd574ae68f9e13b0d6e8779901a54e111c2b179929fa78c8",
+    "../ankare-context-20261120/final-regression/windows_services.log": "4bce5c0fdb1a280b74f292a075cd2a02c6a54e2ca7ad65cf51d91ee7eab4b222",
+    "../ankare-context-20261120/final-regression/windows_w4d.log": "0d1dee4adf0f0026746ebd16d8fbfecd59a1288e4a275640266d9f15c681c17e",
+    "../ankare-context-20261120/final-regression/windows_management.log": "d2cfbd880797655155119fd462a4911f38b026d0a325264965a3d09af3cf3748",
+    "../ankare-context-20261120/final-regression/windows_x64dbg.log": "946495322545006089048dc3a353ccb0ef62af74ecb07c7c9fa74395459fb2d3",
+    "../ankare-context-20261120/final-regression/static_inspection.log": "f79f1436305581d32b46331fc7f2be4f3592757a6adc051a442b05e0149132a0",
+    "../ankare-context-20261120/final-regression/results.json": "6ff0e2078d42325deeb729cbbde038ede51795a39a3c2b801b1e1124d8812e91",
+    "../ankare-context-20261120/final-regression/local_build.log": "d70df7d8f760863ca42dd401107dd10598056cc43dd06c9d7a7b6be55b7ec295",
+    "../ankare-context-20261120/final-regression/windows_frida.log": "41ea9252b44670a57a72940c4adf17509c37f9379b820969cd906a2db6c18c8e",
+    "../ankare-context-20261120/final-regression/tool_environment.log": "53b77ed73b881186e0f76e3a51bce55b2d9b1423f4fc18759eb12e7a5b519b65",
+    "../ankare-context-20261120/final-regression/reference_state.log": "1b9010f3ee76d9299c23d33a008e23fde33424e267614ab416c262a38d66483f",
+    "../ankare-context-20261120/final-regression/native_roles.log": "0816065fe0d5a82ace2cd6e57c13acf798ab7e69d339f516b2e112daecf68ee0",
+    "../ankare-context-20261120/final-regression/windows_procmon.log": "f44ffd6745cf6bbd0d6463ace2e196fae7fee3a6fc3c4de518f11750c1895d18",
+    "../ankare-context-20261120/final-regression/task_contract.log": "d759c6e3f0f42e15f9044210ee21a359e6fe239b4ac0f74bfee72481d20c4db5",
+    "../ankare-context-20261120/final-regression/direct_oauth.log": "90c0b6f6220395d523eb720d29db091e07e8932843e78c9577c61378a007e252",
+    "../ankare-context-20261120/final-regression/decision_repair.log": "7ef07775715c0cf6abd1fed8f48b871b646c6a45913bd86978c3e931452d6059",
+    "../ankare-context-20261120/final-regression/cleanup_runtime.log": "23edcc150c2943a9873c3b6bf59612522386c96a26fd0ab7f549545336b4a753",
+    "../ankare-context-20261120/final-regression/durable_tasks.log": "e17f2dff1b8acfe283c2920964df1b4d64f14947c4b5e732accfd7d7d797f4dc",
+    "../ankare-context-20261120/final-regression/native_phase4.log": "203e8d11dc9529763cb172c4d4acdffe3b67db7d123ed6f2223ef9c377a8923b",
+    "../ankare-context-20261120/final-regression/windows_broker.log": "baf49b59538192f3e136ca0404cac516ecb8dd2fe5ba1416604056f3080fa49c",
+    "../ankare-context-20261120/final-regression/critic_followup.log": "20f1848edd64fb3cd13079f0dc387ff9965d658a20b02060f870f8e60e40b49c",
+    "../ankare-context-20261120/final-regression/routing_ui.log": "c74ad10e433fb383b2b580938bdee9b62b6e8c17efb8bb22d8804bb4341aad18",
+    "../ankare-context-20261120/final-regression/inflight_observation.log": "698d16d7b93c4bd9707d3cfacda6fb1e0fea99ed0cda6e69bedc42772940540a",
+    "../ankare-context-20261120/final-regression/windows_x64dbg_watchpoint.log": "34a82a30511a2175a5286cff0751874e9220ce5fb08cab87b09cc04e220f6b31",
+    "../ankare-context-20261120/final-regression/windows_package.log": "feabb4add9e2ca3374e538560634d1ec97dc4f4ce89aab12f3d726e36ea9b2f6",
+    "../ankare-context-20261120/final-regression/analysis_progress.log": "cc90dc4937ebfe174d38d087e6cd4161c427d3b843421899e8a2e314637a8c74",
+    "../ankare-context-20261120/final-regression/windows_procmon_lifecycle.log": "ac829fa8c62c5b4e79e507f3f14a4bd1330a7490df26ceefc632bc1af8228461",
+    "../ankare-context-20261120/final-regression/sandbox.log": "c1fded3a84be49454caf3a8f2ae57c410dc7e13a1f27804d92dcb3a9d21bc7a8",
+    "../ankare-context-20261120/final-regression/sdk_budget.log": "d11d7e10c3ea12b816af0072af8afb870a900809997b21ddfe4ec8c937844f61",
+    "../ankare-context-20261120/final-regression/windows_x64dbg_advanced.log": "377b13b85d01cb134d8800b316bb7635fab980cc957da5ea15771d701c8df2a4",
+    "../ankare-context-20261120/final-regression/lab_recovery.log": "8ceac548da8a2ba128ef38643d3dbd58f9fddb8cb15b778bc059c13883b843d7",
+    "../ankare-context-20261120/final-regression/narrative_attribution.log": "3d453f7ecd962bb36560d335f8e8aa50dfc204a3d5e32f037d45a70cddcf84ea",
+    "../ankare-context-20261120/final-regression/windows_ida.log": "212d82d8a9b8795c19914ad3a93699c447cb898023841ea39b0ffaf97954f59a",
+    "../ankare-context-20261120/final-regression/task_contract_recovery.log": "0656ca2236c391aafb91c75cedb58c84e071a54343fe16894867e088147cfee1",
+    "../ankare-context-20261120/final-regression/windows_tshark.log": "0888d07a67bbcda0d1d7e70017bb729917caa48ed4f3579e0c7a6065d9a390bb",
+    "../ankare-context-20261120/final-regression/task_form.log": "b5af0cdb21ab46c6644fa7f093ce9aa6d572d5cffe4ae8affcf660762e6cae14",
+    "../ankare-context-20261120/final-regression/reference_analysis.log": "81b6b0349a7724ac5d1a869b8a58829e265973b552afcfb3e83171ce370c2111",
+    "../ankare-context-20261120/final-regression/analysis_sessions.log": "ba6608897fb5deb17e4605501a171ca231d8549e49627f9c6306bf2fa100f0c0",
+    "../ankare-context-20261120/final-regression/role_inflight_recovery.log": "86430fa103c56e18562409dc63aa2a91f4e012cb270f24c926ce474241cfbccf",
+    "../ankare-context-20261120/final-regression/native_v2_live.log": "f26a50bf9844e7fd1b788dcae2f9ed78c1f8300130e0d35cd3ab58e6c874dfe3",
+    "../ankare-context-20261120/final-regression/goal_ui.log": "2a1d3b66b8a890ff01ff1f5642c2920ad47690524062b41aa42a8439f5e06eb6",
+    "../ankare-context-20261120/final-regression/critic_closure.log": "b4e2f25a8b7e016ba10581097a9194db028b146d478883cfd0ab93facac9ddd7",
+    "../ankare-context-20261120/final-regression/wire_schema.log": "670a39115e7523a8984e4842e16547cb2094b03fad392b037b4b9dc8b2656e62",
+    "../ankare-context-20261120/final-regression/managed_tools.log": "bed49f2fb66b23f6bb85e96c718abdb5d8abec49b28a073980ec1121d1eb4925",
+    "../ankare-context-20261120/final-regression/lab_platform.log": "f0df8a41be6e0919c514bb84fe92b9a508645229180b3b4e968347f1c8a95745",
+    "../ankare-context-20261120/final-regression/model_capabilities.log": "8d07a3aa4c553501ae26da3fa53da4a68a463a1c257ab31d7bcbb330aeb0e63c",
+    "../ankare-context-20261120/final-regression/mcp_timeouts.log": "35d64527e5abe13ce223b1e0faa8ef268bc29812018767508f307a4d79d1228f",
+    "../ankare-context-20261120/final-regression/task_contract_ui.log": "0986db0df1fca760270661131b959dd757a683afd778db74c39d20c8494d0779",
+    "../ankare-context-20261120/final-regression/durable_engine_proof.log": "698d16d7b93c4bd9707d3cfacda6fb1e0fea99ed0cda6e69bedc42772940540a",
+    "../ankare-context-20261120/final-regression/negative_receipts.log": "8e16632f6ba039c574ee4065b463529e6ec70bac3a2e3eabcdaa8964a429389a",
+    "../ankare-context-20261120/final-regression/lab_ssh.log": "be4089726286c7ca36d1d1279bff50f768fe1c6fcf19e003bf98e5f7017414d8",
+    "../ankare-context-20261120/final-regression/sdk_public.log": "b71761a0ca211af2044cce1f31f401bcaafa5284f7acddb697f1d0bfdd190522",
+    "../ankare-context-20261120/final-regression/staged_analysis.log": "a6e7d9b8dbbf68e68b8ebb5272df37b5bcba8b9e7771517a5e522bc688c4d884",
+    "../ankare-context-20261120/final-regression/local_responses.log": "9d8fe9f9234a19bb6c51322eac4c0c79023ab9c1d0be06aebb0e07953ae48ef2",
+    "../ankare-context-20261120/final-regression/orchestration.log": "5a43d4878003b89c6bd363e20b1ce2e815f0be6710ad576f377c53bcd4243983",
+    "../ankare-context-20261120/final-regression/function_picker.log": "7b4330fa1a1160c03abba2d5cc32255909af287cf2166831cb8e0ed61761330c",
+    "../ankare-context-20261120/final-regression/assurances.log": "128c91e092d49f9801f7537719079601bd5a791d838a420d6e9eb7b20c7bba08",
+    "../ankare-context-20261120/final-regression/saved_code.log": "9c51ea4295d1d0d9a2451d438686c216ba8bf373c7eb9ee6697972b4ef2b0a20",
+    "../ankare-context-20261120/final-regression/role_panel.log": "870201b4bc1d59febbe40cdca52c4d323b6eb959224a3f6681289ba2787e0aa2",
+    "../ankare-context-20261120/final-regression/sdk_reasoning.log": "19d51370c3ce80fceb29f957930d38f916aa56baeebbfafe13a48d31051fb8d4",
+    "../ankare-context-20261120/final-regression/native_planner_prompt.log": "3b276704f3e563f93455088f7ce46c6323f4b89f61012ff8ddd99bba729ec60f",
+    "../ankare-context-20261120/final-regression/lab_registry.log": "d5b7036bbe23fe70d9478fd0fdcfe83ae4a268ef56cfc06a95c1c08d0049033a",
+    "../ankare-context-20261120/final-regression/lab_worker.log": "da4521e6d4b52def0423279db27b8203eb77e6ca950a3fb0bdb5362d26f104ce",
+    "../ankare-context-20261120/final-regression/semantic_hybrid.log": "7dedc2ca5940d13ea02ce978640ec2e6f344797d42dd2a00ab2dfe1776c33623",
+    "../ankare-context-20261120/final-regression/summary.json": "0e2aafe7c304712deec5276046c4793f2495edd4e9ae7a7155256b06dee06b7c",
+    "../ankare-context-20261120/final-regression/decision_routing.log": "f64268b657d3865e4fbafc0e563f7cc80eedd8a160120f0b7deceaf7abd7d1af",
+    "../ankare-context-20261120/final-regression/system_dependencies.log": "d7d8a51afce3102e816f9ccd6da4cb5f41585e16e968da0ab52f242196500a26",
+    "../ankare-context-20261120/final-regression/model_evaluation_ui.log": "877fd89823755749ebf7eb911e412f60451103f6fb084d535e906bf3e9fe4729",
+    "../ankare-context-20261120/final-regression/dynamic_context.log": "f28c442fa57a7204a0fa500a9500c150078d7023bd595df7728fadcd32ab945c",
+    "../ankare-context-20261120/final-regression/role_models.log": "ffaf8347f7e1862bf96d180a130c69d3e55b66048fec84cb67a23bfeb6eddee5",
+    "../ankare-context-20261120/final-regression/task_contract_live_driver.log": "652295db86ebe4e3670afbf60170669e03593244866d0e1d2c30987c8d7a249e",
+    "../ankare-context-20261120/final-regression/reference_ui.log": "1d0b7c787eb4b773537dde9e63c85d1432672324fa0f4da1394d6554e86b337e",
+    "../ankare-context-20261120/final-regression/platform_imports.log": "d1f50911f11dec3e5bca7bdaa397785a76b8fe1cbc7b5d2dac9be327565e26f4",
+    "../ankare-context-20261120/final-regression/codex_boundary.log": "451a0775b11104562f21bab6cd0e6df184fe204fc44439cde7f429341d1d1538",
+    "../ankare-context-20261120/final-regression/claim_validation.log": "b35c2f7ba5a55fe35a2e0bb3031777463241facf7a6dcd0bc3d2ad9c2b57f131",
+    "../ankare-context-20261120/final-regression/narrative.log": "33797f69fa9e3747ee410a188f32ba885f3963118c2cd68cfbf84529f8753ed7",
+    "../ankare-context-20261120/final-regression/quality_routing.log": "3efa9a4570072fbafe84c55c3346ba76447d8b9883cc6468679d912133ce5cd9",
+    "../ankare-context-20261120/final-regression/model_completion.log": "86978c4a851a6bfdf82b83bbd4e83fcd390057f42a4e3a7c259025a0491ad2e2",
+    "../ankare-context-20261120/final-regression/sqlite_readiness.log": "987b5b06cb290480b4d980e72f37bbf2477a60bdd0e9dc768573667e7f42e94f",
+    "../ankare-context-20261120/final-regression/windows_platform.log": "e7caabddae0c9524357f4cb13489a704c398750bf42888f9468d1a3ba8768222",
+    "../ankare-context-20261120/final-regression/lab_execution.log": "47de048692c72bc4c48e82fe35a905a0ffa72fcbca23e717c3bfbac8b8a75106",
+    "../ankare-context-20261120/final-regression/copilot_repetition.log": "9abef7f3a6b109c210579d6adf2c87719349800e0527151f32abe8a1d6a0187a",
+    "../ankare-context-20261120/final-regression/critic_routing.log": "8475d27d2fed9dd61fbede1e2a3ae93fea52293f5b402ba4411b0cb366e68b2d",
+    "../ankare-context-20261120/final-regression/ida.log": "ce48846c1edb0938bc1fa49b0ee9827fec0d0d03cd8785e9e365d99511cd3abf",
+    "../ankare-context-20261120/final-regression/phase_assurances.log": "21f3cdc0fc998a434a3b7512517d20189b5aa5f188552eceabb52d3ca7162ced",
+    "../ankare-context-20261120/final-regression/durable_workflows.log": "9287656d4b4e3d190348c186af0fbeee73f452da9b43659b4108ee4c1a87ffd6",
+    "../ankare-context-20261120/final-regression/lab_manager.log": "d940394ad131c2835bfc46cbaeb4ddcafbeed54c704b86faf887a9392814abbc",
+    "../ankare-context-20261120/final-regression/tool_ui.log": "119b864ccfca14b80e026d3e6c8ec55dab41a2e79de2ef3de83c485411b3b19e",
+    "../ankare-context-20261120/final-regression/functional_isolation.log": "77bee57adea9f292f24e9cdb5940b27c785806279ba5ad3857068958f507df76",
+    "../ankare-context-20261120/final-regression/code_export.log": "fd8a93fbd1ad9c3042fa6850534eb17b371578006913205e144af553598d5c8f",
+    "../ankare-context-20261120/final-regression/native_reasoning.log": "fe26b3f74a752347a87713a70002b6a8c728522cbaa9276c561f674ececd0532",
+    "../ankare-context-20261120/final-regression/model_evaluation.log": "3b619eac2077d46fd7daca729c0e90fe0cc375488e6722774be5fd353dfb6686",
+    "../ankare-context-20261120/final-regression/llm_orchestration.log": "429b0e6560050fe76e6b269610fb33446e920152b8ac19bb4bb8c41215e2d2a2",
+    "../ankare-context-20261120/crash-outcome/run-id": "bffe87221de74c4ea23bceabba1780d19f1760ab86283919704f5aa085df4aa3",
+    "../ankare-context-20261120/crash-outcome/dispatch.jsonl": "ccdaccb326037c430648731dcc8809be6880474ff575d21cd5bdc0fe9b5519e5",
+    "../ankare-context-20261120/crash-outcome/ready": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+    "../ankare-context-20261120/crash-outcome/owned.elf": "3a3e4b7e6548d1511bd0a93ee949c7d88bf55a6c8272626c1b0d22f6e7c26d28",
+    "../ankare-context-20261120/crash-outcome/frozen-input.json": "088ab10388a247c221b5aaf6f1eef33b48aaa10f979ba066ed92f2aa633cc588",
+    "../ankare-context-20261120/crash-outcome/state.sqlite": "a0409bed15120477d042eba95f10a5d267a9e9188c85f9f8ff49ce47f592921e",
+    "../ankare-context-20261120/original/rea_lab_windows_hash.py": "5d53749c594be725f5b750ff705fd367c4c9e50ae175120c0b2de9eb30715ab2",
+    "../ankare-context-20261120/original/rea_inference_receipts.py": "371e7b971dd5504e51d82e53439b711de75e57b209fc3c75b131df936ab47b16",
+    "../ankare-context-20261120/original/rea_wire_schema.py": "dfd59cc8479b80a0d92471d16754aabf95bc4ac5e13a8fcdf4166ad85391c20a",
+    "../ankare-context-20261120/original/rea_debug_analysis.py": "35faaeb43a48f74b4e84ff8f4e6e6a80b48a5d0afaf905710b6b53d43867053c",
+    "../ankare-context-20261120/original/rea_claims.py": "fe2faa6b7f9103fd3f0bc5c7fe7b05dfc0aaa60e225f1b4b80fce3351aa9e4b4",
+    "../ankare-context-20261120/original/rea_native_reasoning_experiment.py": "62bd95a1bceabaaf8f940bed81b34a3e45c4cfe8f3e986ddfe6b9146f4d12b0e",
+    "../ankare-context-20261120/original/rea_procmon_lifecycle.py": "3a404ed3224607560e0751d6d307a14453073b50397f09ac52de404aa1f6e0e7",
+    "../ankare-context-20261120/original/rea_claim_machine.py": "3362b8d3134e7f4dd80c37bc0b7e0914c9719f540c98e340b86bce8e4e8c8a48",
+    "../ankare-context-20261120/original/rea_lab_windows_ipc.py": "0bc911e9c41c44b3090af82b86c265353491bb5ae47e17258a73385dc02a80d0",
+    "../ankare-context-20261120/original/rea_analysis_session.py": "e7fb4a55fd74c3db1007d3d5cf2204b682e99f48f78f2c75f9bb46e31512c32c",
+    "../ankare-context-20261120/original/rea_ida.py": "f0848233bf82da7d3fb0724edf2654fb08629bab78387023b456ffe87f2960e8",
+    "../ankare-context-20261120/original/rea_lab_management_manager.py": "ebc9025da82782f2af9890f0dbe05ba31e45a6929a7db695c37b2606f5bf9225",
+    "../ankare-context-20261120/original/rea_narrative.py": "22f3571d73ae62a523dae60364c6407f3e36e4b80a59b903ef36ebab850375cf",
+    "../ankare-context-20261120/original/rea_lab_store.py": "5f49be2652ac52d82ca1f7455750bc484eb6d2b6188e39279631c1327d4d54b4",
+    "../ankare-context-20261120/original/rea_usage_measurement.py": "681b3e244a2dd99986f42e72e47b7422eb105a85c4cfcdfd24543bdf16af2a80",
+    "../ankare-context-20261120/original/rea_lab_windows_service_install.py": "c30f0840e80484d2840e1c7de803fb9cc7d0214eaaa7f43097ef964ca391bc6e",
+    "../ankare-context-20261120/original/rea_critic_routing.py": "b3c24cb9f7c2fd4c21575ffeb239fb8d82100eaf7cf110482e9c376e18750b0d",
+    "../ankare-context-20261120/original/rea_lab_windows_admin.py": "379e2787a2ab35d22356d7a9b81a0fab63c0bdc56d46e40b3199eb96ae5af52d",
+    "../ankare-context-20261120/original/rea_lab_platform.py": "56210b089b04ecd396f25e1ce04d9b96a9546b3db7f877196a66c595e2a92747",
+    "../ankare-context-20261120/original/rea_lab_service_management.py": "36bb51c3478c7717ca4eb7f35b864401094f6f09733a3b4c3edc62a36f624edb",
+    "../ankare-context-20261120/original/rea_sandbox_audit.py": "29a4130491d0d93b3d59c4d867e4834f633bd984113980fe4861c3f635bbd99f",
+    "../ankare-context-20261120/original/rea_tools.py": "707ffafe735ac80ae5bd1352ec3a77d1d0c78b7b6ad209596bad8feddf1a2721",
+    "../ankare-context-20261120/original/rea_lab_windows_service.py": "2816fd7e2ba44fd58813a6f403d8630014ace7377df93c6e7f652ed42a948948",
+    "../ankare-context-20261120/original/rea_lab_execution.py": "aca63b15477cb02d28895c280450b8bf2a42a3dce9936db4b6084f330ef11584",
+    "../ankare-context-20261120/original/rehkc_task_form.py": "39928947be3e609ed521fc84b31823a444cff588ef5320ec9b380bd41ee4746c",
+    "../ankare-context-20261120/original/rea_lab_management_policy.py": "14a2c64e86ffdb06878611c1ad82c8513ac647bc94009f3cddec501d14f030c4",
+    "../ankare-context-20261120/original/rehkc_reference_ui.py": "6fd9760e9b4e93a22a10111c46dfd854fa2c3282313fb6388cff5111e2ac96a6",
+    "../ankare-context-20261120/original/rea_lab_windows_storage.py": "88e85b3bb7ca273e285162fc54671b9c69f646f211e22336dcae2b2ad7dfd06c",
+    "../ankare-context-20261120/original/rea_sandbox.py": "63f70657cc30d8b6518e3cc2868ec923810243a26d043373ba37d425793244f5",
+    "../ankare-context-20261120/original/rea_hybrid_analysis.py": "b373909753ee40b722d695c79aa982f84270099e4d8e76ff24b4b2b001b5754b",
+    "../ankare-context-20261120/original/rea_lab_windows_process.py": "0d96fa14e480dbe18d4dcb70f8f79eab9a4f688d018e19618390bc3373ecc5cc",
+    "../ankare-context-20261120/original/rea_cloud_adapter.py": "ee1010e3206b69399e6823fa7020d57803919cb577163a805b2d38b9ced6d342",
+    "../ankare-context-20261120/original/rea_lab_platform_posix.py": "61cbbe84d375f6c6e80e435c07f83867aa97e413d5356f47a3a656eab7725575",
+    "../ankare-context-20261120/original/rea_lab_portable_policy.py": "e3013182eed8027f613ce3365cce7514a95d8cdf34a5c4f2b9b1b378525a9905",
+    "../ankare-context-20261120/original/rea_gui.py": "99fcdb59f01ab6ea1156b8cdd235fafa68010908eaa01cef91242803a1db5363",
+    "../ankare-context-20261120/original/rea_lab_service_broker_policy.py": "6af3dbb234a8cc6bb0e31a3b75e9289cfdb265d2884d2b8e69f451cdbe28b12a",
+    "../ankare-context-20261120/original/rehkc_goal_state.py": "8e526177a0d8e1051662564822caf23659dacff59e5b689ed7265503d9585657",
+    "../ankare-context-20261120/original/rea_run_coordinator.py": "fa219a02a7737bd87c6b63d07a58238160f4c6b4d487008097fcc54d73c64bd7",
+    "../ankare-context-20261120/original/rea_win32.py": "5902a8aad9f200f4b1e7010789217629262a54aa3f91b2430bf7d91607ea0a14",
+    "../ankare-context-20261120/original/rehkc_tools.py": "8b30ef8e53260f4ac16ff5a14b715306b02eaaa5bc57f6ff812b2f81e4e59f8b",
+    "../ankare-context-20261120/original/rea_lab_broker_manager.py": "c146bfefcbfca9a44272e72250feff8c506ca542dba628c368a8d485583650f9",
+    "../ankare-context-20261120/original/rea_lab_windows_procmon_probe.py": "7f2654078f593968c1551bf143f8dd4af3fb4819cbbeb08d9c47b85f278212d1",
+    "../ankare-context-20261120/original/rea_function_picker.py": "4c45960b0987b7f94b23e4f0fef21d23e979a1418b4c821a08f1f9b1c9cd5186",
+    "../ankare-context-20261120/original/rea_lab_ssh_transport.py": "eb833a3d17366390c8a88d8c7a889938443eb258acd3932b25b9d7e16dea6197",
+    "../ankare-context-20261120/original/rea_chatgpt.py": "62310910b0a4bd8f9b882a08b1bbc83a19d26dfd610bfda6b0484807c4319d31",
+    "../ankare-context-20261120/original/rea_static_tools.py": "b40dbe6885c88595df5c46b83ab866ee18905345c656a8bff2c590be3943999d",
+    "../ankare-context-20261120/original/rea_local_responses.py": "aa53bda452f99a467ba1fbafa13a80990bf9a8a3981bf7187296300fd5b9c227",
+    "../ankare-context-20261120/original/rea_model_adapter.py": "a564d2c81209c8240a8958109557a0e01dd10d83a9f8d7f5189d94b614da3ad9",
+    "../ankare-context-20261120/original/rea_semantic.py": "ec1d4bdf3729af85119e4ac4a3c60c9e51daaf359968eb0bcd16dad0b8f2cf4f",
+    "../ankare-context-20261120/original/rea_native_guard.py": "0ad2a5a0393c9e474cc8ef0b89b7d4a035c061669dff3623e5deab232756fa1d",
+    "../ankare-context-20261120/original/rea_orchestrator.py": "907444e7b4b804357d9d6e7801518e8ac9e001581af91e5fa6b4d74fd492a5e8",
+    "../ankare-context-20261120/original/rea_task_store.py": "a9575d52584b3b87ba57505e8ae6d23b3da54ec9fe7f32c84b690b0f72ab819c",
+    "../ankare-context-20261120/original/rea_lab_registry.py": "a86d4e44172b0a910dbff8f6cb88d6562bc5a3858ce9c320ec0d030e750a9f4e",
+    "../ankare-context-20261120/original/rea_durable_analysis.py": "f21610c5512c864deca48c8264890c19284e188f9b24d623db8f9ab7be3bcd63",
+    "../ankare-context-20261120/original/rea_analysis.py": "d3f63c86acdf0a1878363827cb71c281d1ab82a53c033541dad2fd5edbdce8fe",
+    "../ankare-context-20261120/original/rea_mcp.py": "e34d99821070d6cdb63e081b31d6cca793a8c6387c02a4b6983a798d72d3bd70",
+    "../ankare-context-20261120/original/rea_reference_analysis.py": "28eb248047ca7c74e76e5bd3a91fb5e2d781a7dc8862c711f827d298c9e76182",
+    "../ankare-context-20261120/original/rea_decision_repair.py": "4845890d52c5ec42a9b2eb0d7fe99b37710ef71601bbbe59229196fcaa4ab1a3",
+    "../ankare-context-20261120/original/rea_lab_service_policy.py": "459523a92c4fb2c79ca883d107daa89ed844524f0fa33608f74626b155e37f04",
+    "../ankare-context-20261120/original/rea_quality_routing.py": "0d359233bbea64dccc86aad2b5ff4c73b29428b69944b4d02f5cef5cde5520c1",
+    "../ankare-context-20261120/original/rehkc_goal_ui.py": "f45f95fe3f44c057040014582b0198c562e9a2f127543d0c63cc121a0e212ef7",
+    "../ankare-context-20261120/original/rea_lab_windows_backend.py": "c63097e4774f3e0400beaa790f7b4e6eaa87a2f1a1a1ed9a24377cd661c78be9",
+    "../ankare-context-20261120/original/rea_task_contract.py": "9c961911f290cf8e78252fadeaa730a6032a0c8a28411c98c2b31cebafd534c2",
+    "../ankare-context-20261120/original/rea_lab_relay_policy.py": "70a1c4db5888fee61044dfcc1dacd19c1d7f592fab6c8d7742494483eaf6768f",
+    "../ankare-context-20261120/original/rea_procmon_budget.py": "0dab42041bde1f319ffd855d0a0a97843c85df6803d7b62fc50a664dd1cbbb28",
+    "../ankare-context-20261120/original/rea_lab_platform_windows.py": "27dc5347bd4e348da67d133f8b1bc37378d0c3cb6d9c73d5eda70f7c5323ffde",
+    "../ankare-context-20261120/original/rea_copilot.py": "1e30d6f2059cea9fd2aa6d9e222810a01608948653e30261e5d6083e34564d9f",
+    "../ankare-context-20261120/original/rea_x64dbg_trace.py": "fd1575806d8aebc6240ab9a254660a57086999d0ac7134f906c70bc93195b399",
+    "../ankare-context-20261120/original/rea_sdk_public_experiment.py": "c42e72295e187a53f48c87d81e942a4a2dd214b60e9fd3006b1424e4cf910eaa",
+    "../ankare-context-20261120/original/rea_lab_frida.py": "fcb1dcb842f2e4604189234d06e99b98fcfbfe5c9fcf5b573e8aff9f6a2a22ff",
+    "../ankare-context-20261120/original/rea_critic_closure.py": "18391aaca6620600657168be44371a9fb463759e4ec52a20f8d29bfe018bf897",
+    "../ankare-context-20261120/original/rea_lab_service_fixture_native.py": "407b4e863db7d14d5b094cf19d661dda59c1972e4580f0e1c71cf2fae8ea01cb",
+    "../ankare-context-20261120/original/rea_model_capabilities.py": "11a2c3688985fcfefbadc1aec62af4b3e4299d2990959f0b76a35375a46f00eb",
+    "../ankare-context-20261120/original/rea_sandbox_providers.py": "70d856130b39a560445ebeedb8c83b34665d87e6eb27cd375c37424eca80a660",
+    "../ankare-context-20261120/original/rea_procmon.py": "5122a06083be87fb10c68f6711badd5630af02bc19e2ab5a3d22f2d9209c9d64",
+    "../ankare-context-20261120/original/rea_compare.py": "4635571c5ebebfe08629888ddd307835a1775c4116ae340933029ba278328a06",
+    "../ankare-context-20261120/original/rea_lab_reconciliation.py": "65296435baeccfdfdb95d3d18185abe1f3e81ce4e8ee88573654a0444c8bbd8d",
+    "../ankare-context-20261120/original/rea_lab_ssh_relay.py": "31d3cb9b9023fd64140d1ae05687fdb96b67d82a353f88d62338e1d654ddf5d7",
+    "../ankare-context-20261120/original/rea_lab_portable_manager.py": "d8f16eb72da4bc12de0587a5c122da7a64d60c92a2d04351349e9bd9b53689af",
+    "../ankare-context-20261120/original/rea_lab_worker.py": "9e5552834d88b5536a022e19937f30b078e41a7e81011fd665222ae4f6e204cd",
+    "../ankare-context-20261120/original/rea_lab_windows_debug_registers.py": "643090e10ee759545140bab2ca12b4f670ec327d3e7a29d7063cef878995dee3",
+    "../ankare-context-20261120/original/rea_x64dbg.py": "08890cdcacdff362e94304748cbf22bf09e40c5120f4b34981a8cdaf7bfd0ea9",
+    "../ankare-context-20261120/original/rehkc_paths.py": "d72e7bc4387522a4c232994778766ccd5032840cb623ae6f3a1f7301dbb14e90",
+    "../ankare-context-20261120/original/rea_trace.py": "11c733ea9943bf701079910ff4a816df31a4d738bbbb6a3f0f8cbc4d40c8b7ef",
+    "../ankare-context-20261120/original/rea_x64dbg_advanced.py": "4dbfd95b8b6a63e55bbe432bc03c3efd1865595af63768b031c641419999c849",
+    "../ankare-context-20261120/original/rea_lab_windows_security.py": "df830532420fa0a84f9bfd34696a7867a156a13db743beea1a7884e73bee88ab",
+    "../ankare-context-20261120/original/rea_mcp_http.py": "0ad1b901db94ef91f72157111d7836725a6149a1ef8aed5bf212a51c5e05b119",
+    "../ankare-context-20261120/original/rea_lab_service_broker.py": "ee779ab8f48951aa454b8f6f373cd0198ffb070c7d197f67270de76d1c3c2118",
+    "../ankare-context-20261120/original/rehkc_reference_state.py": "06f78118436cd3c86653befb24a82a91b672504c4bd74dcdafbcad7e5a2d9789",
+    "../ankare-context-20261120/original/rea_lab_frida_child.py": "19c6fb3f8e760fad8955727c60cb7b81541028b919138708f0c84d212e87675e",
+    "../ankare-context-20261120/original/rea_inference.py": "04b0e72afa383e63a54ffe98af0dbf7c798c4455f46273713f7db4765c4deab6",
+    "../ankare-context-20261120/original/rea_agent_tools.py": "195615ca5d052ff95d361b3fb8002c979f774f002d4928de858628835546a9c0",
+    "../ankare-context-20261120/original/rea_extra_engines.py": "c93f4cc3648651533f69e9af213f45d4d920ccec45318477a087c3ba4115e559",
+    "../ankare-context-20261120/original/rea_sdk_reasoning_experiment.py": "a4bb1fdb43df6102259484602401fb7f80c2314d45f26f5c501112b597217e7b",
+    "../ankare-context-20261120/original/rea_lab_windows_portable.py": "cc71738964021804dfab4c9bc505b6d53858a9f3839ca6ce0e195520c9b76445",
+    "../ankare-context-20261120/original/rea_model_outcomes.py": "04f020339e1c882bc0610c532875d9c65bd7d1fa673df44d61ad6629c44947b7",
+    "../ankare-context-20261120/original/rea_lab_manager.py": "8327e3ad059a32b2b13aaad699c6eb7cbadb3935e750bf890e90ae749cb9867d",
+    "../ankare-context-20261120/original/rea_saved_code.py": "40fd66a4fe3cbed2df0e163ce9852f50ffe70cff21a99b68d662db335124f77c",
+    "../ankare-context-20261120/original/rehkc_model_evaluation_ui.py": "df9d0594aacdbccc2c773d09acea59015ee918a107fad06f24b7a956c0d52a2f",
+    "../ankare-context-20261120/original/rea_lab_windows_service_host.py": "516ea08f9ad37f201a79bc10a291c543dd0b00f6e8581161f08eda054f91ae57",
+    "../ankare-context-20261120/original/rea_lab_scm.py": "8e78ab96038f80bf2ebc097221f3bef965f93c6f18744c51bd479973159fce4a",
+    "../ankare-context-20261120/original/rea_lab_windows_debug_trace.py": "9e1732df6cbaccce78412a658270f94c8b70c48d8a97cccfbffadfba45c4e18b",
+    "../ankare-context-20261120/original/rea_runtime.py": "5b9b30b56ac5fe655e3b7442afbdd10842b6c61c5507c69b8752ac517325b9af",
+    "../ankare-context-20261120/original/rea_lab_windows_procmon_inspect.py": "94c5f712b5bb653a1696f7a5604a1273c55dd6f7ca5ba0b019521a5143624c49",
+    "../ankare-context-20261120/original/rea_operations.py": "9c6c8418d11b6678bd6ecb8e8ae83ca94ee0edf3e1faa1787b55379d2c77602a",
+    "../ankare-context-20261120/original/rea_goal_analysis.py": "bf96dc981ef3f88c4a515942e404460fc90eadfdcd0d79f8827012ade2485ce8",
+    "../ankare-context-20261120/original/rea_lab_ssh.py": "0f79c5e93bbd4eff7f68afcb00c52c99db191a66d89b04dc369d8ec08b7fc1eb",
+    "../ankare-context-20261120/original/rea_llm_orchestration.py": "24d681778bdd9e5b2b5c838d3ca50db870ec72e3857b3ca85a86b13396801494",
+    "../ankare-context-20261120/original/rea_lab_windows_debugger.py": "6c61f74afe22d805c9b1f612028baa3063d8da56120f9d85bcd110747e69db2c",
+    "../ankare-context-20261120/original/rea_lab_remote_management.py": "782954fe578c5aecd14299825ee15302a7e826b3c19e500f3e94f805c427250e",
+    "../ankare-context-20261120/original/rea_tasks.py": "afe6b6e496bbb3f89eeb4ab91633becc3cc38f31a7ed62a293c732624d9c673c",
+    "../ankare-context-20261120/original/rea_role_policy.py": "112fa7a572d2dd1f6c61999e0e29177f4eee4952eadd502c2ad4e3c71705f341",
+    "../ankare-context-20261120/original/rea_role_models.py": "7ddd9e8100b617d1fec8271bb6846105c86c1f99729fa07ebeb3d09b6b76ef91",
+    "../ankare-context-20261120/original/rea_lab_package_manager.py": "832a349901e34c52c4dd80daea6590ce1e899f952ee4060de3863a6a229b1c50",
+    "../ankare-context-20261120/original/rea_code_export.py": "9a404e0b4a563ac3050d023bd261fe679077a4fe8ff9287fb20f4a5b8f5cabe9",
+    "../ankare-context-20261120/original/rehkc_role_panel.py": "0105d9c9c98793f4fd154e2bbdfbeb9828692fc8a48796471fe203dad8b71c24",
+    "../ankare-context-20261120/original/rea_lab_capture.py": "e800666ed6307322ae34a0aa94075255efd3168cc416612832196670bc872293",
+    "../ankare-context-20261120/original/rea_lab_tshark.py": "d82d8790c7f424b714269ab7e2d7436639ea857816b772aa8c44f69b11fe93d7",
+    "../ankare-context-20261120/original/rea_lab_protocol.py": "b1abb6bcb51aa72b2666fbe501519cf03f1323417bce4feebb4e8f0ddf731772",
+    "../ankare-context-20261120/original/rea_pcap.py": "1b77735c5033786d3c0f2c59b6d9cf580053d46f333d5bbd4e5727ba948b87c7",
+    "../ankare-context-20261120/original/rea_orchestration.py": "a790255d8607321da3bdf4f0e933d1a999ad6c71091c536c35f7184db11f0150",
+    "../ankare-context-20261120/original/rehkc_boot.py": "6d2b252aa537ce5c6757e6488d6fab960c382591347d9154612229b6bebb2427",
+    "../ankare-context-20261120/original/rehkc_tool_ui.py": "bfed6bfdd7ac4987537001caa53f09f757c6ef3758a6322845fe17560acf25f2",
+    "../ankare-context-20261120/original/rea_lab_manage.py": "9370be31d4e1aadd477f974b90514aa4f8da489813bf71324279eed82cc1c92c",
+    "../ankare-context-20261120/original/rea_model_control.py": "0191e11764c63bf4ebb3881e5d680f89cba91e33cb4af3225ceb59ec894ddf2e",
+    "../ankare-context-20261120/original/rea_model_evaluation.py": "db482f71283bd65de1f4d88a54975349204f911dbe58fbe1120a9ea51f0b9da6",
+    "../ankare-context-20261120/original/rea_debug_behavior.py": "5c716d57f488e2a87257866512f56885722c1919958bc60f3108f79fc571c275",
+    "../ankare-context-20261120/original/rea_cleanup_runtime.py": "5214ad8a49617e8510679fb45158d53c8906a20fed14ed88613855a4127af6a4",
+    "../ankare-context-20261120/original/rea_semantic_fixture.py": "2fd1be349b51ca3a5fd59e7ff00b546802e14f595294dda22e99bfaeb940ec85",
+    "../ankare-context-20261120/original/rea_lab_client.py": "42b9a9326269859caf3871549ed138635c79522a4acee704dca5450b33201ddb",
+    "../ankare-context-20261120/original/rea_decision_routing.py": "e75b2c7e76ca5934c1afa730beeec37e269564c23655cf9661a1689ff281178a"
+  },
+  "production_admission": "blocked",
+  "normal_responses_changed": false,
+  "gui_changed": false,
+  "commit": false,
+  "push": false,
+  "native_dispatch_scope": "No new live engine/lab dispatch; regression may use owned local compiler/objdump verifier fixtures"
+}

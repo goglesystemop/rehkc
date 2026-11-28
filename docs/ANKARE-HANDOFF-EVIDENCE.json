@@ -1,0 +1,2052 @@
+{
+  "schema": "ankare.handoff-acceptance-evidence/1",
+  "run_id": "02991e9389e8426c9cc852bc59317590",
+  "target_sha256": "69053581fb5a514424c27162dcfb5556a747595453642e1a990edd8c122512b4",
+  "source_sha256": "e7523b3b6218f9643b9873e08ded78871915367526ababfca31567e55aa4769f",
+  "config_sha256": "bd253f9670d80becbf11e5e4a9a286024f4155eb1c74673f3ca59d4a2582b57b",
+  "historical_files_checked": 21,
+  "historical_all_unchanged": true,
+  "full_source_and_fixtures_unchanged": true,
+  "stages": [
+    {
+      "role": "planner",
+      "decision_ref": 6,
+      "assessment": "insufficient",
+      "request_id": "chatcmpl-w10osz5g16g365l88blowt",
+      "usage": {
+        "prompt_tokens": 970,
+        "completion_tokens": 399,
+        "total_tokens": 1369,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "finish_reason": "stop",
+      "elapsed": 10.803,
+      "serialized_input_bytes": 5342,
+      "input_limit": 14848,
+      "selected_refs": [
+        2,
+        1
+      ],
+      "required_refs": [
+        2
+      ],
+      "actual_top_refs": [
+        2
+      ],
+      "claims": [],
+      "hypotheses": [
+        "quote_total(-2) will result in a negative or zero value depending on how normalize_units and base_charge handle negative inputs.",
+        "quote_total(6) will involve a sum of base_charge, discount_charge, and delivery_charge, potentially modified by loop_charge.",
+        "quote_total(12) will follow the same logic as quote_total(6) but with a higher base input, potentially triggering different loop_charge iterations."
+      ],
+      "rationale": "The plan executes one ghidra_decompile action for each of the six observation_procedures defined in the task_contract to analyze the logic for quote_total calculations.",
+      "manifest_sha256": "bfa32705c0d69bf6b39f4fd6002a065af86527f1f98bc337c831e4e1f774f376",
+      "serialized_input_sha256": "ca52e56831c17d528f6fac5893717cc5e795b87bab8befad45be34ca0c2a4199",
+      "phase_handoff_sha256": "a15c9566193de3f493d8f4e01ed8f05667552aafb569e6b96b880579cf08844f",
+      "handoff": {
+        "analytical_evidence": [],
+        "audit_refs": [],
+        "causal_handoff": {
+          "evidence_ref": 2,
+          "from_role": "operator",
+          "purpose": "delegation/provenance, not numeric proof"
+        },
+        "relationships_scope": "Recognized enrolled calls in Ghidra pseudocode only; null producer means unresolved origin; no binary graph proof",
+        "role": "planner",
+        "schema": "rea.phase-handoff/1",
+        "validation_refs": []
+      },
+      "receipt_views": [],
+      "schema_and_citation_admission_passed": true
+    },
+    {
+      "role": "analyst",
+      "decision_ref": 49,
+      "assessment": "sufficient",
+      "request_id": "chatcmpl-uqwatjfms4n1g69ti67tcai",
+      "usage": {
+        "prompt_tokens": 4025,
+        "completion_tokens": 551,
+        "total_tokens": 4576,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "finish_reason": "stop",
+      "elapsed": 19.156,
+      "serialized_input_bytes": 14813,
+      "input_limit": 14848,
+      "selected_refs": [
+        3,
+        2,
+        1,
+        41,
+        35,
+        29,
+        23,
+        17,
+        11,
+        6,
+        7,
+        5,
+        4,
+        43
+      ],
+      "required_refs": [
+        11,
+        17,
+        23,
+        29,
+        35,
+        41,
+        6
+      ],
+      "actual_top_refs": [
+        11,
+        17,
+        23,
+        29,
+        35,
+        41,
+        6
+      ],
+      "claims": [
+        {
+          "abi": "sysv_amd64_int32_1arg",
+          "arguments": [
+            12
+          ],
+          "evidence_refs": [
+            11,
+            17,
+            23,
+            29,
+            35,
+            41
+          ],
+          "expected_return": 114,
+          "kind": "function_return",
+          "procedure": "quote_total"
+        },
+        {
+          "abi": "sysv_amd64_int32_1arg",
+          "arguments": [
+            6
+          ],
+          "evidence_refs": [
+            11,
+            17,
+            23,
+            29,
+            35,
+            41
+          ],
+          "expected_return": 54,
+          "kind": "function_return",
+          "procedure": "quote_total"
+        },
+        {
+          "abi": "sysv_amd64_int32_1arg",
+          "arguments": [
+            -2
+          ],
+          "evidence_refs": [
+            11,
+            17,
+            23,
+            29,
+            35,
+            41
+          ],
+          "expected_return": 30,
+          "kind": "function_return",
+          "procedure": "quote_total"
+        }
+      ],
+      "hypotheses": [
+        "quote_total(-2) results in 30 because normalize_units clamps -2 to 0, and the sum of charges for 0 is calculated.",
+        "quote_total(6) results in 54 because normalize_units keeps 6, and the sum of charges for 6 is calculated.",
+        "quote_total(12) results in 114 because normalize_units keeps 12, and the sum of charges for 12 is calculated."
+      ],
+      "rationale": "The analysis combines six decompiled functions to calculate quote_total. Logic involves unit normalization (clamping), base/discount/delivery/loop charges, and a final summation formula.",
+      "manifest_sha256": "c308f6e23f43eaaf84ccaf1901492156a1610325d98275013d0989fb1c6ae029",
+      "serialized_input_sha256": "700f0602b20c65623ef8f5ad6fbc94e32fff59e170e2b2c08a4c463a6c8eb8c3",
+      "phase_handoff_sha256": "1f525db58448d36625d2d54fa8ebc4916b43271adcb080ba67dacb66c8310577",
+      "handoff": {
+        "analytical_evidence": [
+          {
+            "calls": [],
+            "evidence_ref": 11,
+            "procedure": "normalize_units",
+            "received_from": [
+              {
+                "argument_producer_refs": [
+                  null
+                ],
+                "arguments": [
+                  "param_1"
+                ],
+                "caller_ref": 41,
+                "result_binding": "uVar1"
+              }
+            ]
+          },
+          {
+            "calls": [],
+            "evidence_ref": 17,
+            "procedure": "base_charge",
+            "received_from": [
+              {
+                "argument_producer_refs": [
+                  11
+                ],
+                "arguments": [
+                  "uVar1"
+                ],
+                "caller_ref": 41,
+                "result_binding": "iVar2"
+              }
+            ]
+          },
+          {
+            "calls": [],
+            "evidence_ref": 23,
+            "procedure": "discount_charge",
+            "received_from": [
+              {
+                "argument_producer_refs": [
+                  11
+                ],
+                "arguments": [
+                  "uVar1"
+                ],
+                "caller_ref": 41,
+                "result_binding": "iVar3"
+              }
+            ]
+          },
+          {
+            "calls": [],
+            "evidence_ref": 29,
+            "procedure": "delivery_charge",
+            "received_from": [
+              {
+                "argument_producer_refs": [
+                  11
+                ],
+                "arguments": [
+                  "uVar1"
+                ],
+                "caller_ref": 41,
+                "result_binding": "iVar4"
+              }
+            ]
+          },
+          {
+            "calls": [],
+            "evidence_ref": 35,
+            "procedure": "loop_charge",
+            "received_from": [
+              {
+                "argument_producer_refs": [
+                  11
+                ],
+                "arguments": [
+                  "uVar1"
+                ],
+                "caller_ref": 41,
+                "result_binding": "iVar5"
+              }
+            ]
+          },
+          {
+            "calls": [
+              {
+                "argument_producer_refs": [
+                  null
+                ],
+                "arguments": [
+                  "param_1"
+                ],
+                "callee_ref": 11,
+                "result_binding": "uVar1"
+              },
+              {
+                "argument_producer_refs": [
+                  11
+                ],
+                "arguments": [
+                  "uVar1"
+                ],
+                "callee_ref": 17,
+                "result_binding": "iVar2"
+              },
+              {
+                "argument_producer_refs": [
+                  11
+                ],
+                "arguments": [
+                  "uVar1"
+                ],
+                "callee_ref": 23,
+                "result_binding": "iVar3"
+              },
+              {
+                "argument_producer_refs": [
+                  11
+                ],
+                "arguments": [
+                  "uVar1"
+                ],
+                "callee_ref": 29,
+                "result_binding": "iVar4"
+              },
+              {
+                "argument_producer_refs": [
+                  11
+                ],
+                "arguments": [
+                  "uVar1"
+                ],
+                "callee_ref": 35,
+                "result_binding": "iVar5"
+              }
+            ],
+            "evidence_ref": 41,
+            "procedure": "quote_total",
+            "received_from": [],
+            "return_expressions": [
+              "iVar5 + (iVar2 - iVar3) + iVar4"
+            ]
+          }
+        ],
+        "audit_refs": [],
+        "causal_handoff": {
+          "evidence_ref": 6,
+          "from_role": "planner",
+          "purpose": "delegation/provenance, not numeric proof"
+        },
+        "relationships_scope": "Recognized enrolled calls in Ghidra pseudocode only; null producer means unresolved origin; no binary graph proof",
+        "role": "analyst",
+        "schema": "rea.phase-handoff/1",
+        "validation_refs": []
+      },
+      "receipt_views": [
+        {
+          "id": 4,
+          "compacted": true,
+          "source_ref": {
+            "evidence_ref": 6,
+            "source_sha256": "9a0d0d0ec5b71d76f7e38a0aa39a1d753ef229e13394df88b048abcfc46d9246",
+            "path": "payload.decision",
+            "value_sha256": "c381d53af17b9cf60e1522d22cff72a9cd31018eb5d53d5471327d3f320b4bd6",
+            "claim_status": "unverified_model_assertions"
+          },
+          "full_bytes": 2552,
+          "view_bytes": 1693
+        }
+      ],
+      "schema_and_citation_admission_passed": true
+    },
+    {
+      "role": "analyst-review",
+      "decision_ref": 74,
+      "assessment": "sufficient",
+      "request_id": "chatcmpl-hgm3eb61w2m4hphutcvwka",
+      "usage": {
+        "prompt_tokens": 3868,
+        "completion_tokens": 312,
+        "total_tokens": 4180,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "finish_reason": "stop",
+      "elapsed": 12.528,
+      "serialized_input_bytes": 14826,
+      "input_limit": 14848,
+      "selected_refs": [
+        67,
+        65,
+        63,
+        49,
+        46,
+        3,
+        2,
+        1,
+        41,
+        35,
+        29,
+        23,
+        17,
+        11,
+        6,
+        68,
+        66,
+        64,
+        50,
+        48,
+        42
+      ],
+      "required_refs": [
+        11,
+        17,
+        23,
+        29,
+        35,
+        41,
+        49,
+        63,
+        65,
+        67
+      ],
+      "actual_top_refs": [
+        11,
+        17,
+        23,
+        29,
+        35,
+        41,
+        49,
+        63,
+        65,
+        67
+      ],
+      "claims": [],
+      "hypotheses": [
+        "quote_total(-2) results in 45 because normalize_units(-2) is 0, and the sum of charges for 0 is 45.",
+        "quote_total(6) results in 93 because normalize_units(6) is 6, and the sum of charges for 6 is 93.",
+        "quote_total(12) results in 129 because normalize_units(12) is 12, and the sum of charges for 12 is 129."
+      ],
+      "rationale": "The analyst's initial calculations for quote_total(-2), quote_total(6), and quote_total(12) are refuted by independent byte verdicts. The logic follows: normalize_units(x) clamps x to [0, 20]. quote_total(x) = loop_charge(u) + (base_charge(u) - discount_charge(u)) + delivery_charge(u).",
+      "manifest_sha256": "eab6b101b75e5055dadd02b04398c4fc91691fcf05222d84efa4627f164bac89",
+      "serialized_input_sha256": "46774665699f623463bae55a8656cb4ebe8e8997e2daef8bbfc3c0907fc5e5f5",
+      "phase_handoff_sha256": "962151e1587dec4608d0bd7cd547da7aa54c6e0d0dbf320002f0b9a8f4004bba",
+      "handoff": {
+        "analytical_evidence": [
+          {
+            "evidence_ref": 11,
+            "procedure": "normalize_units"
+          },
+          {
+            "evidence_ref": 17,
+            "procedure": "base_charge"
+          },
+          {
+            "evidence_ref": 23,
+            "procedure": "discount_charge"
+          },
+          {
+            "evidence_ref": 29,
+            "procedure": "delivery_charge"
+          },
+          {
+            "evidence_ref": 35,
+            "procedure": "loop_charge"
+          },
+          {
+            "evidence_ref": 41,
+            "procedure": "quote_total"
+          }
+        ],
+        "audit_refs": [],
+        "causal_handoff": {
+          "evidence_ref": 49,
+          "from_role": "analyst",
+          "purpose": "delegation/provenance, not numeric proof"
+        },
+        "relationships_scope": "Recognized enrolled calls in Ghidra pseudocode only; null producer means unresolved origin; no binary graph proof",
+        "role": "analyst-review",
+        "schema": "rea.phase-handoff/1",
+        "validation_refs": [
+          63,
+          65,
+          67
+        ]
+      },
+      "receipt_views": [],
+      "schema_and_citation_admission_passed": true
+    },
+    {
+      "role": "critic",
+      "decision_ref": 80,
+      "assessment": "sufficient",
+      "request_id": "chatcmpl-bzxalkuoh0bryzeg1qg6a",
+      "usage": {
+        "prompt_tokens": 3657,
+        "completion_tokens": 512,
+        "total_tokens": 4169,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "finish_reason": "stop",
+      "elapsed": 16.705,
+      "serialized_input_bytes": 14747,
+      "input_limit": 14848,
+      "selected_refs": [
+        67,
+        65,
+        63,
+        49,
+        71,
+        46,
+        3,
+        2,
+        1,
+        41,
+        35,
+        29,
+        23,
+        17,
+        11,
+        6,
+        74
+      ],
+      "required_refs": [
+        11,
+        17,
+        23,
+        29,
+        35,
+        41,
+        74,
+        63,
+        65,
+        67
+      ],
+      "actual_top_refs": [
+        11,
+        17,
+        23,
+        29,
+        35,
+        41,
+        63,
+        65,
+        67,
+        74
+      ],
+      "claims": [],
+      "hypotheses": [
+        "quote_total(-2) results in 45 because normalize_units(-2) is 0, and the sum of charges for 0 is 45.",
+        "quote_total(6) results in 81 because normalize_units(6) is 6, and the sum of charges for 6 is 81.",
+        "quote_total(12) results in 129 because normalize_units(12) is 12, and the sum of charges for 12 is 129."
+      ],
+      "rationale": "The analysis of quote_total(x) involves a sequence of operations: normalize_units(x) clamps the input to [0, 20]. Then, quote_total calculates: loop_charge(u) + (base_charge(u) - discount_charge(u)) + delivery_charge(u). \n\nFor x = -2: u = 0. base_charge(0) = 30. discount_charge(0) = 0. delivery_charge(0) = 12. loop_charge(0) = (0+0) + (1+0) + (2+0) = 3. Total = 3 + (30 - 0) + 12 = 45.\n\nFor x = 6: u = 6. base_charge(6) = 60. discount_charge(6) = 12. delivery_charge(6) = 12. loop_charge(6) = (0+6) + (1+6) + (2+6) = 21. Total = 21 + (60 - 12) + 12 = 81. (Wait, re-calculating: 21 + 48 + 12 = 81. \n",
+      "manifest_sha256": "f80d0a5b3ecb3cf6b2380770c26e5512b73a5b7697d5d49358a8eacd0d549075",
+      "serialized_input_sha256": "e9db5fcbb419bfdfc8efb225cdaa3faf49306fa7d25dcef3b88cf8ee1fa315f6",
+      "phase_handoff_sha256": "4e61247a0be3f7d9cbe58cc25782ed3fdbdcb6ef1361dbc7551060711ac5aa24",
+      "handoff": {
+        "analytical_evidence": [
+          {
+            "evidence_ref": 11,
+            "procedure": "normalize_units"
+          },
+          {
+            "evidence_ref": 17,
+            "procedure": "base_charge"
+          },
+          {
+            "evidence_ref": 23,
+            "procedure": "discount_charge"
+          },
+          {
+            "evidence_ref": 29,
+            "procedure": "delivery_charge"
+          },
+          {
+            "evidence_ref": 35,
+            "procedure": "loop_charge"
+          },
+          {
+            "evidence_ref": 41,
+            "procedure": "quote_total"
+          }
+        ],
+        "audit_refs": [],
+        "causal_handoff": {
+          "evidence_ref": 74,
+          "from_role": "analyst-review",
+          "purpose": "delegation/provenance, not numeric proof"
+        },
+        "relationships_scope": "Recognized enrolled calls in Ghidra pseudocode only; null producer means unresolved origin; no binary graph proof",
+        "role": "critic",
+        "schema": "rea.phase-handoff/1",
+        "validation_refs": [
+          63,
+          65,
+          67
+        ]
+      },
+      "receipt_views": [],
+      "schema_and_citation_admission_passed": true
+    }
+  ],
+  "usage_totals": {
+    "prompt_tokens": 12520,
+    "completion_tokens": 1774,
+    "total_tokens": 14294,
+    "reported_reasoning_tokens": 0
+  },
+  "verdicts": [
+    {
+      "evidence_ref": 63,
+      "source_decision": 49,
+      "argument": 12,
+      "model_return": 114,
+      "observed_return": 129,
+      "status": "refuted",
+      "method": "elf-objdump-bounded-direct-call/2",
+      "decoded_function_refs": [
+        52,
+        54,
+        56,
+        58,
+        60,
+        62
+      ],
+      "source_sha256": "8df531fe0538fbdc1a359ab48362c6be1b09c874386a57b160ed7e5879db18ea"
+    },
+    {
+      "evidence_ref": 65,
+      "source_decision": 49,
+      "argument": 6,
+      "model_return": 54,
+      "observed_return": 93,
+      "status": "refuted",
+      "method": "elf-objdump-bounded-direct-call/2",
+      "decoded_function_refs": [
+        52,
+        54,
+        56,
+        58,
+        60,
+        62
+      ],
+      "source_sha256": "f37b43194d8938ce442dcb30e5618ca958acd1be864e012ca878a49fee3b1034"
+    },
+    {
+      "evidence_ref": 67,
+      "source_decision": 49,
+      "argument": -2,
+      "model_return": 30,
+      "observed_return": 45,
+      "status": "refuted",
+      "method": "elf-objdump-bounded-direct-call/2",
+      "decoded_function_refs": [
+        52,
+        54,
+        56,
+        58,
+        60,
+        62
+      ],
+      "source_sha256": "d284470034b4a925b179adc76af0b6126a3984e8391af673fb2339e7cb6926cf"
+    }
+  ],
+  "workflow_completed": true,
+  "status": "partial",
+  "finite_task_satisfied": false,
+  "goal_verified": false,
+  "critic_assessment": "sufficient",
+  "narrative": {
+    "schema": "rea.narrative/1",
+    "text": "quote_total(-2): sınırlı bağımsız statik sonuç 45. Kanıt: #67.\nÇürütülen model değerleri: 30.\nquote_total(6): sınırlı bağımsız statik sonuç 93. Kanıt: #65.\nÇürütülen model değerleri: 54.\nquote_total(12): sınırlı bağımsız statik sonuç 129. Kanıt: #63.\nÇürütülen model değerleri: 114.\nKapsam: beyan edilen ABI ve tekil girdiler; genel eşdeğerlik veya serbest metin doğrulaması değildir.",
+    "facts": [
+      {
+        "abi": "sysv_amd64_int32_1arg",
+        "entry_address": "0x4011bd",
+        "arguments": [
+          -2
+        ],
+        "procedures": [
+          "quote_total"
+        ],
+        "proof_ids": [
+          67
+        ],
+        "refuted_values": [
+          30
+        ],
+        "value": 45,
+        "identity": [
+          "53ac58cf9784f31057aeea23675eeed18aaf8fcdeedb823443708b9cac58ec04",
+          "204cde35b326790687e09e2d5dc6cb1f304455fce9277f98fd912cb2108f84a0"
+        ]
+      },
+      {
+        "abi": "sysv_amd64_int32_1arg",
+        "entry_address": "0x4011bd",
+        "arguments": [
+          6
+        ],
+        "procedures": [
+          "quote_total"
+        ],
+        "proof_ids": [
+          65
+        ],
+        "refuted_values": [
+          54
+        ],
+        "value": 93,
+        "identity": [
+          "53ac58cf9784f31057aeea23675eeed18aaf8fcdeedb823443708b9cac58ec04",
+          "204cde35b326790687e09e2d5dc6cb1f304455fce9277f98fd912cb2108f84a0"
+        ]
+      },
+      {
+        "abi": "sysv_amd64_int32_1arg",
+        "entry_address": "0x4011bd",
+        "arguments": [
+          12
+        ],
+        "procedures": [
+          "quote_total"
+        ],
+        "proof_ids": [
+          63
+        ],
+        "refuted_values": [
+          114
+        ],
+        "value": 129,
+        "identity": [
+          "53ac58cf9784f31057aeea23675eeed18aaf8fcdeedb823443708b9cac58ec04",
+          "204cde35b326790687e09e2d5dc6cb1f304455fce9277f98fd912cb2108f84a0"
+        ]
+      }
+    ],
+    "verifier_conflicts": [],
+    "audit_refs": [
+      69,
+      70,
+      76,
+      82
+    ],
+    "issue_refs": [],
+    "raw_model_notes_verified": false,
+    "approved_text_origin": "deterministic evidence-only templates",
+    "escalation": {
+      "needed": false,
+      "reason": null,
+      "current_model": {
+        "provider": "role-assigned",
+        "model": "role-assigned",
+        "assignments": {
+          "analyst": {
+            "group": "analyst",
+            "model": {
+              "provider": "lmstudio",
+              "model": "gemma4-12b",
+              "origin": "http://127.0.0.1:1234",
+              "transport": "/v1/chat/completions",
+              "authentication": "local_no_credentials",
+              "reasoning_requested": "off",
+              "output_token_limit": 1024,
+              "input_context_budget": 16384,
+              "decision_binding": {
+                "schema": "rea.decision-binding/2",
+                "transport": "/v1/chat/completions",
+                "capability_sha256": "6cfa3034ad2fcfad84dacddb91dc4f7a22ca6ce79b21fb535fa4ca19bc4c3b33",
+                "reasoning": {
+                  "mode": "legacy",
+                  "value": null
+                }
+              }
+            }
+          },
+          "analyst-review": {
+            "group": "analyst-review",
+            "model": {
+              "provider": "lmstudio",
+              "model": "gemma4-12b",
+              "origin": "http://127.0.0.1:1234",
+              "transport": "/v1/chat/completions",
+              "authentication": "local_no_credentials",
+              "reasoning_requested": "off",
+              "output_token_limit": 1024,
+              "input_context_budget": 16384,
+              "decision_binding": {
+                "schema": "rea.decision-binding/2",
+                "transport": "/v1/chat/completions",
+                "capability_sha256": "6cfa3034ad2fcfad84dacddb91dc4f7a22ca6ce79b21fb535fa4ca19bc4c3b33",
+                "reasoning": {
+                  "mode": "legacy",
+                  "value": null
+                }
+              }
+            }
+          },
+          "critic": {
+            "group": "critic",
+            "model": {
+              "provider": "lmstudio",
+              "model": "gemma4-12b",
+              "origin": "http://127.0.0.1:1234",
+              "transport": "/v1/chat/completions",
+              "authentication": "local_no_credentials",
+              "reasoning_requested": "off",
+              "output_token_limit": 1024,
+              "input_context_budget": 16384,
+              "decision_binding": {
+                "schema": "rea.decision-binding/2",
+                "transport": "/v1/chat/completions",
+                "capability_sha256": "6cfa3034ad2fcfad84dacddb91dc4f7a22ca6ce79b21fb535fa4ca19bc4c3b33",
+                "reasoning": {
+                  "mode": "legacy",
+                  "value": null
+                }
+              }
+            }
+          },
+          "critic-final": {
+            "group": "critic-final",
+            "model": {
+              "provider": "lmstudio",
+              "model": "gemma4-12b",
+              "origin": "http://127.0.0.1:1234",
+              "transport": "/v1/chat/completions",
+              "authentication": "local_no_credentials",
+              "reasoning_requested": "off",
+              "output_token_limit": 1024,
+              "input_context_budget": 16384,
+              "decision_binding": {
+                "schema": "rea.decision-binding/2",
+                "transport": "/v1/chat/completions",
+                "capability_sha256": "6cfa3034ad2fcfad84dacddb91dc4f7a22ca6ce79b21fb535fa4ca19bc4c3b33",
+                "reasoning": {
+                  "mode": "legacy",
+                  "value": null
+                }
+              }
+            }
+          },
+          "planner": {
+            "group": "planner",
+            "model": {
+              "provider": "lmstudio",
+              "model": "gemma4-12b",
+              "origin": "http://127.0.0.1:1234",
+              "transport": "/v1/chat/completions",
+              "authentication": "local_no_credentials",
+              "reasoning_requested": "off",
+              "output_token_limit": 1024,
+              "input_context_budget": 16384,
+              "decision_binding": {
+                "schema": "rea.decision-binding/2",
+                "transport": "/v1/chat/completions",
+                "capability_sha256": "6cfa3034ad2fcfad84dacddb91dc4f7a22ca6ce79b21fb535fa4ca19bc4c3b33",
+                "reasoning": {
+                  "mode": "legacy",
+                  "value": null
+                }
+              }
+            }
+          },
+          "semantic": {
+            "group": "semantic",
+            "model": {
+              "provider": "lmstudio",
+              "model": "gemma4-12b",
+              "origin": "http://127.0.0.1:1234",
+              "transport": "/v1/chat/completions",
+              "authentication": "local_no_credentials",
+              "reasoning_requested": "off",
+              "output_token_limit": 1024,
+              "input_context_budget": 16384,
+              "decision_binding": {
+                "schema": "rea.decision-binding/2",
+                "transport": "/v1/chat/completions",
+                "capability_sha256": "6cfa3034ad2fcfad84dacddb91dc4f7a22ca6ce79b21fb535fa4ca19bc4c3b33",
+                "reasoning": {
+                  "mode": "legacy",
+                  "value": null
+                }
+              }
+            }
+          }
+        },
+        "limits": {
+          "planner": 1,
+          "analyst": 1,
+          "analyst-review": 1,
+          "critic": 1,
+          "semantic": 1,
+          "critic-final": 1
+        }
+      },
+      "executed": false,
+      "policy": "Use another explicitly configured local model or consented cloud transport in a versioned/new run; never reinterpret OAuth as an API key or change a pinned run identity.",
+      "model_independent": true
+    },
+    "evidence_ref": 83
+  },
+  "stored_usage_note": "Reasoning is a provider-reported subset, not added to output. Reported zero is not independent Thinking-off proof.",
+  "budgets": {
+    "model_calls": 4,
+    "tokens": 139264,
+    "active_ms": 3600000,
+    "attempts": 64
+  },
+  "consumed": {
+    "active_ms": 1800000,
+    "attempts": 23,
+    "cost_micros": 0,
+    "model_calls": 4,
+    "tokens": 139264
+  },
+  "model_http_post_count": 4,
+  "native_dispatch_count": 6,
+  "unique_decoder_dispatch_count": 6,
+  "cloud": 0,
+  "target_execution": 0,
+  "immutable_snapshot": {
+    "run": "02991e9389e8426c9cc852bc59317590",
+    "target": "69053581fb5a514424c27162dcfb5556a747595453642e1a990edd8c122512b4",
+    "config": "bd253f9670d80becbf11e5e4a9a286024f4155eb1c74673f3ca59d4a2582b57b",
+    "state": "completed",
+    "consumed": {
+      "active_ms": 1800000,
+      "attempts": 23,
+      "cost_micros": 0,
+      "model_calls": 4,
+      "tokens": 139264
+    },
+    "tables": {
+      "evidence": {
+        "count": 83,
+        "sha256": "09fed9f8e7601a7ac1a77743c20c6d3bf1cb909f854e7cb6617c5bda3e9f96d7"
+      },
+      "durable_tasks": {
+        "count": 23,
+        "sha256": "f9aa314f5f66a308afb5a17fccf4854db7c60dd3dcf9612e89a732569054b153"
+      },
+      "durable_attempts": {
+        "count": 23,
+        "sha256": "203035204a557b105319b84e244a91cb211879ccb0ba5dc151b1379ec02b9b59"
+      },
+      "durable_checkpoints": {
+        "count": 45,
+        "sha256": "2bf164f73feef9dd066ec4c65055ea7bbf8b20e09edf45e944d9342556893749"
+      },
+      "durable_imports": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      }
+    }
+  },
+  "checkpoints": {
+    "decision-response/decision/analyst-review/0/context-request-0": "b0fe4d5065a14a453592b44ed569081648bf50d51c87110a0da04203b5a65291",
+    "decision-response/decision/analyst-review/0/input": "3024e4c3dd77eb9ca3b06cef031f6f4680a3c6dd601390e60eb5bad082d26c58",
+    "decision-response/decision/analyst-review/0/issued-initial-1": "227c4323d35ace4f149b87c27491d7699151136b16194f6c1809fc23b3efaf5a",
+    "decision-response/decision/analyst-review/0/outcome-0": "effa0b6ac2bfb336dde752a6a3fc3fe25a505df7a7528decb7c0714fff94841b",
+    "decision-response/decision/analyst/0/context-request-0": "3b19132f0f3e67734b748515d21f863c32a663e436a3b869f61bb085bf4df8a0",
+    "decision-response/decision/analyst/0/input": "1c0ea7d3aaeeaf3181db9abe4f5a5cc4cb509c60300334759bff89ad0ce6cc71",
+    "decision-response/decision/analyst/0/issued-initial-1": "b0dea9c3e26726153058084e47bd95872b0ed20fb2b7a453ae6e11e96bc7a496",
+    "decision-response/decision/analyst/0/outcome-0": "8806afa7bf6d8c238af3893e819b8b7060662ea48b5d0135065740ef037f1bb7",
+    "decision-response/decision/critic/0/context-request-0": "c00543a3e8cbb411220e0911e09829a14040a1d32e4dde70c0bc743ea97f671a",
+    "decision-response/decision/critic/0/input": "8a4231898d485626ee9af1a35fa1d97df8aa7bdcd593871f2e7558d6add50a1b",
+    "decision-response/decision/critic/0/issued-initial-1": "7384def8f04ada2785c735143796d20b0476f20cf140cae42a260856659a114c",
+    "decision-response/decision/critic/0/outcome-0": "2f32ae5cfe31c852a77439bccc2d5e3edd3817924c0353534817c9586aff16cf",
+    "decision-response/decision/planner/0/context-request-0": "62d5206e875498113202c4d92b77f9d2d47ed9c068789d1aa5d3ee3e632fec67",
+    "decision-response/decision/planner/0/input": "da024de3a0358be022155df1e29496134f30b8cb57cbe0886722961431fccf50",
+    "decision-response/decision/planner/0/issued-initial-1": "5e78ef9fd45928b5c8e4a55f0a79be30d5406709a46f2afaec3a23082911c15d",
+    "decision-response/decision/planner/0/outcome-0": "53315c7f0de689e0aac16887eb7f8f95c93bb6e67deef783eb32161b4065baa7",
+    "direct-claim-verdict/39eb2dc75788733a4ec07e831e01ee85193811e7f89a09740af2f2e46810465c": "1e8d3d3d6d82c9e8caf719100e5198aa3f7b231dcf7bc7479c1c91016c82dcc9",
+    "direct-claim-verdict/a365000e62e51646502b68b5aed2b79b7fd93a4a90d811e7a3acdd6652596d42": "46587c7ce5c063ed36d837dc397a1015c3483e5d9f2eedb1df2dc11d508a8e42",
+    "direct-claim-verdict/ea51445822371429944b6ea7b48467ad7ae8902da3c3b0ba3206ff6ffb5ff171": "fac3d50f634095c58899a06f978555199386d3f9db173049a968ad3986234dd3",
+    "multistage-final": "37155484efd02c325650796b8d18fb3b817a76169cbb32ef51c8fa0441a5e6b4",
+    "multistage-phase/analyst-review/handoff": "2680335af5d22bae280ca34abdaee061c56baccb4330ea7134d9d5401836e966",
+    "multistage-phase/analyst-review/required": "36c038fd989fb6c1a65795b6c7bad415453df1b5b13e314020625569b775cf54",
+    "multistage-phase/analyst/handoff": "327aff8cbbaa5a66362b3f2324a87f1f2cd7cf551e6d1a77115cf7fe7cc3449d",
+    "multistage-phase/analyst/required": "7281040793d764d50c81a22932eae54ccaeb71d1fccb61afc6ef54628b18c1f0",
+    "multistage-phase/critic/handoff": "f0952b5cc5bb720f529a70452cb4e7ae27adb39e65206a06f81449e0dc2069de",
+    "multistage-phase/critic/required": "005432d87b6647f171ff4da6e40406598fd00c0baf2c7e9e75fcff20ecad8d48",
+    "multistage-phase/planner/handoff": "3ce2e3be7fb9c9571b99fb621a061ee08526bd5ed40c3f8e6e53848c23d1913d",
+    "multistage-request": "53b6ea2decc4b5fda74ab40eac598db7e65cf3349e16fe2a90008f94832749e1",
+    "narrative-audit/49/8fea34dfba1bc118461e1bee0457cf26df02c8dd70604dd61abe9d39dd7bed66": "c14ec11bce093c68aeaa66105b54d7815a54cb4117911ce03cb3741c9b9d2a29",
+    "narrative-audit/6/8fea34dfba1bc118461e1bee0457cf26df02c8dd70604dd61abe9d39dd7bed66": "32743ddb93cb1e05127499529283743561d6e7002cfb05e3e89c1841ce01ad8d",
+    "narrative-audit/74/8fea34dfba1bc118461e1bee0457cf26df02c8dd70604dd61abe9d39dd7bed66": "070a5b8e92a8de6c9e5a4a02863d1aad0fb73d7f51df258c4af3eed74a418f4e",
+    "narrative-audit/80/8fea34dfba1bc118461e1bee0457cf26df02c8dd70604dd61abe9d39dd7bed66": "f500ce8c8565f3ea5498bdb51302d45b9f9aadcdba165527396454d8ac249eae",
+    "narrative-report/8d3ee88c7bd739c4bb05a6b9219f6d67be951e9f49a1b587dca6e864a91a2313": "c14b41a787fce4848d4458599622660245807b06016c83a07281483c3027e270",
+    "native-dispatch-admission/32207aab00eaf97ee53db9e21e1b878d9ab9058e1e44e81179049744a043b5f5": "41cf2b07b889ee8c6496e383da13787898b5f6986ce0b55b28e3d08bbe56093b",
+    "native-dispatch-admission/3aaa0696ea7ef814f622530bd03b05d23ff2934a636169e1765df8405879956d": "5a48514848cade99952b1bafd109213db1c32ee5b650ed86eab749520a317467",
+    "native-dispatch-admission/aae530e57521f9c742d3588f90eb0ed248d7c7dfd422bc2fada174b4e29dd31a": "ca448fb93b38bd7920fad27591530fa58b0098fc0c812b831ca4525772153824",
+    "native-dispatch-admission/c5312b3a8bc8b4ccd286916ae69f224ca611dd3901210981c007e60879dc0cd2": "790e42c78ba80209218f5a5ba8f3a68617b9c54e650b255a3af60eadbe4d1255",
+    "native-dispatch-admission/e69b483d2b40ca4dce132e4d8f033e11faeba39d74c909a22df22b54803d8f32": "9d0169973e5abdf974845c0ed638edd10bdad5724340901b47c21d5882f0293f",
+    "native-dispatch-admission/e96d01818c889223751dcc670da478b05e3caac41b2db762c2c658144398771f": "3d9571d46fd4fd63684e827d7280737db6c3f59f0b8b144ae0ffa6095746a83d",
+    "role-model-admission/0d04368c088860bdd4ede593a987b6903705f470cd7edc2362e3a9adb03a56eb": "240d9a3ea2153cfbf4bbd7be976751ac5c5f8cb9e76dba6d402a273a6c44ede3",
+    "role-model-admission/203d949996f640d0e8480ed65214705c0b0348afccd7ea74deca5285ef19ca5c": "e02b57a6361fef56efbc8e0cd8e0f67f845c39b88da2f83303e5bdc3c14b1296",
+    "role-model-admission/554585fd34fb11da601c90872429c6b96d57db78ffa0fc627786be516b3d0179": "43314f1fce2ee3cd42427318b4bbaf41a83d0fccda7c24b5ed6d40050212941a",
+    "role-model-admission/e172d9f9f26141f9f08dcc8303b76bdfc0a755bd17750e8e4b5aabdd477e307d": "e656ae7fcc84030253f865f9155b80d4ba69e078056e071970226e99172219a9",
+    "scheduler": "f83cdfc5a742f0998d7223289d0ddb2e675ad2d435339ce193d54fe27da84dd8",
+    "task-contract": "a0512e729646455fcc772a64ae19a796b6883aae447f4fc86dbe89ed90c0954b"
+  },
+  "task_receipts": [
+    {
+      "id": "binary-decode/base_charge",
+      "state": "completed",
+      "attempts": 1,
+      "receipt": 54,
+      "spec_sha256": "03929ba65bcded5c8f399841c58d9ab884b543b638b0369a47b87d330b72f649"
+    },
+    {
+      "id": "binary-decode/delivery_charge",
+      "state": "completed",
+      "attempts": 1,
+      "receipt": 58,
+      "spec_sha256": "ec2502dace8edc3de79f67f7d76db13ae643fe56ac530df26d829a0076dd8529"
+    },
+    {
+      "id": "binary-decode/discount_charge",
+      "state": "completed",
+      "attempts": 1,
+      "receipt": 56,
+      "spec_sha256": "63b9b9f2f48ec3be024522f4884ae2bbebc951d45fc684c1d469fc98ed009b6a"
+    },
+    {
+      "id": "binary-decode/loop_charge",
+      "state": "completed",
+      "attempts": 1,
+      "receipt": 60,
+      "spec_sha256": "0f0e2a0228db2b43ee90b7c445138da3ce16cae78c5bed9cf8c20df5eed37ff6"
+    },
+    {
+      "id": "binary-decode/normalize_units",
+      "state": "completed",
+      "attempts": 1,
+      "receipt": 52,
+      "spec_sha256": "746c72abeb8da57cb8678bf764a682170e0e574e82dcb4875269b590a27929a3"
+    },
+    {
+      "id": "binary-decode/quote_total",
+      "state": "completed",
+      "attempts": 1,
+      "receipt": 62,
+      "spec_sha256": "eafaa90e9c1f6b9eba42c9c305969deeafd4c8c65590bf7f6294f4cdcd055c90"
+    },
+    {
+      "id": "claim/49/0",
+      "state": "completed",
+      "attempts": 1,
+      "receipt": 64,
+      "spec_sha256": "b37be12e8810b6d2adc1ea136db09b847640ae4262bd54e7741a732da7ae71c8"
+    },
+    {
+      "id": "claim/49/1",
+      "state": "completed",
+      "attempts": 1,
+      "receipt": 66,
+      "spec_sha256": "44d799964d21c35fa61cdd32ea5162c93133ef3a3960ab35ae75477b4cd1ad58"
+    },
+    {
+      "id": "claim/49/2",
+      "state": "completed",
+      "attempts": 1,
+      "receipt": 68,
+      "spec_sha256": "b1ac0c1e5ccd23cbe029866498f925f3fa0d3a8de01f10d412583bf7ef1457ef"
+    },
+    {
+      "id": "decision/analyst-review/0",
+      "state": "completed",
+      "attempts": 1,
+      "receipt": 75,
+      "spec_sha256": "09182c3632dbf39cf9b0d6a2007f6e8f9442f49bd55b7cb6c0a75950c0526412"
+    },
+    {
+      "id": "decision/analyst/0",
+      "state": "completed",
+      "attempts": 1,
+      "receipt": 50,
+      "spec_sha256": "5bbdef8584807752a6d162fe8e4ff04682537943f09b8ddee3d979b6ffe60616"
+    },
+    {
+      "id": "decision/critic/0",
+      "state": "completed",
+      "attempts": 1,
+      "receipt": 81,
+      "spec_sha256": "40f8ecbad12ecd4eb0efef5f7d4dfc16d07cac073c002de0660e165bad805758"
+    },
+    {
+      "id": "decision/planner/0",
+      "state": "completed",
+      "attempts": 1,
+      "receipt": 7,
+      "spec_sha256": "9349757fcd8ac2694c552e03e07c0e80dd91094ed41779f228e0bd06bc57e716"
+    },
+    {
+      "id": "routing-call/0d04368c088860bdd4ede593a987b6903705f470cd7edc2362e3a9adb03a56eb",
+      "state": "completed",
+      "attempts": 1,
+      "receipt": 79,
+      "spec_sha256": "e320e97d33aeb69906b40940af2bff1b8a990111d472aeaa3d6a036ee6cf1cd8"
+    },
+    {
+      "id": "routing-call/203d949996f640d0e8480ed65214705c0b0348afccd7ea74deca5285ef19ca5c",
+      "state": "completed",
+      "attempts": 1,
+      "receipt": 48,
+      "spec_sha256": "29eddd2872dec6aef1aa49ac0cc6fff8c44ba00bd4ce7e343e37caa14b0f161c"
+    },
+    {
+      "id": "routing-call/554585fd34fb11da601c90872429c6b96d57db78ffa0fc627786be516b3d0179",
+      "state": "completed",
+      "attempts": 1,
+      "receipt": 5,
+      "spec_sha256": "f8b645261db9bc7d60f6619e8057ca2cde8d3ecd8a78e3ba7891f1745bd9ebdd"
+    },
+    {
+      "id": "routing-call/e172d9f9f26141f9f08dcc8303b76bdfc0a755bd17750e8e4b5aabdd477e307d",
+      "state": "completed",
+      "attempts": 1,
+      "receipt": 73,
+      "spec_sha256": "2c627458b5510750bceaecade941d883098752802b47fb6e2a2d105cb7971dc1"
+    },
+    {
+      "id": "stage-000/analysis-tool-0",
+      "state": "completed",
+      "attempts": 1,
+      "receipt": 13,
+      "spec_sha256": "d5c1972a19124c9728f358cae41a18027189c88a4fc1b886d153f035a0512cb7"
+    },
+    {
+      "id": "stage-000/analysis-tool-1",
+      "state": "completed",
+      "attempts": 1,
+      "receipt": 19,
+      "spec_sha256": "265ba513b814062134b03ee9f3561857418d7d5911e374ef488d9c6afbd55b77"
+    },
+    {
+      "id": "stage-000/analysis-tool-2",
+      "state": "completed",
+      "attempts": 1,
+      "receipt": 25,
+      "spec_sha256": "6b74bc97b90f564ebc183e499ec33c92e2e1c5a0effcaa57cbbe35dde0741c7b"
+    },
+    {
+      "id": "stage-000/analysis-tool-3",
+      "state": "completed",
+      "attempts": 1,
+      "receipt": 31,
+      "spec_sha256": "9006e9e084b6fea8ae13b2dfa16c524c83659720b50c4e4cd3213c4db64413c1"
+    },
+    {
+      "id": "stage-000/analysis-tool-4",
+      "state": "completed",
+      "attempts": 1,
+      "receipt": 37,
+      "spec_sha256": "84ea7f28e607cc9818092dcb909ed3881290e07680d0d0c492cfaf5201b26db3"
+    },
+    {
+      "id": "stage-000/analysis-tool-5",
+      "state": "completed",
+      "attempts": 1,
+      "receipt": 43,
+      "spec_sha256": "a993edca44dddd3a34f8ffdf5e769d994b49861a620ea62eb0e359fcb6d552f0"
+    }
+  ],
+  "replay": [
+    {
+      "file": "replay-1.json",
+      "completed_offline": "completed_offline",
+      "snapshot_identical": true,
+      "result_identical": true
+    },
+    {
+      "file": "replay-2.json",
+      "completed_offline": "completed_offline",
+      "snapshot_identical": true,
+      "result_identical": true
+    }
+  ],
+  "cleanup": {
+    "confirmed": true,
+    "clients": [
+      {
+        "pid": 651534,
+        "exit": 0
+      },
+      {
+        "pid": 651534,
+        "exit": 0
+      },
+      {
+        "pid": 651534,
+        "exit": 0
+      },
+      {
+        "pid": 651534,
+        "exit": 0
+      },
+      {
+        "pid": 651534,
+        "exit": 0
+      },
+      {
+        "pid": 651534,
+        "exit": 0
+      }
+    ]
+  },
+  "resources": {
+    "min_free_bytes": 21994807296,
+    "min_available_ram_bytes": 16813391872,
+    "max_sampled_isolated_bytes": 187225312,
+    "final_isolated_bytes": 187351898,
+    "observed_request_span_seconds": 59.920880067
+  },
+  "narrative_audits": [
+    {
+      "evidence_ref": 69,
+      "attribution_method": "rea.numeric-attribution/1",
+      "coverage": "Bounded EN/TR explicit numeric/calculation/tool-attribution and local stance patterns; incomplete. No findings is not proof.",
+      "findings": [],
+      "numeric_mentions": [],
+      "proof_basis": "8fea34dfba1bc118461e1bee0457cf26df02c8dd70604dd61abe9d39dd7bed66",
+      "raw_text_verified": false,
+      "schema": "rea.narrative/1",
+      "source_role": "planner",
+      "status": "unchecked_free_text",
+      "target_source": 6
+    },
+    {
+      "evidence_ref": 70,
+      "attribution_method": "rea.numeric-attribution/1",
+      "coverage": "Bounded EN/TR explicit numeric/calculation/tool-attribution and local stance patterns; incomplete. No findings is not proof.",
+      "findings": [],
+      "numeric_mentions": [],
+      "proof_basis": "8fea34dfba1bc118461e1bee0457cf26df02c8dd70604dd61abe9d39dd7bed66",
+      "raw_text_verified": false,
+      "schema": "rea.narrative/1",
+      "source_role": "analyst",
+      "status": "unchecked_free_text",
+      "target_source": 49
+    },
+    {
+      "evidence_ref": 76,
+      "attribution_method": "rea.numeric-attribution/1",
+      "coverage": "Bounded EN/TR explicit numeric/calculation/tool-attribution and local stance patterns; incomplete. No findings is not proof.",
+      "findings": [],
+      "numeric_mentions": [],
+      "proof_basis": "8fea34dfba1bc118461e1bee0457cf26df02c8dd70604dd61abe9d39dd7bed66",
+      "raw_text_verified": false,
+      "schema": "rea.narrative/1",
+      "source_role": "analyst-review",
+      "status": "unchecked_free_text",
+      "target_source": 74
+    },
+    {
+      "evidence_ref": 82,
+      "attribution_method": "rea.numeric-attribution/1",
+      "coverage": "Bounded EN/TR explicit numeric/calculation/tool-attribution and local stance patterns; incomplete. No findings is not proof.",
+      "findings": [],
+      "numeric_mentions": [],
+      "proof_basis": "8fea34dfba1bc118461e1bee0457cf26df02c8dd70604dd61abe9d39dd7bed66",
+      "raw_text_verified": false,
+      "schema": "rea.narrative/1",
+      "source_role": "critic",
+      "status": "unchecked_free_text",
+      "target_source": 80
+    }
+  ],
+  "report": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/rehkc/docs/ANKARE-HANDOFF.md",
+  "head": "4a328ed3abd1a49fd5c03f324f2c56db99127048",
+  "branch": "feat/local-orchestration-core",
+  "commits_created": 0,
+  "pushes": 0,
+  "regression": {
+    "suites": 94,
+    "tests": 1530,
+    "skipped": 2,
+    "failed_suites": [],
+    "source_unchanged": true,
+    "passed": 1528,
+    "skipped_reason": "Two existing opt-in Codex boundary tests; no cloud inference."
+  },
+  "new_narrow_tests": {
+    "tests": 20,
+    "passed": 20,
+    "failed": 0,
+    "skipped": 0
+  },
+  "historical_file_pins": {
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-multistage-20261120/live/case.json": "81405d1fbab5422c3db7b18c2a5eaab5444412ac6e5f3d464b8c694cbb43ff8f",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-multistage-20261120/live/cleanup.json": "7755b853a8a8574afb8890b741bceb03d3c711865f75e585bba090008140b287",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-multistage-20261120/live/data/native-runtime/b643e239755c2c22108ca176135f8e6d62a95a171962a8c3d98d48dbd004e71c/app/analysis-tools.json": "d102cc5f90ecad63c4300a58330261390394a2ae8f30b9258c8ab122b813080f",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-multistage-20261120/live/data/native-runtime/b643e239755c2c22108ca176135f8e6d62a95a171962a8c3d98d48dbd004e71c/app/doctor-runtime/bundle-manifest.json": "9f508fd2ed7fef49f7bb4a17eccfc5ac529909174da161ec25eaa60464b8d15b",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-multistage-20261120/live/first.json": "e45955925aa32558e6f0e721a8eb57b36161abfd13327ecdf810ea93d71c5275",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-multistage-20261120/live/http-posts.jsonl": "fc1f4ae756f96f987cfdcf5789abf5a6777bb5342c12e3aad9b749956ef8c13b",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-multistage-20261120/live/native-dispatch.jsonl": "312f51b73c667230f9a2f7cff00caa00d10214db130392bb0768e74986702e0e",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-multistage-20261120/live/preflight.json": "43660cf1bfc9b84f2d499e66e3e4a6b2cecd2b1ea37d1ff9dd8a8d2ec1e632c1",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-multistage-20261120/live/prepare-resources.json": "7a19abd8c559cc7d7809cba0d3dda8ccaa7a173bbbe12ef63de73c92ad16df16",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-multistage-20261120/live/prepared-source-pin.json": "16692e18126c2dad923b98014844edafdb50ae9ec4382fe37388bd57c9c733d6",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-multistage-20261120/live/readonly-diagnostic-1.json": "875765886c14e981640a9679ee30a50cccd6eda68feefd0a8c22dbbaa7a5f6b8",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-multistage-20261120/live/readonly-diagnostic-2.json": "875765886c14e981640a9679ee30a50cccd6eda68feefd0a8c22dbbaa7a5f6b8",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-multistage-20261120/live/request-analyst.json": "b5b8f339524836fb24ac468b86d77e20b5e376235bea3f3875e1a8023ed8340c",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-multistage-20261120/live/request-planner.json": "77237619ab557a9f0b80482110972d09d8a259c4674c09265ec80f037b71ae2f",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-multistage-20261120/live/resources.jsonl": "68a312223eea652e9e626617b8f184a52b7be96b1a39819a5b7db4fb23a24906",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-multistage-20261120/live/response-analyst.json": "4b58f43b4f73dbe9e31a86c971c6682a413ee1357982f3eda1e8ef6560bb6850",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-multistage-20261120/live/response-planner.json": "8d0f509e84d236d3aa26ffc454fc4fedc7bfb4d3fd0c37ebb6e2aab1673458ff",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-multistage-20261120/live/state.sqlite": "4bb046c1e5372988d31bf4582da72e5e8dc3981af1149b333d18e1d74dcfbbab",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-multistage-20261120/live/holdout/quote.c": "853d5085a215f3e88976c3d9e05801ee127b1a710a0a048f97f4385ab80b1af2",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-multistage-20261120/live/holdout/oracle.py": "7c65098cd8e0fe4be2d3398fb9e49f6a559f3468e73a28a3382a8ff8f20aec3d",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-multistage-20261120/live/holdout/quote-sysv.elf": "69053581fb5a514424c27162dcfb5556a747595453642e1a990edd8c122512b4"
+  },
+  "production_and_protected_changes": false,
+  "known_failures": [
+    "Analysis supplied all required refs but repeated three false numerical claims.",
+    "Analysis hypotheses omit the requested contribution-level arithmetic trace.",
+    "Review recognizes refutation and correct numbers but returns no typed correction claims.",
+    "Critic says sufficient while asserting 81 for input 6; actual byte observation is 93.",
+    "Bounded narrative grammar did not recognize this free-text syntax; unchecked is not verified.",
+    "Finite TaskContract is unsatisfied; partial and goal_verified=false are preserved."
+  ],
+  "acceptance": {
+    "causal_handoff": true,
+    "claims_correct": false,
+    "actual_independent_refutation": true,
+    "negative_evidence_reached_both_later_roles": true,
+    "numerical_task_satisfied": false,
+    "two_process_completed_offline_replay": true,
+    "general_program_proof": false,
+    "new_live_sigkill": false,
+    "models_free_sigkill_and_unknown_tests": true
+  },
+  "artifact_index": [
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/analyze_acceptance.py",
+      "bytes": 11254,
+      "sha256": "e109901a8a272b2c7bd0d1e1fb054672fc380796b19a41388c4d95a4bbb142bb"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/catalogue.json",
+      "bytes": 2693,
+      "sha256": "46498230b14a1bca4e03e3d85a8fa7df6cdc8f21c642205aecff456ae2803165"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/historical-pin.json",
+      "bytes": 4567,
+      "sha256": "9e6d6ab8efb94ae11253c23a48bd71a02241297e0c422fd3e409fec54011e71f"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/live-audit.json",
+      "bytes": 42958,
+      "sha256": "91739831e28268073e8d36723446cfb182ed834afea68942082b2acbb5a9861e"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/live-console.log",
+      "bytes": 173,
+      "sha256": "2f7dace3c6a66583f85baf0d91dcabbd4f19d7665d933628b2451d426c1ff83d"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/live-final/case.json",
+      "bytes": 8736,
+      "sha256": "4a7eef6bb4dd4ca316b2c2abdbe1e27c21e963e201d32d8925a02c77dfc872b7"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/live-final/cleanup.json",
+      "bytes": 342,
+      "sha256": "056e093052b07e9dc74635efe9328434c6f564714a2500ac2b77da7a564e2005"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/live-final/decoder-dispatch.jsonl",
+      "bytes": 1860,
+      "sha256": "2280205dbad6ee4d3d500493d3df8c5938a19bc8bd76a071a5d07ce2c9c6def1"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/live-final/first.json",
+      "bytes": 11898,
+      "sha256": "afb956b7fbd7ec7f9bcb228968730d8e61fd80aaf0be8060a6859a45079b324e"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/live-final/holdout/oracle.py",
+      "bytes": 222,
+      "sha256": "7c65098cd8e0fe4be2d3398fb9e49f6a559f3468e73a28a3382a8ff8f20aec3d"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/live-final/holdout/quote-sysv.elf",
+      "bytes": 15824,
+      "sha256": "69053581fb5a514424c27162dcfb5556a747595453642e1a990edd8c122512b4"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/live-final/holdout/quote.c",
+      "bytes": 1076,
+      "sha256": "853d5085a215f3e88976c3d9e05801ee127b1a710a0a048f97f4385ab80b1af2"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/live-final/http-posts.jsonl",
+      "bytes": 1034,
+      "sha256": "621d5aa3801466587d481604a7f31b012729723c8ba19ef64538b57ade4ca339"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/live-final/native-dispatch.jsonl",
+      "bytes": 648,
+      "sha256": "9e4bb5a1d34be4678f9ee00147a6a4d9802d8ba3f4c0cb43d1827a5ab2182ec8"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/live-final/preflight.json",
+      "bytes": 43479,
+      "sha256": "38d5670cf772f520122eb3f0660a9fdd86bc0fbc67f92248998c0361e1f3ebca"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/live-final/prepare-resources.json",
+      "bytes": 124,
+      "sha256": "1234eb062ba13464aa569c02f23589706eadf551a488f268807e1b6d5c84f733"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/live-final/prepared-source-pin.json",
+      "bytes": 36656,
+      "sha256": "310a580a74fcb58073108f49bca02d941486bad81d6328b7b2fa33d4af1ee61a"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/live-final/replay-1.json",
+      "bytes": 11907,
+      "sha256": "2efaf101fe2b795372f50590d15df74aef9164f571a9bab9ae7420c28dc5c724"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/live-final/replay-2.json",
+      "bytes": 11907,
+      "sha256": "5772765eae4e7a8b18cb130d54e28eb1e73983be87582cf75e1b5a9ce13a24cc"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/live-final/request-analyst-review.json",
+      "bytes": 19013,
+      "sha256": "5c67c58b58790649072dc954653b9be7e846ab194a98f76a347955307481f9b9"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/live-final/request-analyst.json",
+      "bytes": 18706,
+      "sha256": "03d5358a5c3cd98d8b1a49d4c71f0c7ce57808efc907e55f067c30951c3ba41c"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/live-final/request-critic.json",
+      "bytes": 18766,
+      "sha256": "e1b94090d0f52c2a8108009a51f063e180199ccf09ee084402f575aa417bed8f"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/live-final/request-planner.json",
+      "bytes": 8731,
+      "sha256": "303920f0701088d2f2c75ddbf3f149abdad713e1d99246d3d5adf757380026fd"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/live-final/resources.jsonl",
+      "bytes": 1184,
+      "sha256": "2b90d73d454f76403fe4beea64e00a20b88f489675670364540c6b3446ff0f37"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/live-final/response-analyst-review.json",
+      "bytes": 1436,
+      "sha256": "1c03ce907c27b3842545e5159fa00d0ae0c2b20de9f27c0a0aa1e361682e38ed"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/live-final/response-analyst.json",
+      "bytes": 2130,
+      "sha256": "415ba73fe806169e31977a77a70bf2920e1be2fa8187cd920a1eeb94c12d3ca8"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/live-final/response-critic.json",
+      "bytes": 1759,
+      "sha256": "e219b56a6bee8c5eeaf9c8a7d69fcda95d54d5d4edff3a3c0c002c4eb5ef36bc"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/live-final/response-planner.json",
+      "bytes": 2037,
+      "sha256": "72d9e2d45417aff88d15ed01b3c5499b61b81cc367f3bd0389e91d439d0dca9c"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/live-final/run-id",
+      "bytes": 32,
+      "sha256": "96df442652195e0eb4d7079da632f85e0a13f36c162d7b1199783f814954e9ea"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/live-final/started",
+      "bytes": 19,
+      "sha256": "c83016a8b05a3bcafac2e85839e9f16b5bfaf420f2b617fe3ba58999bc8a7d2b"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/live-final/state.sqlite",
+      "bytes": 651264,
+      "sha256": "c4ec866f76db549a0f8d5c3f70f4040937352c5066284f2fe16d83e7a178917c"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/models-free-preflight.json",
+      "bytes": 42040,
+      "sha256": "bc136c50e64cd3952ae48955d496cdb8a1bb6a65b2cde9ea23828ae453b29696"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/narrow-stable.log",
+      "bytes": 120,
+      "sha256": "ba60aa60ebb5c716efcf7b159ae9f746d87900c0c685852d786e678f2f347db8"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/projection-comparison.json",
+      "bytes": 5862,
+      "sha256": "cc7406fe0df0cb1722858f66a07bfbca60921688f01a56caba41c5c79ff894e9"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/run_stable_regression.py",
+      "bytes": 2171,
+      "sha256": "0972066956a3e5f404053c5991f7a1b0ad246c3f3f7e2b760de83a206efc6802"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-models-free-preflight.json",
+      "bytes": 43275,
+      "sha256": "663d4218d2bf3b9e8b3c70f69e875f291aad1092f61c5d4dc9903f8b7f723edb"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/analysis_progress.log",
+      "bytes": 714,
+      "sha256": "6d51f450b4a651fc0bd935ae007b66fe93c5a4bb6e58c45046af7b77a825ccbc"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/analysis_sessions.log",
+      "bytes": 2502,
+      "sha256": "c0958a3ce85f001c939febfe86b96a9703ebf0ff1ef3bde37e4a1c94b03d13d0"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/assurances.log",
+      "bytes": 117,
+      "sha256": "53389ca4567fc110eb8c4b6ac444ef9c7a3e3b1ae1848ccc88ea0a3777c4c3b3"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/claim_validation.log",
+      "bytes": 119,
+      "sha256": "d3ecf1c9f6e66372165b5f9bdbb4f58710f735e6a32c13951781527096e47104"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/cleanup_runtime.log",
+      "bytes": 102,
+      "sha256": "d204de7e9639f8030e04d380c61f2341f79b68eb9400edacf6a98d7914174d62"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/code_export.log",
+      "bytes": 1861,
+      "sha256": "08719a423db3ca13c41947311060c947034590811feb3b16564f456fad1aab93"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/codex_boundary.log",
+      "bytes": 123,
+      "sha256": "451a0775b11104562f21bab6cd0e6df184fe204fc44439cde7f429341d1d1538"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/context_lifecycle.log",
+      "bytes": 110,
+      "sha256": "af0d87f5ce67a6b3c150dc8c03e0c6dbc656ef8471423d580fe7b7096d2d8d59"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/copilot_repetition.log",
+      "bytes": 1337,
+      "sha256": "46d7d7d7c6fd73d4ede4bff903257ee52a9893d5bb58bc0220f6db6933ac6350"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/critic_closure.log",
+      "bytes": 119,
+      "sha256": "1a9c1161e1aabbbbf1bf1dcf1a962f66a0abb8370752b1f4bacf98778dd91375"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/critic_followup.log",
+      "bytes": 131,
+      "sha256": "76f3f0d4540219216cfa319354f13b0463eed3567615201f65a2cb1ec83ffef8"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/critic_routing.log",
+      "bytes": 131,
+      "sha256": "e3a2b6f69f66712c77c70c3a8beca1b4932fd8d8238639b0093c8adb60d34a6a"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/decision_repair.log",
+      "bytes": 125,
+      "sha256": "6e57ab6d0a6fd634b13a793ee10a54674d4bec060fd97bc9712e940a9ecea8e8"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/decision_routing.log",
+      "bytes": 129,
+      "sha256": "897a09dcde6a493bb0d68eb6f4df88f3297983493c7334ee97ad64c65f08dd1d"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/direct_oauth.log",
+      "bytes": 126,
+      "sha256": "fd1461aea480d6b7fcfd7308eb1a2efae7f09aea36e61d3f9ca54ee81c5635ea"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/durable_engine_proof.log",
+      "bytes": 106,
+      "sha256": "f8f7b0ac7f2b53ac4e96000f166430c488f2c37e059ad5502b09d60f29d363b8"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/durable_tasks.log",
+      "bytes": 132,
+      "sha256": "5ab71a3578eb946b68939831a2268587ba1c35a3c11e63a8f095d2025fbdc916"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/durable_workflows.log",
+      "bytes": 110,
+      "sha256": "6f0ec6da968b454903de0f4bc12b649ae3884e10646e24e4a6168d98b908b664"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/dynamic_context.log",
+      "bytes": 130,
+      "sha256": "e93f479244113014bb4a813144678a7990c4c29e4bbddce430115c5253c6cc56"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/dynamic_context_live.log",
+      "bytes": 102,
+      "sha256": "0cf57cbf8729980143491e1e90cf89ca373c60c2f055a0e4aa49946257c29314"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/function_picker.log",
+      "bytes": 990,
+      "sha256": "c40533cba33874a05b9fb02596d76d29f3394c8bcf46becb64284d5db758ae10"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/functional_isolation.log",
+      "bytes": 1760,
+      "sha256": "412e2bc5c72580e288fb9f51a2a43eb73d3ed28cb90a5de1dcea6c13f3bd8a94"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/goal_ui.log",
+      "bytes": 106,
+      "sha256": "58d85580edb84655508735b7ea3d69d25b2b41eff841c49261ef8485e3efa873"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/handoff.log",
+      "bytes": 120,
+      "sha256": "be12a99a1e34bb41621d84b428ed3fec99e69010235984a9c0e0b0a4f3262541"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/ida.log",
+      "bytes": 130,
+      "sha256": "0ac1ddf27979356943dea3c3af137f3aa92e51b154b67323a419f776d814e4b7"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/inflight_observation.log",
+      "bytes": 106,
+      "sha256": "698d16d7b93c4bd9707d3cfacda6fb1e0fea99ed0cda6e69bedc42772940540a"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/lab_execution.log",
+      "bytes": 117,
+      "sha256": "56db6821903adc26b2fac8ff32c5c08644ba455d020739c605252bd282a05054"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/lab_manager.log",
+      "bytes": 111,
+      "sha256": "e42d91b739efdc0fd7ee0b77c1474a0b2a8534a89379debc9ee71c9718ca7599"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/lab_platform.log",
+      "bytes": 120,
+      "sha256": "f0df8a41be6e0919c514bb84fe92b9a508645229180b3b4e968347f1c8a95745"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/lab_recovery.log",
+      "bytes": 109,
+      "sha256": "4a1c1fbe5b8c8d9ebeddda8c269dd7167f21a7f6fd6a3b85e4f53212f95763b4"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/lab_registry.log",
+      "bytes": 115,
+      "sha256": "ad39657e9a93015fea4ac1851d18700cb486bc60497c740c21a23113b02c3119"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/lab_ssh.log",
+      "bytes": 113,
+      "sha256": "c5389f0cb32a80ff45c90f24fc3fbf1bc6b9a5617cab52b463e77c761b2a7e4d"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/lab_worker.log",
+      "bytes": 130,
+      "sha256": "0a6b5d66b9d76945c1a3ff4a4d169876cfd9beb3547b0fe32697639e057b0b0a"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/llm_orchestration.log",
+      "bytes": 112,
+      "sha256": "914247d6cb235fba4ce9fb3c21bbdad753486a72c9f50aa608050ff04af0ec4b"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/local_build.log",
+      "bytes": 614,
+      "sha256": "6e0e639d8cd46f51c2b8a322ad29b2e6a04fa2e9451f9d4b51711b807348d969"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/local_responses.log",
+      "bytes": 126,
+      "sha256": "a60bb5877194e85c334dfbba6766a8a2e895b132ecc4fff54e8729110f6e85d1"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/managed_tools.log",
+      "bytes": 1572,
+      "sha256": "8dd1d5329269e89da867242317af61b71d81e96b0043d93ccfc3b6ba2b361166"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/mcp_timeouts.log",
+      "bytes": 1967,
+      "sha256": "d1095d431b1753e1b375ebf7974424cf5a6db3a115b2b9d1d0ae84800a1cf24f"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/model_capabilities.log",
+      "bytes": 124,
+      "sha256": "d7685b671b3082ca8c3b5bc1520ec31e86edabccfc6001d895a626edea37b24f"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/model_completion.log",
+      "bytes": 112,
+      "sha256": "c930d53a7fde29d76c328dc6f3b3685b61dbd51d2cc6540c10ea124893064b6e"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/model_evaluation.log",
+      "bytes": 118,
+      "sha256": "15956220e9bd331a8000d61338539f0108398f3cebf1f35d134d5cf6b05affda"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/model_evaluation_ui.log",
+      "bytes": 104,
+      "sha256": "e8fe1ac69025363697329ebcd4831ac351bdc8efe20ef20c947ec18d3630e0d2"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/multistage.log",
+      "bytes": 128,
+      "sha256": "c54c7291e586e57f7ec866a863797d7ca4ce5e8addfc84315bc22796e00b24ad"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/narrative.log",
+      "bytes": 129,
+      "sha256": "b6d915c4b2b6ab5ae6b08fb51409a540d87da0f85828922d83354df5433b90ef"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/narrative_attribution.log",
+      "bytes": 141,
+      "sha256": "3d453f7ecd962bb36560d335f8e8aa50dfc204a3d5e32f037d45a70cddcf84ea"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/native_phase4.log",
+      "bytes": 107,
+      "sha256": "203e8d11dc9529763cb172c4d4acdffe3b67db7d123ed6f2223ef9c377a8923b"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/native_planner_prompt.log",
+      "bytes": 104,
+      "sha256": "6af0e6c6e142de031548a49370fc459b42338e0aaa08f9ee61ac48282b1b5942"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/native_reasoning.log",
+      "bytes": 127,
+      "sha256": "a4d0673c2ac40495173cfbcc90301dca374ab057bf44ff91e3976aa96a089394"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/native_roles.log",
+      "bytes": 107,
+      "sha256": "88e99df14c79b2b8b54e19bfe748593fc04331b4abf62e48aa612a926eb90bb4"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/native_v2_live.log",
+      "bytes": 105,
+      "sha256": "cd9498bed19edee2283716208cf09ecc52eacb8aa3f9c51790d1fd7e9e2c1e08"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/negative_receipts.log",
+      "bytes": 123,
+      "sha256": "ac40b2d7b402e07ff9523ae71f8164ae4e107e5f2809b7adbebf75cae1a890c0"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/orchestration.log",
+      "bytes": 120,
+      "sha256": "313c6289820017fae70bd24a61f2b4e4aed7c8ebf0754e9fe2b87737ec9cde67"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/phase_assurances.log",
+      "bytes": 128,
+      "sha256": "310eabad2840d9b51e8ee3dd51548387fdc938b062404381189484d90ca129af"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/platform_imports.log",
+      "bytes": 100,
+      "sha256": "9898de66f29ddc2b980a6249de49afcd5c9985dcf8068994fc95ac27ff09e81f"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/quality_routing.log",
+      "bytes": 141,
+      "sha256": "17f336512ed2364ebef22cb91eb18e4f1c93305e161d19507571d8db122d2a27"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/reference_analysis.log",
+      "bytes": 106,
+      "sha256": "29dea5147cf9dd71175657b9ebe525899a234724ebcfd4b70eccfd860b37d194"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/reference_state.log",
+      "bytes": 106,
+      "sha256": "1b9010f3ee76d9299c23d33a008e23fde33424e267614ab416c262a38d66483f"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/reference_ui.log",
+      "bytes": 2577,
+      "sha256": "c184b25371459639e23df24ab5b247ca7dfeb949c1a672f228a5c7559fac9a2b"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/role_inflight_recovery.log",
+      "bytes": 109,
+      "sha256": "62c2fa50840010b95fdb90ad3bd4d49049b39e0d6245fff6738536fe9680c549"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/role_models.log",
+      "bytes": 105,
+      "sha256": "b0186008e5069892fb8efbdc369dccdd1c018c5f9a6a1ebaefa4e4f6456e6dab"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/role_panel.log",
+      "bytes": 117,
+      "sha256": "91426c06933c0a3ba510387425a3f813fc5206a2d30005ba285cf2202491fe18"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/routing_ui.log",
+      "bytes": 107,
+      "sha256": "199ac8f86aa286fac59216b9d88506458112e49f911e009d7c27b533f0b9efd4"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/sandbox.log",
+      "bytes": 130,
+      "sha256": "63bef5d72a5f1d24e0811de2221fdd151fcdbcea7813f141f091c1a2afac3a33"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/saved_code.log",
+      "bytes": 1939,
+      "sha256": "3d43fd0bf8a10580235431a1f348079a4741e11f4516466bb73af72336835e7a"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/sdk_budget.log",
+      "bytes": 113,
+      "sha256": "74e992098969552c4ba5002c686aa098a850105fd144b6812ed378858924f685"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/sdk_public.log",
+      "bytes": 135,
+      "sha256": "1cecbd3e581a0ee368978b517ae0a1b59a1bccd2312a0d8acb7aa10619dca7a5"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/sdk_reasoning.log",
+      "bytes": 130,
+      "sha256": "50bdfa9be1cd9e36b03b4149f5ec1742710b98187c05075f9adde0121370b6e5"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/semantic_hybrid.log",
+      "bytes": 113,
+      "sha256": "5588b256ee4b948aa406c335ef3d6d9593702e739835e5d99e2b8255b3339813"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/sqlite_readiness.log",
+      "bytes": 107,
+      "sha256": "d2cfbd880797655155119fd462a4911f38b026d0a325264965a3d09af3cf3748"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/staged_analysis.log",
+      "bytes": 3730,
+      "sha256": "68e5123697c00e24955c71f3385d5d1d7d0a8228ceb5683cbb987ea56d4eb1e4"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/static_inspection.log",
+      "bytes": 1918,
+      "sha256": "db5fe92c6a039b5dd6de26fa9e26fa7078742aa0e500d2120568df9223dc7d50"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/summary.json",
+      "bytes": 102,
+      "sha256": "22ed549e752467c78d739180713c17b41c7721d6abc252c435406390c83c5bfa"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/system_dependencies.log",
+      "bytes": 1672,
+      "sha256": "d7d8a51afce3102e816f9ccd6da4cb5f41585e16e968da0ab52f242196500a26"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/task_contract.log",
+      "bytes": 142,
+      "sha256": "83f0e0f07dd59c31e92a060bd1edbdc2fa197dfd3bbe1cb464abb6a9786443d2"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/task_contract_live_driver.log",
+      "bytes": 102,
+      "sha256": "119eb158af9c8a17b35e94789e871de6f57880473f2db9e480f799d8e7a49d2d"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/task_contract_recovery.log",
+      "bytes": 102,
+      "sha256": "592265f50c512e90ec7fa2b320beb885f1a62f7386bc32188ad092ebdc41764c"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/task_contract_ui.log",
+      "bytes": 104,
+      "sha256": "676568be0902219f7369f4c2eee57e53b280ca0cca74872b9b64061832644dd1"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/task_form.log",
+      "bytes": 122,
+      "sha256": "1b1c524b37adaa81223d309dca93d247ae8ceae5883f905d7c7d3f6fd60f2b02"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/tool_environment.log",
+      "bytes": 100,
+      "sha256": "53b77ed73b881186e0f76e3a51bce55b2d9b1423f4fc18759eb12e7a5b519b65"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/tool_ui.log",
+      "bytes": 376,
+      "sha256": "9f17ddf572b13a04442b225f3de37af3f31802314dc80479855c718316e69ec5"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/windows_broker.log",
+      "bytes": 103,
+      "sha256": "d03ce458f2a6cd2b4f27522f3aacad03ce1872c028853507c3ad02ca621bdcad"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/windows_frida.log",
+      "bytes": 113,
+      "sha256": "ea5991aa76d511a2f19fb61d1e58da4a9ba6d392324a9040bea114bdaf8c2792"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/windows_ida.log",
+      "bytes": 122,
+      "sha256": "893ac7d677b7899d48c145a4662023b6b93a27f34d2d6e30bf9939e3cd67d810"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/windows_management.log",
+      "bytes": 107,
+      "sha256": "25660486d75d5f4b9efa5b4fdd11e9e694dfc634802c6601b239be93e2d13722"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/windows_package.log",
+      "bytes": 102,
+      "sha256": "feabb4add9e2ca3374e538560634d1ec97dc4f4ce89aab12f3d726e36ea9b2f6"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/windows_platform.log",
+      "bytes": 105,
+      "sha256": "e7caabddae0c9524357f4cb13489a704c398750bf42888f9468d1a3ba8768222"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/windows_procmon.log",
+      "bytes": 118,
+      "sha256": "8c66e481075ed9a3ef0726ae434a08318e673893ef9c60261cdf8b7f9527afd9"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/windows_procmon_lifecycle.log",
+      "bytes": 136,
+      "sha256": "43b0b12c54cdc2455b9982df7cf7965da2dc8d23c594e12f21397dbe849f2da4"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/windows_services.log",
+      "bytes": 112,
+      "sha256": "a5757ae79899b33bea360f24a7e28d75e144aeb067984582f4eb2fd3d3ae82be"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/windows_tshark.log",
+      "bytes": 122,
+      "sha256": "4e273dd033f668ca8f4f016e2d4963048e5067d520a251b04a15c2503428c18a"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/windows_w4d.log",
+      "bytes": 109,
+      "sha256": "f21cf8f81dbfe5d72a7e0bee6069a3c3fc0e651e4938e2d690e9e9ff41748af0"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/windows_x64dbg.log",
+      "bytes": 109,
+      "sha256": "2d99faa05b0f36882c9ce51519365b18528daf5120fe203dd9d5db0305eb727f"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/windows_x64dbg_advanced.log",
+      "bytes": 115,
+      "sha256": "2eaf27dc94c51a80943d178b2bf7d223b6c1944746b06cc04d0c214a3a04d2e1"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/windows_x64dbg_watchpoint.log",
+      "bytes": 110,
+      "sha256": "34a82a30511a2175a5286cff0751874e9220ce5fb08cab87b09cc04e220f6b31"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression/wire_schema.log",
+      "bytes": 105,
+      "sha256": "21c7e48d0b1ec908feef784bbce1fa55f2c9a7acf76382fa7578754a78bd1ed8"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression-console.log",
+      "bytes": 8464,
+      "sha256": "80446edb3f9ad46a3e8ad5107b296f2f45374aa578d84282de834b20e4d19cd7"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable-regression-source-pin.json",
+      "bytes": 36656,
+      "sha256": "fe38bf7df6ec1e3397c7dea3a9e082e11ab6d3aeb41dcc2d7604ed67b2d63c5f"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/stable_preflight.py",
+      "bytes": 3458,
+      "sha256": "9b006dd1c86e33387af6d37c8b4101fef8ee28c7ad3d68b256ce023fa70be906"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-handoff-20261120/write_manifest.py",
+      "bytes": 3797,
+      "sha256": "a2ae65f4f347f4e1e16894ac85342ca34780a8c1c442f64e644f995aa9f7a0e0"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/rehkc/app/rea_context.py",
+      "bytes": 19545,
+      "sha256": "c8fa9de5499331227477353f424e57cc325f9731b2d1dbaeb33f3fb771b0219f"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/rehkc/app/rea_decision_repair.py",
+      "bytes": 5860,
+      "sha256": "1cd240a3fbf4ed9ddbafae86ac5c7e9ebd7cb8935337d51f92a2dac9a91c5e07"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/rehkc/app/rea_llm_orchestration.py",
+      "bytes": 90598,
+      "sha256": "fbb353614039720d1186d624ac390a2c03adfaf707a8a24d3ed7c6d7e3e20a20"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/rehkc/app/rea_multistage.py",
+      "bytes": 21092,
+      "sha256": "e6bccf313088950183feace1e090bb0054990e4759729dbe700a6083946bd05f"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/rehkc/docs/ANKARE-HANDOFF.md",
+      "bytes": 16569,
+      "sha256": "a3fc161678e4248634524dd948d0f04f46eebb62341610189ddf1cc1bc923c44"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/rehkc/tests/fixtures/handoff-ghidra.json",
+      "bytes": 1396,
+      "sha256": "e5b2c97a3ad05d2bd0cfe8eda8b759aafffdc0d2741240acd91675f93093b244"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/rehkc/tests/fixtures/handoff-old-request.json",
+      "bytes": 18722,
+      "sha256": "b5b8f339524836fb24ac468b86d77e20b5e376235bea3f3875e1a8023ed8340c"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/rehkc/tests/fixtures/handoff-old-response.json",
+      "bytes": 2086,
+      "sha256": "4b58f43b4f73dbe9e31a86c971c6682a413ee1357982f3eda1e8ef6560bb6850"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/rehkc/tests/multistage_live.py",
+      "bytes": 13713,
+      "sha256": "612a363347f7eaa87d94fbba4480405c5022a8076bb80e73fa12167b64c06e93"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/rehkc/tests/test_handoff.py",
+      "bytes": 23255,
+      "sha256": "60b31ab13a68ee5c35201a7beb841ad264353289b3c8d4a4a9bfbef57d3844b3"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/rehkc/tests/test_multistage.py",
+      "bytes": 24692,
+      "sha256": "15992f37d5b3e48255fe4ca9412291fda4f34957d33b616b913ae953ce2bda73"
+    }
+  ],
+  "artifact_note": "SQLite hash is after completed replays. Evidence/task/attempt/checkpoint/import snapshot hashes, not the whole SQLite byte hash, are compared across replays. Runtime package copy under live-final/data is omitted from this file index; its pins and evidence are retained in the run."
+}

@@ -1,0 +1,1086 @@
+{
+  "schema": "rea.worker-crash-validation/1",
+  "date": "2026-11-02",
+  "base_commit": "b58b489",
+  "branch": "feat/local-orchestration-core",
+  "runtime_code_identity": "768fcc1a94d02ab173131f98154cbc1dd039c46f5eb7b7727f9f3a0967bcc6b7",
+  "tests": {
+    "suites": 26,
+    "baseline": 381,
+    "new": 16,
+    "total": 397,
+    "passed": true
+  },
+  "run_id": "76c15d86cfd7413d94eb4d518d5e0ebf",
+  "target_sha256": "baefafd4c558e8ec66a5772b8ac8dc18d51789ccaf97be5fc66cd63a71caf75c",
+  "target_executed": false,
+  "executor": {
+    "execution": {
+      "capabilities": {
+        "profiles": {
+          "ghidra": {
+            "executor_receipt": true,
+            "native_cancel_attested": false,
+            "recover_after_control_loss": "follow same executor; validate durable receipt",
+            "recover_after_executor_loss": "unknown; retain resource reservation; no automatic native replay",
+            "server_completion_receipt": false,
+            "server_operation_status": false,
+            "transport_owner": "executor-owned stdio/headless process tree"
+          },
+          "ida": {
+            "executor_receipt": true,
+            "native_cancel_attested": false,
+            "recover_after_control_loss": "follow same executor; validate durable receipt",
+            "recover_after_executor_loss": "unknown; retain resource reservation; no automatic native replay",
+            "server_completion_receipt": false,
+            "server_operation_status": false,
+            "transport_owner": "executor-owned HTTP MCP request; pinned database instance"
+          },
+          "other": {
+            "executor_receipt": true,
+            "native_cancel_attested": false,
+            "recover_after_control_loss": "follow same executor; validate durable receipt",
+            "recover_after_executor_loss": "unknown; retain resource reservation; no automatic native replay",
+            "server_completion_receipt": false,
+            "server_operation_status": false,
+            "transport_owner": "trusted registered handler; no external receipt contract assumed"
+          }
+        },
+        "version": "rea.native-recovery/1"
+      },
+      "code_identity": "768fcc1a94d02ab173131f98154cbc1dd039c46f5eb7b7727f9f3a0967bcc6b7",
+      "configuration_sha256": "7a820fc165da19d90f27eed0b4463eb8061a4b22fc8f1f4ebe6bdb48fb94fae8",
+      "process": {
+        "boot_id": "ca421c93-9381-463f-96b5-e397b80d30f7",
+        "command_sha256": "9e49133e6e193aed2dd7582c78f44702c620115d26731c1557b2c964ab0880c3",
+        "pid": 53791,
+        "start_ticks": "875961",
+        "uid": 1000
+      },
+      "protocol": "rea.executor/1",
+      "recovery": "durable executor receipt; process liveness is not completion"
+    },
+    "inventory": {
+      "analysis_toolchain_identity": "97ce479e81bb3f7e1db479428f14699251711ded9145e465597a07a3e5a1e2af",
+      "architecture": "x86_64",
+      "cpu_count": 8,
+      "os": "Linux",
+      "owner_scope": "trusted registered handlers only"
+    },
+    "machine_id": "6e9715c902d244b59843f669dde9a86d",
+    "manifest_sha256": "8591845e0be04cc55cf8faa5a18b86618e27372fb65f665009743c5e88eed5d1",
+    "operations": {
+      "analysis.functions": {
+        "effect": "temporary",
+        "id": "analysis.functions",
+        "implementation": "0fd193404f7f7b3e6ab1ca30ee8da9a5387bbf3ea117a29e558825602b23e7a2",
+        "max_attempts": 2,
+        "privilege": "user",
+        "resource": "functions",
+        "rollback": "existing native cleanup/quarantine; never clear automatically",
+        "schema": {
+          "additionalProperties": false,
+          "properties": {
+            "procedure": {
+              "maxLength": 256,
+              "type": "string"
+            }
+          },
+          "required": [
+            "procedure"
+          ],
+          "type": "object"
+        },
+        "verification": "existing adapter target/hash/provenance checks plus operation receipt",
+        "version": "1"
+      },
+      "analysis.ghidra_decompile": {
+        "effect": "temporary",
+        "id": "analysis.ghidra_decompile",
+        "implementation": "0fd193404f7f7b3e6ab1ca30ee8da9a5387bbf3ea117a29e558825602b23e7a2",
+        "max_attempts": 2,
+        "privilege": "user",
+        "resource": "ghidra",
+        "rollback": "existing native cleanup/quarantine; never clear automatically",
+        "schema": {
+          "additionalProperties": false,
+          "properties": {
+            "procedure": {
+              "maxLength": 256,
+              "type": "string"
+            }
+          },
+          "required": [
+            "procedure"
+          ],
+          "type": "object"
+        },
+        "verification": "existing adapter target/hash/provenance checks plus operation receipt",
+        "version": "1"
+      },
+      "analysis.headers": {
+        "effect": "read",
+        "id": "analysis.headers",
+        "implementation": "0df9f59e66abc76b4f025297999de3f179d86492980bbd7058f06dd5adcb5e52",
+        "max_attempts": 2,
+        "privilege": "user",
+        "resource": "headers",
+        "rollback": "existing native cleanup/quarantine; never clear automatically",
+        "schema": {
+          "additionalProperties": false,
+          "properties": {
+            "procedure": {
+              "maxLength": 256,
+              "type": "string"
+            }
+          },
+          "required": [
+            "procedure"
+          ],
+          "type": "object"
+        },
+        "verification": "existing adapter target/hash/provenance checks plus operation receipt",
+        "version": "1"
+      },
+      "analysis.ida_disassemble": {
+        "effect": "temporary",
+        "id": "analysis.ida_disassemble",
+        "implementation": "0fd193404f7f7b3e6ab1ca30ee8da9a5387bbf3ea117a29e558825602b23e7a2",
+        "max_attempts": 2,
+        "privilege": "user",
+        "resource": "ida",
+        "rollback": "existing native cleanup/quarantine; never clear automatically",
+        "schema": {
+          "additionalProperties": false,
+          "properties": {
+            "procedure": {
+              "maxLength": 256,
+              "type": "string"
+            }
+          },
+          "required": [
+            "procedure"
+          ],
+          "type": "object"
+        },
+        "verification": "existing adapter target/hash/provenance checks plus operation receipt",
+        "version": "1"
+      },
+      "analysis.ida_functions": {
+        "effect": "temporary",
+        "id": "analysis.ida_functions",
+        "implementation": "0fd193404f7f7b3e6ab1ca30ee8da9a5387bbf3ea117a29e558825602b23e7a2",
+        "max_attempts": 2,
+        "privilege": "user",
+        "resource": "ida",
+        "rollback": "existing native cleanup/quarantine; never clear automatically",
+        "schema": {
+          "additionalProperties": false,
+          "properties": {
+            "procedure": {
+              "maxLength": 256,
+              "type": "string"
+            }
+          },
+          "required": [
+            "procedure"
+          ],
+          "type": "object"
+        },
+        "verification": "existing adapter target/hash/provenance checks plus operation receipt",
+        "version": "1"
+      },
+      "analysis.ida_pseudocode": {
+        "effect": "temporary",
+        "id": "analysis.ida_pseudocode",
+        "implementation": "0fd193404f7f7b3e6ab1ca30ee8da9a5387bbf3ea117a29e558825602b23e7a2",
+        "max_attempts": 2,
+        "privilege": "user",
+        "resource": "ida",
+        "rollback": "existing native cleanup/quarantine; never clear automatically",
+        "schema": {
+          "additionalProperties": false,
+          "properties": {
+            "procedure": {
+              "maxLength": 256,
+              "type": "string"
+            }
+          },
+          "required": [
+            "procedure"
+          ],
+          "type": "object"
+        },
+        "verification": "existing adapter target/hash/provenance checks plus operation receipt",
+        "version": "1"
+      },
+      "analysis.ida_xrefs": {
+        "effect": "temporary",
+        "id": "analysis.ida_xrefs",
+        "implementation": "0fd193404f7f7b3e6ab1ca30ee8da9a5387bbf3ea117a29e558825602b23e7a2",
+        "max_attempts": 2,
+        "privilege": "user",
+        "resource": "ida",
+        "rollback": "existing native cleanup/quarantine; never clear automatically",
+        "schema": {
+          "additionalProperties": false,
+          "properties": {
+            "procedure": {
+              "maxLength": 256,
+              "type": "string"
+            }
+          },
+          "required": [
+            "procedure"
+          ],
+          "type": "object"
+        },
+        "verification": "existing adapter target/hash/provenance checks plus operation receipt",
+        "version": "1"
+      },
+      "analysis.radare_decompile": {
+        "effect": "temporary",
+        "id": "analysis.radare_decompile",
+        "implementation": "0fd193404f7f7b3e6ab1ca30ee8da9a5387bbf3ea117a29e558825602b23e7a2",
+        "max_attempts": 2,
+        "privilege": "user",
+        "resource": "radare_decompile",
+        "rollback": "existing native cleanup/quarantine; never clear automatically",
+        "schema": {
+          "additionalProperties": false,
+          "properties": {
+            "procedure": {
+              "maxLength": 256,
+              "type": "string"
+            }
+          },
+          "required": [
+            "procedure"
+          ],
+          "type": "object"
+        },
+        "verification": "existing adapter target/hash/provenance checks plus operation receipt",
+        "version": "1"
+      },
+      "analysis.radare_disassemble": {
+        "effect": "temporary",
+        "id": "analysis.radare_disassemble",
+        "implementation": "0fd193404f7f7b3e6ab1ca30ee8da9a5387bbf3ea117a29e558825602b23e7a2",
+        "max_attempts": 2,
+        "privilege": "user",
+        "resource": "radare_disassemble",
+        "rollback": "existing native cleanup/quarantine; never clear automatically",
+        "schema": {
+          "additionalProperties": false,
+          "properties": {
+            "procedure": {
+              "maxLength": 256,
+              "type": "string"
+            }
+          },
+          "required": [
+            "procedure"
+          ],
+          "type": "object"
+        },
+        "verification": "existing adapter target/hash/provenance checks plus operation receipt",
+        "version": "1"
+      },
+      "analysis.retdec_decompile": {
+        "effect": "temporary",
+        "id": "analysis.retdec_decompile",
+        "implementation": "0fd193404f7f7b3e6ab1ca30ee8da9a5387bbf3ea117a29e558825602b23e7a2",
+        "max_attempts": 2,
+        "privilege": "user",
+        "resource": "retdec_decompile",
+        "rollback": "existing native cleanup/quarantine; never clear automatically",
+        "schema": {
+          "additionalProperties": false,
+          "properties": {
+            "procedure": {
+              "maxLength": 256,
+              "type": "string"
+            }
+          },
+          "required": [
+            "procedure"
+          ],
+          "type": "object"
+        },
+        "verification": "existing adapter target/hash/provenance checks plus operation receipt",
+        "version": "1"
+      },
+      "analysis.strings": {
+        "effect": "read",
+        "id": "analysis.strings",
+        "implementation": "0df9f59e66abc76b4f025297999de3f179d86492980bbd7058f06dd5adcb5e52",
+        "max_attempts": 2,
+        "privilege": "user",
+        "resource": "strings",
+        "rollback": "existing native cleanup/quarantine; never clear automatically",
+        "schema": {
+          "additionalProperties": false,
+          "properties": {
+            "procedure": {
+              "maxLength": 256,
+              "type": "string"
+            }
+          },
+          "required": [
+            "procedure"
+          ],
+          "type": "object"
+        },
+        "verification": "existing adapter target/hash/provenance checks plus operation receipt",
+        "version": "1"
+      }
+    },
+    "protocol": "rea.lab/1",
+    "runtime": {
+      "pid": 53791,
+      "session": "6bb1d0b82a9f4e0cb9487d25bd12943c"
+    },
+    "worker_id": "5a530f0f8f5f4576841d704d4cbde934"
+  },
+  "cuts": [
+    {
+      "label": "native-inflight",
+      "process": {
+        "pid": 53790,
+        "uid": 1000,
+        "start_ticks": "875954",
+        "boot_id": "ca421c93-9381-463f-96b5-e397b80d30f7",
+        "command_sha256": "ac850b26df4c2506dfad99a023917edf8dcbf103f56b7301e64509d1e62aa6bd"
+      },
+      "exit": -9
+    },
+    {
+      "label": "durable-before-client-import",
+      "process": {
+        "pid": 55007,
+        "uid": 1000,
+        "start_ticks": "878444",
+        "boot_id": "ca421c93-9381-463f-96b5-e397b80d30f7",
+        "command_sha256": "ac850b26df4c2506dfad99a023917edf8dcbf103f56b7301e64509d1e62aa6bd"
+      },
+      "exit": -9
+    }
+  ],
+  "native_inflight_at_cut": [
+    {
+      "pid": 54966,
+      "start_ticks": "878414",
+      "command_sha256": "45736a908be82f5680fca764e160f1e9bc619c0058569008bf463f77ef0ad474"
+    }
+  ],
+  "operation_states_at_cut": [
+    {
+      "operation_id": "2cbcaf5a14e7ea217a2457d369e0e3b7994c429ebd225518877674f59aaed0ba",
+      "task_id": "stage-001/analysis-tool-1",
+      "state": "running"
+    },
+    {
+      "operation_id": "8ba989546661ba1784c95e21f9d7ae98ce75bfbfe54c950cc5ab78a1131cddbc",
+      "task_id": "stage-001/analysis-tool-0",
+      "state": "completed"
+    }
+  ],
+  "initial_pause": {
+    "status": "paused",
+    "durable_state": "approval_required",
+    "reason": "Incomplete durable stage: {\"analysis-tool-0\":\"completed\",\"analysis-tool-1\":\"unknown\"}"
+  },
+  "operations": [
+    {
+      "operation_id": "2cbcaf5a14e7ea217a2457d369e0e3b7994c429ebd225518877674f59aaed0ba",
+      "task_id": "stage-001/analysis-tool-1",
+      "operation": "analysis.ghidra_decompile",
+      "state": "completed",
+      "input_sha256": "8ec485ed228b4c95ddedd718688abb3860278c73e0f2e463827a46ecfb3a188b",
+      "receipt_sha256": "f33de0f9ddb1268b8fd57a0ebb2a3afa8bdebd208fb437d5ea55a532594f6ee0",
+      "result_sha256": "6dd0a319e64592184ef7a32f789cf197909abc68dd98d83c9f2aaf10df429f6d",
+      "worker_session": "6bb1d0b82a9f4e0cb9487d25bd12943c",
+      "native_dispatches": 1
+    },
+    {
+      "operation_id": "8ba989546661ba1784c95e21f9d7ae98ce75bfbfe54c950cc5ab78a1131cddbc",
+      "task_id": "stage-001/analysis-tool-0",
+      "operation": "analysis.ida_pseudocode",
+      "state": "completed",
+      "input_sha256": "4dde8e7a77cc3ed52505773c3d262c7693d2b523555da295684abd2ad7261cf4",
+      "receipt_sha256": "12890e19ed1451cef73fe6b0acd368123c1fd04896ca02dfec6915d799b80d83",
+      "result_sha256": "b8f104214b2750033881d257ab82236c784f7661b1a14acf8ae93a6782d92523",
+      "worker_session": "6bb1d0b82a9f4e0cb9487d25bd12943c",
+      "native_dispatches": 1
+    },
+    {
+      "operation_id": "4436fe79684b8b47a1faf735a3c29480988ce2b9ad4ce6410d2134f76d3250ed",
+      "task_id": "stage-003/analysis-tool-2",
+      "operation": "analysis.ida_xrefs",
+      "state": "completed",
+      "input_sha256": "1db2507c50580f87a0ae6223147f1a4b07c421583c0f95b1fc44e0b6c9ecdb3b",
+      "receipt_sha256": "44b72e1ee7b4654c56dbee47c3ab86a27e50c13889a16355234eeb56b193c105",
+      "result_sha256": "fe16a29f225116e1b95f35fa954874fcab0798e41a4f1f533e945f38f41460d9",
+      "worker_session": "6bb1d0b82a9f4e0cb9487d25bd12943c",
+      "native_dispatches": 1
+    }
+  ],
+  "native_task_attempts": {
+    "stage-001/analysis-tool-0": 1,
+    "stage-001/analysis-tool-1": 1,
+    "stage-003/analysis-tool-2": 1
+  },
+  "imports": [
+    {
+      "task_id": "stage-001/analysis-tool-0",
+      "source": "5a530f0f8f5f4576841d704d4cbde934/8ba989546661ba1784c95e21f9d7ae98ce75bfbfe54c950cc5ab78a1131cddbc",
+      "receipt_sha256": "12890e19ed1451cef73fe6b0acd368123c1fd04896ca02dfec6915d799b80d83",
+      "evidence_refs": [
+        34,
+        35,
+        36
+      ]
+    },
+    {
+      "task_id": "stage-001/analysis-tool-1",
+      "source": "5a530f0f8f5f4576841d704d4cbde934/2cbcaf5a14e7ea217a2457d369e0e3b7994c429ebd225518877674f59aaed0ba",
+      "receipt_sha256": "f33de0f9ddb1268b8fd57a0ebb2a3afa8bdebd208fb437d5ea55a532594f6ee0",
+      "evidence_refs": [
+        44,
+        45
+      ]
+    },
+    {
+      "task_id": "stage-003/analysis-tool-2",
+      "source": "5a530f0f8f5f4576841d704d4cbde934/4436fe79684b8b47a1faf735a3c29480988ce2b9ad4ce6410d2134f76d3250ed",
+      "receipt_sha256": "44b72e1ee7b4654c56dbee47c3ab86a27e50c13889a16355234eeb56b193c105",
+      "evidence_refs": [
+        78,
+        79,
+        80
+      ]
+    }
+  ],
+  "roles_citing_native_results": [
+    "analyst-review",
+    "critic",
+    "planner"
+  ],
+  "xref_proof": {
+    "causal_xref_chains": [
+      {
+        "critic_proposal": 62,
+        "planner": 69,
+        "analyst": 72,
+        "provider_observation": 79,
+        "xref_result": 80,
+        "final_critic": 98,
+        "assessment": "insufficient",
+        "incoming_count": 2,
+        "outgoing_count": 1,
+        "scope": "references to/from function entry only",
+        "truncated": false,
+        "same_function_comparison_refs": [
+          49,
+          85
+        ]
+      }
+    ],
+    "ghidra_result_refs": [
+      45
+    ],
+    "comparison_refs": [
+      49,
+      85
+    ],
+    "passed": true
+  },
+  "critic": {
+    "rationale": "The goal was to compare IDA and Ghidra pseudocode for address 0x14000ad5c. While both were successfully retrieved (IDs 36, 45), the results were truncated in previous steps, preventing a full logic comparison. The naming discrepancy (WinMain vs FUN_14000ad5c) is confirmed by IDA's symbol mapping.",
+    "evidence_refs": [
+      49,
+      57,
+      62,
+      80
+    ],
+    "hypotheses": [
+      "The function at 0x14000ad5c is the primary entry point (WinMain), but Ghidra lacks the symbol metadata provided by IDA's database."
+    ],
+    "actions": [
+      {
+        "operation": "ida_pseudocode",
+        "procedure": "0x14000ad5c"
+      },
+      {
+        "operation": "ghidra_decompile",
+        "procedure": "0x14000ad5c"
+      }
+    ],
+    "assessment": "insufficient"
+  },
+  "goal_verified": false,
+  "model_failures": [],
+  "model_decision_refs": [
+    {
+      "id": 24,
+      "role": "planner",
+      "model": "rea-worker-crash",
+      "transport": {
+        "authentication": "local_no_credentials",
+        "input_context_budget": 16384,
+        "model": "rea-worker-crash",
+        "origin": "http://127.0.0.1:1234",
+        "output_token_limit": 1024,
+        "provider": "lmstudio",
+        "reasoning_requested": "off",
+        "transport": "/v1/chat/completions"
+      },
+      "evidence_refs": [
+        6
+      ]
+    },
+    {
+      "id": 27,
+      "role": "analyst",
+      "model": "rea-worker-crash",
+      "transport": {
+        "authentication": "local_no_credentials",
+        "input_context_budget": 16384,
+        "model": "rea-worker-crash",
+        "origin": "http://127.0.0.1:1234",
+        "output_token_limit": 1024,
+        "provider": "lmstudio",
+        "reasoning_requested": "off",
+        "transport": "/v1/chat/completions"
+      },
+      "evidence_refs": [
+        6,
+        24
+      ]
+    },
+    {
+      "id": 57,
+      "role": "analyst-review",
+      "model": "rea-worker-crash",
+      "transport": {
+        "authentication": "local_no_credentials",
+        "input_context_budget": 16384,
+        "model": "rea-worker-crash",
+        "origin": "http://127.0.0.1:1234",
+        "output_token_limit": 1024,
+        "provider": "lmstudio",
+        "reasoning_requested": "off",
+        "transport": "/v1/chat/completions"
+      },
+      "evidence_refs": [
+        36,
+        45,
+        49
+      ]
+    },
+    {
+      "id": 62,
+      "role": "critic",
+      "model": "rea-worker-crash",
+      "transport": {
+        "authentication": "local_no_credentials",
+        "input_context_budget": 16384,
+        "model": "rea-worker-crash",
+        "origin": "http://127.0.0.1:1234",
+        "output_token_limit": 1024,
+        "provider": "lmstudio",
+        "reasoning_requested": "off",
+        "transport": "/v1/chat/completions"
+      },
+      "evidence_refs": [
+        36,
+        45,
+        49
+      ]
+    },
+    {
+      "id": 69,
+      "role": "planner",
+      "model": "rea-worker-crash",
+      "transport": {
+        "authentication": "local_no_credentials",
+        "input_context_budget": 16384,
+        "model": "rea-worker-crash",
+        "origin": "http://127.0.0.1:1234",
+        "output_token_limit": 1024,
+        "provider": "lmstudio",
+        "reasoning_requested": "off",
+        "transport": "/v1/chat/completions"
+      },
+      "evidence_refs": [
+        36,
+        45,
+        49,
+        62
+      ]
+    },
+    {
+      "id": 72,
+      "role": "analyst",
+      "model": "rea-worker-crash",
+      "transport": {
+        "authentication": "local_no_credentials",
+        "input_context_budget": 16384,
+        "model": "rea-worker-crash",
+        "origin": "http://127.0.0.1:1234",
+        "output_token_limit": 1024,
+        "provider": "lmstudio",
+        "reasoning_requested": "off",
+        "transport": "/v1/chat/completions"
+      },
+      "evidence_refs": [
+        62,
+        69
+      ]
+    },
+    {
+      "id": 93,
+      "role": "analyst-review",
+      "model": "rea-worker-crash",
+      "transport": {
+        "authentication": "local_no_credentials",
+        "input_context_budget": 16384,
+        "model": "rea-worker-crash",
+        "origin": "http://127.0.0.1:1234",
+        "output_token_limit": 1024,
+        "provider": "lmstudio",
+        "reasoning_requested": "off",
+        "transport": "/v1/chat/completions"
+      },
+      "evidence_refs": [
+        80,
+        62,
+        49
+      ]
+    },
+    {
+      "id": 98,
+      "role": "critic",
+      "model": "rea-worker-crash",
+      "transport": {
+        "authentication": "local_no_credentials",
+        "input_context_budget": 16384,
+        "model": "rea-worker-crash",
+        "origin": "http://127.0.0.1:1234",
+        "output_token_limit": 1024,
+        "provider": "lmstudio",
+        "reasoning_requested": "off",
+        "transport": "/v1/chat/completions"
+      },
+      "evidence_refs": [
+        49,
+        57,
+        62,
+        80
+      ]
+    }
+  ],
+  "continuations": [
+    {
+      "label": "resumed",
+      "status": "partial",
+      "durable_state": "completed",
+      "reason": null
+    }
+  ],
+  "evidence_ids": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41,
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51,
+    52,
+    53,
+    54,
+    55,
+    56,
+    57,
+    58,
+    59,
+    60,
+    61,
+    62,
+    63,
+    64,
+    65,
+    66,
+    67,
+    68,
+    69,
+    70,
+    71,
+    72,
+    73,
+    74,
+    75,
+    76,
+    77,
+    78,
+    79,
+    80,
+    81,
+    82,
+    83,
+    84,
+    85,
+    86,
+    87,
+    88,
+    89,
+    90,
+    91,
+    92,
+    93,
+    94,
+    95,
+    96,
+    97,
+    98,
+    99,
+    100,
+    101,
+    102,
+    103,
+    104,
+    105,
+    106,
+    107,
+    108,
+    109,
+    110,
+    111,
+    112,
+    113
+  ],
+  "prior_evidence_unchanged": true,
+  "repeat": {
+    "evidence_unchanged": true,
+    "tasks_unchanged": true,
+    "operations_unchanged": true
+  },
+  "separate_ida_pending": {
+    "run_id": "87285ba5a85a4a2384f1fe33ad678657",
+    "passed": true,
+    "pending_marker_observed": true,
+    "pending_after_control_exit": true,
+    "control_sigkill": {
+      "process": {
+        "pid": 57874,
+        "uid": 1000,
+        "start_ticks": "923989",
+        "boot_id": "ca421c93-9381-463f-96b5-e397b80d30f7",
+        "command_sha256": "029c151028cf092bb61a5484e61df168686c2d8dcc26c06fe2876e3d58eb260c"
+      },
+      "exit": -9,
+      "requested_utc": 1793629378.6275764,
+      "confirmed_utc": 1793629378.6308362
+    },
+    "receipt_completed_utc": 1793629378.7172413,
+    "operation_id": "f814fd1cab7a8bea887577fbf5a0e0247624bfaa755b0a700680392e09cbf9a8",
+    "receipt_sha256": "91f0449714b13ac211039838b6f42e7808228fd9e53cb176398c5c68a1d6a585",
+    "result_sha256": "b8f104214b2750033881d257ab82236c784f7661b1a14acf8ae93a6782d92523",
+    "database": {
+      "instance_id": "d5f62e1e51f5",
+      "opened_by_rea": false,
+      "path": "C:\\Windows\\System32\\notepad.exe"
+    },
+    "executor_before": {
+      "capabilities": {
+        "profiles": {
+          "ghidra": {
+            "executor_receipt": true,
+            "native_cancel_attested": false,
+            "recover_after_control_loss": "follow same executor; validate durable receipt",
+            "recover_after_executor_loss": "unknown; retain resource reservation; no automatic native replay",
+            "server_completion_receipt": false,
+            "server_operation_status": false,
+            "transport_owner": "executor-owned stdio/headless process tree"
+          },
+          "ida": {
+            "executor_receipt": true,
+            "native_cancel_attested": false,
+            "recover_after_control_loss": "follow same executor; validate durable receipt",
+            "recover_after_executor_loss": "unknown; retain resource reservation; no automatic native replay",
+            "server_completion_receipt": false,
+            "server_operation_status": false,
+            "transport_owner": "executor-owned HTTP MCP request; pinned database instance"
+          },
+          "other": {
+            "executor_receipt": true,
+            "native_cancel_attested": false,
+            "recover_after_control_loss": "follow same executor; validate durable receipt",
+            "recover_after_executor_loss": "unknown; retain resource reservation; no automatic native replay",
+            "server_completion_receipt": false,
+            "server_operation_status": false,
+            "transport_owner": "trusted registered handler; no external receipt contract assumed"
+          }
+        },
+        "version": "rea.native-recovery/1"
+      },
+      "code_identity": "768fcc1a94d02ab173131f98154cbc1dd039c46f5eb7b7727f9f3a0967bcc6b7",
+      "configuration_sha256": "fe92a2438d089b5927751ba928fb27e542c5f99e8572c56e245873a5bf889eb4",
+      "process": {
+        "boot_id": "ca421c93-9381-463f-96b5-e397b80d30f7",
+        "command_sha256": "7717710d5a235ed06e4e35814fd1845a632a43be608d72a34dd5fd606ea07633",
+        "pid": 57875,
+        "start_ticks": "923995",
+        "uid": 1000
+      },
+      "protocol": "rea.executor/1",
+      "recovery": "durable executor receipt; process liveness is not completion"
+    },
+    "executor_after": {
+      "capabilities": {
+        "profiles": {
+          "ghidra": {
+            "executor_receipt": true,
+            "native_cancel_attested": false,
+            "recover_after_control_loss": "follow same executor; validate durable receipt",
+            "recover_after_executor_loss": "unknown; retain resource reservation; no automatic native replay",
+            "server_completion_receipt": false,
+            "server_operation_status": false,
+            "transport_owner": "executor-owned stdio/headless process tree"
+          },
+          "ida": {
+            "executor_receipt": true,
+            "native_cancel_attested": false,
+            "recover_after_control_loss": "follow same executor; validate durable receipt",
+            "recover_after_executor_loss": "unknown; retain resource reservation; no automatic native replay",
+            "server_completion_receipt": false,
+            "server_operation_status": false,
+            "transport_owner": "executor-owned HTTP MCP request; pinned database instance"
+          },
+          "other": {
+            "executor_receipt": true,
+            "native_cancel_attested": false,
+            "recover_after_control_loss": "follow same executor; validate durable receipt",
+            "recover_after_executor_loss": "unknown; retain resource reservation; no automatic native replay",
+            "server_completion_receipt": false,
+            "server_operation_status": false,
+            "transport_owner": "trusted registered handler; no external receipt contract assumed"
+          }
+        },
+        "version": "rea.native-recovery/1"
+      },
+      "code_identity": "768fcc1a94d02ab173131f98154cbc1dd039c46f5eb7b7727f9f3a0967bcc6b7",
+      "configuration_sha256": "fe92a2438d089b5927751ba928fb27e542c5f99e8572c56e245873a5bf889eb4",
+      "process": {
+        "boot_id": "ca421c93-9381-463f-96b5-e397b80d30f7",
+        "command_sha256": "7717710d5a235ed06e4e35814fd1845a632a43be608d72a34dd5fd606ea07633",
+        "pid": 57875,
+        "start_ticks": "923995",
+        "uid": 1000
+      },
+      "protocol": "rea.executor/1",
+      "recovery": "durable executor receipt; process liveness is not completion"
+    },
+    "native_dispatches": 1
+  },
+  "model_identity": {
+    "type": "llm",
+    "publisher": "local",
+    "key": "gemma4-12b",
+    "display_name": "Gemma4 12B",
+    "architecture": "gemma4",
+    "quantization": {
+      "name": "Q4_K_M",
+      "bits_per_weight": 4
+    },
+    "size_bytes": 7381383680,
+    "params_string": "12B",
+    "loaded_instances": [
+      {
+        "id": "rea-worker-crash",
+        "config": {
+          "context_length": 16384,
+          "eval_batch_size": 2048,
+          "physical_batch_size": 512,
+          "parallel": 2,
+          "flash_attention": true,
+          "context_checkpoints": 32,
+          "reasoning_budget_message": "",
+          "speculative_draft_mtp": false,
+          "speculative_draft_simple": false,
+          "speculative_draft_model": "",
+          "speculative_draft_max_tokens": 3,
+          "speculative_draft_min_tokens": 0,
+          "speculative_draft_min_continue_probability": 0,
+          "offload_kv_cache_to_gpu": true
+        },
+        "remaining_ttl_seconds": 1772
+      }
+    ],
+    "max_context_length": 262144,
+    "format": "gguf",
+    "capabilities": {
+      "vision": false,
+      "trained_for_tool_use": true,
+      "reasoning": {
+        "allowed_options": [
+          "off",
+          "on"
+        ],
+        "default": "on"
+      }
+    },
+    "description": null
+  },
+  "classes": {
+    "real_native": [
+      "in-flight Ghidra control SIGKILL, independent executor completion, same-run agent resume",
+      "pending IDA MCP request control SIGKILL and validated completion receipt",
+      "completed native receipts after second control SIGKILL",
+      "completed-run repeat unchanged"
+    ],
+    "real_process_fixture": [
+      "control pre-submit/accepted/in-flight/post-completion crashes",
+      "duplicate operation IDs; native child SIGKILL final failed receipt",
+      "executor SIGKILL unknown with retained reservation",
+      "receipt/artifact corruption, slow executor no duplicate, startup cleanup, birth/config/ownership rejection"
+    ],
+    "unit_simulation": [
+      "late stale completion fencing",
+      "atomic import rollback and mapping validation",
+      "fixture model/native response integration"
+    ],
+    "unsupported": [
+      "native IDA/Ghidra executor death recovery without final receipt",
+      "orphan native process adoption",
+      "remote server operation-ID/completion receipt reconciliation",
+      "Windows-native service/ACL/locks; OS reboot/OOM/disk-loss recovery; general administration handlers"
+    ]
+  },
+  "earlier_trials": [
+    {
+      "path": "live/report.json",
+      "run_id": "064b9b910a0f4582bfbc454f0b9dec22",
+      "passed": true,
+      "scope": "before final startup-cleanup source change"
+    },
+    {
+      "path": "ida-live/report.json",
+      "run_id": "0072379100bb4dbc8365ba5e0c222397",
+      "passed": true,
+      "scope": "before final startup-cleanup source change"
+    },
+    {
+      "path": "ida-live-final/report.json",
+      "run_id": "24d9060083ac41d5b316e92ef58184b8",
+      "passed": true,
+      "scope": "same final application code, before post-exit pending/timestamp probe enhancement"
+    }
+  ],
+  "own_test_processes_drained": true,
+  "temporary_model_alias_unloaded": true,
+  "installed_release": "0.4.0",
+  "github_push": false,
+  "vm_network_snapshot_changed": false,
+  "source_sha256": {
+    "app/rea_lab_execution.py": "92112fa1edbb6390f0269680d2906a483a603994025739722a368fcb3073d446",
+    "app/rea_lab_worker.py": "4464f4f8fa47fda5ec2c102c88d6d0167477601f9f5a76f8949c81f033fac624",
+    "app/rea_lab_store.py": "7d42bac265ec6084f3504a3257d12264c5e22b1b3054713509d2ae2957565d9d",
+    "tests/test_lab_execution.py": "9cc525165d3c3aa77c8068a2a60af5751b4ffc90018c9382a6bce418dea26287",
+    "tests/lab_executor_fixture.py": "7fcede15238aa6a99b4b6aad8030c4a408c0933951185a66e74981a06233e36c",
+    "tests/worker_crash_live_probe.py": "8a3840788acd87c2a63e355e33019de321ad8bae5f22aa550a154d7c6027f408",
+    "tests/ida_worker_crash_probe.py": "b496c75278cb716d56c3354067ca17ea6d27944043ebc6a3e335737067909d09",
+    "tests/lab_native_live_probe.py": "72cb60020e5243a07d7d95a7c1874557418c06a76377a1d8857f675184e2ed94"
+  },
+  "local_artifact_root": "../orchestration-worker-crash",
+  "local_artifacts": {
+    "baseline.json": "1fca64e39ec49e57ceb48ac20c49290849256b16fe2464e9f44362ea8565bb6e",
+    "regression.json": "57b7b09401b282e2c046049b09c41aa1e07983ed104ee3d8396b4559c84d066b",
+    "model-identity.json": "2fbc4a49c36fa4f6106d55163cd7b48bf097b5566d2e04dc3cee81c4bba402e8",
+    "ida-final-inventory.json": "5c143ca3d1186576b4da94881e76c2c9d2ba3ac67648db9212bc5ce872d2545c",
+    "live-final/report.json": "ec1fa35ad64da977f393364d464ae48e62fae7ebb7fd45ffb16780c8d2b482ae",
+    "live-final/client.sqlite": "4251d8958ceb88d000f9d75a78428346b4f270d3b02982827ad505cdb9fe986e",
+    "lab-final/state/worker.sqlite": "37d5b71cdec86bda8ac2e0b3a86d570e344e0a21f7ebf1b94037360d7f644952",
+    "ida-live-final/report.json": "cd5383e9fe8747ae40c6a885a7ede5daabe1f70a7a5e3b1e7b006fb55598e424",
+    "lab-ida-final/state/worker.sqlite": "fa8f104b1e1696f47ebd96dcb7733c6f6fbf2e9b10dd619432b858c6b6d87ff3",
+    "live/report.json": "05cfe42c95685785ce2b4fa2b31115085d36d9278b5ae82fca473c6e741f71f0",
+    "ida-live/report.json": "c2497d75577e096befcd9ed271fa73ecf4a71ffa077cb5c5ce0d1ac98fd24acc",
+    "lab-final/state/results/6dd0a319e64592184ef7a32f789cf197909abc68dd98d83c9f2aaf10df429f6d": "6dd0a319e64592184ef7a32f789cf197909abc68dd98d83c9f2aaf10df429f6d",
+    "lab-final/state/results/b8f104214b2750033881d257ab82236c784f7661b1a14acf8ae93a6782d92523": "b8f104214b2750033881d257ab82236c784f7661b1a14acf8ae93a6782d92523",
+    "lab-final/state/results/fe16a29f225116e1b95f35fa954874fcab0798e41a4f1f533e945f38f41460d9": "fe16a29f225116e1b95f35fa954874fcab0798e41a4f1f533e945f38f41460d9",
+    "lab-ida-final/state/results/b8f104214b2750033881d257ab82236c784f7661b1a14acf8ae93a6782d92523": "b8f104214b2750033881d257ab82236c784f7661b1a14acf8ae93a6782d92523",
+    "final-analysis_progress.log": "e54dac2e11acc49ff69f94f0b0dc0feb89d0e722162222c46449ae8a7b73b867",
+    "final-analysis_sessions.log": "d52c7fa3723ec14addfc24b329c1f352f73b8574ddb23f7f683a315b9dd9a54b",
+    "final-code_export.log": "eb34e12b6ebbfbe6dffd0b0e477bc5f336bc4aaef2cbc98330eaa198c89d8e2c",
+    "final-copilot_repetition.log": "fb4c899005e41b12f88f2538afa1d5f4e3560d91dfc077fdd7b160de329bcac0",
+    "final-critic_followup.log": "84e28f25595bae6e0eff2870573d25d0e212b0642c55233bd9187f28a3a030ae",
+    "final-durable_engine_proof.log": "698d16d7b93c4bd9707d3cfacda6fb1e0fea99ed0cda6e69bedc42772940540a",
+    "final-durable_tasks.log": "514ea15db1166d9f721025f4d166d675521d24eec71d0acd93ff549290b18637",
+    "final-durable_workflows.log": "a92419eb5328f24013151d16bfb2d4bf9417489c90d8f5cda54e343b7cf2d1ff",
+    "final-function_picker.log": "b3b836397e58933dd421c7e097c852cbf8ad6329034a7a24dd3e5acf1b2b9f36",
+    "final-ida.log": "5fe48b5a9d290a6d8245690fafc484989c0db8f431c0bfb6ce2bf36c6b124c91",
+    "final-lab_execution.log": "5d0f1eb36d747c25b76f4501fc2926bc3cc65d8086985a1408310ef184e1acc8",
+    "final-lab_recovery.log": "b7f451066e9a1afb2624f1092a0d67f3e0ef47fe24b9a37f2f6aa503b90a8cc2",
+    "final-lab_worker.log": "2c6af8805f9756791d956fd02a538945dcfc0771895bd9b5e57bf5523c09cfbf",
+    "final-llm_orchestration.log": "ef97e68f8309f2cfe7df9ce8340f088f01e40c3ee8703f1f4361e6bd7f82836a",
+    "final-local_build.log": "d70df7d8f760863ca42dd401107dd10598056cc43dd06c9d7a7b6be55b7ec295",
+    "final-managed_tools.log": "a68f859edbab3c744dfd8c6505b9c76f976132b04c06f876887257d46cc34c8a",
+    "final-mcp_timeouts.log": "9dbf15b38d9965d18c21dc7d58f057ba4342a6e6625b4b69b17654b9ab77b880",
+    "final-model_completion.log": "77bd8c3d7901efeca7ffd2b598296b708a2ad43c45eb0393ff2d1e7389b017ba",
+    "final-orchestration.log": "6f11f4a6fdc920fe94979cba51d7d5f1361eea21989b749d2e6d1380a257c616",
+    "final-sandbox.log": "4172305bdff9751444ac4af16d5f2f4ccb7b68976c9b8e21d5022a53297cfd55",
+    "final-saved_code.log": "1f0339ad139442051558f2d8e211dcc316c20daf155f4d7edade4834fd5e0048",
+    "final-staged_analysis.log": "4c59433684c9ae2785d5b8411051854e0f208061e484a9a1ded8f7657ced4bc9",
+    "final-static_inspection.log": "db5fe92c6a039b5dd6de26fa9e26fa7078742aa0e500d2120568df9223dc7d50",
+    "final-system_dependencies.log": "d7d8a51afce3102e816f9ccd6da4cb5f41585e16e968da0ab52f242196500a26",
+    "final-tool_environment.log": "57ad002550c350fa1e84b8ea9f6c45097249a7802fed1655811e49009939f5e0",
+    "final-tool_ui.log": "24cbeaf82b0c59fca360b71bc85a58bb67d09ea03f86ba9e74ffdc0c7d874389",
+    "ida-live-proof/report.json": "6aeffd31ed5839d12a2b3e5a92f4186b707e95f1632f3356f68a16357eac42f4",
+    "lab-ida-proof/state/worker.sqlite": "96dc636733f0dadc74609093a2d0d3fb6949b937f4e58d77706a8c3b047a10ef",
+    "lab-ida-proof/state/results/b8f104214b2750033881d257ab82236c784f7661b1a14acf8ae93a6782d92523": "b8f104214b2750033881d257ab82236c784f7661b1a14acf8ae93a6782d92523"
+  }
+}

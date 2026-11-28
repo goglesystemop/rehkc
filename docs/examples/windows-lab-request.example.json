@@ -1,0 +1,17 @@
+{
+  "schema": "rea.lab-request/1",
+  "request_id": "cccccccccccccccccccccccccccccccc",
+  "lab_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "requested_sections": [
+    "host",
+    "tools",
+    "services",
+    "processes"
+  ],
+  "requirements": {
+    "os": "Windows",
+    "tools": [
+      "approved_tool"
+    ]
+  }
+}

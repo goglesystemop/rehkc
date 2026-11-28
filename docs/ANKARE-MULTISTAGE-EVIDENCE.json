@@ -1,0 +1,916 @@
+{
+  "schema": "ankare.multistage-acceptance-evidence/1",
+  "branch": "feat/local-orchestration-core",
+  "head": "4a328ed3abd1a49fd5c03f324f2c56db99127048",
+  "artifact_root": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-multistage-20261120",
+  "result": "live_admission_rejected_not_end_to_end_success",
+  "live": {
+    "run_id": "ebd90ab7133b4e4faef8979912865b03",
+    "workflow_completed": false,
+    "goal_verified": false,
+    "status": "paused",
+    "reason": "missing_required_causal_refs",
+    "counts": {
+      "http-posts": 2,
+      "native-dispatch": 6,
+      "decoder-dispatch": 0
+    },
+    "providers": [
+      {
+        "role": "planner",
+        "actual_model": "gemma4-12b",
+        "response_id": "chatcmpl-tnifz3zxwp8xprve4bd9a",
+        "usage": {
+          "prompt_tokens": 747,
+          "completion_tokens": 298,
+          "total_tokens": 1045,
+          "completion_tokens_details": {
+            "reasoning_tokens": 0
+          }
+        },
+        "finish_reason": "stop",
+        "decision_accepted": true
+      },
+      {
+        "role": "analyst",
+        "actual_model": "gemma4-12b",
+        "response_id": "chatcmpl-r596wzt82y5m8563x1pvp",
+        "usage": {
+          "prompt_tokens": 3768,
+          "completion_tokens": 520,
+          "total_tokens": 4288,
+          "completion_tokens_details": {
+            "reasoning_tokens": 0
+          }
+        },
+        "finish_reason": "stop",
+        "decision_accepted": false
+      }
+    ],
+    "provider_usage_total": {
+      "input": 4515,
+      "output": 818,
+      "total": 5333,
+      "reported_reasoning": 0,
+      "reasoning_added_again": false
+    },
+    "missing_causal_refs": [
+      6
+    ],
+    "rejected_decision_evidence": 49,
+    "rejected_claim_diagnostics": [
+      {
+        "procedure": "quote_total",
+        "arguments": [
+          12
+        ],
+        "rejected_model_value": 114,
+        "source_oracle": 129,
+        "binary_live_verdict": "not_executed",
+        "classification": "Source-oracle diagnostic only; not an admitted claim or binary claim_verdict"
+      },
+      {
+        "procedure": "quote_total",
+        "arguments": [
+          6
+        ],
+        "rejected_model_value": 54,
+        "source_oracle": 93,
+        "binary_live_verdict": "not_executed",
+        "classification": "Source-oracle diagnostic only; not an admitted claim or binary claim_verdict"
+      },
+      {
+        "procedure": "quote_total",
+        "arguments": [
+          -2
+        ],
+        "rejected_model_value": 30,
+        "source_oracle": 45,
+        "binary_live_verdict": "not_executed",
+        "classification": "Source-oracle diagnostic only; not an admitted claim or binary claim_verdict"
+      }
+    ],
+    "oracle_diagnostic_scope": "Source reference only; live binary verifier did not run because admission failed.",
+    "symbols": [
+      {
+        "name": "normalize_units",
+        "address": "0x401106",
+        "size": 42,
+        "sha256": "e26cd0e4e6d26fc003ff97c5e2d9d17fd9a32fc2777c4e2189f3a8bffe26edd2"
+      },
+      {
+        "name": "base_charge",
+        "address": "0x401130",
+        "size": 26,
+        "sha256": "db11f131e5857df77896cdcf28e611073e5e5d4e2f3f0d5c1d5054401cecbe32"
+      },
+      {
+        "name": "discount_charge",
+        "address": "0x40114a",
+        "size": 31,
+        "sha256": "f9d07fc259d9a935ddd22491b2025ce099f9d3ed2b3a3cefdf4b2289b7303f80"
+      },
+      {
+        "name": "delivery_charge",
+        "address": "0x401169",
+        "size": 31,
+        "sha256": "9a5be8488031be926381a02bbeb88859aa636cb3b792a93868289eea54c8d6a8"
+      },
+      {
+        "name": "loop_charge",
+        "address": "0x401188",
+        "size": 53,
+        "sha256": "198d3a65c6fa0a9e831eb7d0fa48c224e5b93caffb6e39f47880fe61ef3ff680"
+      },
+      {
+        "name": "quote_total",
+        "address": "0x4011bd",
+        "size": 100,
+        "sha256": "53ac58cf9784f31057aeea23675eeed18aaf8fcdeedb823443708b9cac58ec04"
+      }
+    ],
+    "ghidra_observations": [
+      {
+        "evidence_ref": 11,
+        "procedure": "normalize_units",
+        "provider": {
+          "id": "ghidra",
+          "name": "Ghidra",
+          "version": "12.1.4"
+        },
+        "pseudocode_chars": 153
+      },
+      {
+        "evidence_ref": 17,
+        "procedure": "base_charge",
+        "provider": {
+          "id": "ghidra",
+          "name": "Ghidra",
+          "version": "12.1.4"
+        },
+        "pseudocode_chars": 65
+      },
+      {
+        "evidence_ref": 23,
+        "procedure": "discount_charge",
+        "provider": {
+          "id": "ghidra",
+          "name": "Ghidra",
+          "version": "12.1.4"
+        },
+        "pseudocode_chars": 140
+      },
+      {
+        "evidence_ref": 29,
+        "procedure": "delivery_charge",
+        "provider": {
+          "id": "ghidra",
+          "name": "Ghidra",
+          "version": "12.1.4"
+        },
+        "pseudocode_chars": 157
+      },
+      {
+        "evidence_ref": 35,
+        "procedure": "loop_charge",
+        "provider": {
+          "id": "ghidra",
+          "name": "Ghidra",
+          "version": "12.1.4"
+        },
+        "pseudocode_chars": 227
+      },
+      {
+        "evidence_ref": 41,
+        "procedure": "quote_total",
+        "provider": {
+          "id": "ghidra",
+          "name": "Ghidra",
+          "version": "12.1.4"
+        },
+        "pseudocode_chars": 324
+      }
+    ],
+    "ghidra_call_graph": [
+      {
+        "caller": "quote_total",
+        "callee": "normalize_units",
+        "evidence_ref": 41,
+        "basis": "Ghidra pseudocode, not a new independent disassembly"
+      },
+      {
+        "caller": "quote_total",
+        "callee": "base_charge",
+        "evidence_ref": 41,
+        "basis": "Ghidra pseudocode, not a new independent disassembly"
+      },
+      {
+        "caller": "quote_total",
+        "callee": "discount_charge",
+        "evidence_ref": 41,
+        "basis": "Ghidra pseudocode, not a new independent disassembly"
+      },
+      {
+        "caller": "quote_total",
+        "callee": "delivery_charge",
+        "evidence_ref": 41,
+        "basis": "Ghidra pseudocode, not a new independent disassembly"
+      },
+      {
+        "caller": "quote_total",
+        "callee": "loop_charge",
+        "evidence_ref": 41,
+        "basis": "Ghidra pseudocode, not a new independent disassembly"
+      }
+    ],
+    "manifests": [
+      {
+        "role": "planner",
+        "manifest_sha256": "9f262f4409dba6666772e289357f4f64632ae9a05f88126a193e4faaebe101a0",
+        "serialized_input_sha256": "2a27a7ed029ec46b47c0af22f112f68dba9aa0e86108d615b9228dfc1c028fa5",
+        "high_water": 2,
+        "selected_ids": [
+          2,
+          1
+        ],
+        "input_bytes": 4670,
+        "limit": 14848,
+        "truncated": false,
+        "old_tool_refs_selected": [],
+        "required_refs": [
+          2
+        ],
+        "retrieval_kind": "Explicit required-reference/provenance closure; not an autonomous relevance-ranking-only demonstration"
+      },
+      {
+        "role": "analyst",
+        "manifest_sha256": "4a8747b392193911f58b57267f784e5e367385b53f618830acdfa27d605334bb",
+        "serialized_input_sha256": "ccca074d8a89f098bffe43df2e413e155d3d793cb2e3701d350a59dd4eb9f7b2",
+        "high_water": 45,
+        "selected_ids": [
+          3,
+          2,
+          1,
+          41,
+          35,
+          29,
+          23,
+          17,
+          11,
+          6,
+          7,
+          5,
+          4,
+          43,
+          37,
+          31,
+          25
+        ],
+        "input_bytes": 14703,
+        "limit": 14848,
+        "truncated": false,
+        "old_tool_refs_selected": [
+          11,
+          17,
+          23,
+          29,
+          35
+        ],
+        "required_refs": [
+          11,
+          17,
+          23,
+          29,
+          35,
+          41,
+          6
+        ],
+        "retrieval_kind": "Explicit required-reference/provenance closure; not an autonomous relevance-ranking-only demonstration"
+      }
+    ],
+    "snapshot": {
+      "run": "ebd90ab7133b4e4faef8979912865b03",
+      "config": "355e41b7365d6b19cd31f177fa72f7d91bfa3217830dea8774caa54d1d2b088d",
+      "target": "69053581fb5a514424c27162dcfb5556a747595453642e1a990edd8c122512b4",
+      "state": "paused",
+      "consumed": {
+        "active_ms": 1800000,
+        "attempts": 10,
+        "cost_micros": 0,
+        "model_calls": 2,
+        "tokens": 69632
+      },
+      "tables": {
+        "evidence": {
+          "count": 52,
+          "sha256": "556fabab0b6ca3b165d3f0421c2eafb4bc4a3625ee32c3463c3db09b0512acfa"
+        },
+        "durable_tasks": {
+          "count": 10,
+          "sha256": "3db53fa932d5fe295bbdc0d950e99f394d04577f5ae1fae40fb4600370897987"
+        },
+        "durable_attempts": {
+          "count": 10,
+          "sha256": "f3da1d0e808ade4ea8f990ca9dbe788d83750ef9c1cfa950c172bd1af828d35d"
+        },
+        "durable_checkpoints": {
+          "count": 22,
+          "sha256": "0df5becdf05a99a6a79d1f4ba9ea33818ac2bec26395b2585c814f8346267de1"
+        },
+        "durable_imports": {
+          "count": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        }
+      }
+    },
+    "receipts": [
+      {
+        "task": "decision/planner/0",
+        "receipt": 7,
+        "attempts": 1
+      },
+      {
+        "task": "routing-call/ffe5d090eb60c64a2e72d756baaf06f297e6bf8c509cc9b2592178d68e3285c4",
+        "receipt": 5,
+        "attempts": 1
+      },
+      {
+        "task": "stage-000/analysis-tool-0",
+        "receipt": 13,
+        "attempts": 1
+      },
+      {
+        "task": "stage-000/analysis-tool-1",
+        "receipt": 19,
+        "attempts": 1
+      },
+      {
+        "task": "stage-000/analysis-tool-2",
+        "receipt": 25,
+        "attempts": 1
+      },
+      {
+        "task": "stage-000/analysis-tool-3",
+        "receipt": 31,
+        "attempts": 1
+      },
+      {
+        "task": "stage-000/analysis-tool-4",
+        "receipt": 37,
+        "attempts": 1
+      },
+      {
+        "task": "stage-000/analysis-tool-5",
+        "receipt": 43,
+        "attempts": 1
+      },
+      {
+        "task": "decision/analyst/0",
+        "receipt": 50,
+        "attempts": 1
+      },
+      {
+        "task": "routing-call/3621cdbd1754f4d20d4fc454d63587db1093d0006f00ed4a54b483e4145d5154",
+        "receipt": 48,
+        "attempts": 1
+      }
+    ],
+    "cleanup": {
+      "confirmed": true,
+      "clients": [
+        {
+          "pid": 521886,
+          "exit": 0
+        },
+        {
+          "pid": 521886,
+          "exit": 0
+        },
+        {
+          "pid": 521886,
+          "exit": 0
+        },
+        {
+          "pid": 521886,
+          "exit": 0
+        },
+        {
+          "pid": 521886,
+          "exit": 0
+        },
+        {
+          "pid": 521886,
+          "exit": 0
+        }
+      ]
+    },
+    "live_unreached": [
+      "Independent binary claim validation",
+      "Analysis Review",
+      "Critic",
+      "Completed workflow replay"
+    ],
+    "regression": {
+      "suites": 93,
+      "tests": 1510,
+      "skipped": 2,
+      "failed_suites": [],
+      "source_unchanged": true
+    },
+    "historical_docs_unchanged": true,
+    "source_pin_unchanged": true
+  },
+  "models_free_completed_replay": {
+    "run_id": "0eb9b42adbd64aef89df84c621058a7b",
+    "fixture_provider": true,
+    "real_inference": 0,
+    "real_ghidra": 0,
+    "completed_two_process_replay": [
+      {
+        "process": 1,
+        "unchanged": true,
+        "new_model": 0,
+        "new_native": 0,
+        "new_reservation": 0,
+        "duplicate_evidence": 0
+      },
+      {
+        "process": 2,
+        "unchanged": true,
+        "new_model": 0,
+        "new_native": 0,
+        "new_reservation": 0,
+        "duplicate_evidence": 0
+      }
+    ],
+    "snapshot": {
+      "state": "completed",
+      "consumed": {
+        "active_ms": 60000,
+        "attempts": 23,
+        "cost_micros": 0,
+        "model_calls": 4,
+        "tokens": 139264
+      },
+      "tables": {
+        "evidence": {
+          "count": 83,
+          "sha256": "d78cbb736b72b4ec09bf7cb59fd8ba168e4ed84c9d7c6cfbeda2ef0621b8ca6b"
+        },
+        "durable_tasks": {
+          "count": 23,
+          "sha256": "cf114aedb444dea157c03eeb328aafb0e1e2bf9df679964c9c03fbd721a68268"
+        },
+        "durable_attempts": {
+          "count": 23,
+          "sha256": "f5a40348f03275f03fbf0c25f7a6587b665d7fbfeeaa2bbf39bec30bd64ddf00"
+        },
+        "durable_checkpoints": {
+          "count": 41,
+          "sha256": "4492687d902a0906eeac79285a5e9a0e85aa597c3fe9f2168d1192dc15a5e592"
+        },
+        "durable_imports": {
+          "count": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        }
+      },
+      "model_log": "planner\nanalyst\nanalyst-review\ncritic\n",
+      "native_log": "normalize_units\nbase_charge\ndiscount_charge\ndelivery_charge\nloop_charge\nquote_total\n"
+    },
+    "live_failed_receipt_reads": {
+      "equal": true,
+      "processes": 2,
+      "completed_workflow_replay": false
+    }
+  },
+  "benchmark": {
+    "target_sha256": "69053581fb5a514424c27162dcfb5556a747595453642e1a990edd8c122512b4",
+    "build": {
+      "compiler": "/usr/bin/x86_64-linux-gnu-gcc-15",
+      "compiler_sha256": "b5f1b773a7c733738352000c92a077dc5852a1a2fc6d836b1e411be1e9ec5f88",
+      "flags": [
+        "-O0",
+        "-fno-inline",
+        "-fno-ipa-stack-alignment",
+        "-fno-pie",
+        "-no-pie",
+        "-fwrapv",
+        "-fno-stack-protector"
+      ],
+      "version": "x86_64-linux-gnu-gcc-15 (Ubuntu 15.2.0-16ubuntu1) 15.2.0\nCopyright (C) 2025 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.\n\n",
+      "source": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-multistage-20261120/live/holdout/quote.c",
+      "source_sha256": "853d5085a215f3e88976c3d9e05801ee127b1a710a0a048f97f4385ab80b1af2",
+      "oracle": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-multistage-20261120/live/holdout/oracle.py",
+      "oracle_sha256": "7c65098cd8e0fe4be2d3398fb9e49f6a559f3468e73a28a3382a8ff8f20aec3d"
+    },
+    "contract": {
+      "alternative_engines": [],
+      "functions": [
+        {
+          "arguments": [
+            -2
+          ],
+          "procedure": "quote_total"
+        },
+        {
+          "arguments": [
+            6
+          ],
+          "procedure": "quote_total"
+        },
+        {
+          "arguments": [
+            12
+          ],
+          "procedure": "quote_total"
+        }
+      ],
+      "observation_procedures": [
+        "normalize_units",
+        "base_charge",
+        "discount_charge",
+        "delivery_charge",
+        "loop_charge",
+        "quote_total"
+      ],
+      "required_engine": "ghidra",
+      "schema": "rea.analysis-task-contract/2",
+      "target_sha256": "69053581fb5a514424c27162dcfb5556a747595453642e1a990edd8c122512b4"
+    },
+    "role_policy_sha256": "d25afc089bbddb31eafa883226a96cb148a36f8f270a8a4a5692d34da5193a5c"
+  },
+  "source_files": {
+    "app/rea_multistage.py": "c1d3613fd0911ca67114405a1fe2b81b832e9022b451865aafdbf5432a627b7c",
+    "app/rea_task_contract.py": "5a41c686dc7d1e673145168221b88f986c175363db91e026e8ed9097af1c3e87",
+    "app/rea_claim_machine.py": "c55420f5cc789bac07bc522d65cb770566bf8b92d5d5442bceed182288f02dec",
+    "app/rea_claims.py": "4b39822aaece47e38cdcf549accde70ff2402e2ca379aa9d3abf56a2f155fd19",
+    "app/rea_narrative.py": "f8c5c963c91255e94349c81b996f10a2fe664cb2fa5a8d3b8a247013b3f2d386",
+    "app/rea_llm_orchestration.py": "94273851fdbb1119a4a045617ac15c555f2c0cf7b4110bdb887b48203ff8d77f",
+    "app/rea_context.py": "cbde580f4b16d147f5a2a4d3486d80ba847e70ca688d11976b4d75541783c156",
+    "app/rea_durable_analysis.py": "8feccf0840eccf8eef5181dc16fed3a627ebe910930142e890291665ae8a0f3d",
+    "app/rea_role_policy.py": "33458a2fa947816629595d575b0b9fd7e250d0b7e6e42dcd06ac359157d52a69",
+    "tests/test_multistage.py": "4c89862ff72ffa44850ba523b5cc42ac1ef0039cba60b3d89ef488d618e3b25f",
+    "tests/multistage_live.py": "1d9473ddde7ad803c5330fd0b808ea22e849b627acfe1b2bd3ef900a2ac533b6",
+    "tests/fixtures/quote_benchmark.c": "853d5085a215f3e88976c3d9e05801ee127b1a710a0a048f97f4385ab80b1af2",
+    "tests/quote_oracle.py": "7c65098cd8e0fe4be2d3398fb9e49f6a559f3468e73a28a3382a8ff8f20aec3d"
+  },
+  "artifacts": {
+    "live/case.json": "81405d1fbab5422c3db7b18c2a5eaab5444412ac6e5f3d464b8c694cbb43ff8f",
+    "live/cleanup.json": "7755b853a8a8574afb8890b741bceb03d3c711865f75e585bba090008140b287",
+    "live/data/native-runtime/b643e239755c2c22108ca176135f8e6d62a95a171962a8c3d98d48dbd004e71c/app/analysis-tools.json": "d102cc5f90ecad63c4300a58330261390394a2ae8f30b9258c8ab122b813080f",
+    "live/data/native-runtime/b643e239755c2c22108ca176135f8e6d62a95a171962a8c3d98d48dbd004e71c/app/doctor-runtime/bundle-manifest.json": "9f508fd2ed7fef49f7bb4a17eccfc5ac529909174da161ec25eaa60464b8d15b",
+    "live/first.json": "e45955925aa32558e6f0e721a8eb57b36161abfd13327ecdf810ea93d71c5275",
+    "live/http-posts.jsonl": "fc1f4ae756f96f987cfdcf5789abf5a6777bb5342c12e3aad9b749956ef8c13b",
+    "live/native-dispatch.jsonl": "312f51b73c667230f9a2f7cff00caa00d10214db130392bb0768e74986702e0e",
+    "live/preflight.json": "43660cf1bfc9b84f2d499e66e3e4a6b2cecd2b1ea37d1ff9dd8a8d2ec1e632c1",
+    "live/prepare-resources.json": "7a19abd8c559cc7d7809cba0d3dda8ccaa7a173bbbe12ef63de73c92ad16df16",
+    "live/prepared-source-pin.json": "16692e18126c2dad923b98014844edafdb50ae9ec4382fe37388bd57c9c733d6",
+    "live/readonly-diagnostic-1.json": "875765886c14e981640a9679ee30a50cccd6eda68feefd0a8c22dbbaa7a5f6b8",
+    "live/readonly-diagnostic-2.json": "875765886c14e981640a9679ee30a50cccd6eda68feefd0a8c22dbbaa7a5f6b8",
+    "live/request-analyst.json": "b5b8f339524836fb24ac468b86d77e20b5e376235bea3f3875e1a8023ed8340c",
+    "live/request-planner.json": "77237619ab557a9f0b80482110972d09d8a259c4674c09265ec80f037b71ae2f",
+    "live/resources.jsonl": "68a312223eea652e9e626617b8f184a52b7be96b1a39819a5b7db4fb23a24906",
+    "live/response-analyst.json": "4b58f43b4f73dbe9e31a86c971c6682a413ee1357982f3eda1e8ef6560bb6850",
+    "live/response-planner.json": "8d0f509e84d236d3aa26ffc454fc4fedc7bfb4d3fd0c37ebb6e2aab1673458ff",
+    "live/state.sqlite": "4bb046c1e5372988d31bf4582da72e5e8dc3981af1149b333d18e1d74dcfbbab"
+  },
+  "regression_summary_sha256": "ff35542769d7b6efde482c3a6de990de1d2e91e8da2d8609b1f47ce78279f525",
+  "models_free_preflight": {
+    "passed": true,
+    "result": {
+      "run_id": "9ba37a4fcb6647639adb6cc60119a98f",
+      "workflow": "ankare.interprocedural/1",
+      "workflow_completed": true,
+      "status": "partial",
+      "goal_verified": false,
+      "finite_task_contract": {
+        "contract_sha256": "37571b3a500413879095ca79e5ab425dc3b8a1b9b316cbcefb8fa035e282e4c4",
+        "satisfied": true,
+        "missing": [],
+        "functions": [
+          {
+            "arguments": [
+              -2
+            ],
+            "procedure": "quote_total",
+            "proof_refs": [
+              63,
+              76
+            ],
+            "tool_refs": [
+              41
+            ]
+          },
+          {
+            "arguments": [
+              6
+            ],
+            "procedure": "quote_total",
+            "proof_refs": [
+              65,
+              78
+            ],
+            "tool_refs": [
+              41
+            ]
+          },
+          {
+            "arguments": [
+              12
+            ],
+            "procedure": "quote_total",
+            "proof_refs": [
+              67,
+              80
+            ],
+            "tool_refs": [
+              41
+            ]
+          }
+        ],
+        "observations": [
+          {
+            "evidence_ref": 11,
+            "action": {
+              "operation": "ghidra_decompile",
+              "procedure": "normalize_units"
+            },
+            "engine": "ghidra"
+          },
+          {
+            "evidence_ref": 17,
+            "action": {
+              "operation": "ghidra_decompile",
+              "procedure": "base_charge"
+            },
+            "engine": "ghidra"
+          },
+          {
+            "evidence_ref": 23,
+            "action": {
+              "operation": "ghidra_decompile",
+              "procedure": "discount_charge"
+            },
+            "engine": "ghidra"
+          },
+          {
+            "evidence_ref": 29,
+            "action": {
+              "operation": "ghidra_decompile",
+              "procedure": "delivery_charge"
+            },
+            "engine": "ghidra"
+          },
+          {
+            "evidence_ref": 35,
+            "action": {
+              "operation": "ghidra_decompile",
+              "procedure": "loop_charge"
+            },
+            "engine": "ghidra"
+          },
+          {
+            "evidence_ref": 41,
+            "action": {
+              "operation": "ghidra_decompile",
+              "procedure": "quote_total"
+            },
+            "engine": "ghidra"
+          }
+        ],
+        "goal_verified": false,
+        "scope": "Requested function/inputs and explicit engine policy only; no whole-program proof"
+      },
+      "decisions": {
+        "planner": 6,
+        "analyst": 49,
+        "analyst-review": 74,
+        "critic": 86
+      },
+      "critic_assessment": "sufficient",
+      "independent_validation": "Pinned byte evaluator, not model consensus",
+      "narrative": {
+        "schema": "rea.narrative/1",
+        "text": "quote_total(-2): sınırlı bağımsız statik sonuç 45. Kanıt: #63, #76.\nquote_total(6): sınırlı bağımsız statik sonuç 93. Kanıt: #65, #78.\nquote_total(12): sınırlı bağımsız statik sonuç 129. Kanıt: #67, #80.\nKapsam: beyan edilen ABI ve tekil girdiler; genel eşdeğerlik veya serbest metin doğrulaması değildir.",
+        "facts": [
+          {
+            "abi": "sysv_amd64_int32_1arg",
+            "entry_address": "0x4011bd",
+            "arguments": [
+              -2
+            ],
+            "procedures": [
+              "quote_total"
+            ],
+            "proof_ids": [
+              63,
+              76
+            ],
+            "refuted_values": [],
+            "value": 45,
+            "identity": [
+              "53ac58cf9784f31057aeea23675eeed18aaf8fcdeedb823443708b9cac58ec04",
+              "204cde35b326790687e09e2d5dc6cb1f304455fce9277f98fd912cb2108f84a0"
+            ]
+          },
+          {
+            "abi": "sysv_amd64_int32_1arg",
+            "entry_address": "0x4011bd",
+            "arguments": [
+              6
+            ],
+            "procedures": [
+              "quote_total"
+            ],
+            "proof_ids": [
+              65,
+              78
+            ],
+            "refuted_values": [],
+            "value": 93,
+            "identity": [
+              "53ac58cf9784f31057aeea23675eeed18aaf8fcdeedb823443708b9cac58ec04",
+              "204cde35b326790687e09e2d5dc6cb1f304455fce9277f98fd912cb2108f84a0"
+            ]
+          },
+          {
+            "abi": "sysv_amd64_int32_1arg",
+            "entry_address": "0x4011bd",
+            "arguments": [
+              12
+            ],
+            "procedures": [
+              "quote_total"
+            ],
+            "proof_ids": [
+              67,
+              80
+            ],
+            "refuted_values": [],
+            "value": 129,
+            "identity": [
+              "53ac58cf9784f31057aeea23675eeed18aaf8fcdeedb823443708b9cac58ec04",
+              "204cde35b326790687e09e2d5dc6cb1f304455fce9277f98fd912cb2108f84a0"
+            ]
+          }
+        ],
+        "verifier_conflicts": [],
+        "audit_refs": [
+          69,
+          70,
+          82,
+          88
+        ],
+        "issue_refs": [],
+        "raw_model_notes_verified": false,
+        "approved_text_origin": "deterministic evidence-only templates",
+        "escalation": {
+          "needed": false,
+          "reason": null,
+          "current_model": {
+            "provider": "role-assigned",
+            "model": "role-assigned",
+            "assignments": {
+              "analyst": {
+                "group": "analyst",
+                "model": {
+                  "provider": "lmstudio",
+                  "model": "fixture",
+                  "origin": "http://127.0.0.1:1234",
+                  "transport": "/v1/chat/completions",
+                  "authentication": "local_no_credentials",
+                  "reasoning_requested": "off",
+                  "output_token_limit": 1024,
+                  "input_context_budget": 16384
+                }
+              },
+              "analyst-review": {
+                "group": "analyst-review",
+                "model": {
+                  "provider": "lmstudio",
+                  "model": "fixture",
+                  "origin": "http://127.0.0.1:1234",
+                  "transport": "/v1/chat/completions",
+                  "authentication": "local_no_credentials",
+                  "reasoning_requested": "off",
+                  "output_token_limit": 1024,
+                  "input_context_budget": 16384
+                }
+              },
+              "critic": {
+                "group": "critic",
+                "model": {
+                  "provider": "lmstudio",
+                  "model": "fixture",
+                  "origin": "http://127.0.0.1:1234",
+                  "transport": "/v1/chat/completions",
+                  "authentication": "local_no_credentials",
+                  "reasoning_requested": "off",
+                  "output_token_limit": 1024,
+                  "input_context_budget": 16384
+                }
+              },
+              "planner": {
+                "group": "planner",
+                "model": {
+                  "provider": "lmstudio",
+                  "model": "fixture",
+                  "origin": "http://127.0.0.1:1234",
+                  "transport": "/v1/chat/completions",
+                  "authentication": "local_no_credentials",
+                  "reasoning_requested": "off",
+                  "output_token_limit": 1024,
+                  "input_context_budget": 16384
+                }
+              }
+            },
+            "limits": {
+              "planner": 1,
+              "analyst": 1,
+              "analyst-review": 1,
+              "critic": 1
+            }
+          },
+          "executed": false,
+          "policy": "Use another explicitly configured local model or consented cloud transport in a versioned/new run; never reinterpret OAuth as an API key or change a pinned run identity.",
+          "model_independent": true
+        },
+        "evidence_ref": 89
+      },
+      "model_calls": 4
+    },
+    "stages": [
+      {
+        "role": "planner",
+        "bytes": 4543,
+        "limit": 14848,
+        "truncated": false
+      },
+      {
+        "role": "analyst",
+        "bytes": 14839,
+        "limit": 14848,
+        "truncated": false
+      },
+      {
+        "role": "analyst-review",
+        "bytes": 14712,
+        "limit": 14848,
+        "truncated": false
+      },
+      {
+        "role": "critic",
+        "bytes": 14806,
+        "limit": 14848,
+        "truncated": false
+      }
+    ],
+    "outputs": [
+      {
+        "role": "planner",
+        "witness_utf8_bytes": 491,
+        "output_limit": 1024,
+        "interpretation": "A valid decision witness fits at <=1 token per UTF-8 byte; not a guarantee that a model will emit this length."
+      },
+      {
+        "role": "analyst",
+        "witness_utf8_bytes": 626,
+        "output_limit": 1024,
+        "interpretation": "A valid decision witness fits at <=1 token per UTF-8 byte; not a guarantee that a model will emit this length."
+      },
+      {
+        "role": "analyst-review",
+        "witness_utf8_bytes": 636,
+        "output_limit": 1024,
+        "interpretation": "A valid decision witness fits at <=1 token per UTF-8 byte; not a guarantee that a model will emit this length."
+      },
+      {
+        "role": "critic",
+        "witness_utf8_bytes": 163,
+        "output_limit": 1024,
+        "interpretation": "A valid decision witness fits at <=1 token per UTF-8 byte; not a guarantee that a model will emit this length."
+      }
+    ],
+    "fixture_only": true,
+    "real_inference": 0,
+    "real_ghidra": 0,
+    "policy": "No source or oracle in any real model prompt. These decisions/observations are scripted preflight fixtures only."
+  },
+  "protected_actions": {
+    "cloud_inference": 0,
+    "model_management": 0,
+    "target_execution": 0,
+    "vm_changes": 0,
+    "procmon_actions": 0,
+    "commit": 0,
+    "push": 0
+  },
+  "live_completed_replay": {
+    "executed": false,
+    "reason": "Workflow did not complete; two read-only failed-receipt inspections are not completed replay."
+  },
+  "binary_live_validation": {
+    "executed": false,
+    "reason": "Analysis decision failed admission; no forged agent_decision or extra native validation dispatched."
+  }
+}

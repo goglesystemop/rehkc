@@ -1,0 +1,838 @@
+{
+  "schema": "rea.durable-engines-live/1",
+  "base_commit": "85e18cb",
+  "date": "2026-11-02",
+  "runs": {
+    "reference": {
+      "run_id": "1372827c2ab048c68285e75a7e6f5118",
+      "final_state": "completed",
+      "analysis_status": "partial",
+      "target_sha256": "baefafd4c558e8ec66a5772b8ac8dc18d51789ccaf97be5fc66cd63a71caf75c",
+      "target_unchanged": true,
+      "model_requests": 8,
+      "accepted_model_decisions": 8,
+      "critic": {
+        "rationale": "The goal to obtain both IDA and Ghidra pseudocode for 0x14000ad5c is partially complete. Evidence 35/74 confirms IDA's 'WinMain' identification, but the specific request for independent Ghidra pseudocode (ghidra_decompile) was listed in 'already_attempted' without a successful result being provided in the evidence list.",
+        "evidence_refs": [
+          44,
+          52,
+          53,
+          64,
+          67,
+          73,
+          74
+        ],
+        "hypotheses": [
+          "The naming discrepancy (WinMain vs FUN_14000ad5c) is due to IDA's symbol table awareness versus Ghidra's generic labeling."
+        ],
+        "actions": [
+          {
+            "operation": "ghidra_decompile",
+            "procedure": "0x14000ad5c"
+          }
+        ],
+        "assessment": "insufficient"
+      },
+      "analysis_calls": {
+        "ida_pseudocode": 1,
+        "ghidra_decompile": 1,
+        "ida_xrefs": 1
+      },
+      "ida_execute_python_calls": 2,
+      "ghidra_pseudocode_calls": null,
+      "ghidra_reference_count_note": "Reference logical call recorded; low-level Ghidra instrumentation added before A/B",
+      "evidence_count": 107,
+      "evidence_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57,
+        58,
+        59,
+        60,
+        61,
+        62,
+        63,
+        64,
+        65,
+        66,
+        67,
+        68,
+        69,
+        70,
+        71,
+        72,
+        73,
+        74,
+        75,
+        76,
+        77,
+        78,
+        79,
+        80,
+        81,
+        82,
+        83,
+        84,
+        85,
+        86,
+        87,
+        88,
+        89,
+        90,
+        91,
+        92,
+        93,
+        94,
+        95,
+        96,
+        97,
+        98,
+        99,
+        100,
+        101,
+        102,
+        103,
+        104,
+        105,
+        106,
+        107
+      ],
+      "proof": {
+        "completed_before": 0,
+        "retained_completed": 0,
+        "completed_task_ids": [],
+        "repeated_completed_task_ids": [],
+        "engine_tool_result_refs": {
+          "ida": [
+            35,
+            74
+          ],
+          "ghidra": [
+            39
+          ]
+        },
+        "analysis_call_counts": {
+          "ida_pseudocode": 1,
+          "ghidra_decompile": 1,
+          "ida_xrefs": 1
+        },
+        "decisions_citing_prior_evidence": [],
+        "evidence_preserved": false,
+        "run_and_task_identity_continuity": true,
+        "uncertain_native_tasks": [],
+        "guarded_native_tasks": [],
+        "B_passed": false,
+        "A_passed": false,
+        "C_passed": false,
+        "critic_assessment": {
+          "rationale": "The goal to obtain both IDA and Ghidra pseudocode for 0x14000ad5c is partially complete. Evidence 35/74 confirms IDA's 'WinMain' identification, but the specific request for independent Ghidra pseudocode (ghidra_decompile) was listed in 'already_attempted' without a successful result being provided in the evidence list.",
+          "evidence_refs": [
+            44,
+            52,
+            53,
+            64,
+            67,
+            73,
+            74
+          ],
+          "hypotheses": [
+            "The naming discrepancy (WinMain vs FUN_14000ad5c) is due to IDA's symbol table awareness versus Ghidra's generic labeling."
+          ],
+          "actions": [
+            {
+              "operation": "ghidra_decompile",
+              "procedure": "0x14000ad5c"
+            }
+          ],
+          "assessment": "insufficient"
+        }
+      },
+      "xref_replanning_proof": {
+        "causal_xref_chains": [
+          {
+            "critic_proposal": 53,
+            "planner": 64,
+            "analyst": 67,
+            "provider_observation": 73,
+            "xref_result": 74,
+            "final_critic": 87,
+            "assessment": "insufficient",
+            "incoming_count": 2,
+            "outgoing_count": 1,
+            "scope": "references to/from function entry only",
+            "truncated": false,
+            "same_function_comparison_refs": [
+              44,
+              79
+            ]
+          }
+        ],
+        "ghidra_result_refs": [
+          39
+        ],
+        "comparison_refs": [
+          44,
+          79
+        ],
+        "passed": true
+      },
+      "test_native_cleanup_confirmed": true,
+      "configuration_sha256": "bdb833db65d0c18e092a69f19d62ecda3518f466c7ef6508be61c7b13d5041ef",
+      "recorded_worker_source_sha256": "448d101b5df679129126f6e4ca6eeca3facf84f4e46e2db60d0483d7984a0c35",
+      "final_fence": 1,
+      "recorded_runtime_identity": "a5dba81f3f844e695aa1f9d2005e2dcf50f188b1ee104d472a17cbebe916cc7d"
+    },
+    "scenario-A": {
+      "run_id": "ca6f7ddde50846aea1f18d382f99a12d",
+      "final_state": "completed",
+      "analysis_status": "partial",
+      "target_sha256": "baefafd4c558e8ec66a5772b8ac8dc18d51789ccaf97be5fc66cd63a71caf75c",
+      "target_unchanged": true,
+      "model_requests": 8,
+      "accepted_model_decisions": 8,
+      "critic": {
+        "rationale": "IDA identifies 0x14000ad5c as 'WinMain' [35, 74], while Ghidra labels it 'FUN_14000ad5c' [39]. IDA xrefs [74] confirm the address is a functional entry point with incoming calls. The naming discrepancy likely stems from different symbol resolution or guard injection impacts.",
+        "evidence_refs": [
+          44,
+          52,
+          57,
+          64,
+          67,
+          69,
+          73,
+          74
+        ],
+        "hypotheses": [
+          "The discrepancy between 'WinMain' and 'FUN_14000ad5c' stems from different symbol resolution or guard injection affecting Ghidra's identification."
+        ],
+        "actions": [
+          {
+            "operation": "ida_pseudocode",
+            "procedure": "0x14000ad5c"
+          },
+          {
+            "operation": "ghidra_decompile",
+            "procedure": "0x14000ad5c"
+          }
+        ],
+        "assessment": "insufficient"
+      },
+      "analysis_calls": {
+        "ida_pseudocode": 1,
+        "ghidra_decompile": 1,
+        "ida_xrefs": 1
+      },
+      "ida_execute_python_calls": 2,
+      "ghidra_pseudocode_calls": 1,
+      "ghidra_reference_count_note": null,
+      "evidence_count": 107,
+      "evidence_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57,
+        58,
+        59,
+        60,
+        61,
+        62,
+        63,
+        64,
+        65,
+        66,
+        67,
+        68,
+        69,
+        70,
+        71,
+        72,
+        73,
+        74,
+        75,
+        76,
+        77,
+        78,
+        79,
+        80,
+        81,
+        82,
+        83,
+        84,
+        85,
+        86,
+        87,
+        88,
+        89,
+        90,
+        91,
+        92,
+        93,
+        94,
+        95,
+        96,
+        97,
+        98,
+        99,
+        100,
+        101,
+        102,
+        103,
+        104,
+        105,
+        106,
+        107
+      ],
+      "proof": {
+        "completed_before": 7,
+        "retained_completed": 7,
+        "completed_task_ids": [
+          "stage-000/headers",
+          "stage-000/strings",
+          "stage-000/validator",
+          "decision/planner/0",
+          "decision/analyst/0",
+          "stage-001/analysis-tool-0",
+          "stage-001/analysis-tool-1"
+        ],
+        "repeated_completed_task_ids": [],
+        "engine_tool_result_refs": {
+          "ida": [
+            35,
+            74
+          ],
+          "ghidra": [
+            39
+          ]
+        },
+        "analysis_call_counts": {
+          "ida_pseudocode": 1,
+          "ghidra_decompile": 1,
+          "ida_xrefs": 1
+        },
+        "decisions_citing_prior_evidence": [
+          {
+            "role": "planner",
+            "decision_ref": 24,
+            "prior_evidence_refs": [
+              6
+            ],
+            "prior_native_refs": []
+          },
+          {
+            "role": "analyst",
+            "decision_ref": 27,
+            "prior_evidence_refs": [
+              6,
+              24
+            ],
+            "prior_native_refs": []
+          },
+          {
+            "role": "analyst-review",
+            "decision_ref": 52,
+            "prior_evidence_refs": [
+              35,
+              39
+            ],
+            "prior_native_refs": [
+              35,
+              39
+            ]
+          },
+          {
+            "role": "critic",
+            "decision_ref": 57,
+            "prior_evidence_refs": [
+              35,
+              39
+            ],
+            "prior_native_refs": [
+              35,
+              39
+            ]
+          },
+          {
+            "role": "planner",
+            "decision_ref": 64,
+            "prior_evidence_refs": [
+              35,
+              39
+            ],
+            "prior_native_refs": [
+              35,
+              39
+            ]
+          },
+          {
+            "role": "analyst",
+            "decision_ref": 67,
+            "prior_evidence_refs": [
+              35,
+              39
+            ],
+            "prior_native_refs": [
+              35,
+              39
+            ]
+          }
+        ],
+        "evidence_preserved": true,
+        "run_and_task_identity_continuity": true,
+        "uncertain_native_tasks": [],
+        "guarded_native_tasks": [],
+        "B_passed": false,
+        "A_passed": true,
+        "C_passed": true,
+        "critic_assessment": {
+          "rationale": "IDA identifies 0x14000ad5c as 'WinMain' [35, 74], while Ghidra labels it 'FUN_14000ad5c' [39]. IDA xrefs [74] confirm the address is a functional entry point with incoming calls. The naming discrepancy likely stems from different symbol resolution or guard injection impacts.",
+          "evidence_refs": [
+            44,
+            52,
+            57,
+            64,
+            67,
+            69,
+            73,
+            74
+          ],
+          "hypotheses": [
+            "The discrepancy between 'WinMain' and 'FUN_14000ad5c' stems from different symbol resolution or guard injection affecting Ghidra's identification."
+          ],
+          "actions": [
+            {
+              "operation": "ida_pseudocode",
+              "procedure": "0x14000ad5c"
+            },
+            {
+              "operation": "ghidra_decompile",
+              "procedure": "0x14000ad5c"
+            }
+          ],
+          "assessment": "insufficient"
+        }
+      },
+      "xref_replanning_proof": {
+        "causal_xref_chains": [
+          {
+            "critic_proposal": 57,
+            "planner": 64,
+            "analyst": 67,
+            "provider_observation": 73,
+            "xref_result": 74,
+            "final_critic": 87,
+            "assessment": "insufficient",
+            "incoming_count": 2,
+            "outgoing_count": 1,
+            "scope": "references to/from function entry only",
+            "truncated": false,
+            "same_function_comparison_refs": [
+              44,
+              79
+            ]
+          }
+        ],
+        "ghidra_result_refs": [
+          39
+        ],
+        "comparison_refs": [
+          44,
+          79
+        ],
+        "passed": true
+      },
+      "test_native_cleanup_confirmed": true,
+      "ghidra_session_after_resume": {
+        "pid": 36389,
+        "reused": true,
+        "tool_inventory_count": 207,
+        "health_only": true
+      },
+      "repeated_resume": {
+        "native_calls_added": 0,
+        "evidence_unchanged": true,
+        "tasks_unchanged": true,
+        "final_state": "completed"
+      },
+      "configuration_sha256": "466ed49814b40ef9c4f9132bbe35758df1d33d851f74737ce4d692edd60b3d0a",
+      "recorded_worker_source_sha256": "448d101b5df679129126f6e4ca6eeca3facf84f4e46e2db60d0483d7984a0c35",
+      "final_fence": 3,
+      "recorded_runtime_identity": "a5dba81f3f844e695aa1f9d2005e2dcf50f188b1ee104d472a17cbebe916cc7d"
+    },
+    "scenario-B": {
+      "run_id": "613fdd2946b446eea95c83397ff81f54",
+      "final_state": "approval_required",
+      "analysis_status": "paused",
+      "target_sha256": "baefafd4c558e8ec66a5772b8ac8dc18d51789ccaf97be5fc66cd63a71caf75c",
+      "target_unchanged": true,
+      "model_requests": 2,
+      "accepted_model_decisions": null,
+      "critic": null,
+      "analysis_calls": {
+        "ghidra_decompile": 1,
+        "ida_pseudocode": 1
+      },
+      "ida_execute_python_calls": 1,
+      "ghidra_pseudocode_calls": 1,
+      "ghidra_reference_count_note": null,
+      "evidence_count": 39,
+      "evidence_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39
+      ],
+      "proof": {
+        "completed_before": 5,
+        "retained_completed": 5,
+        "completed_task_ids": [
+          "stage-000/headers",
+          "stage-000/strings",
+          "stage-000/validator",
+          "decision/planner/0",
+          "decision/analyst/0"
+        ],
+        "repeated_completed_task_ids": [],
+        "engine_tool_result_refs": {
+          "ida": [],
+          "ghidra": []
+        },
+        "analysis_call_counts": {
+          "ghidra_decompile": 1,
+          "ida_pseudocode": 1
+        },
+        "decisions_citing_prior_evidence": [
+          {
+            "role": "planner",
+            "decision_ref": 24,
+            "prior_evidence_refs": [
+              6
+            ],
+            "prior_native_refs": []
+          },
+          {
+            "role": "analyst",
+            "decision_ref": 27,
+            "prior_evidence_refs": [
+              24
+            ],
+            "prior_native_refs": []
+          }
+        ],
+        "evidence_preserved": true,
+        "run_and_task_identity_continuity": true,
+        "uncertain_native_tasks": [
+          "stage-001/analysis-tool-0",
+          "stage-001/analysis-tool-1"
+        ],
+        "guarded_native_tasks": [
+          "stage-001/analysis-tool-0",
+          "stage-001/analysis-tool-1"
+        ],
+        "B_passed": true,
+        "A_passed": false,
+        "C_passed": false,
+        "critic_assessment": null
+      },
+      "xref_replanning_proof": {
+        "causal_xref_chains": [],
+        "ghidra_result_refs": [],
+        "comparison_refs": [],
+        "passed": false
+      },
+      "test_native_cleanup_confirmed": true,
+      "discarded_responses": [
+        {
+          "event": "worker_response_discarded",
+          "utc": 1793594161.0483303,
+          "call_id": "f3f5954a935b491f95e96c69ca5fe4c9",
+          "reason": "worker gone; no evidence write"
+        },
+        {
+          "event": "worker_response_discarded",
+          "utc": 1793594282.7384367,
+          "call_id": "fbc46688caa24d46a2111588783eb520",
+          "reason": "worker gone; no evidence write"
+        }
+      ],
+      "configuration_sha256": "edd080a83aee1b0af3c274c995198e46c58bb088e5949bf5aa8fec587fae25fd",
+      "recorded_worker_source_sha256": "448d101b5df679129126f6e4ca6eeca3facf84f4e46e2db60d0483d7984a0c35",
+      "final_fence": 2,
+      "recorded_runtime_identity": "a5dba81f3f844e695aa1f9d2005e2dcf50f188b1ee104d472a17cbebe916cc7d"
+    }
+  },
+  "scope": "Real LocalModelAdapter + LlmAnalysis + RunCoordinator, actual AgentTools behind a test-only native supervisor; not a production distributed broker.",
+  "runtime_source_changed": false,
+  "target_executed": false,
+  "tests": {
+    "suites": 23,
+    "baseline": 326,
+    "new": 8,
+    "total": 334,
+    "passed": true
+  },
+  "model_identity": {
+    "type": "llm",
+    "publisher": "local",
+    "key": "gemma4-12b",
+    "display_name": "Gemma4 12B",
+    "architecture": "gemma4",
+    "quantization": {
+      "name": "Q4_K_M",
+      "bits_per_weight": 4
+    },
+    "size_bytes": 7381383680,
+    "params_string": "12B",
+    "loaded_instances": [
+      {
+        "id": "rea-durable-live",
+        "config": {
+          "context_length": 16384,
+          "eval_batch_size": 2048,
+          "physical_batch_size": 512,
+          "parallel": 2,
+          "flash_attention": true,
+          "context_checkpoints": 32,
+          "reasoning_budget_message": "",
+          "speculative_draft_mtp": false,
+          "speculative_draft_simple": false,
+          "speculative_draft_model": "",
+          "speculative_draft_max_tokens": 3,
+          "speculative_draft_min_tokens": 0,
+          "speculative_draft_min_continue_probability": 0,
+          "offload_kv_cache_to_gpu": true
+        },
+        "remaining_ttl_seconds": 1695
+      }
+    ],
+    "max_context_length": 262144,
+    "format": "gguf",
+    "capabilities": {
+      "vision": false,
+      "trained_for_tool_use": true,
+      "reasoning": {
+        "allowed_options": [
+          "off",
+          "on"
+        ],
+        "default": "on"
+      }
+    },
+    "description": null
+  },
+  "ida_final_inventory": {
+    "instances": [
+      {
+        "path": "C:\\Windows\\System32\\notepad.exe",
+        "backend": "idat",
+        "status": "current",
+        "instance_id": "d5f62e1e51f5",
+        "error": null
+      }
+    ]
+  },
+  "limitations": [
+    "Native adapters were owned by a test-only supervisor; production distributed broker/native adoption not implemented.",
+    "Scenario B passed safe refusal, not automatic receipt reconciliation; both native tasks require inspection.",
+    "IDA request bytes were sent before worker kill; remote CPU execution at the exact kill instant is not asserted.",
+    "Ghidra post-resume check reused the same MCP pool/PID and read tool inventory; completed pseudocode was not repeated.",
+    "Host/VM reboot, real model service restart, SSH/MCP service failure, OOM and disk loss not exercised live.",
+    "Bounded LLM snapshots can omit older evidence; narrative bracket citations are not validated structured citations.",
+    "Harness telemetry was refined between separate reference/A/B runs; app and worker source/config remained fixed within each run."
+  ],
+  "local_artifacts": {
+    "baseline.json": "ca3a55ff46398f9ed5e58ab62199ee92fd18f740bc127ac08138fbff37d7a228",
+    "regression.json": "6b6efb4c826b5445a334fbf61c511c3c478ba294ff5874d8664494145aac2358",
+    "ida-initial.json": "a5246da0fbfc30c2ddfacd91bc9d93bcd4c3c9c6448370031ce0ef816352ebc6",
+    "model-identity.json": "0ed55ab7d5b679be4a1f6af4c1002f6659b0081a75d275edd24d9fe65c1c48a7",
+    "tool-identity.json": "8d13ef2a8dbe6e5131c6a12ed63842f2d6a7f962245e17b5c8cbcac4fc002a87",
+    "ida-final-inventory.json": "5c143ca3d1186576b4da94881e76c2c9d2ba3ac67648db9212bc5ce872d2545c",
+    "reference/delivery.json": "be3471e4a19851bd3a69fb933ecfa4c8c75991c6bf8a57d1c64d75b0dab9e66f",
+    "reference/evidence.sqlite": "6d9012a42d644661e218047e54e5347847c0064b225ce4e6cd0c5fc720bf30d5",
+    "reference/native-calls.jsonl": "adfab9a27f80887315583d3c372830822cbc98a645ca43e06d4ff012e489b782",
+    "reference/proof.json": "b006588ffdc08476ef61eddaab086db4d69dbe160673ce6857e1c3b5a247a96f",
+    "scenario-A/delivery.json": "32ea11e7741fc93f67ad2ecb91dc7561b7d17ade50324cf6376b97e73c88b2df",
+    "scenario-A/evidence.sqlite": "9102cd28423a2848d88e192be8effd438c2804f03d1bced2d8fd82ae6055a662",
+    "scenario-A/native-calls.jsonl": "36813c49e05fad9fa7b285853b0149ca0bcca3257a608bb69bbcc373e1023335",
+    "scenario-A/proof.json": "d7d16b96c9b3bd9b95aba2c49597011cb48e6408b571e5309db8355a2cf53e80",
+    "scenario-A/before-cut.json": "eaecc9ba7422b2b1d3979a26950adbdfb30282b5fadf3761032c8702389ee691",
+    "scenario-B/delivery.json": "273ccbd39214600d2a499c5010508dccf6e5931ab30c68b669364834b11b628a",
+    "scenario-B/evidence.sqlite": "61d326d792d2436ad085486d2659b46a6fbbf1034082368c7487bb37f7352ae9",
+    "scenario-B/native-calls.jsonl": "42d632966b2df88fda1104d08037cc3459eb93bce86dba4f580c9121e4034a23",
+    "scenario-B/proof.json": "6fc1269260682b8aa24db0e9674da60eeab668c2f85a7ed5a42845dd5b46586a",
+    "scenario-B/before-cut.json": "21a80eb778ed877cdb79fbc16aa42be17726a877a09ff5d0071af8c127627176",
+    "final-analysis_progress.log": "060292909e475d464956e4b0d40126a213c262c360a09c976d2024c46d3422b6",
+    "final-analysis_sessions.log": "47e79136f7affbbbc78d34112dd649562952ac45e949946baf3d671748905881",
+    "final-code_export.log": "259416fa6d2fb4c81c7f00763634246392c1d43f1be132cbd25b4cdd86d84bab",
+    "final-copilot_repetition.log": "46d7d7d7c6fd73d4ede4bff903257ee52a9893d5bb58bc0220f6db6933ac6350",
+    "final-critic_followup.log": "c3b71339f7bc88fb3f64cd07c15661d6643e212b29130b9776f0112d200dfebc",
+    "final-durable_engine_proof.log": "698d16d7b93c4bd9707d3cfacda6fb1e0fea99ed0cda6e69bedc42772940540a",
+    "final-durable_tasks.log": "09c34da88ea26cdbae39230ba70ca5a33bae667ee77f96b4dbb668ceb82e2773",
+    "final-durable_workflows.log": "e1ee6d840a4da60104351e9997fd3f059ed29c5b62c669427e6bc7ec3db2a476",
+    "final-function_picker.log": "1499a45d828f98661231fd7878577024776d0d19b99f930b7088496b1ab12a9e",
+    "final-ida.log": "0ce63fa4ae71fe44c9772ebf48372596c7d6fbfba7b574f358c22055ca22d9c3",
+    "final-llm_orchestration.log": "8c5fec588b54e16ed03ff941ba196e47fc75d9334ae57b96bc27f63041c35cbd",
+    "final-local_build.log": "d70df7d8f760863ca42dd401107dd10598056cc43dd06c9d7a7b6be55b7ec295",
+    "final-managed_tools.log": "b71729afd00db1e9a67b1e9034e4a3b5a38161a751fd0643019b0ecdc2201236",
+    "final-mcp_timeouts.log": "9dbf15b38d9965d18c21dc7d58f057ba4342a6e6625b4b69b17654b9ab77b880",
+    "final-model_completion.log": "77bd8c3d7901efeca7ffd2b598296b708a2ad43c45eb0393ff2d1e7389b017ba",
+    "final-orchestration.log": "2f571b692ba00f4b16f9a766315b86e770c61a428f332784c2d13cf2fc3c15f5",
+    "final-sandbox.log": "75f35c64ec74616288db66d9f27c2a5be2905248cbd32f21ae3c1aa73c03ff01",
+    "final-saved_code.log": "7edbbc8f940828beadb6ae2c0708ecc7df4967f3289e26bf60f3920a8dc34520",
+    "final-staged_analysis.log": "7126279027e8f50ba7c0e0c81deb2f1b4c465bc94b426b742006c4e9c1cce2ba",
+    "final-static_inspection.log": "64256e0302f95392ef565dd8820898af8ed290b3dad8ef82f968b1f4da8fc90d",
+    "final-system_dependencies.log": "d7d8a51afce3102e816f9ccd6da4cb5f41585e16e968da0ab52f242196500a26",
+    "final-tool_environment.log": "53b77ed73b881186e0f76e3a51bce55b2d9b1423f4fc18759eb12e7a5b519b65",
+    "final-tool_ui.log": "6d694e0d46071eaf77b112a2ef89cdcef0fbb9b7a2daf6656512307c9c05f7a4"
+  },
+  "local_artifact_root": "../orchestration-durable-engines",
+  "model_test_instance_unloaded_afterwards": true,
+  "existing_lm_studio_and_ssh_listener_pids": {
+    "lmstudio": 8763,
+    "ssh": 18492
+  },
+  "github_push": false,
+  "installed_release_updated": false,
+  "vm_network_snapshot_configuration_changed": false
+}

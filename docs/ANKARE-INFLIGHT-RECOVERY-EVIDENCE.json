@@ -1,0 +1,483 @@
+{
+  "schema": "ankare.inflight-recovery-evidence/1",
+  "date": "2026-11-18",
+  "head": "4a328ed",
+  "branch": "feat/local-orchestration-core",
+  "production_changes": [],
+  "added_files": [
+    "tests/critic_inflight_live.py",
+    "tests/test_inflight_observation.py",
+    "docs/ANKARE-INFLIGHT-RECOVERY.md",
+    "docs/ANKARE-INFLIGHT-RECOVERY-EVIDENCE.json"
+  ],
+  "evidence_root": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-inflight-20261118",
+  "model": "gemma4-12b",
+  "transport": "http://127.0.0.1:1234/v1/chat/completions",
+  "tests": {
+    "existing": 109,
+    "observer": 7,
+    "passed": 116,
+    "failed": 0,
+    "skipped": 0,
+    "model_calls": 0
+  },
+  "first_attempt": {
+    "status": "not_exercised",
+    "scope": "One real Critic closing inference; controlled local preconditions, no native engine",
+    "marker": "ANKARE_INFLIGHT_f4ecabe258b14fb1a0a566b21407b71e",
+    "server_log": "/home/poyrazhkc/.lmstudio/server-logs/2026-11/2026-11-18.1.log",
+    "server_log_offset": 766726,
+    "model": "gemma4-12b",
+    "reason": "No unambiguous server-token-generation/pending-read cut window observed",
+    "exit_code": 0
+  },
+  "actual_inflight": {
+    "status": "passed",
+    "scope": "One real Critic closing inference; controlled local preconditions, no native engine",
+    "marker": "ANKARE_INFLIGHT_be2d9d98c38c49f4b08e424083a86232",
+    "server_log": "/home/poyrazhkc/.lmstudio/server-logs/2026-11/2026-11-18.1.log",
+    "server_log_offset": 776647,
+    "model": "gemma4-12b",
+    "worker": {
+      "pid": 223440,
+      "ppid": 223438,
+      "run_id": "64d3385c4ddd42f2b3e3efba6af9d1a5",
+      "target_sha256": "681540b144ed58855313cc40a328fd96e7611861f1f7abb53ef09f905bc4f76a",
+      "task": "decision/critic/0",
+      "marker": "ANKARE_INFLIGHT_be2d9d98c38c49f4b08e424083a86232"
+    },
+    "server_generation": {
+      "task": 13913,
+      "generated_tokens": 129,
+      "marker": "ANKARE_INFLIGHT_be2d9d98c38c49f4b08e424083a86232",
+      "launch": "slot launch_slot_: id  0 | task 13913 | processing task",
+      "progress": "task 13913 | n_gen =    129",
+      "other_posts": 0
+    },
+    "sent": {
+      "time_ns": 1795025464541293364,
+      "pid": 223440,
+      "event": "http_post_sent",
+      "body_sha256": "850dd32287874fee1ebe6fa58a8b7ca24ac4af37e6ffaa15cc7da6bf42f90df5",
+      "body_bytes": 10188,
+      "local": [
+        "127.0.0.1",
+        57222
+      ],
+      "peer": [
+        "127.0.0.1",
+        1234
+      ],
+      "model": "gemma4-12b",
+      "stream": false,
+      "run_id": "64d3385c4ddd42f2b3e3efba6af9d1a5",
+      "task": "decision/critic/0"
+    },
+    "signal_sent_ns": 1795025470888629956,
+    "response_headers_seen": false,
+    "durable_outcome_present": false,
+    "request": [
+      "strace",
+      "-f",
+      "-ttt",
+      "-s",
+      "160",
+      "-e",
+      "trace=network",
+      "-e",
+      "signal=SIGKILL",
+      "-o",
+      "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-inflight-20261118/live-correlated/worker-network.trace",
+      "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/rehkc/../orchestration-goal-kde/package/runtime/python/bin/python3",
+      "-B",
+      "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/rehkc/tests/critic_inflight_live.py",
+      "--worker",
+      "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-inflight-20261118/live-correlated",
+      "ANKARE_INFLIGHT_be2d9d98c38c49f4b08e424083a86232",
+      "-"
+    ],
+    "tracer_exit_code": -9,
+    "signal_observed_ns": 1795025470891861514,
+    "run_id": "64d3385c4ddd42f2b3e3efba6af9d1a5",
+    "resumes": [
+      {
+        "repeat": 0,
+        "result": {
+          "run_id": "64d3385c4ddd42f2b3e3efba6af9d1a5",
+          "status": "unresolved",
+          "goal_verified": false,
+          "closure": {
+            "evidence_ref": 10,
+            "goal_verified": false,
+            "max_closing_decisions": 1,
+            "native_dispatch": false,
+            "new_verified_refs": [
+              4
+            ],
+            "required_refs": [
+              2,
+              4
+            ],
+            "source_critic": 2,
+            "state": "unresolved",
+            "decision": null,
+            "decision_id": 7
+          },
+          "returned_original_critic": true
+        },
+        "model_posts": 1,
+        "model_reservations": 1,
+        "evidence_count": 10,
+        "task_attempts": {
+          "claim/3/0": 1,
+          "decision/critic/0": 2
+        }
+      },
+      {
+        "repeat": 1,
+        "result": {
+          "run_id": "64d3385c4ddd42f2b3e3efba6af9d1a5",
+          "status": "unresolved",
+          "goal_verified": false,
+          "closure": {
+            "decision": null,
+            "decision_id": 7,
+            "evidence_ref": 10,
+            "goal_verified": false,
+            "max_closing_decisions": 1,
+            "native_dispatch": false,
+            "new_verified_refs": [
+              4
+            ],
+            "required_refs": [
+              2,
+              4
+            ],
+            "source_critic": 2,
+            "state": "unresolved"
+          },
+          "returned_original_critic": true
+        },
+        "model_posts": 1,
+        "model_reservations": 1,
+        "evidence_count": 10,
+        "task_attempts": {
+          "claim/3/0": 1,
+          "decision/critic/0": 2
+        }
+      }
+    ],
+    "http_posts": 1,
+    "model_config_unchanged": true,
+    "cut_kind": "Real server token generation and pending original HTTP read, before response receipt",
+    "prior_scenario": "Previous test killed only after accepted closing outcome/final checkpoint; different boundary"
+  },
+  "receipt_identity": {
+    "task": "decision/critic/0",
+    "request_evidence": 7,
+    "issued_without_outcome_at_cut": true,
+    "unknown_evidence": 8,
+    "reconciliation_receipt": 9,
+    "closure_evidence": 10,
+    "completed_claim_receipt": 5,
+    "initial_task_attempts": 1,
+    "reconciled_task_attempts": 2,
+    "http_post_count": 1
+  },
+  "budgets": {
+    "before": {
+      "active_ms": 120000,
+      "attempts": 2,
+      "cost_micros": 0,
+      "model_calls": 1,
+      "tokens": 34816
+    },
+    "after_two_resumes": {
+      "active_ms": 360000,
+      "attempts": 3,
+      "cost_micros": 0,
+      "model_calls": 1,
+      "tokens": 34816
+    }
+  },
+  "snapshot_integrity": {
+    "evidence_sha256_checked": true,
+    "checkpoint_fingerprints_checked": true,
+    "sqlite": "ok",
+    "old_prefix_unchanged": true,
+    "second_resume_no_data_duplication": true
+  },
+  "preservation": {
+    "old_evidence_files_checked": 1694,
+    "old_evidence_changed": [],
+    "existing_source_files_checked": 427,
+    "existing_source_changed": [],
+    "application_files_checked": 132,
+    "worker_and_tracer_exited": true
+  },
+  "total_actual_http_posts": 2,
+  "total_actual_completed_responses": 1,
+  "live_scenarios": {
+    "passed_inflight": 1,
+    "not_exercised": 1
+  },
+  "limits": [
+    "Controlled fixture preconditions; only closing call is a real LLM operation, no new full autonomous analysis",
+    "A received partial generation on server is not a durable client outcome",
+    "Exact total server token usage after disconnect is unknown; conservative reservation retained",
+    "Specific guarantee: Critic closing call, not every Planner/Analysis initial-call retry policy",
+    "No server-side idempotency, result retrieval or model transport redesign introduced"
+  ],
+  "artifacts": [
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-inflight-20261118/baseline-console.log",
+      "sha256": "eb10fef07e18327dc4fbb37498cdedc0f4c905d6e215672222d7d687de980524",
+      "bytes": 354
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-inflight-20261118/baseline-critic_closure.log",
+      "sha256": "62f4abb37818302ffcad9101b270ae91a1e47a74a0692b0ba3d3c78d3a8a3bec",
+      "bytes": 119
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-inflight-20261118/baseline-decision_repair.log",
+      "sha256": "1cc341d8d569b259a54b2830d4121862bedf65707c11963f94cf8fd105f561dc",
+      "bytes": 125
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-inflight-20261118/baseline-durable_tasks.log",
+      "sha256": "e196ae15d10668a687e0f17a5cf0754b748368ca756cacfd380cf338c5a05f1d",
+      "bytes": 132
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-inflight-20261118/baseline-llm_orchestration.log",
+      "sha256": "63c3bd464e5d32ec2323022dc732f884272f34c1a0cde893ee40d588381f982c",
+      "bytes": 112
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-inflight-20261118/baseline-model_completion.log",
+      "sha256": "68532882f2a347c6e0ca4ea6c447f94d24035a2a5e71685855198cf276439acd",
+      "bytes": 112
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-inflight-20261118/baseline-task_contract_recovery.log",
+      "sha256": "d0856068c55a75cd3d639fe969ac553eaa47ccd5fde4f777b7d70dac6ef122a4",
+      "bytes": 102
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-inflight-20261118/baseline.json",
+      "sha256": "c85da1eda012f8d64b7518db4d467bdc3206aa18f03852260530f41767a30c21",
+      "bytes": 470
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-inflight-20261118/final-integrity.json",
+      "sha256": "cdb861cf96eed90a1484e669777f29fba261d1cbff52bf4f78f9e5d65a3e367d",
+      "bytes": 215
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-inflight-20261118/live/known.c",
+      "sha256": "05d35f999778ff9a264731e947d7b0efab8f9e63d9113f8a47009cfa73ce4e6d",
+      "bytes": 372
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-inflight-20261118/live/known.elf",
+      "sha256": "681540b144ed58855313cc40a328fd96e7611861f1f7abb53ef09f905bc4f76a",
+      "bytes": 15736
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-inflight-20261118/live/model-before.json",
+      "sha256": "8dc31839553ec129943aede9857096a816142ff26d505f633fbe9be49128378b",
+      "bytes": 550
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-inflight-20261118/live/natural-result.json",
+      "sha256": "e3790377f4be3576b45fcfe727462fb2ae80c4e1f1a1b8747bd800315883d711",
+      "bytes": 1203
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-inflight-20261118/live/network-events.jsonl",
+      "sha256": "f6d54eca03f750c952e2448f45b06354b43653e0ccc628e21ccf8b8899eb8fd0",
+      "bytes": 631
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-inflight-20261118/live/proof.json",
+      "sha256": "6847da0274a143edc9ff516c31395b833d18020a340d82ccc7b5e910234a60d2",
+      "bytes": 436
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-inflight-20261118/live/state.sqlite",
+      "sha256": "abae82c4e2578186607d3ac659354b10882ba9a5807c00122686c4725081d03a",
+      "bytes": 147456
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-inflight-20261118/live/worker-network.trace",
+      "sha256": "789694e2cfb446ae0330060a56f0a24024c37f9d3307f1597b25d8a7b04bf397",
+      "bytes": 1584
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-inflight-20261118/live/worker-ready.json",
+      "sha256": "69bed70c805997849d522969fe9e3fbfe8f3d8f79b745c1135da95c39267c7cb",
+      "bytes": 253
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-inflight-20261118/live/worker.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-inflight-20261118/live/worker.stdout",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-inflight-20261118/live-console.log",
+      "sha256": "d6538a4e94031ea67abc95b752470a59b161856a3b17c2b10d3e7fe9a74daaf6",
+      "bytes": 129
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-inflight-20261118/live-correlated/after-resume-0.json",
+      "sha256": "feb0d8332b800fdc66f2721dfaee5cb758e67ee7807160a22db52c1ae88b44ca",
+      "bytes": 42311
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-inflight-20261118/live-correlated/after-resume-1.json",
+      "sha256": "42397fc8cd51397ad14f9ed9d18092c63a93e8cdd30e92ff77119affd1fa77cb",
+      "bytes": 42311
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-inflight-20261118/live-correlated/known.c",
+      "sha256": "05d35f999778ff9a264731e947d7b0efab8f9e63d9113f8a47009cfa73ce4e6d",
+      "bytes": 372
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-inflight-20261118/live-correlated/known.elf",
+      "sha256": "681540b144ed58855313cc40a328fd96e7611861f1f7abb53ef09f905bc4f76a",
+      "bytes": 15736
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-inflight-20261118/live-correlated/model-before.json",
+      "sha256": "8dc31839553ec129943aede9857096a816142ff26d505f633fbe9be49128378b",
+      "bytes": 550
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-inflight-20261118/live-correlated/network-events.jsonl",
+      "sha256": "4ff42c291ec4324e4d4bceda3c254d1a07b244a1f3f36794c4036dac9028af84",
+      "bytes": 441
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-inflight-20261118/live-correlated/post-kill.json",
+      "sha256": "ca600bfd75e228b0e06c668e81ccb4ada9858b204c6186f672fdade6b4e789cb",
+      "bytes": 38964
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-inflight-20261118/live-correlated/pre-cut.json",
+      "sha256": "ca600bfd75e228b0e06c668e81ccb4ada9858b204c6186f672fdade6b4e789cb",
+      "bytes": 38964
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-inflight-20261118/live-correlated/proof.json",
+      "sha256": "becf3ca0ac37869d489f9c0b435f5dc7987a6ca6d81972bc7f0eb70c69a16fe8",
+      "bytes": 4300
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-inflight-20261118/live-correlated/resume-0.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-inflight-20261118/live-correlated/resume-0.stdout",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-inflight-20261118/live-correlated/resume-1.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-inflight-20261118/live-correlated/resume-1.stdout",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-inflight-20261118/live-correlated/resume-result.json",
+      "sha256": "214ffc1408560fb66a813c0ff33417adec990172c40bee0f4b5d55f9374f083e",
+      "bytes": 455
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-inflight-20261118/live-correlated/server-after-resume-excerpt.log",
+      "sha256": "24cc06f7d629b2df99f23083c036ad4633bca211e2e80b5432a4fa302273b489",
+      "bytes": 855
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-inflight-20261118/live-correlated/server-cut-excerpt.log",
+      "sha256": "bd1e4bdd6ccd32c71d5cad849c3165219d39806f3491a4dce0096a66c9c798aa",
+      "bytes": 587
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-inflight-20261118/live-correlated/state.sqlite",
+      "sha256": "a84726859a8c149536f1cf52a75d1a777318a28d591fbc512b84a9e82707d6dc",
+      "bytes": 135168
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-inflight-20261118/live-correlated/worker-network.trace",
+      "sha256": "cfd99d06bc7ed4b97b51488067a8d5a4287053a23cf5471e33ab7ff353748f8e",
+      "bytes": 1305
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-inflight-20261118/live-correlated/worker-ready.json",
+      "sha256": "c7a3523a9e490e7586f53e7c403ef4bd51a0a4aafbf7b833f1fc03fc1f50c4fa",
+      "bytes": 253
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-inflight-20261118/live-correlated/worker.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-inflight-20261118/live-correlated/worker.stdout",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-inflight-20261118/live-correlated-console.log",
+      "sha256": "c89e264d1ce6ced75e903b37f14cc7f58f3f53f345cbdd0ee5451f6e7d7c4d5b",
+      "bytes": 83
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-inflight-20261118/observer-tests-final.log",
+      "sha256": "83166b089fbcb82fac63f22522fa6ae99bb5e46368cd35d756277fd463dd6346",
+      "bytes": 105
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-inflight-20261118/observer-tests.log",
+      "sha256": "c6b9b1f09add0403cc07e90bfdf272129b1ddfa2f8f7675ea8218862f2516371",
+      "bytes": 104
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-inflight-20261118/preserved-before.json",
+      "sha256": "3c3fbc9c3d79f97e13b9b8aec50ce7da2dc43395168cca4b112be85eece5f2c8",
+      "bytes": 411581
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-inflight-20261118/source-before.json",
+      "sha256": "fd8211d87fa1221d74f77ccbc5c8e3e6ebc24febeb47639d1f8e79a3deb4c013",
+      "bytes": 44087
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/rehkc/docs/ANKARE-INFLIGHT-RECOVERY.md",
+      "sha256": "16403e42de0f217a63af5e7cc9599d5c1f8f627bb37c80c16aea9346ae3436eb",
+      "bytes": 9153
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/rehkc/tests/critic_inflight_live.py",
+      "sha256": "fdee2b8897147b0978ed0ccc13a8132dab8dc3bf70e0f75f82a73cd3eef2b7e4",
+      "bytes": 16243
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/rehkc/tests/test_inflight_observation.py",
+      "sha256": "8f2853067381dc28db36af838791bce1947fa81a682bd7feb3b56540bb886a80",
+      "bytes": 2345
+    }
+  ]
+}

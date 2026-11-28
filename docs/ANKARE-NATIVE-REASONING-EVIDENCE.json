@@ -1,0 +1,840 @@
+{
+  "schema": "ankare.native-reasoning-evidence/1",
+  "head": "4a328ed3abd1a49fd5c03f324f2c56db99127048",
+  "branch": "feat/local-orchestration-core",
+  "committed": false,
+  "pushed": false,
+  "evidence_root": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119",
+  "status": "native off/on observed and local decisions accepted; experimental only",
+  "baseline_models_free_tests": 52,
+  "new_models_free_tests": 28,
+  "regression": {
+    "suites": 79,
+    "tests": 1252,
+    "skipped": 2,
+    "failed_suites": [],
+    "source_unchanged": true,
+    "passed": 1250,
+    "failed": 0
+  },
+  "experiment": {
+    "schema": "ankare.native-reasoning-experiment/1",
+    "target": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/known.elf",
+    "digest": "681540b144ed58855313cc40a328fd96e7611861f1f7abb53ef09f905bc4f76a",
+    "source": [
+      {
+        "source_run": "b5ff2e70363141f1bcb3e506be3a2c15",
+        "source_ref": 47,
+        "source_sha256": "f3264f48da7cb24f6437e000fd93cc1a8636cb1cd3a63988fcfaed21a2d5b748",
+        "fact": "Prior real Ghidra decompilation: transform(x) returns x * 3 + 7."
+      },
+      {
+        "source_run": "b5ff2e70363141f1bcb3e506be3a2c15",
+        "source_ref": 71,
+        "source_sha256": "290da03a55197ef4384d3a9688814c84f3740a501df488ae137199eaf703bae2",
+        "fact": "Prior bounded ELF/objdump validator verified transform(4) returns 19."
+      }
+    ],
+    "source_state": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-role-panel-live-20261119/live-2/data/goal-runs/8a744ea3dd9448d29a67700258a1f06e/state.sqlite",
+    "profile": {
+      "provider": "lmstudio",
+      "base": "http://127.0.0.1:1234",
+      "model": "gemma4-12b",
+      "context": 16384,
+      "runtime": {
+        "id": "gemma4-12b",
+        "config": {
+          "context_length": 47360,
+          "eval_batch_size": 2048,
+          "physical_batch_size": 512,
+          "parallel": 1,
+          "flash_attention": true,
+          "lazy_mode": "auto",
+          "context_checkpoints": 32,
+          "reasoning_budget_message": "",
+          "speculative_draft_mtp": false,
+          "speculative_draft_simple": false,
+          "speculative_draft_model": "",
+          "speculative_draft_max_tokens": 3,
+          "speculative_draft_min_tokens": 0,
+          "speculative_draft_min_continue_probability": 0,
+          "offload_kv_cache_to_gpu": true
+        }
+      },
+      "transport": "/v1/chat/completions",
+      "capability_snapshot": {
+        "schema": "rea.model-capability/1",
+        "provider": "lmstudio",
+        "transport": "/v1/chat/completions",
+        "source": "lmstudio.models",
+        "model_key": "gemma4-12b",
+        "instance_id": "gemma4-12b",
+        "runtime_config": {
+          "context_length": 47360,
+          "eval_batch_size": 2048,
+          "physical_batch_size": 512,
+          "parallel": 1,
+          "flash_attention": true,
+          "lazy_mode": "auto",
+          "context_checkpoints": 32,
+          "reasoning_budget_message": "",
+          "speculative_draft_mtp": false,
+          "speculative_draft_simple": false,
+          "speculative_draft_model": "",
+          "speculative_draft_max_tokens": 3,
+          "speculative_draft_min_tokens": 0,
+          "speculative_draft_min_continue_probability": 0,
+          "offload_kv_cache_to_gpu": true
+        },
+        "quantization": {
+          "name": "Q4_K_M",
+          "bits_per_weight": 4
+        },
+        "loaded_context": 47360,
+        "max_context": 262144,
+        "declared_reasoning": {
+          "state": "declared",
+          "allowed_options": [
+            "off",
+            "on"
+          ],
+          "default": "on"
+        },
+        "adapter": {
+          "mode": "legacy",
+          "requested_reasoning": "off",
+          "wire": {
+            "reasoning_effort": "none"
+          },
+          "selectable_reasoning": []
+        },
+        "inference": {
+          "state": "not_verified",
+          "reasoning_options": []
+        }
+      },
+      "capability_sha256": "6cfa3034ad2fcfad84dacddb91dc4f7a22ca6ce79b21fb535fa4ca19bc4c3b33"
+    },
+    "server": {
+      "version": "0.4.28+2",
+      "artifacts": {
+        "/opt/LM-Studio/resources/app/package.json": "7651f81ff1cde8869471ea8724b59385b741f34c0a82a5b0102925993e939694",
+        "/opt/LM-Studio/resources/app/.webpack/main/index.js": "a2418e2fad96f54cf68f836272e170f63edc50de6d9b15b4971c52ffbd30989f"
+      }
+    },
+    "limits": {
+      "local": 2,
+      "cloud": 0,
+      "native_dispatch": 0,
+      "model_management": 0,
+      "repair": 0,
+      "retries": 0
+    },
+    "cases": [
+      "off",
+      "on"
+    ]
+  },
+  "proof": {
+    "schema": "ankare.native-reasoning-proof/1",
+    "cases": {
+      "off": {
+        "run_id": "d7d70c6d3f3c49a1a60cec36972dfc35",
+        "parameter_acceptance": true,
+        "decision_schema_accepted": true,
+        "usage": {
+          "input_tokens": 1079,
+          "output_tokens": 132,
+          "total_tokens": 1211,
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          }
+        },
+        "reasoning_observation": {
+          "items": 0,
+          "characters": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "tokens": 0,
+          "internal_mechanism_proven": false
+        },
+        "actual_model": "gemma4-12b",
+        "model_instance_id": "gemma4-12b",
+        "terminal": "chat.end",
+        "provider_response_id": null,
+        "http_request_id": null,
+        "stateless": {
+          "store_requested": false,
+          "previous_response_id_sent": false,
+          "response_id_present": false
+        },
+        "output_kinds": [
+          "message"
+        ],
+        "event_counts": {
+          "chat.start": 1,
+          "prompt_processing.start": 1,
+          "prompt_processing.progress": 5,
+          "prompt_processing.end": 1,
+          "message.start": 1,
+          "message.delta": 131,
+          "message.end": 1,
+          "chat.end": 1
+        },
+        "schema_sha256": "d0b35aee39c8137aa464dfe5fa73b904d0e1e2f73c279291dfacf365e9c27f81",
+        "request_sha256": "4cbc7a1bf47acdc776ff32b4ea2e033ca1cdd0880c2497d17144fe98e51705d2",
+        "decision": {
+          "rationale": "The function transform(4) is verified to return 19 based on both the decompilation logic (x * 3 + 7) and the validator's output. The ABI is sysv_amd64_int32_1arg.",
+          "evidence_refs": [
+            1,
+            2
+          ],
+          "hypotheses": [],
+          "actions": [],
+          "assessment": "sufficient",
+          "claims": [
+            {
+              "kind": "function_return",
+              "abi": "sysv_amd64_int32_1arg",
+              "procedure": "transform",
+              "arguments": [
+                4
+              ],
+              "expected_return": 19,
+              "evidence_refs": [
+                1,
+                2
+              ]
+            }
+          ],
+          "missing_requirements": []
+        },
+        "evidence": [
+          {
+            "id": 1,
+            "kind": "source_evidence_excerpt",
+            "digest": "045abc0cb5b69816d4994fa410fa4a9487a128b8b65bcdf30ca8d061285c3bf3"
+          },
+          {
+            "id": 2,
+            "kind": "source_evidence_excerpt",
+            "digest": "07464ba0ec7e19054bc6cd19efcb06a7092d2c06312215e9377858d494a50990"
+          },
+          {
+            "id": 3,
+            "kind": "model_provider_event",
+            "digest": "4d231e1835d33b2167dd97df45f556ce8e7bcab98e9f0bd91577f56f466fcc45"
+          },
+          {
+            "id": 4,
+            "kind": "model_provider_event",
+            "digest": "c39d93c7755d86221eb9a409c506eefb4827fb465a8df3312631a785f45f9286"
+          },
+          {
+            "id": 5,
+            "kind": "model_provider_event",
+            "digest": "e12a538c3b55b9622c2f4afaf6dbdcb2be97c09fe3a38733f3013cc052527386"
+          },
+          {
+            "id": 6,
+            "kind": "model_provider_event",
+            "digest": "1109ce72a13e547448edc93e6a7fae96b65517439a186b249d81089cd5a0b75d"
+          },
+          {
+            "id": 7,
+            "kind": "routing_inference_receipt",
+            "digest": "605a4f330a4f921a9ed636b5b675ac9621ead1f300ae0654b65667330acd1316"
+          },
+          {
+            "id": 8,
+            "kind": "operation_receipt",
+            "digest": "bb87caa6a522bc825a5cdee7d360f0d6063dc9311c2d2c7fa7452be29bb516c5"
+          },
+          {
+            "id": 9,
+            "kind": "native_transport_acceptance",
+            "digest": "cf9a8c8d01f0b05853c173475dc36326399c0ca65b86ddee60f8fa0417784ccb"
+          }
+        ],
+        "tasks": [
+          {
+            "id": "routing-call/7fbdb06087c3e40333f013d5be44df861441ce277bc04865bff8bf599d8fd9fa",
+            "state": "completed",
+            "attempts": 1,
+            "receipt": 8,
+            "digest": "7945bcbfdfbb1deeee732a344aac2441cb5e4bc83a585bed7394d3840d7eeada"
+          }
+        ],
+        "inference_request_id": "7fbdb06087c3e40333f013d5be44df861441ce277bc04865bff8bf599d8fd9fa",
+        "provider_elapsed_seconds": 5.115,
+        "snapshot": {
+          "run_id": "d7d70c6d3f3c49a1a60cec36972dfc35",
+          "target": "681540b144ed58855313cc40a328fd96e7611861f1f7abb53ef09f905bc4f76a",
+          "config": "650aa144ed364afdd7e8e87f256a3ea1cf26460998eea4a66435e06959972d19",
+          "state": "completed",
+          "consumed": "{\"active_ms\":240000,\"attempts\":1,\"cost_micros\":0,\"model_calls\":1,\"tokens\":20480}",
+          "tables": {
+            "evidence": {
+              "count": 9,
+              "sha256": "f2b26b3f55ca04c4012e40448439c6baa6b1af743a942142c6ac9f5f803c3638"
+            },
+            "durable_tasks": {
+              "count": 1,
+              "sha256": "1262eb4e39f99f5533b884281f7c6f0ea573e63bd1daccf865674826947e83fe"
+            },
+            "durable_attempts": {
+              "count": 1,
+              "sha256": "e7a662afeda9e2d296e98d3c2e4a6920cfb6742a048fae4e7e3d04e8d867ad84"
+            },
+            "durable_checkpoints": {
+              "count": 2,
+              "sha256": "36332f51b1e46b44333e8e941c6915148cfd281134e3ddbf60a68e44a4a36068"
+            },
+            "durable_imports": {
+              "count": 0,
+              "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+            }
+          }
+        },
+        "snapshots_equal": true,
+        "results_equal": true,
+        "resume_connects": [
+          0,
+          0
+        ],
+        "ledger_events": {
+          "created": 1,
+          "acquired": 3,
+          "budget_reserved": 2,
+          "running": 2,
+          "scheduled": 1,
+          "resource_discovered": 1,
+          "completed": 4,
+          "released": 3
+        },
+        "reserved_budget": {
+          "active_ms": 240000,
+          "attempts": 1,
+          "cost_micros": 0,
+          "model_calls": 1,
+          "tokens": 20480
+        },
+        "integrity_check": "ok",
+        "foreign_key_check": []
+      },
+      "on": {
+        "run_id": "fb2d641b1835415a9eb7692ff8302072",
+        "parameter_acceptance": true,
+        "decision_schema_accepted": true,
+        "usage": {
+          "input_tokens": 1077,
+          "output_tokens": 2438,
+          "total_tokens": 3515,
+          "output_tokens_details": {
+            "reasoning_tokens": 2259
+          }
+        },
+        "reasoning_observation": {
+          "items": 1,
+          "characters": 6825,
+          "sha256": "14961ac6cac25642a20a52a388cffa44bf24dd63cf263aec80f658fe3a9c41eb",
+          "tokens": 2259,
+          "internal_mechanism_proven": false
+        },
+        "actual_model": "gemma4-12b",
+        "model_instance_id": "gemma4-12b",
+        "terminal": "chat.end",
+        "provider_response_id": null,
+        "http_request_id": null,
+        "stateless": {
+          "store_requested": false,
+          "previous_response_id_sent": false,
+          "response_id_present": false
+        },
+        "output_kinds": [
+          "reasoning",
+          "message"
+        ],
+        "event_counts": {
+          "chat.start": 1,
+          "prompt_processing.start": 1,
+          "prompt_processing.progress": 5,
+          "prompt_processing.end": 1,
+          "reasoning.start": 1,
+          "reasoning.delta": 2259,
+          "reasoning.end": 1,
+          "message.start": 1,
+          "message.delta": 174,
+          "message.end": 1,
+          "chat.end": 1
+        },
+        "schema_sha256": "d0b35aee39c8137aa464dfe5fa73b904d0e1e2f73c279291dfacf365e9c27f81",
+        "request_sha256": "c45de8a815815973ef9a70733b1c75c7a30737500eb85d6b88e6d9f32cccef51",
+        "decision": {
+          "rationale": "The function transform(4) is verified to return 19, as confirmed by both the decompilation logic (x * 3 + 7) and the validator output.",
+          "evidence_refs": [
+            1,
+            2
+          ],
+          "hypotheses": [],
+          "actions": [],
+          "assessment": "sufficient",
+          "claims": [
+            {
+              "kind": "function_return",
+              "abi": "sysv_amd64_int32_1arg",
+              "procedure": "transform",
+              "arguments": [
+                4
+              ],
+              "expected_return": 19,
+              "evidence_refs": [
+                1,
+                2
+              ]
+            }
+          ],
+          "missing_requirements": []
+        },
+        "evidence": [
+          {
+            "id": 1,
+            "kind": "source_evidence_excerpt",
+            "digest": "045abc0cb5b69816d4994fa410fa4a9487a128b8b65bcdf30ca8d061285c3bf3"
+          },
+          {
+            "id": 2,
+            "kind": "source_evidence_excerpt",
+            "digest": "07464ba0ec7e19054bc6cd19efcb06a7092d2c06312215e9377858d494a50990"
+          },
+          {
+            "id": 3,
+            "kind": "model_provider_event",
+            "digest": "6bf200d7442da9778d2e7df0e819f9c88520ee4bbd5023b6213d7fc3853409c2"
+          },
+          {
+            "id": 4,
+            "kind": "model_provider_event",
+            "digest": "e5149625933b14d23910a9f5177c130ff588427ac293047f7478a3da485e946b"
+          },
+          {
+            "id": 5,
+            "kind": "model_provider_event",
+            "digest": "ecb8ee850a92910e543a3c99f54ebc3a6a7f910dc1a7da0cd97fa5e10f73caca"
+          },
+          {
+            "id": 6,
+            "kind": "model_provider_event",
+            "digest": "20ba7660b93cdbe5ae1c731fdf22a7466b4b2f633a3e5b8e2d46a5215dfa3213"
+          },
+          {
+            "id": 7,
+            "kind": "routing_inference_receipt",
+            "digest": "58afbccbbfba813f77e858ce4fbd6e81da4b760db7ba66c46532c22eebf0ba0a"
+          },
+          {
+            "id": 8,
+            "kind": "operation_receipt",
+            "digest": "a45281b1c91bed79455bf42bc53ce1b7d604b8573d7a6ef5e6c12d1a72c166bf"
+          },
+          {
+            "id": 9,
+            "kind": "native_transport_acceptance",
+            "digest": "3b5278d6274e8f90d658184ff5fe07a2aa6829abac1a640c65e370c4cfc56eef"
+          }
+        ],
+        "tasks": [
+          {
+            "id": "routing-call/985895254dd1cadd1b57ef55ecc342225c010510770fe65cd916f36aebd92526",
+            "state": "completed",
+            "attempts": 1,
+            "receipt": 8,
+            "digest": "e4cb9f33023cb1242bc68f9a81c085edb9ac473d9b47359c9199bc362d0f3bde"
+          }
+        ],
+        "inference_request_id": "985895254dd1cadd1b57ef55ecc342225c010510770fe65cd916f36aebd92526",
+        "provider_elapsed_seconds": 56.775,
+        "snapshot": {
+          "run_id": "fb2d641b1835415a9eb7692ff8302072",
+          "target": "681540b144ed58855313cc40a328fd96e7611861f1f7abb53ef09f905bc4f76a",
+          "config": "bc07fc5036e930e94dac4aa415281765e3b2f73d4b18bda8f0c2a6d5ddd0350a",
+          "state": "completed",
+          "consumed": "{\"active_ms\":240000,\"attempts\":1,\"cost_micros\":0,\"model_calls\":1,\"tokens\":20480}",
+          "tables": {
+            "evidence": {
+              "count": 9,
+              "sha256": "b8379845e28552ce9f91ccaa703ec2ff4313e7d8960641c13fe1044847a57ee2"
+            },
+            "durable_tasks": {
+              "count": 1,
+              "sha256": "a732cd785f77d9b8637e5e3c382110a71026faced87f3f20b6391fc1e8cfc665"
+            },
+            "durable_attempts": {
+              "count": 1,
+              "sha256": "a05296dfc98395ab5c39f80b66e5bdacdb079c227bb9bbdd088ea484129f0f38"
+            },
+            "durable_checkpoints": {
+              "count": 2,
+              "sha256": "f5b27ba1eca81218f06bbf4e9e35ee9371ef0be9b9f7c4f406f4bb8c3431a27e"
+            },
+            "durable_imports": {
+              "count": 0,
+              "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+            }
+          }
+        },
+        "snapshots_equal": true,
+        "results_equal": true,
+        "resume_connects": [
+          0,
+          0
+        ],
+        "ledger_events": {
+          "created": 1,
+          "acquired": 3,
+          "budget_reserved": 2,
+          "running": 2,
+          "scheduled": 1,
+          "resource_discovered": 1,
+          "completed": 4,
+          "released": 3
+        },
+        "reserved_budget": {
+          "active_ms": 240000,
+          "attempts": 1,
+          "cost_micros": 0,
+          "model_calls": 1,
+          "tokens": 20480
+        },
+        "integrity_check": "ok",
+        "foreign_key_check": []
+      }
+    },
+    "only_request_difference_reasoning": true,
+    "same_authoritative_schema": true,
+    "actual": {
+      "local_inference": 2,
+      "cloud_inference": 0,
+      "native_analysis_dispatch": 0,
+      "model_load_unload": 0,
+      "repair": 0,
+      "retry": 0,
+      "completed_resumes": 4
+    },
+    "aggregate_usage": {
+      "input_tokens": 2156,
+      "output_tokens": 2570,
+      "total_tokens": 4726
+    },
+    "conclusion": {
+      "parameter_acceptance": "passed for off and on",
+      "decision_acceptance": "passed for off and on; local authoritative validation only",
+      "behavior": "off: no reasoning output or tokens; on: one reasoning item and 2259 reasoning tokens",
+      "internal_mechanism_proven": false,
+      "production_enabled": false,
+      "gui_thinking_enabled": false,
+      "responses_mapping_verified": false
+    }
+  },
+  "metadata_after": {
+    "operation": "GET /api/v1/models only",
+    "profile_unchanged": true,
+    "server_unchanged": true,
+    "profile": {
+      "provider": "lmstudio",
+      "base": "http://127.0.0.1:1234",
+      "model": "gemma4-12b",
+      "context": 16384,
+      "runtime": {
+        "id": "gemma4-12b",
+        "config": {
+          "context_length": 47360,
+          "eval_batch_size": 2048,
+          "physical_batch_size": 512,
+          "parallel": 1,
+          "flash_attention": true,
+          "lazy_mode": "auto",
+          "context_checkpoints": 32,
+          "reasoning_budget_message": "",
+          "speculative_draft_mtp": false,
+          "speculative_draft_simple": false,
+          "speculative_draft_model": "",
+          "speculative_draft_max_tokens": 3,
+          "speculative_draft_min_tokens": 0,
+          "speculative_draft_min_continue_probability": 0,
+          "offload_kv_cache_to_gpu": true
+        }
+      },
+      "transport": "/v1/chat/completions",
+      "capability_snapshot": {
+        "schema": "rea.model-capability/1",
+        "provider": "lmstudio",
+        "transport": "/v1/chat/completions",
+        "source": "lmstudio.models",
+        "model_key": "gemma4-12b",
+        "instance_id": "gemma4-12b",
+        "runtime_config": {
+          "context_length": 47360,
+          "eval_batch_size": 2048,
+          "physical_batch_size": 512,
+          "parallel": 1,
+          "flash_attention": true,
+          "lazy_mode": "auto",
+          "context_checkpoints": 32,
+          "reasoning_budget_message": "",
+          "speculative_draft_mtp": false,
+          "speculative_draft_simple": false,
+          "speculative_draft_model": "",
+          "speculative_draft_max_tokens": 3,
+          "speculative_draft_min_tokens": 0,
+          "speculative_draft_min_continue_probability": 0,
+          "offload_kv_cache_to_gpu": true
+        },
+        "quantization": {
+          "name": "Q4_K_M",
+          "bits_per_weight": 4
+        },
+        "loaded_context": 47360,
+        "max_context": 262144,
+        "declared_reasoning": {
+          "state": "declared",
+          "allowed_options": [
+            "off",
+            "on"
+          ],
+          "default": "on"
+        },
+        "adapter": {
+          "mode": "legacy",
+          "requested_reasoning": "off",
+          "wire": {
+            "reasoning_effort": "none"
+          },
+          "selectable_reasoning": []
+        },
+        "inference": {
+          "state": "not_verified",
+          "reasoning_options": []
+        }
+      },
+      "capability_sha256": "6cfa3034ad2fcfad84dacddb91dc4f7a22ca6ce79b21fb535fa4ca19bc4c3b33"
+    },
+    "inference": 0,
+    "model_management": 0
+  },
+  "preservation": {
+    "preexisting_workspace": {
+      "checked": 474,
+      "changed": [],
+      "unchanged": true
+    },
+    "previous_responses": {
+      "checked": 282,
+      "changed": [],
+      "unchanged": true
+    },
+    "previous_gui": {
+      "checked": 26,
+      "changed": [],
+      "unchanged": true
+    },
+    "phase1": {
+      "checked": 10,
+      "changed": [],
+      "unchanged": true
+    },
+    "previous_mixed": {
+      "checked": 153,
+      "changed": [],
+      "unchanged": true
+    },
+    "historical": {
+      "checked": 2310,
+      "changed": [],
+      "unchanged": true
+    },
+    "final_source_pin": {
+      "checked": 317,
+      "changed": [],
+      "unchanged": true
+    }
+  },
+  "source_changes": {
+    "modified_existing": [],
+    "added": [
+      "app/rea_native_reasoning_experiment.py",
+      "tests/test_native_reasoning.py",
+      "tests/native_reasoning_live.py",
+      "docs/ANKARE-NATIVE-REASONING.md",
+      "docs/ANKARE-NATIVE-REASONING-EVIDENCE.json"
+    ]
+  },
+  "sources": [
+    {
+      "url": "https://github.com/lmstudio-ai/lmstudio-bug-tracker/issues/2592",
+      "kind": "user issue/comments, not local proof",
+      "snapshot": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/source-0.md"
+    },
+    {
+      "url": "https://lmstudio.ai/docs/developer/rest/chat",
+      "kind": "official native request/response documentation",
+      "snapshot": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/source-1.md"
+    },
+    {
+      "url": "https://lmstudio.ai/docs/developer/rest/streaming-events",
+      "kind": "official native terminal contract",
+      "snapshot": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/source-2.md"
+    }
+  ],
+  "runtime": {
+    "gui_changed": false,
+    "production_role_factory_changed": false,
+    "normal_responses_path_changed": false,
+    "oauth_touched": false,
+    "tournament_touched": false,
+    "vm_touched": false
+  },
+  "limitations": [
+    "Only two simple evidence-backed decisions. Not a model benchmark or tournament.",
+    "Only local authoritative schema validation; Native API does not offer custom function tools/structured output in this contract.",
+    "Observed off/on output difference supports parameter effect, not proof of the complete internal reasoning mechanism.",
+    "Provider token accounting is reported, not independently tokenized.",
+    "No provider response ID under store=false. Native request ID and receipt refer to local durable ledger.",
+    "Current Responses Gemma effort mapping remains unverified; no GUI Thinking or hybrid role activation.",
+    "Actual in-flight model SIGKILL not performed in this task; fixture HTTP crash tests are reported separately."
+  ],
+  "files": {
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/baseline-capabilities.log": "72de98ddb406b350f454617ddfd18f8c4da788e506bd7c9e403306775911a8eb",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/baseline-responses.log": "6746e77f686fe87da84fce0e452fb91ad4692eb29c059660b38c49cda0ed1233",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/before.json": "bab358b9fcd3e051321824f7011431b9b0f633b1b8c2559d3fcc17ab086a97e5",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/case-off/authoritative-schema.json": "a8e9aa1e2843c935213cad1dfce34b32b9853548e10b7979204c7bd0b30419bf",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/case-off/case.json": "5022d70377d4406e4bc31da9f32c3761a4be84a7d765f74030cd0418bcda74bc",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/case-off/first.json": "476ae2677aea49069ca332d28f4c46a11be5a5cb9353ac4be403e451ffa0582b",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/case-off/request.json": "23c88b6b3124d9468e3b570fb886487d68e2aa49cfe5eb78590818dfdd4dc211",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/case-off/response.sse": "6a45b1b045e75857f4c358c226fbb8399e66a13d07745e8a885ce1ba3ff2e422",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/case-off/resume-1.json": "76c9f8c66ab4ac6dd048adc69a6596c0512096e08a8ec26af0ac1f32ded874d5",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/case-off/resume-2.json": "76c9f8c66ab4ac6dd048adc69a6596c0512096e08a8ec26af0ac1f32ded874d5",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/case-off/run-id": "509cff6a38b13164ad5a7a65bd17a733ac3d1c89d12f78182e19802c07cd0df1",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/case-off/state.sqlite": "bc23351a31eaff9936357b4a14669efe4f9965ed0e213889bf63f87a5ff489a6",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/case-on/authoritative-schema.json": "a8e9aa1e2843c935213cad1dfce34b32b9853548e10b7979204c7bd0b30419bf",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/case-on/case.json": "dcb36e653f5ea9b2ccb7c95d4b69777fdb5cc43db29fccc064eb4080b1712834",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/case-on/first.json": "eddbbaacf230bac0ac49d93e6490f935629bb0b2459ac124c45424c4be63556e",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/case-on/request.json": "3224bea724573b320d08a75320d6f4d7787d71e11438d5a22216c90000ddf9fe",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/case-on/response.sse": "7ba8debc78d1965f94cfbdc641f65e7f71aaa21e50fd6adfc64b041300b62246",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/case-on/resume-1.json": "1797f408f3175fd0bd2a9d422056f3395f85117131a1f821720104786ccd9565",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/case-on/resume-2.json": "1797f408f3175fd0bd2a9d422056f3395f85117131a1f821720104786ccd9565",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/case-on/run-id": "b5a3e44b1886f5fc58625a67b77c63ea7c0009e8c703dae21a52b1feff6dc3fa",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/case-on/state.sqlite": "2eb3b2f0bd1bc17bd37dd297157fefc250b2712e8c10262e59dfc62b0b36014a",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/experiment.json": "6b0f22153954d3a126984d1a7ada2c48b99113461a303e4c92670aed16028eaf",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-regression/analysis_progress.log": "d4862f71d346ef0b1c272323b12aff400795ab3e0f4e68d4d5d8b5775e3a9b01",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-regression/analysis_sessions.log": "d84a7cd133fcafb197e858562c452c69d7d4ffec92fe36fe4d8a299b649d9c11",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-regression/claim_validation.log": "5a6ab52950cbef00b45fe17daae3e78b244128ac6587e265a111aacdbe9c4962",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-regression/cleanup_runtime.log": "13c574e1cadac4cc73dc4f4bcd97b8e71f120ec674899e36c0f0eb5a09ff2f4a",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-regression/code_export.log": "c81e76b57552c85027b13f86d592a53d7809e8d0b09da6276291b7ae6c4fab86",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-regression/codex_boundary.log": "451a0775b11104562f21bab6cd0e6df184fe204fc44439cde7f429341d1d1538",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-regression/copilot_repetition.log": "46d7d7d7c6fd73d4ede4bff903257ee52a9893d5bb58bc0220f6db6933ac6350",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-regression/critic_closure.log": "94b861c154e8405519495bd629d956c667b71b98aca0cc645150acbf39112691",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-regression/critic_followup.log": "ae68ba077bbffd5299e16f258576da13d949bf5a3db2152c1cf9414fc45490ab",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-regression/critic_routing.log": "b6b273d203a3ece354674ce719485a4aa5a85f10d4e8a8f5a8076845b449a17f",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-regression/decision_repair.log": "0d638ee6fc35a34675a709e2b7041fed4f66d70dc21d1a338a64d925c0bad476",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-regression/decision_routing.log": "37d0d485e41def1f2a646d30734ab78d970b140b18a36b59bf74766381063ff5",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-regression/direct_oauth.log": "5bbe1c11ca7845f9ac13f90e216e3b930e5409859c7229b302395ded9c88b0bc",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-regression/durable_engine_proof.log": "f8f7b0ac7f2b53ac4e96000f166430c488f2c37e059ad5502b09d60f29d363b8",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-regression/durable_tasks.log": "3f0a8f77e17393668716a7900535d2562aba4c6fbd0ea5a20cc7002d67717785",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-regression/durable_workflows.log": "bc9f31b9c651286f7e63a1487efa513ffa81f7abe929ae63725caedf3b1466f4",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-regression/function_picker.log": "0d0f5957c9c78110e8d9c899904805397ee50aae93e412ec5fadadcf94b6568b",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-regression/functional_isolation.log": "8ef7f53ebc584b43bd3f64316d3b786d2c1ae2152de959fb27b98d23daa9db94",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-regression/goal_ui.log": "27b14b71607a640f58e9166b67c8f3d64cd9912f8e659771b30d5583dfdd6431",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-regression/ida.log": "085bcc3149d5220c210f606b909d31d5c62746256372f4c6293bd764c30f6e5a",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-regression/inflight_observation.log": "698d16d7b93c4bd9707d3cfacda6fb1e0fea99ed0cda6e69bedc42772940540a",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-regression/lab_execution.log": "19029423c8647686b7e6003c4c247e1bbe2c0133e4909e511ed421b096500ec0",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-regression/lab_manager.log": "50094ddff3c0d43f44b44d6300028aafef708f912015988aafc707cb6e67948d",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-regression/lab_platform.log": "e729078a51b8d7ccf4db83ea571533a70bcbd7f8a41c993e8f21096f10a90f61",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-regression/lab_recovery.log": "23d7d3a30cb368049b07333fcee18c4ff6f10ce89ebf4f87e8127b7904fee14d",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-regression/lab_registry.log": "d5b7036bbe23fe70d9478fd0fdcfe83ae4a268ef56cfc06a95c1c08d0049033a",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-regression/lab_ssh.log": "c5389f0cb32a80ff45c90f24fc3fbf1bc6b9a5617cab52b463e77c761b2a7e4d",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-regression/lab_worker.log": "41e78aed07201757c3032f1b2b317598e23978eb9fb92b3f6840f670acdf8bf0",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-regression/llm_orchestration.log": "4bce5c0fdb1a280b74f292a075cd2a02c6a54e2ca7ad65cf51d91ee7eab4b222",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-regression/local_build.log": "d70df7d8f760863ca42dd401107dd10598056cc43dd06c9d7a7b6be55b7ec295",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-regression/local_responses.log": "d1ec7dc5273173659f1103231e8e4c4581aea819b23aa9c89a6579a8febe829f",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-regression/managed_tools.log": "bed49f2fb66b23f6bb85e96c718abdb5d8abec49b28a073980ec1121d1eb4925",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-regression/mcp_timeouts.log": "0ff3cea05abfc6ba9817b7167d73c2eeaeb276e23b1314c999d615f448dd7bff",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-regression/model_capabilities.log": "68abda5bedff2215e3eccd437b16cc17b229c59f51aa8f6c4c5c28944a563e9d",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-regression/model_completion.log": "86978c4a851a6bfdf82b83bbd4e83fcd390057f42a4e3a7c259025a0491ad2e2",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-regression/model_evaluation.log": "987dbeb722f79d1950c1e0cee9a3c9a239d20c03a96f77b8513118d0c8ce0618",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-regression/model_evaluation_ui.log": "aaf70948b275600cd6e019350569b6f94d63f89634c604dbabb60b5d62ab0a1f",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-regression/narrative.log": "ffc9ef9155c3e65d0da61fc94f9e80fb5f0562ef2478267023a73d56b7fc7999",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-regression/narrative_attribution.log": "3d453f7ecd962bb36560d335f8e8aa50dfc204a3d5e32f037d45a70cddcf84ea",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-regression/native_reasoning.log": "2619be1b093c4d7a0ae3a7501f35b6e83b0abab56251dfa7f681f5a712e03fd0",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-regression/orchestration.log": "ef8586161d1575579d5e628c39047594a2f96ad4bf4ffe9c8384c5f2fa371c6f",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-regression/platform_imports.log": "557dec0c6553b01d3ce9c6d8156cbb00ac828efa8745c48799e8352ce0c09b22",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-regression/quality_routing.log": "b4dcd06bf9e4ecdb6aefb1fa9080a0870f683e11c71c43e36627764ae0f28d12",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-regression/reference_analysis.log": "c50bec2ee50a814bec1e6876c1ba1d3006d9a3c2b7c32dba7957f7228cb55750",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-regression/reference_state.log": "40ca486838d221c325895202ea121c5971fc2f6911a6dac3a4c81e3511c0952a",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-regression/reference_ui.log": "28354377555f35989398a2b78d1d2189e6e44246273856358b3b90d35d5d7eda",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-regression/results.json": "dc7973a10a1f857dcb23c3c0bac620a230bd52d7904dbbc894fd584f522013c2",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-regression/role_inflight_recovery.log": "831da20fd03bcf3c65b9f565161a4614f0434589f2f039896836ddc412dd0183",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-regression/role_models.log": "0a473cd6459ef9c03dbd204dd2ca094771b5bed4a0926f66a4531c8ada04881e",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-regression/role_panel.log": "c661d479224244f771add287978fd564fef44b4e67e19f1cb228f54d6f447f57",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-regression/routing_ui.log": "c74ad10e433fb383b2b580938bdee9b62b6e8c17efb8bb22d8804bb4341aad18",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-regression/sandbox.log": "72d0301bebf691548ba38fd0dad3cadb2051e18ee3585dc6ccc3954d2f7970ef",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-regression/saved_code.log": "f617c64afc9fbdd05a457d3544323cce57b9ce9080a4cae7a8c371a36e87cc43",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-regression/semantic_hybrid.log": "3b82a5edb3bd49215f35f4dc7214845621b4788fb7d7ded298f1465ff900db15",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-regression/sqlite_readiness.log": "6542cfa23588d4af4daf63616bca8620905d5eaafa2553b28a1b909d41dc65b8",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-regression/staged_analysis.log": "dfeee51aded4265b2e00a8f1a3a399a5dc00636faf2e7fd9dc3a1eab2b786a1d",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-regression/static_inspection.log": "db5fe92c6a039b5dd6de26fa9e26fa7078742aa0e500d2120568df9223dc7d50",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-regression/summary.json": "2df3a5aafec2b6b3c1fa180bc2deff7b8586b53bddcfbaabc8e3aa8ffaa18c2c",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-regression/system_dependencies.log": "0724f2b5a629523428d4ff4fb67618c39505fbe61785e9fbc04d89fab23515ea",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-regression/task_contract.log": "e96e89557d7cfd240be1e1676561978ba5b4102f4c8e7f5ac28da4cbe99f1681",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-regression/task_contract_live_driver.log": "119eb158af9c8a17b35e94789e871de6f57880473f2db9e480f799d8e7a49d2d",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-regression/task_contract_recovery.log": "bdec16632bec61636d9ad36151f7b7fae9bba5ab5a9fe599e3c0befce07265a2",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-regression/task_contract_ui.log": "8c25c8ab96ad2abf095b7f6189cd884d00b4fc0c5d2980b871dfae7ac8b35178",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-regression/task_form.log": "6a5b0fe1f20033dd783e95293205424d91edc294202b9c848d94f7893a8812e2",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-regression/tool_environment.log": "30b7db73967acdb055ef826f6af2556d423ce2ebb08c1494e1a654e3b2b89a3a",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-regression/tool_ui.log": "d8ebb6a369f86ab07de67a3cc3da35d7b3ed5de711c74d3f896c833c79d2e582",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-regression/windows_broker.log": "d03ce458f2a6cd2b4f27522f3aacad03ce1872c028853507c3ad02ca621bdcad",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-regression/windows_frida.log": "e410b41ac2902a8f37002362c9d51c92596174b5c48501223a69246485292fbe",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-regression/windows_ida.log": "e955b7c79cacde3103f1d1ffcd0da9c133c3ff9b755d8a289dcfd08f76cdc755",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-regression/windows_management.log": "092f3ef0c082b5e2a61888b77b1f68ffbd0afb7284e19601ea6250cb7141c478",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-regression/windows_package.log": "feabb4add9e2ca3374e538560634d1ec97dc4f4ce89aab12f3d726e36ea9b2f6",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-regression/windows_platform.log": "587c11fc825fbaabd1b7b86835640a35faeaed7049f905fc8b5d652271d7a733",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-regression/windows_procmon.log": "f44ffd6745cf6bbd0d6463ace2e196fae7fee3a6fc3c4de518f11750c1895d18",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-regression/windows_procmon_lifecycle.log": "762546e3a0117371fbe8a8250c5fad41c9f43771fc507f5a694c2e89a2aa5acb",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-regression/windows_services.log": "ca06f8a2a1552c55d6aaa813864a43e3af4f05155124da376792d98ada9cab6b",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-regression/windows_tshark.log": "eb613f256daad374986db8b46f6d5e60a2090ee3ebd13dd7324498aff567e6ee",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-regression/windows_w4d.log": "4a47540567d76f65510115143aff5a8b11fe4010a9ff51e8497f60d84ce55347",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-regression/windows_x64dbg.log": "0e6726d50e803379d5dba8bffa695156ec8dd968c17d4b7aceb115bede57015c",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-regression/windows_x64dbg_advanced.log": "c8e8906a1d3ce1fa32ac61e390b70d63d7fa72d2694955f05de9e0d1763b3c0c",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-regression/windows_x64dbg_watchpoint.log": "34a82a30511a2175a5286cff0751874e9220ce5fb08cab87b09cc04e220f6b31",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-regression/wire_schema.log": "21c7e48d0b1ec908feef784bbce1fa55f2c9a7acf76382fa7578754a78bd1ed8",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/final-source-pin.json": "175fc7f9389b61f85a4284cee4806b325f65fc8fa3b8a5b83b1c5aff5fc48410",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/git-before.txt": "068b7a8545bb5af39c90afe334e3acdd2e46b4da0ad2c4986398db27b3c3336e",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/known.elf": "681540b144ed58855313cc40a328fd96e7611861f1f7abb53ef09f905bc4f76a",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/live-proof.json": "559ba39bff17f99841c5dc06185e3df5e76df8da86a5eeeabb578c191670f926",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/metadata-after.json": "76ac11c656ea35b6e1dfe4152488e72b009d9eea69ed37a68dfa6ac21cc3b15b",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/off-connect.log": "f60cb7386b3e5d92899890e16777f407d93576ca3ea1b49e045caca4554181d0",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/off-console.log": "ac4300f1bab27e62df246d67f767b038b8db0b10849caf19a2b5f406050d2fcf",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/off-resume-1-connect.log": "a16f0976901a0fea5ff5699314b46d30f50ab2bb5623c72b9b8f7889f582f85a",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/off-resume-1-console.log": "ce6cb63d896999a5fb05bcad0781a5c1349934f75d2d6306f91dfab607dfd637",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/off-resume-2-connect.log": "c6a708dfad92c9820bf6a1122a384b52e54fefd42e5b246bb9705e1357e66837",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/off-resume-2-console.log": "ce6cb63d896999a5fb05bcad0781a5c1349934f75d2d6306f91dfab607dfd637",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/on-connect.log": "cc44eb72c632e246c238912388cc82a1a6e2bd767f3726c871451527fd6e7dab",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/on-console.log": "29c82a869e4d7e99b0fc6322aaec057cd6c502c9e3eee9608c4abe5d00e6480a",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/on-resume-1-connect.log": "2963bcdf4f3a59d39c560cc304327e4b0dc6c35fff928b6994701e6a311469d4",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/on-resume-1-console.log": "7d3d67e1e7e643eb4f9fcd4380e57dec3c187824802308d672bca6ec0214255f",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/on-resume-2-connect.log": "6dcfd9306405a27bf974ca1d72cea7d35a7cb67dee058c88fb9ad5e60ee16c5e",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/on-resume-2-console.log": "7d3d67e1e7e643eb4f9fcd4380e57dec3c187824802308d672bca6ec0214255f",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/preservation.json": "fdb57d9fd32d6b418ee3dd902585f165c85751b150d5cab49b078e9ceda8b575",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/regression-console.log": "d6a5bb64dee4428401feb772700a5f553c198b4daaa4226d4ca0acddfe2e61a0",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/run_regression.py": "373c101d1811b0bee3f933789eb5f0ffa3f9d3b411f1b785e600ddba9d66078a",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/source-0.md": "ea9e879b196d85d2cde40513f9be8e1009e593e450fa43c484e77f8a3a3128bb",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/source-1.md": "dd075d557b990e5743f0196a56f335a008a5b3dd93d5f847f0999c938f7d87b7",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/source-2.md": "04ed7c50a88467ca870a20d0201a8c0c1f72532ca982372f92b60ea388a6ff9e",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-native-reasoning-20261119/unit-first.log": "82ab45b917a1eb1bfbf67076cea2a185cad84a21c82a858d7a6bbbe5a6bad5f2"
+  },
+  "source_files": {
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/rehkc/app/rea_native_reasoning_experiment.py": "2a89de082ccac5393ad5dd3d53d005238ebf76d937adbbfa456ad23b16512383",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/rehkc/tests/test_native_reasoning.py": "00d5dca0e93b98e1d92a30f15bd725ee586e08b5004b02f5e156041ceda3f7c6",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/rehkc/tests/native_reasoning_live.py": "4be3a59a2c09e4ee0eadcaa2a40fed208f5f86d7f9a82ea46f0cecb1aba06f32",
+    "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/rehkc/docs/ANKARE-NATIVE-REASONING.md": "2785a6a6af1a42a6f37863704b29c305f611d3a1ab69fb5247d637e346f36b21"
+  }
+}

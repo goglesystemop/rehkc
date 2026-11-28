@@ -1,0 +1,808 @@
+{
+  "schema": "rea.w4c-evidence-index/1",
+  "windows": [
+    {
+      "source": "live-final-flow",
+      "raw_sha256": "a7405c06314ae4781b38447ece9479461603fa53fe67f16a03a7a1311d046d22",
+      "run_status": "passed",
+      "global_and_permanent_unchanged": true,
+      "grant_sha256": "297b5a5e73581f02bbef4e9dd9d67196ae37f5b5fe33641e1c3bf90434d8c5bc",
+      "cases": {
+        "workflow": {
+          "status": "passed",
+          "run": "60f5a9499ac44645a9b33a8faa01f182",
+          "repeated_resume": 2,
+          "imports": 7,
+          "delegated_dispatches": [
+            {
+              "lab.service.inspect_delegated": 1,
+              "lab.service.inspect_delegated/1": 1,
+              "lab.service.start_scoped": 1,
+              "lab.service.inspect_delegated/2": 1,
+              "lab.service.stop_scoped": 1
+            },
+            {
+              "lab.service.inspect_delegated": 1,
+              "lab.service.inspect_delegated/1": 1,
+              "lab.service.start_scoped": 1,
+              "lab.service.inspect_delegated/2": 1,
+              "lab.service.stop_scoped": 1
+            },
+            {
+              "lab.service.inspect_delegated": 1,
+              "lab.service.inspect_delegated/1": 1,
+              "lab.service.start_scoped": 1,
+              "lab.service.inspect_delegated/2": 1,
+              "lab.service.stop_scoped": 1
+            }
+          ],
+          "provision_dispatches": [
+            {
+              "lab.service.create_scoped": 1
+            },
+            {
+              "lab.service.create_scoped": 1,
+              "lab.service.delete_scoped": 1
+            }
+          ],
+          "ready_evidence": 20,
+          "plan_evidence": 5,
+          "process": {
+            "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+            "created_filetime": 134381998067180244,
+            "image_path_sha256": "b06f57b1dc4cc1ffbf721137e38f9cafb9464a7ad4a99ac2e6fb9ad19f0d02d2",
+            "pid": 2688,
+            "schema": "rea.windows-process/1",
+            "session_id": 0,
+            "sid": "S-1-5-80-589119968-1871889325-3820364603-4229188688-3009466009"
+          },
+          "version": "1.0.0",
+          "broker_states_after_create": {
+            "executor": 1,
+            "control": 1
+          },
+          "broker_states_after_cleanup": {
+            "executor": 1,
+            "control": 1
+          },
+          "activations": [
+            {
+              "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+              "created_filetime": 134381997080572857,
+              "image_path_sha256": "fd040d0fe7f886826a814fb93b160368d1f1aced2087433bbb0ef06baf449c51",
+              "pid": 4600,
+              "schema": "rea.windows-process/1",
+              "session_id": 0,
+              "sid": "S-1-5-18"
+            },
+            {
+              "boot_guid": "3db4af0bfbd2f1119010d6045fb2a63c",
+              "created_filetime": 134381998295097000,
+              "image_path_sha256": "fd040d0fe7f886826a814fb93b160368d1f1aced2087433bbb0ef06baf449c51",
+              "pid": 6512,
+              "schema": "rea.windows-process/1",
+              "session_id": 0,
+              "sid": "S-1-5-18"
+            }
+          ],
+          "receipts": [
+            {
+              "task": "lab.service.inspect_delegated",
+              "evidence_id": 1,
+              "operation_id": "00f2ffca20aed5fa71db225ce7cbe19c93bdc33099503ed0260d965af18062a6",
+              "worker": "9ffcbf45084d4aff97f449f0d4e77cd7",
+              "code_identity": "15f2fe79eb410e3d7932ccf278d4cd7d95cb8947f50ae642e93fd38242d561f6",
+              "receipt_sha256": "e9d1192f838da4ec66bc2803082675333360041c96bf6cbac07ad2e664e0fb21"
+            },
+            {
+              "task": "lab.service.create_scoped",
+              "evidence_id": 7,
+              "operation_id": "073d596509a1fa484846585006b17858e1f19ef28653ea48337c86f09008f3cd",
+              "worker": "280d0177c066448d899fe5fee515a2f9",
+              "code_identity": "15f2fe79eb410e3d7932ccf278d4cd7d95cb8947f50ae642e93fd38242d561f6",
+              "receipt_sha256": "c69a5c3db172339e92a1b1faf01822e20c4e810ea64273ce4e1a5ccd9ba0caba"
+            },
+            {
+              "task": "lab.service.inspect_delegated/1",
+              "evidence_id": 14,
+              "operation_id": "9930582c8de4ce018c83d9c9831450424d418be82cc27c7634bf0986ce7cde9f",
+              "worker": "9ffcbf45084d4aff97f449f0d4e77cd7",
+              "code_identity": "15f2fe79eb410e3d7932ccf278d4cd7d95cb8947f50ae642e93fd38242d561f6",
+              "receipt_sha256": "3ac7aa7f178406cc9ce4426f4b48027843872e864c2c3d9a713b8ed2b08c9b56"
+            },
+            {
+              "task": "lab.service.start_scoped",
+              "evidence_id": 18,
+              "operation_id": "e47691436c10463c6b13a8edb0f1f88ed737c9478f8327ede5070f74adc6bbef",
+              "worker": "9ffcbf45084d4aff97f449f0d4e77cd7",
+              "code_identity": "15f2fe79eb410e3d7932ccf278d4cd7d95cb8947f50ae642e93fd38242d561f6",
+              "receipt_sha256": "79910346f9ea040fa27bdc4f6a214ba7227d9e635a4abcb898764f2d01109653"
+            },
+            {
+              "task": "lab.service.inspect_delegated/2",
+              "evidence_id": 23,
+              "operation_id": "53c630664c97d49bc3e71e21975dc9ac2e8fd74980139e21788f60750aec725f",
+              "worker": "9ffcbf45084d4aff97f449f0d4e77cd7",
+              "code_identity": "15f2fe79eb410e3d7932ccf278d4cd7d95cb8947f50ae642e93fd38242d561f6",
+              "receipt_sha256": "a305fff332ba45955646f957f3edcff52d63c8b57f225de4c0ea9b23d0c97250"
+            },
+            {
+              "task": "lab.service.stop_scoped",
+              "evidence_id": 27,
+              "operation_id": "26ead5057a5923c139a9a7cfbca3be341d49fbe63e99a776ae8f021216e430ae",
+              "worker": "9ffcbf45084d4aff97f449f0d4e77cd7",
+              "code_identity": "15f2fe79eb410e3d7932ccf278d4cd7d95cb8947f50ae642e93fd38242d561f6",
+              "receipt_sha256": "26764a715b37833e296778ec4c6200e28d6f32f353e4dfbe21d4ec8ceac341dc"
+            },
+            {
+              "task": "lab.service.delete_scoped",
+              "evidence_id": 31,
+              "operation_id": "e717bea8dbf4ab8945ba3c3c4e88af26fc7d3668a9b58308019da6f51d38967e",
+              "worker": "280d0177c066448d899fe5fee515a2f9",
+              "code_identity": "15f2fe79eb410e3d7932ccf278d4cd7d95cb8947f50ae642e93fd38242d561f6",
+              "receipt_sha256": "10f45951752828fd0942d04ba73fd101b9624aef08964c9b71bd157cf93946f2"
+            }
+          ],
+          "cleanup": {
+            "fixture_absent": true,
+            "removed": [
+              "REA-Test-bd08d5066b544669a97485b576602d03-Control",
+              "REA-Test-bd08d5066b544669a97485b576602d03-Executor",
+              "REA-Test-28415809fcbd42efa1615c339a1ae729-Control",
+              "REA-Test-28415809fcbd42efa1615c339a1ae729-Broker"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "source": "live-renewed-delegation",
+      "raw_sha256": "e471e2b3401b77eac287e559bb31340d41b3a7f646e10aedbc55e16ddc718e2b",
+      "run_status": "passed",
+      "global_and_permanent_unchanged": true,
+      "grant_sha256": "7ca49339ad7bd42d4895c4b00f75e0b442e6d5aad086a681d2f82677bcdb922d",
+      "cases": {
+        "delegation": {
+          "status": "passed",
+          "run": "a223e05fa61643959036886b418e4cb8",
+          "start_dispatches": 1,
+          "create_dispatches": 1,
+          "same_executor": true,
+          "low_rights": {
+            "create_service": {
+              "granted": false,
+              "winerror": 5
+            },
+            "existing_change_config": {
+              "granted": false,
+              "winerror": 5
+            },
+            "existing_delete": {
+              "granted": false,
+              "winerror": 5
+            },
+            "existing_query": {
+              "granted": true,
+              "winerror": 0
+            },
+            "global_write_dacl": {
+              "granted": false,
+              "winerror": 5
+            }
+          },
+          "negative": {
+            "create_as_delegate": "RecoveryRequired: Lab rejected operation: PermissionError: Operation is not registered",
+            "delete_as_delegate": "RecoveryRequired: Lab rejected operation: PermissionError: Operation is not registered",
+            "stale_grant": "RecoveryRequired: Lab rejected operation: ValueError: Model value does not match schema",
+            "wrong_generation": "RecoveryRequired: Lab rejected operation: ValueError: Model value does not match schema",
+            "foreign_service": "RecoveryRequired: Lab rejected operation: ValueError: Unexpected model fields",
+            "arbitrary_command": "RecoveryRequired: Lab rejected operation: ValueError: Unexpected model fields",
+            "wrong_machine": "RecoveryRequired: Lab rejected operation: ValueError: Worker input identity/manifest mismatch",
+            "stale_fence": "RecoveryRequired: Lab rejected operation: OwnershipLost: Expired/stale Lab Worker fence"
+          },
+          "created": {
+            "operation_id": "2adde38eede9480e313c207378220750bb26438ee770d4657c3fe89941f7c41a",
+            "task": "lab.service.create_scoped",
+            "worker": "f3a49e8ef01b46298726412072c92bfd",
+            "worker_session": "aa285ecc27fe45dfa81ea0ed8a02c6db",
+            "service_sid": "S-1-5-18",
+            "code_identity": "400fc2fc0fedfc33f74d523269b4b1255f821349fa44b4ea84282a73824d6d02",
+            "artifact_sha256": "0027e644acd25fa6e8cc774d2198e6d317d295a79cd933c29a5dc9218bb8d55f",
+            "receipt_sha256": "4b693ea54abbcb3f6eb78dc7782506b993e0cc88b2c109b26319062c21cec07a",
+            "state": "created",
+            "winerror": 0,
+            "scm_winerror": null,
+            "reason": null,
+            "observations": [
+              {
+                "id": 1,
+                "state": "create_intent"
+              },
+              {
+                "id": 2,
+                "state": "registration_created"
+              },
+              {
+                "id": 3,
+                "state": "ownership_established"
+              },
+              {
+                "id": 4,
+                "state": "created"
+              }
+            ]
+          },
+          "observed": {
+            "operation_id": "ef7e0acd3e5af857ac4e82b2ad308f7326734af90b96704388b1a471f7601675",
+            "task": "lab.service.inspect_delegated",
+            "worker": "c3dbac9a86d54a22aa64e1a9d045bd10",
+            "worker_session": "379435c047ae44e5ac21f34bd83eb8e8",
+            "service_sid": "S-1-5-80-1935259656-2857299179-2039637252-1713011356-2742773857",
+            "code_identity": "400fc2fc0fedfc33f74d523269b4b1255f821349fa44b4ea84282a73824d6d02",
+            "artifact_sha256": "53eeb9368c278581e8e0bc753e4fc58ebc3e14503bae90978bacd3d559382cec",
+            "receipt_sha256": "e3ad189676e021807cce534c00c7a1e2fcb989ba05feb13a4be2b1132e659ad1",
+            "state": "inspected",
+            "winerror": null,
+            "scm_winerror": null,
+            "reason": null,
+            "observations": [
+              {
+                "id": 1,
+                "state": "inspected"
+              }
+            ]
+          },
+          "ready": {
+            "operation_id": "780b054d2fdbe7a281923edb03323f9ce4c5ef771c72c74d3bbd321588609f02",
+            "task": "lab.service.start_scoped",
+            "worker": "c3dbac9a86d54a22aa64e1a9d045bd10",
+            "worker_session": "379435c047ae44e5ac21f34bd83eb8e8",
+            "service_sid": "S-1-5-80-1935259656-2857299179-2039637252-1713011356-2742773857",
+            "code_identity": "400fc2fc0fedfc33f74d523269b4b1255f821349fa44b4ea84282a73824d6d02",
+            "artifact_sha256": "58e9c8fadfd408721a5abc5a2adc93b251c6d9b29463b2bc15e8fea2b4ca17ec",
+            "receipt_sha256": "95763e28490f48f0ffcfb98c0bf7c47b8610c17656934c1b45e97ac6426bc8af",
+            "state": "ready",
+            "winerror": 0,
+            "scm_winerror": null,
+            "reason": null,
+            "observations": [
+              {
+                "id": 1,
+                "state": "start_applied"
+              },
+              {
+                "id": 2,
+                "state": "ready"
+              }
+            ]
+          },
+          "stopped": {
+            "operation_id": "c859227e4c8229ad726033769c7fb7bd3fa07a835504d3193e1f765298443130",
+            "task": "lab.service.stop_scoped",
+            "worker": "c3dbac9a86d54a22aa64e1a9d045bd10",
+            "worker_session": "379435c047ae44e5ac21f34bd83eb8e8",
+            "service_sid": "S-1-5-80-1935259656-2857299179-2039637252-1713011356-2742773857",
+            "code_identity": "400fc2fc0fedfc33f74d523269b4b1255f821349fa44b4ea84282a73824d6d02",
+            "artifact_sha256": "72e63f745e7615a88f069d114dec48694d4f80586e490f4abd6431582e88d6e8",
+            "receipt_sha256": "7c4df7e3e2be7cb0dbecff78fb1e183771af86588a313fedf36f3e2d06a7f2ac",
+            "state": "stopped",
+            "winerror": 0,
+            "scm_winerror": null,
+            "reason": null,
+            "observations": [
+              {
+                "id": 1,
+                "state": "stopped"
+              }
+            ]
+          },
+          "pending": {
+            "operation_id": "d9714818d4c01936ee3cdc7eebdd2e515fd7a90793a738248d247dce14c40f30",
+            "task": "lab.service.delete_scoped",
+            "worker": "f3a49e8ef01b46298726412072c92bfd",
+            "worker_session": "1ee7c0fd8965452c83e0d12dfdc63a9f",
+            "service_sid": "S-1-5-18",
+            "code_identity": "400fc2fc0fedfc33f74d523269b4b1255f821349fa44b4ea84282a73824d6d02",
+            "artifact_sha256": "564d768d596444ab2fc3cfb7e01b61474c730278b3c4a92daa5f687c413f58cc",
+            "receipt_sha256": "ff4b0424c7043a7d45fb8966568ada47aa66fcbbae2049b5741118ea993f9956",
+            "state": "marked_for_delete",
+            "winerror": 0,
+            "scm_winerror": null,
+            "reason": null,
+            "observations": [
+              {
+                "id": 1,
+                "state": "delete_intent"
+              },
+              {
+                "id": 2,
+                "state": "marked_for_delete"
+              }
+            ]
+          },
+          "deleted": {
+            "operation_id": "392aeb320e1cc4c17f3a8779688b71fb5b56a8babf49dfcdc0e9dde57d609d00",
+            "task": "lab.service.inspect/2",
+            "worker": "f3a49e8ef01b46298726412072c92bfd",
+            "worker_session": "1ee7c0fd8965452c83e0d12dfdc63a9f",
+            "service_sid": "S-1-5-18",
+            "code_identity": "400fc2fc0fedfc33f74d523269b4b1255f821349fa44b4ea84282a73824d6d02",
+            "artifact_sha256": "0256d7308dc3c5b3a63e4a51daf8915e891bc88812d807da6f7c9206028a5179",
+            "receipt_sha256": "0f020f3a218981542fb860b87c524b6d4cac0a399362ee0b4002118d3a96fb71",
+            "state": "deleted",
+            "winerror": 1060,
+            "scm_winerror": 1060,
+            "reason": null,
+            "observations": [
+              {
+                "id": 1,
+                "state": "deleted"
+              }
+            ]
+          },
+          "delegated_scm_rights": {
+            "change_config": {
+              "granted": false,
+              "winerror": 5
+            },
+            "delete": {
+              "granted": false,
+              "winerror": 5
+            },
+            "query_config": {
+              "granted": true,
+              "winerror": 0
+            },
+            "query_status": {
+              "granted": true,
+              "winerror": 0
+            },
+            "read_control": {
+              "granted": true,
+              "winerror": 0
+            },
+            "start": {
+              "granted": true,
+              "winerror": 0
+            },
+            "stop": {
+              "granted": true,
+              "winerror": 0
+            },
+            "write_dac": {
+              "granted": false,
+              "winerror": 5
+            },
+            "write_owner": {
+              "granted": false,
+              "winerror": 5
+            }
+          },
+          "at_cut": {
+            "status": "running",
+            "operation_id": "780b054d2fdbe7a281923edb03323f9ce4c5ef771c72c74d3bbd321588609f02",
+            "observations": [
+              {
+                "id": 1,
+                "state": "start_applied"
+              }
+            ]
+          },
+          "cleanup": {
+            "fixture_absent": true,
+            "removed": [
+              "REA-Test-8ae23a0627cc420999c73eeeba3898b8-Control",
+              "REA-Test-8ae23a0627cc420999c73eeeba3898b8-Executor",
+              "REA-Test-96268583b5974f9892738b046aceed27-Control",
+              "REA-Test-96268583b5974f9892738b046aceed27-Broker"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "source": "live-renewed-cuts",
+      "raw_sha256": "678ff8304025ab5879494df81204d66b8d22a06ad8ab0dd93ee889c72cade4aa",
+      "run_status": "passed",
+      "global_and_permanent_unchanged": true,
+      "grant_sha256": "235a50e588cb409583e499852242d48a1a0bcfdeaaf069725d9fa8f857c2a6a3",
+      "cases": {
+        "cut_create": {
+          "status": "passed",
+          "run": "a5305cc29bc9417c90dd901a972fbdf1",
+          "no_receipt": "RecoveryRequired: Lab rejected operation: RecoveryRequired: No trustworthy completion receipt",
+          "native_dispatches": 1,
+          "reconciled": {
+            "operation_id": "5ee0854a6717e0e0f74c5354bbc902202fef2a25135ce5f536bbd100ce2599ea",
+            "task": "lab.service.inspect",
+            "worker": "537b3cb7bc1644589cf3c86356fc2ba6",
+            "worker_session": "213ae5e4b96a4717aa5e5adb603f727e",
+            "service_sid": "S-1-5-18",
+            "code_identity": "400fc2fc0fedfc33f74d523269b4b1255f821349fa44b4ea84282a73824d6d02",
+            "artifact_sha256": "0fa1f2a1f5961ff811b09be032aa4701d00a16f9723dc8cfb5852f656939ef96",
+            "receipt_sha256": "44a4f23de8f4740c5debfd9ff2d38801afe8200f9683eab60ad66b2f39457b6e",
+            "state": "inspected",
+            "winerror": 0,
+            "scm_winerror": null,
+            "reason": null,
+            "observations": [
+              {
+                "id": 1,
+                "state": "inspected"
+              }
+            ]
+          },
+          "at_cut": {
+            "status": "running",
+            "operation_id": "a58ad294ffd38bbcb1b74f48bf632516e44a97f9912254b365bd9dcb900544ee",
+            "observations": [
+              {
+                "id": 1,
+                "state": "create_intent"
+              },
+              {
+                "id": 2,
+                "state": "registration_created"
+              },
+              {
+                "id": 3,
+                "state": "ownership_established"
+              }
+            ]
+          },
+          "duplicate": {
+            "state": "unknown",
+            "receipt_sha": null
+          },
+          "cleanup": {
+            "fixture_absent": true,
+            "removed": [
+              "REA-Test-da2b0bfd5d06430d9d0ddd1a51f98f3b-Control",
+              "REA-Test-da2b0bfd5d06430d9d0ddd1a51f98f3b-Executor",
+              "REA-Test-42c4e509ed6e4c6e919bb4251ad97c04-Control",
+              "REA-Test-42c4e509ed6e4c6e919bb4251ad97c04-Broker"
+            ]
+          },
+          "rollback_receipt": {
+            "operation_id": "689d176aea0fbed06a0fa26f41134711be232a05933ff7955cac842d6020f792",
+            "task": "lab.service.delete_scoped",
+            "worker": "537b3cb7bc1644589cf3c86356fc2ba6",
+            "worker_session": "213ae5e4b96a4717aa5e5adb603f727e",
+            "service_sid": "S-1-5-18",
+            "code_identity": "400fc2fc0fedfc33f74d523269b4b1255f821349fa44b4ea84282a73824d6d02",
+            "artifact_sha256": "f189b59aff24c124471defe8fae6c48645972e4edecb0fc64d7a6f8385fd3c01",
+            "receipt_sha256": "9fed27af381b4001b621b789ab1fe5e2842470a762c5b44836ceea00c934d31f",
+            "state": "deleted",
+            "winerror": 0,
+            "scm_winerror": 1060,
+            "reason": null,
+            "observations": [
+              {
+                "id": 1,
+                "state": "delete_intent"
+              },
+              {
+                "id": 2,
+                "state": "deleted"
+              }
+            ]
+          }
+        },
+        "cut_partial": {
+          "status": "passed",
+          "run": "3a03e68e3b3e48678a6af07a9cc9588a",
+          "no_receipt": "RecoveryRequired: Lab rejected operation: RecoveryRequired: No trustworthy completion receipt",
+          "native_dispatches": 1,
+          "reconciled": {
+            "operation_id": "1708d35e9285f19ec4054b033025195e8633219238dfc757d99ee51257e22b80",
+            "task": "lab.service.inspect",
+            "worker": "10214761a40f4ca0aff21539348634b2",
+            "worker_session": "5ba5840df29846288d737f066338e251",
+            "service_sid": "S-1-5-18",
+            "code_identity": "400fc2fc0fedfc33f74d523269b4b1255f821349fa44b4ea84282a73824d6d02",
+            "artifact_sha256": "c635a8e4e7cd92d7a776d4e2a16efb339817aea4cd86c17710b2fec9ece94a41",
+            "receipt_sha256": "ba2cf93ec9da8fccb6137ec5e6bf6e89deacc7e4534b7cb90ed3a4380cdfacb5",
+            "state": "reconciliation_required",
+            "winerror": null,
+            "scm_winerror": null,
+            "reason": "RecoveryRequired: No complete SCM ownership witness; manual reconciliation required",
+            "observations": [
+              {
+                "id": 1,
+                "state": "reconciliation_required"
+              }
+            ]
+          },
+          "at_cut": {
+            "status": "running",
+            "operation_id": "c0d246f5fa4ae49c9dce9d694c310203fb7db91e50ded3316fc05362b902b93f",
+            "observations": [
+              {
+                "id": 1,
+                "state": "create_intent"
+              },
+              {
+                "id": 2,
+                "state": "registration_created"
+              }
+            ]
+          },
+          "duplicate": {
+            "state": "unknown",
+            "receipt_sha": null
+          },
+          "cleanup": {
+            "fixture_absent": true,
+            "removed": [
+              "REA-Test-8555428a56c746349938d9b5adf17e0a-Control",
+              "REA-Test-8555428a56c746349938d9b5adf17e0a-Executor",
+              "REA-Test-42c4e509ef714cf6aaeb0f4239352424-Control",
+              "REA-Test-42c4e509ef714cf6aaeb0f4239352424-Broker"
+            ]
+          },
+          "partial_cleanup": {
+            "mode": "manual exact test registration",
+            "rollback_rejected": {
+              "operation_id": "b3b0a06de90e0aced431053af42b7255192907e82788b4571b57868565715476",
+              "task": "lab.service.delete_scoped",
+              "worker": "10214761a40f4ca0aff21539348634b2",
+              "worker_session": "5ba5840df29846288d737f066338e251",
+              "service_sid": "S-1-5-18",
+              "code_identity": "400fc2fc0fedfc33f74d523269b4b1255f821349fa44b4ea84282a73824d6d02",
+              "artifact_sha256": "8fe483dae650788d679314a0f3ea4c4b8697a0b2c3bf1d687dd90547b9a7d97a",
+              "receipt_sha256": "dc08490bc35e1ecc9a7e3b2548939c6715963abd5348fa94195ff9ff8696f2e5",
+              "state": "reconciliation_required",
+              "winerror": null,
+              "scm_winerror": null,
+              "reason": "RecoveryRequired: No complete SCM ownership witness; manual reconciliation required",
+              "observations": [
+                {
+                  "id": 1,
+                  "state": "reconciliation_required"
+                }
+              ]
+            },
+            "delegate_rejected": {
+              "operation_id": "0ee31675a68ca447bbf48336bdb7225348a0a27d9d5eba2b05bdca2f6e0e9c96",
+              "task": "lab.service.inspect_delegated",
+              "worker": "36b58271bc5c4e07b4f4745a1c971c1c",
+              "worker_session": "bed22b5b852e4738b7d12929e5d91127",
+              "service_sid": "S-1-5-80-3369589237-3578312869-1056809276-3726801022-1368574909",
+              "code_identity": "400fc2fc0fedfc33f74d523269b4b1255f821349fa44b4ea84282a73824d6d02",
+              "artifact_sha256": "8f2be3a6ba53d9b070d762ecf0e3f19369a8602ade62ed1c680332163c718507",
+              "receipt_sha256": "14a1026cb1d90ca00c751f922750cb02614aa9e76815efc29f25e56241b8b040",
+              "state": "reconciliation_required",
+              "winerror": null,
+              "scm_winerror": null,
+              "reason": "PermissionError: Fixture configuration or service SID changed",
+              "observations": [
+                {
+                  "id": 1,
+                  "state": "reconciliation_required"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "source": "live-renewed-rollback",
+      "raw_sha256": "079cc2552e25330b480d7076f217333e1c214ad0239c718a3976f4785606f2ee",
+      "run_status": "blocked",
+      "global_and_permanent_unchanged": true,
+      "grant_sha256": "e4f2d74a956576b9ff423120033ac6c3c1ddb7890a9eb8b2138f62f69f8cc913",
+      "cases": {
+        "collision": {
+          "status": "passed",
+          "run": "c69438e8bc4743a1af8c1bef63016869",
+          "conflicting_configuration_unchanged": true,
+          "refused_create": {
+            "operation_id": "90f4c3164d2cbef54ab03d85f4eb624c8a5261f68293e6399a915a0a808c347d",
+            "task": "lab.service.create_scoped",
+            "worker": "45cbc96fd0b14865a56308193c567b80",
+            "worker_session": "c31bf501790043c78f6e54715dfda829",
+            "service_sid": "S-1-5-18",
+            "code_identity": "400fc2fc0fedfc33f74d523269b4b1255f821349fa44b4ea84282a73824d6d02",
+            "artifact_sha256": "ba7279f2757f0275489684fabe03c5f392d60754a4fad6f541f9ce73dc170988",
+            "receipt_sha256": "6cd32d40a8a531558babf156ec04cdd17258c7b904f150c07955143c799d6c72",
+            "state": "reconciliation_required",
+            "winerror": null,
+            "scm_winerror": null,
+            "reason": "RecoveryRequired: Service name already exists or is pending deletion; no takeover",
+            "observations": [
+              {
+                "id": 1,
+                "state": "reconciliation_required"
+              }
+            ]
+          },
+          "refused_rollback": {
+            "operation_id": "a8283d1f527aa34fcf977813b20cab5f33d64671d0a7b5b9f1a879853c242497",
+            "task": "lab.service.delete_scoped",
+            "worker": "45cbc96fd0b14865a56308193c567b80",
+            "worker_session": "c31bf501790043c78f6e54715dfda829",
+            "service_sid": "S-1-5-18",
+            "code_identity": "400fc2fc0fedfc33f74d523269b4b1255f821349fa44b4ea84282a73824d6d02",
+            "artifact_sha256": "2ff4b62124a1b56da58171e35f090291c7f99a43920635db8ab67749a4c5333a",
+            "receipt_sha256": "e2be6ab8fb50638451a6f0778e6aef0a75e3585b8babb7dbcfb2aa2dd3d98448",
+            "state": "reconciliation_required",
+            "winerror": null,
+            "scm_winerror": null,
+            "reason": "RecoveryRequired: No complete SCM ownership witness; manual reconciliation required",
+            "observations": [
+              {
+                "id": 1,
+                "state": "reconciliation_required"
+              }
+            ]
+          },
+          "cleanup": {
+            "fixture_absent": true,
+            "removed": [
+              "REA-Test-f9af381b1b1a4a3a9a6521d075645b2e-Control",
+              "REA-Test-f9af381b1b1a4a3a9a6521d075645b2e-Executor",
+              "REA-Test-4888660bf343452ca73bb9578c51b067-Control",
+              "REA-Test-4888660bf343452ca73bb9578c51b067-Broker"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "source": "live-real-rollback",
+      "raw_sha256": "2aa5f89237e29a3ef45f7b9c40a75a37b9f6923f54bddd5ee4080c97c231e56f",
+      "run_status": "passed",
+      "global_and_permanent_unchanged": true,
+      "grant_sha256": "c51a8cd22d3525ff7ff96be8bb2f89a52e4087a1288481c3834dbc92948183e0",
+      "cases": {
+        "rollback": {
+          "status": "passed",
+          "run": "633ec604534345ebadf0a99893bc5436",
+          "created": {
+            "operation_id": "ac4a6835a980a60c6c283cfcf61cf5f49ca2db8b24bcc9dfb0d5e96206f7d5c3",
+            "task": "lab.service.create_scoped",
+            "worker": "ea2c1cc49e8f41f6867413b2f5e6c465",
+            "worker_session": "f835ded178e64b7787369aff7a83a626",
+            "service_sid": "S-1-5-18",
+            "code_identity": "400fc2fc0fedfc33f74d523269b4b1255f821349fa44b4ea84282a73824d6d02",
+            "artifact_sha256": "3cfaa36aa06868d4209edce5b57283071ac15dda1eb7d81b3496daac0568681c",
+            "receipt_sha256": "5292cf628bbcf1fb897ca626f4486bd13feb7406cbe17ef2fc44c57dddd7ba90",
+            "state": "created",
+            "winerror": 0,
+            "scm_winerror": null,
+            "reason": null,
+            "observations": [
+              {
+                "id": 1,
+                "state": "create_intent"
+              },
+              {
+                "id": 2,
+                "state": "registration_created"
+              },
+              {
+                "id": 3,
+                "state": "ownership_established"
+              },
+              {
+                "id": 4,
+                "state": "created"
+              }
+            ]
+          },
+          "tamper": {
+            "operation_id": "7d2c8115ea17decc10b70811bc60d9754b62bf262e5cc127e22539617ff99f04",
+            "task": "lab.service.start_scoped",
+            "worker": "1fb137b1d5ec46788901e8d6ab159d9d",
+            "worker_session": "5c3072344c1f475887d3651e25dad9b3",
+            "service_sid": "S-1-5-80-1249341853-358186968-1846012441-1661909034-668180445",
+            "code_identity": "400fc2fc0fedfc33f74d523269b4b1255f821349fa44b4ea84282a73824d6d02",
+            "artifact_sha256": "862eab2d731263ace161e0ea7cc3164415af5b5ecda626686092a416adc25758",
+            "receipt_sha256": "ce3a69b1bd36ac9e792ceda4031435759841f21a7c28e21135fcafe79c1253ab",
+            "state": "reconciliation_required",
+            "winerror": null,
+            "scm_winerror": null,
+            "reason": "PermissionError: Management runtime SHA256 or package byte budget mismatch: runtime\\fixture-python.exe",
+            "observations": [
+              {
+                "id": 1,
+                "state": "reconciliation_required"
+              }
+            ]
+          },
+          "blocked_rollback": {
+            "operation_id": "de41d3629b7a1dba33a9431f164c414e6a35c6e478cf203d7ed82a7b52d0eed8",
+            "task": "lab.service.delete_scoped",
+            "worker": "ea2c1cc49e8f41f6867413b2f5e6c465",
+            "worker_session": "5e3da856a82d4d89ab94424e56803b75",
+            "service_sid": "S-1-5-18",
+            "code_identity": "400fc2fc0fedfc33f74d523269b4b1255f821349fa44b4ea84282a73824d6d02",
+            "artifact_sha256": "aa3feede1e29d9d1cabba7655c56ba42232a8a30c275bd82efd12212224f8925",
+            "receipt_sha256": "c2c341923120c774b5bddb4f0620183d2c7876644ebd6d0c319f532aa893df5b",
+            "state": "reconciliation_required",
+            "winerror": 32,
+            "scm_winerror": null,
+            "reason": "PermissionError: [WinError 32] Dosya başka bir işlem tarafından kullanıldığından bu işlem dosyaya erişemiyor.",
+            "observations": [
+              {
+                "id": 1,
+                "state": "reconciliation_required"
+              }
+            ]
+          },
+          "inspected": {
+            "operation_id": "6094b43f010f85f98cc8ade49ecf0ddde93a78bf471cbe2b240879df4d1734d7",
+            "task": "lab.service.inspect",
+            "worker": "ea2c1cc49e8f41f6867413b2f5e6c465",
+            "worker_session": "5e3da856a82d4d89ab94424e56803b75",
+            "service_sid": "S-1-5-18",
+            "code_identity": "400fc2fc0fedfc33f74d523269b4b1255f821349fa44b4ea84282a73824d6d02",
+            "artifact_sha256": "6ee8691efbb3bf1578058edbbecf74a21b70b166e903c84ddb277e1a02e55103",
+            "receipt_sha256": "8643051d17afa2d1e3106efad9b51243c857ca1605f0dd7ffbe247141af2d62f",
+            "state": "inspected",
+            "winerror": 0,
+            "scm_winerror": null,
+            "reason": null,
+            "observations": [
+              {
+                "id": 1,
+                "state": "inspected"
+              }
+            ]
+          },
+          "explicit_rollback": {
+            "operation_id": "72150645f2c9e7aea649dc844b1387b50cb1115b9588128612bf2e011082c741",
+            "task": "lab.service.delete_scoped/1",
+            "worker": "ea2c1cc49e8f41f6867413b2f5e6c465",
+            "worker_session": "5e3da856a82d4d89ab94424e56803b75",
+            "service_sid": "S-1-5-18",
+            "code_identity": "400fc2fc0fedfc33f74d523269b4b1255f821349fa44b4ea84282a73824d6d02",
+            "artifact_sha256": "b739fd3f0bb51aab5ffacc2b9e798af26e32d1f515abbb3bd7454237ac3dff1f",
+            "receipt_sha256": "2769ec65df25d90268b9863632644a3777d38308cb51ada601baf091f7e0d708",
+            "state": "deleted",
+            "winerror": 0,
+            "scm_winerror": 1060,
+            "reason": null,
+            "observations": [
+              {
+                "id": 1,
+                "state": "delete_intent"
+              },
+              {
+                "id": 2,
+                "state": "deleted"
+              }
+            ]
+          },
+          "cleanup": {
+            "fixture_absent": true,
+            "removed": [
+              "REA-Test-d894e37fb35d4272a9ef24afcc0af3de-Control",
+              "REA-Test-d894e37fb35d4272a9ef24afcc0af3de-Executor",
+              "REA-Test-f3960b56c5f9487d821c69d31e8bfbe5-Control",
+              "REA-Test-f3960b56c5f9487d821c69d31e8bfbe5-Broker"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "linux": {
+    "baseline-verified": {
+      "log_sha256": "15c04f2da7e5316e6eea79a2956157061837d845fb429530ff4ad486e6ab5e83",
+      "tests": 566,
+      "failures": []
+    },
+    "linux-final-verified": {
+      "log_sha256": "23b42f11ed80565f6a878e3fc6021fd23dac22313fb8799ec7bf5497e77e0a32",
+      "tests": 575,
+      "failures": []
+    }
+  },
+  "windows_postflight": {
+    "raw_sha256": "aff88a6b9923f3da43fc10ae5781fd04ec77ae62f34b3b4299e3bb212cdbeb4d",
+    "scm_names_checked": 75,
+    "remaining": 0
+  }
+}

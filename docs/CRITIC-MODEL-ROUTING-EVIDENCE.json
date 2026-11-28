@@ -1,0 +1,1209 @@
+{
+  "schema": "rea.critic-routing-evidence/1",
+  "date": "2026-11-11",
+  "base_commit": "d814211",
+  "branch": "feat/local-orchestration-core",
+  "code_identity": "bc50c99ba2e7c930885ca510114e7c426d2b6f182ee1a2cb509735a5354d768c",
+  "baseline": {
+    "tests": 856,
+    "failed": []
+  },
+  "regression": {
+    "suites": 57,
+    "tests": 888,
+    "failed": []
+  },
+  "live": [
+    {
+      "case": "arithmetic",
+      "run_id": "ab9051b45f964f2bb49ed301a8621745",
+      "target_sha256": "8a7f56f2164767afce39eda82b7812aad0cace28f99872bfabc2c217110f9ba7",
+      "cut": {
+        "run_id": "ab9051b45f964f2bb49ed301a8621745",
+        "where": "candidate-receipt",
+        "operation": "ab9051b45f964f2bb49ed301a8621745/routing-call/e565ea1aee623471a71e3954b35bca605494b1dd63e01987a262d20a7ae5b069"
+      },
+      "http_calls": 10,
+      "decoder_calls": 2,
+      "native_dispatches": 1,
+      "budget": {
+        "active_ms": 2400000,
+        "attempts": 27,
+        "cost_micros": 0,
+        "model_calls": 10,
+        "tokens": 278528
+      },
+      "models": [
+        [
+          "lmstudio",
+          "dolphin3.0-llama3.1-8b"
+        ],
+        [
+          "lmstudio",
+          "gemma4-12b"
+        ]
+      ],
+      "repair_counts": {
+        "decision/analyst/0": 1,
+        "decision/critic/0": 1
+      },
+      "repair_refs": {
+        "decision/analyst/0": [
+          {
+            "run_id": "ab9051b45f964f2bb49ed301a8621745",
+            "request_id": 33
+          }
+        ],
+        "decision/critic/0": [
+          {
+            "run_id": "ab9051b45f964f2bb49ed301a8621745",
+            "request_id": 72
+          }
+        ]
+      },
+      "selected_critic": {
+        "id": 103,
+        "child_run": "0377885273604b758d0f68cc114f3e72",
+        "child_decision": 100,
+        "value": {
+          "actions": [],
+          "assessment": "sufficient",
+          "claims": [
+            {
+              "abi": "sysv_amd64_int32_1arg",
+              "arguments": [
+                4
+              ],
+              "evidence_refs": [
+                57
+              ],
+              "expected_return": 19,
+              "kind": "function_return",
+              "procedure": "transform"
+            },
+            {
+              "abi": "sysv_amd64_int32_1arg",
+              "arguments": [
+                10
+              ],
+              "evidence_refs": [
+                57
+              ],
+              "expected_return": 37,
+              "kind": "function_return",
+              "procedure": "transform"
+            }
+          ],
+          "evidence_refs": [
+            57
+          ],
+          "hypotheses": [
+            "The 'transform' function implements a linear transformation (y = 3x + 7)."
+          ],
+          "rationale": "The 'ghidra_decompile' action successfully retrieved the source-like logic for 'transform'. The code clearly shows a multiplication by 3 and addition of 7."
+        },
+        "quality_ref": 109
+      },
+      "quality": [
+        {
+          "id": 109,
+          "audit_ref": 108,
+          "blocking": false,
+          "goal_verified": false,
+          "logical_decision": "decision/critic/0",
+          "model_failure": false,
+          "own_verdict_refs": [
+            104,
+            106
+          ],
+          "proof_refs": [
+            104,
+            106
+          ],
+          "raw_text_verified": false,
+          "review_scope": "c8a97d3eab90e1f0551ff54106a81d055ecda8950c599fd91ea7be6b95ce337b",
+          "source_decision": 103,
+          "status": "scoped_claims_verified",
+          "verifier_conflicts": []
+        }
+      ],
+      "closed_scopes": [
+        {
+          "key": "critic-scope/c8a97d3eab90e1f0551ff54106a81d055ecda8950c599fd91ea7be6b95ce337b/final",
+          "state": {
+            "id": 103,
+            "owner": "decision/critic/0",
+            "quality": {
+              "audit_ref": 108,
+              "blocking": false,
+              "evidence_ref": 109,
+              "goal_verified": false,
+              "logical_decision": "decision/critic/0",
+              "model_failure": false,
+              "own_verdict_refs": [
+                104,
+                106
+              ],
+              "proof_refs": [
+                104,
+                106
+              ],
+              "raw_text_verified": false,
+              "review_scope": "c8a97d3eab90e1f0551ff54106a81d055ecda8950c599fd91ea7be6b95ce337b",
+              "source_decision": 103,
+              "status": "scoped_claims_verified",
+              "verifier_conflicts": []
+            },
+            "review_scope": "c8a97d3eab90e1f0551ff54106a81d055ecda8950c599fd91ea7be6b95ce337b",
+            "value": {
+              "actions": [],
+              "assessment": "sufficient",
+              "claims": [
+                {
+                  "abi": "sysv_amd64_int32_1arg",
+                  "arguments": [
+                    4
+                  ],
+                  "evidence_refs": [
+                    57
+                  ],
+                  "expected_return": 19,
+                  "kind": "function_return",
+                  "procedure": "transform"
+                },
+                {
+                  "abi": "sysv_amd64_int32_1arg",
+                  "arguments": [
+                    10
+                  ],
+                  "evidence_refs": [
+                    57
+                  ],
+                  "expected_return": 37,
+                  "kind": "function_return",
+                  "procedure": "transform"
+                }
+              ],
+              "evidence_refs": [
+                57
+              ],
+              "hypotheses": [
+                "The 'transform' function implements a linear transformation (y = 3x + 7)."
+              ],
+              "rationale": "The 'ghidra_decompile' action successfully retrieved the source-like logic for 'transform'. The code clearly shows a multiplication by 3 and addition of 7."
+            }
+          }
+        }
+      ],
+      "native_tasks": [
+        {
+          "run_id": "ab9051b45f964f2bb49ed301a8621745",
+          "task_id": "stage-001/analysis-tool-0",
+          "operation": "analysis.ghidra_decompile"
+        }
+      ],
+      "model_failures": [
+        {
+          "id": 32,
+          "role": "analyst",
+          "reason": "missing_required_causal_refs",
+          "controlled": false
+        },
+        {
+          "id": 37,
+          "role": "analyst",
+          "reason": "missing_required_causal_refs",
+          "controlled": false
+        },
+        {
+          "id": 71,
+          "role": "critic",
+          "reason": "decision_schema: Model value does not match schema",
+          "controlled": true
+        },
+        {
+          "id": 81,
+          "role": "critic",
+          "reason": "decision_schema: Model value does not match schema",
+          "controlled": true
+        }
+      ],
+      "controlled_fault_count": 2,
+      "completed_inference_and_verifier_operations_dispatched_once": true,
+      "repeated_resume_unchanged": true,
+      "effective_critic": "scoped_claims_verified",
+      "status": "partial",
+      "goal_verified": false
+    },
+    {
+      "case": "branch",
+      "run_id": "16d0a3e0b6914a3b90720566309c6221",
+      "target_sha256": "59936c69b22926946ce7d035d1ebfe210394110174d2251285c1ea7d38ad4974",
+      "cut": {
+        "run_id": "16d0a3e0b6914a3b90720566309c6221",
+        "where": "primary-validation",
+        "operation": "16d0a3e0b6914a3b90720566309c6221/decision/critic/0"
+      },
+      "http_calls": 17,
+      "decoder_calls": 5,
+      "native_dispatches": 1,
+      "budget": {
+        "active_ms": 2400000,
+        "attempts": 40,
+        "cost_micros": 0,
+        "model_calls": 17,
+        "tokens": 452608
+      },
+      "models": [
+        [
+          "lmstudio",
+          "dolphin3.0-llama3.1-8b"
+        ],
+        [
+          "lmstudio",
+          "gemma4-12b"
+        ]
+      ],
+      "repair_counts": {
+        "decision/analyst/0": 1,
+        "decision/planner/1": 1,
+        "decision/analyst/1": 1
+      },
+      "repair_refs": {
+        "decision/analyst/0": [
+          {
+            "run_id": "16d0a3e0b6914a3b90720566309c6221",
+            "request_id": 33
+          }
+        ],
+        "decision/planner/1": [
+          {
+            "run_id": "16d0a3e0b6914a3b90720566309c6221",
+            "request_id": 114
+          }
+        ],
+        "decision/analyst/1": [
+          {
+            "run_id": "16d0a3e0b6914a3b90720566309c6221",
+            "request_id": 146
+          }
+        ]
+      },
+      "selected_critic": {
+        "id": 100,
+        "child_run": "38e0889704c04609bf617124ee8e0cd6",
+        "child_decision": 97,
+        "value": {
+          "actions": [],
+          "assessment": "insufficient",
+          "claims": [
+            {
+              "abi": "sysv_amd64_int32_1arg",
+              "arguments": [
+                2
+              ],
+              "evidence_refs": [
+                79
+              ],
+              "expected_return": -1,
+              "kind": "function_return",
+              "procedure": "classify"
+            }
+          ],
+          "evidence_refs": [
+            57,
+            78,
+            79,
+            81
+          ],
+          "hypotheses": [
+            "The Ghidra decompiler output for 'classify' is inaccurate, as evidenced by the refuted claim where classify(2) returned -1 instead of the expected 15."
+          ],
+          "rationale": "The critic's claim that classify(2) equals 15 was refuted by independent static evaluation (ID 90), which observed a return of -1. The decompiler output (ID 88) is inconsistent with the actual machine-code behavior. Further analysis of the assembly is required to resolve the logic discrepancy."
+        },
+        "quality_ref": 104
+      },
+      "quality": [
+        {
+          "id": 82,
+          "audit_ref": 81,
+          "blocking": true,
+          "goal_verified": false,
+          "logical_decision": "decision/critic/0",
+          "model_failure": true,
+          "own_verdict_refs": [
+            79
+          ],
+          "proof_refs": [
+            62,
+            79
+          ],
+          "raw_text_verified": false,
+          "review_scope": "9f128223db5c3408ea3f769b6f90b791d89ba020703c7f55506b4ffa1d367010",
+          "source_decision": 78,
+          "status": "refuted_or_inconsistent",
+          "verifier_conflicts": []
+        },
+        {
+          "id": 104,
+          "audit_ref": 103,
+          "blocking": false,
+          "goal_verified": false,
+          "logical_decision": "decision/critic/0",
+          "model_failure": false,
+          "own_verdict_refs": [
+            101
+          ],
+          "proof_refs": [
+            62,
+            79,
+            101
+          ],
+          "raw_text_verified": false,
+          "review_scope": "9f128223db5c3408ea3f769b6f90b791d89ba020703c7f55506b4ffa1d367010",
+          "source_decision": 100,
+          "status": "scoped_claims_verified",
+          "verifier_conflicts": []
+        }
+      ],
+      "closed_scopes": [
+        {
+          "key": "critic-scope/9f128223db5c3408ea3f769b6f90b791d89ba020703c7f55506b4ffa1d367010/final",
+          "state": {
+            "id": 100,
+            "owner": "decision/critic/0",
+            "quality": {
+              "audit_ref": 103,
+              "blocking": false,
+              "evidence_ref": 104,
+              "goal_verified": false,
+              "logical_decision": "decision/critic/0",
+              "model_failure": false,
+              "own_verdict_refs": [
+                101
+              ],
+              "proof_refs": [
+                62,
+                79,
+                101
+              ],
+              "raw_text_verified": false,
+              "review_scope": "9f128223db5c3408ea3f769b6f90b791d89ba020703c7f55506b4ffa1d367010",
+              "source_decision": 100,
+              "status": "scoped_claims_verified",
+              "verifier_conflicts": []
+            },
+            "review_scope": "9f128223db5c3408ea3f769b6f90b791d89ba020703c7f55506b4ffa1d367010",
+            "value": {
+              "actions": [],
+              "assessment": "insufficient",
+              "claims": [
+                {
+                  "abi": "sysv_amd64_int32_1arg",
+                  "arguments": [
+                    2
+                  ],
+                  "evidence_refs": [
+                    79
+                  ],
+                  "expected_return": -1,
+                  "kind": "function_return",
+                  "procedure": "classify"
+                }
+              ],
+              "evidence_refs": [
+                57,
+                78,
+                79,
+                81
+              ],
+              "hypotheses": [
+                "The Ghidra decompiler output for 'classify' is inaccurate, as evidenced by the refuted claim where classify(2) returned -1 instead of the expected 15."
+              ],
+              "rationale": "The critic's claim that classify(2) equals 15 was refuted by independent static evaluation (ID 90), which observed a return of -1. The decompiler output (ID 88) is inconsistent with the actual machine-code behavior. Further analysis of the assembly is required to resolve the logic discrepancy."
+            }
+          }
+        }
+      ],
+      "native_tasks": [
+        {
+          "run_id": "16d0a3e0b6914a3b90720566309c6221",
+          "task_id": "stage-001/analysis-tool-0",
+          "operation": "analysis.ghidra_decompile"
+        }
+      ],
+      "model_failures": [
+        {
+          "id": 32,
+          "role": "analyst",
+          "reason": "missing_required_causal_refs",
+          "controlled": false
+        },
+        {
+          "id": 37,
+          "role": "analyst",
+          "reason": "missing_required_causal_refs",
+          "controlled": false
+        },
+        {
+          "id": 113,
+          "role": "planner",
+          "reason": "missing_required_causal_refs",
+          "controlled": false
+        },
+        {
+          "id": 118,
+          "role": "planner",
+          "reason": "missing_required_causal_refs",
+          "controlled": false
+        },
+        {
+          "id": 145,
+          "role": "analyst",
+          "reason": "missing_required_causal_refs",
+          "controlled": false
+        },
+        {
+          "id": 150,
+          "role": "analyst",
+          "reason": "missing_required_causal_refs",
+          "controlled": false
+        }
+      ],
+      "controlled_fault_count": 1,
+      "completed_inference_and_verifier_operations_dispatched_once": true,
+      "repeated_resume_unchanged": true,
+      "effective_critic": "scoped_claims_verified",
+      "status": "partial",
+      "goal_verified": false
+    },
+    {
+      "case": "loop",
+      "run_id": "9fadf192c29f4966b2e4deb1f1336ac6",
+      "target_sha256": "6b1f3fc75a1927c8e96c6f0f655b9e9d23353013296e77fe205a885df722cd60",
+      "cut": {
+        "run_id": "9fadf192c29f4966b2e4deb1f1336ac6",
+        "where": "critic-accepted",
+        "operation": "9fadf192c29f4966b2e4deb1f1336ac6/decision/critic/0"
+      },
+      "http_calls": 9,
+      "decoder_calls": 2,
+      "native_dispatches": 1,
+      "budget": {
+        "active_ms": 2400000,
+        "attempts": 25,
+        "cost_micros": 0,
+        "model_calls": 9,
+        "tokens": 243712
+      },
+      "models": [
+        [
+          "lmstudio",
+          "dolphin3.0-llama3.1-8b"
+        ],
+        [
+          "lmstudio",
+          "gemma4-12b"
+        ]
+      ],
+      "repair_counts": {
+        "decision/analyst/0": 1
+      },
+      "repair_refs": {
+        "decision/analyst/0": [
+          {
+            "run_id": "9fadf192c29f4966b2e4deb1f1336ac6",
+            "request_id": 33
+          }
+        ]
+      },
+      "selected_critic": {
+        "id": 95,
+        "child_run": "56203ed821e64ccabde495ed1b220beb",
+        "child_decision": 92,
+        "value": {
+          "actions": [],
+          "assessment": "sufficient",
+          "claims": [
+            {
+              "abi": "sysv_amd64_int32_1arg",
+              "arguments": [
+                3
+              ],
+              "evidence_refs": [
+                77
+              ],
+              "expected_return": 18,
+              "kind": "function_return",
+              "procedure": "checksum"
+            }
+          ],
+          "evidence_refs": [
+            57,
+            72,
+            77,
+            79
+          ],
+          "hypotheses": [
+            "The Ghidra decompiler output for 'checksum' contains a logic error or incorrect variable mapping, as the independent static evaluation yielded 18 while the decompiler logic suggested 15."
+          ],
+          "rationale": "The critic's initial claim of 15 was refuted by the independent validator (ID 85), which confirmed a return value of 18 for input 3. The narrative audit (ID 86) correctly identified the numeric conflict and flagged the tool blame as unsupported. The verified return value is now established."
+        },
+        "quality_ref": 99
+      },
+      "quality": [
+        {
+          "id": 80,
+          "audit_ref": 79,
+          "blocking": true,
+          "goal_verified": false,
+          "logical_decision": "decision/critic/0",
+          "model_failure": true,
+          "own_verdict_refs": [
+            77
+          ],
+          "proof_refs": [
+            77
+          ],
+          "raw_text_verified": false,
+          "review_scope": "ff507b7ff6d7055dcf24cf3e3c62669098b016de8959b6bcab798183ce73a903",
+          "source_decision": 72,
+          "status": "refuted_or_inconsistent",
+          "verifier_conflicts": []
+        },
+        {
+          "id": 99,
+          "audit_ref": 98,
+          "blocking": false,
+          "goal_verified": false,
+          "logical_decision": "decision/critic/0",
+          "model_failure": false,
+          "own_verdict_refs": [
+            96
+          ],
+          "proof_refs": [
+            77,
+            96
+          ],
+          "raw_text_verified": false,
+          "review_scope": "ff507b7ff6d7055dcf24cf3e3c62669098b016de8959b6bcab798183ce73a903",
+          "source_decision": 95,
+          "status": "scoped_claims_verified",
+          "verifier_conflicts": []
+        }
+      ],
+      "closed_scopes": [
+        {
+          "key": "critic-scope/ff507b7ff6d7055dcf24cf3e3c62669098b016de8959b6bcab798183ce73a903/final",
+          "state": {
+            "id": 95,
+            "owner": "decision/critic/0",
+            "quality": {
+              "audit_ref": 98,
+              "blocking": false,
+              "evidence_ref": 99,
+              "goal_verified": false,
+              "logical_decision": "decision/critic/0",
+              "model_failure": false,
+              "own_verdict_refs": [
+                96
+              ],
+              "proof_refs": [
+                77,
+                96
+              ],
+              "raw_text_verified": false,
+              "review_scope": "ff507b7ff6d7055dcf24cf3e3c62669098b016de8959b6bcab798183ce73a903",
+              "source_decision": 95,
+              "status": "scoped_claims_verified",
+              "verifier_conflicts": []
+            },
+            "review_scope": "ff507b7ff6d7055dcf24cf3e3c62669098b016de8959b6bcab798183ce73a903",
+            "value": {
+              "actions": [],
+              "assessment": "sufficient",
+              "claims": [
+                {
+                  "abi": "sysv_amd64_int32_1arg",
+                  "arguments": [
+                    3
+                  ],
+                  "evidence_refs": [
+                    77
+                  ],
+                  "expected_return": 18,
+                  "kind": "function_return",
+                  "procedure": "checksum"
+                }
+              ],
+              "evidence_refs": [
+                57,
+                72,
+                77,
+                79
+              ],
+              "hypotheses": [
+                "The Ghidra decompiler output for 'checksum' contains a logic error or incorrect variable mapping, as the independent static evaluation yielded 18 while the decompiler logic suggested 15."
+              ],
+              "rationale": "The critic's initial claim of 15 was refuted by the independent validator (ID 85), which confirmed a return value of 18 for input 3. The narrative audit (ID 86) correctly identified the numeric conflict and flagged the tool blame as unsupported. The verified return value is now established."
+            }
+          }
+        }
+      ],
+      "native_tasks": [
+        {
+          "run_id": "9fadf192c29f4966b2e4deb1f1336ac6",
+          "task_id": "stage-001/analysis-tool-0",
+          "operation": "analysis.ghidra_decompile"
+        }
+      ],
+      "model_failures": [
+        {
+          "id": 32,
+          "role": "analyst",
+          "reason": "missing_required_causal_refs",
+          "controlled": false
+        },
+        {
+          "id": 37,
+          "role": "analyst",
+          "reason": "missing_required_causal_refs",
+          "controlled": false
+        }
+      ],
+      "controlled_fault_count": 1,
+      "completed_inference_and_verifier_operations_dispatched_once": true,
+      "repeated_resume_unchanged": true,
+      "effective_critic": "scoped_claims_verified",
+      "status": "partial",
+      "goal_verified": false
+    }
+  ],
+  "legitimate_insufficiency": {
+    "run_id": "b2e002f9187345e59b3231534bc53209",
+    "model": {
+      "provider": "lmstudio",
+      "model": "gemma4-12b",
+      "origin": "http://127.0.0.1:1234",
+      "transport": "/v1/chat/completions",
+      "authentication": "local_no_credentials",
+      "reasoning_requested": "off",
+      "output_token_limit": 1024,
+      "input_context_budget": 16384
+    },
+    "source_run": "9fadf192c29f4966b2e4deb1f1336ac6",
+    "decision": {
+      "rationale": "Static decompilation of the 'checksum' function provides a logic approximation but cannot confirm filesystem or network I/O as no such calls appear in the snippet. It is impossible to recover original source comments or exact formatting from a decompiler output.",
+      "evidence_refs": [
+        1
+      ],
+      "hypotheses": [
+        "The 'checksum' function is a pure mathematical calculation with no side effects."
+      ],
+      "actions": [],
+      "assessment": "insufficient",
+      "claims": [
+        {
+          "kind": "function_return",
+          "abi": "sysv_amd64_int32_1arg",
+          "procedure": "checksum",
+          "arguments": [
+            1
+          ],
+          "expected_return": 10,
+          "evidence_refs": [
+            1
+          ]
+        }
+      ]
+    },
+    "decision_id": 5,
+    "quality": {
+      "audit_ref": 8,
+      "blocking": false,
+      "evidence_ref": 9,
+      "goal_verified": false,
+      "logical_decision": "decision/critic/0",
+      "model_failure": false,
+      "own_verdict_refs": [
+        6
+      ],
+      "proof_refs": [
+        6
+      ],
+      "raw_text_verified": false,
+      "review_scope": "97e27f7455350a440d7a6b177911c8db9651b8cdc010ae89c13ce2b0ebca60f9",
+      "source_decision": 5,
+      "status": "scoped_claims_verified",
+      "verifier_conflicts": []
+    },
+    "model_calls": 1,
+    "goal_verified": false,
+    "assignments": []
+  },
+  "independent_test_oracles": [
+    {
+      "case": "arithmetic",
+      "target_sha256": "8a7f56f2164767afce39eda82b7812aad0cace28f99872bfabc2c217110f9ba7",
+      "source_sha256": "394fb447bd389cd957e365382cb98556265c0fe481e70102a3d8a39405306a3f",
+      "function": "transform",
+      "address": "0x401106",
+      "code_sha256": "360cfb4a05b207a33022ebd9b8ce1a9498affcf78e02b9631dd69091d15f907a",
+      "decoder": {
+        "method": "elf-objdump-bounded-x86/1",
+        "decoder_path": "/home/poyrazhkc/.local/bin/objdump",
+        "decoder_sha256": "204cde35b326790687e09e2d5dc6cb1f304455fce9277f98fd912cb2108f84a0"
+      },
+      "observations": [
+        {
+          "argument": 4,
+          "expected": 19,
+          "observed": 19,
+          "trace_sha256": "bc6415d9781dfece8a6412b9e8e1ce8131e7066605797a55fd7b129ca0d1535e"
+        }
+      ],
+      "scope": "Test-owned independent static oracle, not a model claim or target execution"
+    },
+    {
+      "case": "branch",
+      "target_sha256": "59936c69b22926946ce7d035d1ebfe210394110174d2251285c1ea7d38ad4974",
+      "source_sha256": "d55bb2e14a99c8ae692f403f9061af12bd278f705d552f613e7f58694d97183c",
+      "function": "classify",
+      "address": "0x401106",
+      "code_sha256": "e4c2bf4fd7e0d17bb7d36b165bb04366b3c065635ad1005b1c88f9a6039fabf7",
+      "decoder": {
+        "method": "elf-objdump-bounded-x86/1",
+        "decoder_path": "/home/poyrazhkc/.local/bin/objdump",
+        "decoder_sha256": "204cde35b326790687e09e2d5dc6cb1f304455fce9277f98fd912cb2108f84a0"
+      },
+      "observations": [
+        {
+          "argument": 2,
+          "expected": -1,
+          "observed": -1,
+          "trace_sha256": "b0bf3ad33602d11cec66a22251d1a2f102c0419d4937928545e009549f47a9cc"
+        },
+        {
+          "argument": 8,
+          "expected": 17,
+          "observed": 17,
+          "trace_sha256": "17915ca46733f9e836e6bbd2f7dcd12bf16421bb8ad48ca60d98b44719d510f6"
+        }
+      ],
+      "scope": "Test-owned independent static oracle, not a model claim or target execution"
+    },
+    {
+      "case": "loop",
+      "target_sha256": "6b1f3fc75a1927c8e96c6f0f655b9e9d23353013296e77fe205a885df722cd60",
+      "source_sha256": "0894daa200fab82ac7c942e396921055fe0a212194325872dc525cc523ff0977",
+      "function": "checksum",
+      "address": "0x401106",
+      "code_sha256": "d767fcf5b9c8f80fdf64dbd694812405614335ba376aed90c490e68a4e4a8869",
+      "decoder": {
+        "method": "elf-objdump-bounded-x86/1",
+        "decoder_path": "/home/poyrazhkc/.local/bin/objdump",
+        "decoder_sha256": "204cde35b326790687e09e2d5dc6cb1f304455fce9277f98fd912cb2108f84a0"
+      },
+      "observations": [
+        {
+          "argument": 3,
+          "expected": 18,
+          "observed": 18,
+          "trace_sha256": "c99d162fff708da03e2829ce6a5703b20b970d96053cc10154a7890a5bc77841"
+        }
+      ],
+      "scope": "Test-owned independent static oracle, not a model claim or target execution"
+    }
+  ],
+  "offline": [
+    {
+      "case": "arithmetic",
+      "run_id": "ab9051b45f964f2bb49ed301a8621745",
+      "offline_resume": true,
+      "analysis_tables_unchanged": true
+    },
+    {
+      "case": "branch",
+      "run_id": "16d0a3e0b6914a3b90720566309c6221",
+      "offline_resume": true,
+      "analysis_tables_unchanged": true
+    },
+    {
+      "case": "loop",
+      "run_id": "9fadf192c29f4966b2e4deb1f1336ac6",
+      "offline_resume": true,
+      "analysis_tables_unchanged": true
+    }
+  ],
+  "transport": {
+    "provider": "lmstudio",
+    "origin": "http://127.0.0.1:1234",
+    "endpoint": "/v1/chat/completions",
+    "primary": "dolphin3.0-llama3.1-8b",
+    "alternate": "gemma4-12b",
+    "context_observed": 16384,
+    "output_tokens": 1024,
+    "reasoning": "off",
+    "downloaded": false,
+    "instances_preserved": true
+  },
+  "safety": {
+    "installed_040": {
+      "unchanged": true,
+      "changed": [],
+      "entries": 104562
+    },
+    "vm_changed": false,
+    "procmon_changed": false,
+    "github_push": false,
+    "cloud_live_tested": false,
+    "ollama_live_tested": false
+  },
+  "limitations": [
+    "Controlled primary reply mutations are labeled and originals retained. Alternative replies, Ghidra results and independent verifier outcomes are not modified.",
+    "Native engine admission restricts each test to one exact Ghidra function; not a general autonomous strategy benchmark.",
+    "Scoped claim verification and conservative prose diagnostics do not certify all free text or whole-program equivalence. Overall goal_verified remains false.",
+    "Only genuine engine/header/string/comparison observations open a new review basis; proof/audit/model rows do not self-open another retry. Goal/scope expansion requires a separately designed task/policy.",
+    "Evidence conflict, unsupported evaluator semantics and legitimate insufficiency are not model-majority decisions. Conflicting-verifier automated test is a fixture, not a live engine conflict.",
+    "No live cloud/Ollama, GUI, Windows/VM deployment, model download or task migration. Existing cloud permissions and transport regressions are not live cloud proof."
+  ],
+  "source_files": [
+    {
+      "path": "app/rea_critic_routing.py",
+      "sha256": "3a5c0f464f1b1e671230a00b560aee9c4dc979e970e4a19d5b748445d3e2e733"
+    },
+    {
+      "path": "app/rea_decision_routing.py",
+      "sha256": "b2ee5509e82bd579b8420a43e85ffb71a677231faa3474b6f9c04653e13932b1"
+    },
+    {
+      "path": "app/rea_llm_orchestration.py",
+      "sha256": "6516df6ffe614579df0b84c34fec11c615afe0ba6f786ef7f585775979706cc2"
+    },
+    {
+      "path": "tests/test_critic_routing.py",
+      "sha256": "0bcf2baf4876b62d52a4a45d0a18dd1300f21b12f198ec5bbb9102d2a426c88c"
+    },
+    {
+      "path": "tests/critic_routing_live.py",
+      "sha256": "0d3b90fadef7023d656267513531217b516b1fe853f9a1a975d17517764b578c"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-critic-routing/baseline/linux-full.json",
+      "bytes": 5423,
+      "sha256": "93ea1fcb20ca43b4959e95084e2649b3cc7f6cfd3c2f6531b3a345111351fc53"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-critic-routing/final-regression/linux-full.json",
+      "bytes": 5521,
+      "sha256": "acc1c8f3d4213b831e3a5d360036842dddd34551d44ef6cdac6657dd3840c97f"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-critic-routing/unit-final-first.log",
+      "bytes": 131,
+      "sha256": "07fdf93bc62c942de042f9138a7813697fdb7df768410d705a9c79e222eb1f82"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-critic-routing/stage-regression.log",
+      "bytes": 128,
+      "sha256": "b24c43242f010df7edbb8f3d03bdf735cf443ff9695ea6a54ac051119de4ef2a"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-critic-routing/policy.json",
+      "bytes": 767,
+      "sha256": "6eb0c3d3c9ee2bb3b0a6a39a009d57a108199e3adf976cae4695c602790ae0e7"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-critic-routing/model-inventory.json",
+      "bytes": 37172,
+      "sha256": "1a6f0f109e5411d4710593535471bfa491f04396c2f0576f4f08d7d72dece2be"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-critic-routing/model-inventory-after.json",
+      "bytes": 37172,
+      "sha256": "1a6f0f109e5411d4710593535471bfa491f04396c2f0576f4f08d7d72dece2be"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-critic-routing/offline-proof.json",
+      "bytes": 445,
+      "sha256": "32173acdc94873cf231d3cc2bf38a0a909fbf2c33f4a18d35c095ac422d87e4b"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-critic-routing/oracle-proof.json",
+      "bytes": 2791,
+      "sha256": "b6fc2ccbd1e449febaf0c1ea41096097a8e1ff3c2a8a5e77c5b9da0368d0e9f3"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-critic-routing/offline.py",
+      "bytes": 2181,
+      "sha256": "5bb46ecd8bbdbd0fafc553f4dfecc378298a10588b512fa988eb6d4cb32616a8"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-critic-routing/oracles.py",
+      "bytes": 1689,
+      "sha256": "af2929cafee0ed45600c68b8087686c6b71e16bc9b31bbe369485b79b68b1159"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-critic-routing/legitimate_live.py",
+      "bytes": 3002,
+      "sha256": "1818df0c244e29899eb8fd032cc9078b492073ea9106ab1e26c63f93a2cb82dc"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-critic-routing/legitimate-live/report.json",
+      "bytes": 1749,
+      "sha256": "1aba985501e24eb892a372fe1ca85c404ca4c03f1541f43af4e7a04b7e4cb55c"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-critic-routing/legitimate-live/state.sqlite",
+      "bytes": 135168,
+      "sha256": "d08c71a2acd4914cb5f5ccc11b8e8e04c85ff659928ed44022d205fc96052d53"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-critic-routing/isolation.json",
+      "bytes": 61,
+      "sha256": "9109d2d5ff74797c083550e232ba450d882051ab31b7ca6a5306a88996f2c938"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-critic-routing/live-accepted-rest/arithmetic/proof.json",
+      "bytes": 13969,
+      "sha256": "d36aa5389a064612fd8a90fa48db3d4d94f43525688d5c863e9d167f53a94a0d"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-critic-routing/live-accepted-rest/arithmetic/state.sqlite",
+      "bytes": 520192,
+      "sha256": "a6317b2aea626b8e901265f1344b80d78ef857ca7e5ab348754fce1d6e0487c9"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-critic-routing/live-accepted-rest/arithmetic/final.json",
+      "bytes": 179166,
+      "sha256": "d2d54d7be068fe3f81db5ce30d11588583dd14857449378230f03f1c10e3b102"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-critic-routing/live-accepted-rest/arithmetic/adapter-calls.jsonl",
+      "bytes": 1723,
+      "sha256": "b7c7d3b254a0dab12d7cf9b285f9ca14b79a2d1582c2898137b2b2ca7fd01086"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-critic-routing/live-accepted-rest/arithmetic/http-calls.jsonl",
+      "bytes": 2503,
+      "sha256": "004b4abc70b03820845811865de1057d0d6d396c196b6d56513127304c5d7187"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-critic-routing/live-accepted-rest/arithmetic/real-responses.jsonl",
+      "bytes": 10002,
+      "sha256": "d8c76207663592a2274369bba15d6bae0a12b0cf67eae095f4f995bccad98603"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-critic-routing/live-accepted-rest/arithmetic/controlled-faults.jsonl",
+      "bytes": 4678,
+      "sha256": "78cb0b5228c07d4f72b84d4bb0e60cbd16fbf216c22a55004a138f95efa12527"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-critic-routing/live-accepted-rest/arithmetic/native-calls.jsonl",
+      "bytes": 118,
+      "sha256": "7336ad90faa8873801e284c504483b4267c67ff1a3e4c0820833c55d2395fae0"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-critic-routing/live-accepted-rest/arithmetic/decoder-calls.jsonl",
+      "bytes": 124,
+      "sha256": "b8405e2cf35af6d164478f2fcdba65936562436498a3a9c63afeb71b41b2aa7c"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-critic-routing/live-accepted-rest/arithmetic/cleanup.jsonl",
+      "bytes": 20,
+      "sha256": "6dfb995e762d257b65b0dd029800fc128b6ad107e21560395fdb4b771c4a94b7"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-critic-routing/live-accepted-rest/arithmetic/ready.json",
+      "bytes": 203,
+      "sha256": "9ac09daa728a4eaa2859d5b7097d5583047a4590f2386c2d5a9d5231c2c71003"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-critic-routing/live-accepted-rest/arithmetic/repeat-0.json",
+      "bytes": 179166,
+      "sha256": "b95ebc5b77da58a6f160e6563413e2dccc0249b5aca873573162cb0580f92191"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-critic-routing/live-accepted-rest/arithmetic/repeat-1.json",
+      "bytes": 179166,
+      "sha256": "b95ebc5b77da58a6f160e6563413e2dccc0249b5aca873573162cb0580f92191"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-critic-routing/live-accepted-rest/arithmetic/offline.json",
+      "bytes": 179166,
+      "sha256": "b95ebc5b77da58a6f160e6563413e2dccc0249b5aca873573162cb0580f92191"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-critic-routing/live-accepted-rest/arithmetic/sample.c",
+      "bytes": 72,
+      "sha256": "394fb447bd389cd957e365382cb98556265c0fe481e70102a3d8a39405306a3f"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-critic-routing/live-accepted-rest/arithmetic/sample.elf",
+      "bytes": 17072,
+      "sha256": "8a7f56f2164767afce39eda82b7812aad0cace28f99872bfabc2c217110f9ba7"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-critic-routing/live-accepted-rest/branch/proof.json",
+      "bytes": 13335,
+      "sha256": "44fc48af414706530b4aa70107153b11c59a479c38bbe9eed8adcbeb4f05d03f"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-critic-routing/live-accepted-rest/branch/state.sqlite",
+      "bytes": 950272,
+      "sha256": "d80da643f552a33bebfe4c084747fa909e5a94aadf145fcede1acd4c9dd6f235"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-critic-routing/live-accepted-rest/branch/final.json",
+      "bytes": 296853,
+      "sha256": "50f9155eff5fa2c15b9def1b4788f94f52e94c7f3ecc072e3fab67ea5a621eb5"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-critic-routing/live-accepted-rest/branch/adapter-calls.jsonl",
+      "bytes": 2950,
+      "sha256": "6caa1c89a22329ef87b11220cd56d7d5fa1fd803b2e91153fb235d7993808ba8"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-critic-routing/live-accepted-rest/branch/http-calls.jsonl",
+      "bytes": 4276,
+      "sha256": "2e73df69970dcc5372e2604c89aa631aaa003be30d2b5825269032bdb5c54716"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-critic-routing/live-accepted-rest/branch/real-responses.jsonl",
+      "bytes": 16749,
+      "sha256": "520a18517c75b460f03adcff52367711ff777af5d45b8699f8c7ebe5f4d74f70"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-critic-routing/live-accepted-rest/branch/controlled-faults.jsonl",
+      "bytes": 1840,
+      "sha256": "833a5b0c1de663f965292988abdd1cf1d8a367090ea173933ea29f6f12e5b3b4"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-critic-routing/live-accepted-rest/branch/native-calls.jsonl",
+      "bytes": 117,
+      "sha256": "53cdd7d4743e3494a0c9e26a9de6bcec66f1cbcd3a3599217547bef131cbc96d"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-critic-routing/live-accepted-rest/branch/decoder-calls.jsonl",
+      "bytes": 308,
+      "sha256": "63287355dcc9a792612554475ac83b717d8c6fae10df8f635e679ccd72240d78"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-critic-routing/live-accepted-rest/branch/cleanup.jsonl",
+      "bytes": 20,
+      "sha256": "6dfb995e762d257b65b0dd029800fc128b6ad107e21560395fdb4b771c4a94b7"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-critic-routing/live-accepted-rest/branch/ready.json",
+      "bytes": 144,
+      "sha256": "4ceca56d307b1d8c6653e3efa4d963af2358a490c31b2060dc837b6a8c279e34"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-critic-routing/live-accepted-rest/branch/repeat-0.json",
+      "bytes": 296853,
+      "sha256": "d91e675642ff58e239db09921cc0b32370e9687a67845e2bcd3dcd7af8c3ac60"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-critic-routing/live-accepted-rest/branch/repeat-1.json",
+      "bytes": 296853,
+      "sha256": "d91e675642ff58e239db09921cc0b32370e9687a67845e2bcd3dcd7af8c3ac60"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-critic-routing/live-accepted-rest/branch/offline.json",
+      "bytes": 296853,
+      "sha256": "d91e675642ff58e239db09921cc0b32370e9687a67845e2bcd3dcd7af8c3ac60"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-critic-routing/live-accepted-rest/branch/sample.c",
+      "bytes": 85,
+      "sha256": "d55bb2e14a99c8ae692f403f9061af12bd278f705d552f613e7f58694d97183c"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-critic-routing/live-accepted-rest/branch/sample.elf",
+      "bytes": 17072,
+      "sha256": "59936c69b22926946ce7d035d1ebfe210394110174d2251285c1ea7d38ad4974"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-critic-routing/live-first/loop/proof.json",
+      "bytes": 10730,
+      "sha256": "13cab1ed0464463d08b4b99e9518dddb3d9470e239be8181bb7ef1c445137128"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-critic-routing/live-first/loop/state.sqlite",
+      "bytes": 520192,
+      "sha256": "60d801a5cf7b3fe74c2f1356b9392fcbaf9c0eb52d63b6ddc13701e78bf68ea6"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-critic-routing/live-first/loop/final.json",
+      "bytes": 162863,
+      "sha256": "72f54d6827b9851123b2af3f092c54afcb229bef41c32c9b798fc0f609230f87"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-critic-routing/live-first/loop/adapter-calls.jsonl",
+      "bytes": 1542,
+      "sha256": "e930ddb3482d682fcc0bb07db2469482447ffabbb48774fdf80386f3b211e38d"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-critic-routing/live-first/loop/http-calls.jsonl",
+      "bytes": 2244,
+      "sha256": "b6f15553a19c6895cb56023404d84fd3312014be4cfad01c925f5f95cdb8da50"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-critic-routing/live-first/loop/real-responses.jsonl",
+      "bytes": 7910,
+      "sha256": "ca38274a35ae579dff39f867716cac3976dbe285311058b47d943635ea5166fb"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-critic-routing/live-first/loop/controlled-faults.jsonl",
+      "bytes": 1813,
+      "sha256": "5f618552e09ea283bdb7441fd132e6ca20528317030cebfe2b5032cb2ee77bd6"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-critic-routing/live-first/loop/native-calls.jsonl",
+      "bytes": 117,
+      "sha256": "67d9babd6079ca86730268f449762c65570131494f1ec5d51b5f767311d46512"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-critic-routing/live-first/loop/decoder-calls.jsonl",
+      "bytes": 122,
+      "sha256": "575ee15125b67fa3578ef2c464027dd4b092dee9a983acf4da0e7e03263cf20b"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-critic-routing/live-first/loop/cleanup.jsonl",
+      "bytes": 20,
+      "sha256": "6dfb995e762d257b65b0dd029800fc128b6ad107e21560395fdb4b771c4a94b7"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-critic-routing/live-first/loop/ready.json",
+      "bytes": 141,
+      "sha256": "d42cd0e16d3265f452a7fb634e0f405cfe24b9ed723fcb7ef96e436ecdeb6c14"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-critic-routing/live-first/loop/repeat-0.json",
+      "bytes": 162863,
+      "sha256": "55d1d9612033c2838acabce8ba60cd541110de86950efa773955863a0d782945"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-critic-routing/live-first/loop/repeat-1.json",
+      "bytes": 162863,
+      "sha256": "55d1d9612033c2838acabce8ba60cd541110de86950efa773955863a0d782945"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-critic-routing/live-first/loop/offline.json",
+      "bytes": 162863,
+      "sha256": "55d1d9612033c2838acabce8ba60cd541110de86950efa773955863a0d782945"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-critic-routing/live-first/loop/sample.c",
+      "bytes": 101,
+      "sha256": "0894daa200fab82ac7c942e396921055fe0a212194325872dc525cc523ff0977"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-critic-routing/live-first/loop/sample.elf",
+      "bytes": 17144,
+      "sha256": "6b1f3fc75a1927c8e96c6f0f655b9e9d23353013296e77fe205a885df722cd60"
+    }
+  ]
+}

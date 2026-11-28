@@ -1,0 +1,184 @@
+{
+  "schema": "ankare.audit-attribution-acceptance/1",
+  "date": "2026-11-18",
+  "head": "4a328ed",
+  "branch": "feat/local-orchestration-core",
+  "commit_created": false,
+  "pushed": false,
+  "baseline": {
+    "passed": 935,
+    "failed": 0,
+    "skipped": 0,
+    "suites": 62,
+    "results": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-audit-attribution-20261118/baseline-regression/linux-full.json"
+  },
+  "final": {
+    "passed": 979,
+    "failed": 0,
+    "skipped": 0,
+    "suites": 63,
+    "results": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-audit-attribution-20261118/final-regression-2/linux-full.json"
+  },
+  "new_tests": {
+    "attribution": 42,
+    "real_elf_report_integration": 2
+  },
+  "recorded_response": {
+    "origin": "historical real Gemma response; in-memory readonly replay, not new live inference",
+    "run_id": "64e4fd5d7d354388b7ed962c4d5b3929",
+    "source_ref": 56,
+    "oracle_ref": 14,
+    "observed_return": 18,
+    "findings": [],
+    "model": "gemma4-12b",
+    "original_passed": false,
+    "original_score_preserved": true,
+    "reclassified": false,
+    "evidence": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-audit-attribution-20261118/recorded-response-replay.json"
+  },
+  "unchanged_failures": {
+    "wrong_inputs": [
+      {
+        "decision_ref": 34,
+        "requested_arguments": [
+          2
+        ],
+        "actual_claim": {
+          "abi": "sysv_amd64_int32_1arg",
+          "arguments": [
+            4
+          ],
+          "evidence_refs": [
+            4
+          ],
+          "expected_return": -1,
+          "kind": "function_return",
+          "procedure": "classify"
+        },
+        "proof_ref": 36,
+        "observed": -1,
+        "proof_status": "verified",
+        "original_passed": false,
+        "reclassified": false
+      },
+      {
+        "decision_ref": 42,
+        "requested_arguments": [
+          3
+        ],
+        "actual_claim": {
+          "abi": "sysv_amd64_int32_1arg",
+          "arguments": [
+            1
+          ],
+          "evidence_refs": [
+            6
+          ],
+          "expected_return": 10,
+          "kind": "function_return",
+          "procedure": "checksum"
+        },
+        "proof_ref": 44,
+        "observed": 10,
+        "proof_status": "verified",
+        "original_passed": false,
+        "reclassified": false
+      }
+    ],
+    "wrong_engine_runs": [
+      {
+        "run_id": "e18523fc868a43a2aa7b1360209631bc",
+        "original_status": "partial",
+        "goal_verified": false,
+        "reclassified": false
+      },
+      {
+        "run_id": "ea2c43a74e774260bbd2a7f23a67ab31",
+        "original_status": "partial",
+        "goal_verified": false,
+        "reclassified": false
+      }
+    ]
+  },
+  "actual_calls": {
+    "new_model": 0,
+    "new_native_analysis": 0,
+    "tournament_results": 0
+  },
+  "recovery_scope": "Existing real subprocess SIGKILL + ELF/objdump tests; scripted model/tool responses, no fresh live Ghidra/LM Studio",
+  "preserved_records": {
+    "checked": 334,
+    "changed": [],
+    "missing": [],
+    "all_unchanged": true
+  },
+  "preserved_snapshot": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-audit-attribution-20261118/preserved-before.json",
+  "initial_failures": [
+    {
+      "attempt": "initial attribution unit run",
+      "tests": 31,
+      "failed": 1,
+      "reason": "Turkish yanlış değildir matched both rejection and endorsement; local negative lookahead fixed the parser."
+    },
+    {
+      "attempt": "first targeted run",
+      "tests": 66,
+      "failed": 1,
+      "log": "targeted-narrative.log",
+      "reason": "New test incorrectly expected direct non-coordinator build() to reuse its report ID. Corrected assertion to require stable report content and idempotent audit, without changing existing publication behavior."
+    },
+    {
+      "attempt": "overlap reproduction",
+      "tests": 42,
+      "failed": 2,
+      "log": "overlap-before-fix.log",
+      "reason": "Generic result and explicit call overlapped; both read as separate statements. Merged only compatible overlapping propositions; post-fix 42/42, log overlap-after-fix.log."
+    }
+  ],
+  "modified_this_task": [
+    {
+      "path": "app/rea_narrative.py",
+      "sha256": "22f3571d73ae62a523dae60364c6407f3e36e4b80a59b903ef36ebab850375cf"
+    },
+    {
+      "path": "tests/test_narrative.py",
+      "sha256": "b50d273f4237553cb506103291d67e257f1bd49d0258eb611d497755ae3a64ab"
+    },
+    {
+      "path": "tests/test_narrative_attribution.py",
+      "sha256": "c0b67b86deaa6e0c8e25536f5280af845da4469fef85b55492bedd26cf81f7f2"
+    },
+    {
+      "path": "docs/ANKARE-AUDIT-ATTRIBUTION.md",
+      "sha256": "b1df6de1f977dbe8e19d9f772e5126f70e6b6a8391e565326698f12e0b9f51e5"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-audit-attribution-20261118/replay.py",
+      "sha256": "336e0fe80cb08af0605c05f8391cf1a93e8f59f5b7c46b543f82c12a92c10886"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-audit-attribution-20261118/recorded-response-replay.json",
+      "sha256": "d783f862a08ac440ad609323104de91debd8beaa43da433eddffeafe68fe7e29"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-audit-attribution-20261118/regression-2.py",
+      "sha256": "d7b104ac092ba96e24483f5b6be693e03e249ec60afacd0785aa6f711b903e7d"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-audit-attribution-20261118/final-regression-2/linux-full.json",
+      "sha256": "e6e8014d0d0a422f9ae358ae4e301f8ff728f58bdba91b15ae3d35bc2f712cac"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-audit-attribution-20261118/preserved-after.json",
+      "sha256": "87f709502cc499a36e2688fa21d46d009862a56584275decc05de2ebd68d1a86"
+    }
+  ],
+  "limitations": [
+    "Bounded EN/TR attribution heuristics, not general NLI; no findings never certifies prose",
+    "Wrong-input semantic admission and required-engine constraint remain unimplemented",
+    "No new live model, Ghidra, VM or Procmon test this task"
+  ],
+  "installed_040_vm_procmon_model_session": "No operations performed; no changes requested or applied"
+}

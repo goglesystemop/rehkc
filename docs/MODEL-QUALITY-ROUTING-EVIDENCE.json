@@ -1,0 +1,2958 @@
+{
+  "schema": "rea.quality-routing-evidence/1",
+  "date": "2026-11-11",
+  "branch": "feat/local-orchestration-core",
+  "base_commit": "5e75feb",
+  "code_identity": "967d254a336d5a3bc8bc031c54f3071bd9306ea7d722479bad80b12a7548f53e",
+  "baseline": {
+    "tests": 785,
+    "failed": []
+  },
+  "regression": {
+    "suites": 55,
+    "tests": 827,
+    "failed": []
+  },
+  "live": [
+    {
+      "name": "live-accepted-call",
+      "proof": {
+        "run_id": "95c102e27e964414a2b5a5e059682a36",
+        "source_run": "821fb6131b0245c7a8902a4bc0cd19ad",
+        "target": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-repair/live-configured/loop/sample.elf",
+        "target_sha256": "8713047f9188cd0de41a24cb6b9f76d8bb6a47d985e67857b688678453b92885",
+        "quality_resolved": true,
+        "attempts": [
+          {
+            "profile": "gemma4-12b",
+            "model_identity": {
+              "provider": "lmstudio",
+              "model": "gemma4-12b",
+              "origin": "http://127.0.0.1:1234",
+              "transport": "/v1/chat/completions",
+              "authentication": "local_no_credentials",
+              "reasoning_requested": "off",
+              "output_token_limit": 1024,
+              "input_context_budget": 16384
+            },
+            "child_run": "93bf18c622994fa186fdce7fb776af60",
+            "scoped_quality_pass": true,
+            "raw_model": {
+              "actions": [],
+              "assessment": "sufficient",
+              "claims": [
+                {
+                  "abi": "sysv_amd64_int32_1arg",
+                  "arguments": [
+                    3
+                  ],
+                  "evidence_refs": [
+                    29
+                  ],
+                  "expected_return": 18,
+                  "kind": "function_return",
+                  "procedure": "checksum"
+                }
+              ],
+              "evidence_refs": [
+                29,
+                31
+              ],
+              "hypotheses": [
+                "The 'checksum' function returns 18 for input 3, contradicting the initial decompiler-based estimation of 15."
+              ],
+              "rationale": "The previous model's claim that the 'checksum' function returns 15 for input 3 was refuted by machine-code evaluation (ID 29), which yielded 18. The attribution of this discrepancy to a decompiler error is an unsupported hypothesis as numeric disagreement does not inherently prove tool failure."
+            },
+            "claim_validation": {
+              "method": "elf-objdump-bounded-x86/1",
+              "verified": 1,
+              "refuted": 1,
+              "unsupported": 0,
+              "verdicts": [
+                {
+                  "evidence_ref": 29,
+                  "source_decision": 28,
+                  "source_role": "critic-archive",
+                  "claim": {
+                    "abi": "sysv_amd64_int32_1arg",
+                    "arguments": [
+                      3
+                    ],
+                    "evidence_refs": [
+                      27
+                    ],
+                    "expected_return": 15,
+                    "kind": "function_return",
+                    "procedure": "checksum"
+                  },
+                  "status": "refuted",
+                  "observed_return": 18,
+                  "reason": "Independent machine-code result compared with typed claim"
+                },
+                {
+                  "evidence_ref": 48,
+                  "source_decision": 46,
+                  "source_role": "critic",
+                  "claim": {
+                    "abi": "sysv_amd64_int32_1arg",
+                    "arguments": [
+                      3
+                    ],
+                    "evidence_refs": [
+                      29
+                    ],
+                    "expected_return": 18,
+                    "kind": "function_return",
+                    "procedure": "checksum"
+                  },
+                  "status": "verified",
+                  "observed_return": 18,
+                  "reason": "Independent machine-code result compared with typed claim"
+                }
+              ],
+              "overall_goal_verified": false,
+              "unstructured_text_verified": false,
+              "limitations": [
+                "One declared SysV AMD64 int32 argument/result and one input only.",
+                "Independent static instruction evaluation, not observed target execution or whole-function equivalence.",
+                "No calls, syscalls, external/global memory, unknown registers, floating point or unbounded loops.",
+                "Unstructured rationale/hypotheses remain unverified; a model sufficient assessment is not a verdict."
+              ]
+            },
+            "narrative": {
+              "schema": "rea.narrative/1",
+              "text": "checksum(3): sınırlı bağımsız statik sonuç 18. Kanıt: #29, #48.\nÇürütülen model değerleri: 15.\nModel açıklamasında sayı/hesap çelişkisi saptandı; ana açıklama bağımsız sonuçları kullanır.\nAnaliz motoruna kusur atfı bağımsız nedensel kanıtla desteklenmiyor; hata nedeni belirlenmiş sayılmaz.\nKapsam: beyan edilen ABI ve tekil girdiler; genel eşdeğerlik veya serbest metin doğrulaması değildir.",
+              "facts": [
+                {
+                  "abi": "sysv_amd64_int32_1arg",
+                  "entry_address": "0x401106",
+                  "arguments": [
+                    3
+                  ],
+                  "procedures": [
+                    "checksum"
+                  ],
+                  "proof_ids": [
+                    29,
+                    48
+                  ],
+                  "refuted_values": [
+                    15
+                  ],
+                  "value": 18,
+                  "identity": [
+                    "d767fcf5b9c8f80fdf64dbd694812405614335ba376aed90c490e68a4e4a8869",
+                    "204cde35b326790687e09e2d5dc6cb1f304455fce9277f98fd912cb2108f84a0"
+                  ]
+                }
+              ],
+              "verifier_conflicts": [],
+              "audit_refs": [
+                50,
+                51,
+                52
+              ],
+              "issue_refs": [
+                50,
+                51
+              ],
+              "raw_model_notes_verified": false,
+              "approved_text_origin": "deterministic evidence-only templates",
+              "escalation": {
+                "needed": false,
+                "reason": null,
+                "current_model": {
+                  "provider": "lmstudio",
+                  "model": "gemma4-12b",
+                  "origin": "http://127.0.0.1:1234",
+                  "transport": "/v1/chat/completions",
+                  "authentication": "local_no_credentials",
+                  "reasoning_requested": "off",
+                  "output_token_limit": 1024,
+                  "input_context_budget": 16384
+                },
+                "executed": false,
+                "policy": "Use another explicitly configured local model or consented cloud transport in a versioned/new run; never reinterpret OAuth as an API key or change a pinned run identity.",
+                "model_independent": true
+              },
+              "evidence_ref": 53
+            },
+            "status": "partial",
+            "goal_verified": false,
+            "native_dispatches": 0,
+            "decision_ref": 46,
+            "evidence_ref": 55
+          }
+        ],
+        "cut": {
+          "run_id": "95c102e27e964414a2b5a5e059682a36",
+          "task": "routing-call/c9cf952af1dac41e2cd67bc26ec63cdbb392259ea6039079bdb033677e4b590b",
+          "cut": "call"
+        },
+        "sigkill": true,
+        "http_dispatches": [
+          {
+            "model": "gemma4-12b",
+            "path": "/v1/chat/completions",
+            "request_sha256": "4e683d90ad71f4e3a85e81bfd67d766ad79dd8bd3e843c879dc9a0c3d1dc6bfd"
+          },
+          {
+            "model": "gemma4-12b",
+            "path": "/v1/chat/completions",
+            "request_sha256": "9f4bf6eb23b92ab7656cfc16efa3a264725793003df50ff1ba1c46d05c9d05b5"
+          }
+        ],
+        "repeat_resume_unchanged": true,
+        "source_unchanged": true,
+        "native_dispatches": 0,
+        "goal_verified": false,
+        "budget": {
+          "active_ms": 1800000,
+          "attempts": 3,
+          "cost_micros": 0,
+          "model_calls": 3,
+          "tokens": 69632
+        },
+        "evidence": [
+          [
+            29,
+            "93bf18c622994fa186fdce7fb776af60",
+            "claim_verdict"
+          ],
+          [
+            37,
+            "93bf18c622994fa186fdce7fb776af60",
+            "narrative_report"
+          ],
+          [
+            39,
+            "95c102e27e964414a2b5a5e059682a36",
+            "routing_inference_receipt"
+          ],
+          [
+            43,
+            "95c102e27e964414a2b5a5e059682a36",
+            "routing_inference_receipt"
+          ],
+          [
+            48,
+            "93bf18c622994fa186fdce7fb776af60",
+            "claim_verdict"
+          ],
+          [
+            53,
+            "93bf18c622994fa186fdce7fb776af60",
+            "narrative_report"
+          ],
+          [
+            55,
+            "95c102e27e964414a2b5a5e059682a36",
+            "model_transition_result"
+          ]
+        ]
+      },
+      "receipts": [
+        {
+          "id": 39,
+          "run": "95c102e27e964414a2b5a5e059682a36",
+          "kind": "routing_inference_receipt",
+          "payload": {
+            "child_run": "93bf18c622994fa186fdce7fb776af60",
+            "model": {
+              "authentication": "local_no_credentials",
+              "input_context_budget": 16384,
+              "model": "gemma4-12b",
+              "origin": "http://127.0.0.1:1234",
+              "output_token_limit": 1024,
+              "provider": "lmstudio",
+              "reasoning_requested": "off",
+              "transport": "/v1/chat/completions"
+            },
+            "profile": "gemma4-12b",
+            "request": "92e78265d2a698b5e266321773ffc6b350434c2d56088bffe55461c114a6b8a4",
+            "result": {
+              "ok": true,
+              "response": {
+                "call": 1,
+                "elapsed": 0.691,
+                "model": "gemma4-12b",
+                "queue_seconds": 0,
+                "server_timing": {},
+                "transport": {
+                  "authentication": "local_no_credentials",
+                  "input_context_budget": 16384,
+                  "model": "gemma4-12b",
+                  "origin": "http://127.0.0.1:1234",
+                  "output_token_limit": 1024,
+                  "provider": "lmstudio",
+                  "reasoning_requested": "off",
+                  "transport": "/v1/chat/completions"
+                },
+                "transport_retries": 0,
+                "usage": {
+                  "completion_tokens": 15,
+                  "completion_tokens_details": {
+                    "reasoning_tokens": 0
+                  },
+                  "prompt_tokens": 133,
+                  "total_tokens": 148
+                },
+                "value": {
+                  "ready": true
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": 43,
+          "run": "95c102e27e964414a2b5a5e059682a36",
+          "kind": "routing_inference_receipt",
+          "payload": {
+            "child_run": "93bf18c622994fa186fdce7fb776af60",
+            "model": {
+              "authentication": "local_no_credentials",
+              "input_context_budget": 16384,
+              "model": "gemma4-12b",
+              "origin": "http://127.0.0.1:1234",
+              "output_token_limit": 1024,
+              "provider": "lmstudio",
+              "reasoning_requested": "off",
+              "transport": "/v1/chat/completions"
+            },
+            "profile": "gemma4-12b",
+            "request": "c9cf952af1dac41e2cd67bc26ec63cdbb392259ea6039079bdb033677e4b590b",
+            "result": {
+              "ok": true,
+              "response": {
+                "call": 2,
+                "elapsed": 6.12,
+                "model": "gemma4-12b",
+                "queue_seconds": 0,
+                "server_timing": {},
+                "transport": {
+                  "authentication": "local_no_credentials",
+                  "input_context_budget": 16384,
+                  "model": "gemma4-12b",
+                  "origin": "http://127.0.0.1:1234",
+                  "output_token_limit": 1024,
+                  "provider": "lmstudio",
+                  "reasoning_requested": "off",
+                  "transport": "/v1/chat/completions"
+                },
+                "transport_retries": 0,
+                "usage": {
+                  "completion_tokens": 245,
+                  "completion_tokens_details": {
+                    "reasoning_tokens": 0
+                  },
+                  "prompt_tokens": 2558,
+                  "total_tokens": 2803
+                },
+                "value": {
+                  "actions": [],
+                  "assessment": "sufficient",
+                  "claims": [
+                    {
+                      "abi": "sysv_amd64_int32_1arg",
+                      "arguments": [
+                        3
+                      ],
+                      "evidence_refs": [
+                        29
+                      ],
+                      "expected_return": 18,
+                      "kind": "function_return",
+                      "procedure": "checksum"
+                    }
+                  ],
+                  "evidence_refs": [
+                    29,
+                    31
+                  ],
+                  "hypotheses": [
+                    "The 'checksum' function returns 18 for input 3, contradicting the initial decompiler-based estimation of 15."
+                  ],
+                  "rationale": "The previous model's claim that the 'checksum' function returns 15 for input 3 was refuted by machine-code evaluation (ID 29), which yielded 18. The attribution of this discrepancy to a decompiler error is an unsupported hypothesis as numeric disagreement does not inherently prove tool failure."
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": 55,
+          "run": "95c102e27e964414a2b5a5e059682a36",
+          "kind": "model_transition_result",
+          "payload": {
+            "child_run": "93bf18c622994fa186fdce7fb776af60",
+            "claim_validation": {
+              "limitations": [
+                "One declared SysV AMD64 int32 argument/result and one input only.",
+                "Independent static instruction evaluation, not observed target execution or whole-function equivalence.",
+                "No calls, syscalls, external/global memory, unknown registers, floating point or unbounded loops.",
+                "Unstructured rationale/hypotheses remain unverified; a model sufficient assessment is not a verdict."
+              ],
+              "method": "elf-objdump-bounded-x86/1",
+              "overall_goal_verified": false,
+              "refuted": 1,
+              "unstructured_text_verified": false,
+              "unsupported": 0,
+              "verdicts": [
+                {
+                  "claim": {
+                    "abi": "sysv_amd64_int32_1arg",
+                    "arguments": [
+                      3
+                    ],
+                    "evidence_refs": [
+                      27
+                    ],
+                    "expected_return": 15,
+                    "kind": "function_return",
+                    "procedure": "checksum"
+                  },
+                  "evidence_ref": 29,
+                  "observed_return": 18,
+                  "reason": "Independent machine-code result compared with typed claim",
+                  "source_decision": 28,
+                  "source_role": "critic-archive",
+                  "status": "refuted"
+                },
+                {
+                  "claim": {
+                    "abi": "sysv_amd64_int32_1arg",
+                    "arguments": [
+                      3
+                    ],
+                    "evidence_refs": [
+                      29
+                    ],
+                    "expected_return": 18,
+                    "kind": "function_return",
+                    "procedure": "checksum"
+                  },
+                  "evidence_ref": 48,
+                  "observed_return": 18,
+                  "reason": "Independent machine-code result compared with typed claim",
+                  "source_decision": 46,
+                  "source_role": "critic",
+                  "status": "verified"
+                }
+              ],
+              "verified": 1
+            },
+            "decision_ref": 46,
+            "goal_verified": false,
+            "model_identity": {
+              "authentication": "local_no_credentials",
+              "input_context_budget": 16384,
+              "model": "gemma4-12b",
+              "origin": "http://127.0.0.1:1234",
+              "output_token_limit": 1024,
+              "provider": "lmstudio",
+              "reasoning_requested": "off",
+              "transport": "/v1/chat/completions"
+            },
+            "narrative": {
+              "approved_text_origin": "deterministic evidence-only templates",
+              "audit_refs": [
+                50,
+                51,
+                52
+              ],
+              "escalation": {
+                "current_model": {
+                  "authentication": "local_no_credentials",
+                  "input_context_budget": 16384,
+                  "model": "gemma4-12b",
+                  "origin": "http://127.0.0.1:1234",
+                  "output_token_limit": 1024,
+                  "provider": "lmstudio",
+                  "reasoning_requested": "off",
+                  "transport": "/v1/chat/completions"
+                },
+                "executed": false,
+                "model_independent": true,
+                "needed": false,
+                "policy": "Use another explicitly configured local model or consented cloud transport in a versioned/new run; never reinterpret OAuth as an API key or change a pinned run identity.",
+                "reason": null
+              },
+              "evidence_ref": 53,
+              "facts": [
+                {
+                  "abi": "sysv_amd64_int32_1arg",
+                  "arguments": [
+                    3
+                  ],
+                  "entry_address": "0x401106",
+                  "identity": [
+                    "d767fcf5b9c8f80fdf64dbd694812405614335ba376aed90c490e68a4e4a8869",
+                    "204cde35b326790687e09e2d5dc6cb1f304455fce9277f98fd912cb2108f84a0"
+                  ],
+                  "procedures": [
+                    "checksum"
+                  ],
+                  "proof_ids": [
+                    29,
+                    48
+                  ],
+                  "refuted_values": [
+                    15
+                  ],
+                  "value": 18
+                }
+              ],
+              "issue_refs": [
+                50,
+                51
+              ],
+              "raw_model_notes_verified": false,
+              "schema": "rea.narrative/1",
+              "text": "checksum(3): sınırlı bağımsız statik sonuç 18. Kanıt: #29, #48.\nÇürütülen model değerleri: 15.\nModel açıklamasında sayı/hesap çelişkisi saptandı; ana açıklama bağımsız sonuçları kullanır.\nAnaliz motoruna kusur atfı bağımsız nedensel kanıtla desteklenmiyor; hata nedeni belirlenmiş sayılmaz.\nKapsam: beyan edilen ABI ve tekil girdiler; genel eşdeğerlik veya serbest metin doğrulaması değildir.",
+              "verifier_conflicts": []
+            },
+            "native_dispatches": 0,
+            "profile": "gemma4-12b",
+            "raw_model": {
+              "actions": [],
+              "assessment": "sufficient",
+              "claims": [
+                {
+                  "abi": "sysv_amd64_int32_1arg",
+                  "arguments": [
+                    3
+                  ],
+                  "evidence_refs": [
+                    29
+                  ],
+                  "expected_return": 18,
+                  "kind": "function_return",
+                  "procedure": "checksum"
+                }
+              ],
+              "evidence_refs": [
+                29,
+                31
+              ],
+              "hypotheses": [
+                "The 'checksum' function returns 18 for input 3, contradicting the initial decompiler-based estimation of 15."
+              ],
+              "rationale": "The previous model's claim that the 'checksum' function returns 15 for input 3 was refuted by machine-code evaluation (ID 29), which yielded 18. The attribution of this discrepancy to a decompiler error is an unsupported hypothesis as numeric disagreement does not inherently prove tool failure."
+            },
+            "scoped_quality_pass": true,
+            "status": "partial"
+          }
+        },
+        {
+          "id": 56,
+          "run": "95c102e27e964414a2b5a5e059682a36",
+          "kind": "model_routing_finished",
+          "payload": {
+            "admission": {
+              "eligible": true,
+              "excluded": [],
+              "quality": "Operator preference + live readiness, not an unmeasured superiority claim",
+              "reason": "independent_quality_failure",
+              "selected": [
+                {
+                  "allow_load": false,
+                  "base": "http://127.0.0.1:1234",
+                  "context": 16384,
+                  "cost_per_call_micros": 0,
+                  "family": "gemma",
+                  "id": "gemma4-12b",
+                  "memory_mib": 11000,
+                  "model": "gemma4-12b",
+                  "priority": 0,
+                  "provider": "lmstudio",
+                  "tasks": [
+                    "bounded-static-review"
+                  ]
+                }
+              ]
+            },
+            "attempts": [
+              {
+                "child_run": "93bf18c622994fa186fdce7fb776af60",
+                "claim_validation": {
+                  "limitations": [
+                    "One declared SysV AMD64 int32 argument/result and one input only.",
+                    "Independent static instruction evaluation, not observed target execution or whole-function equivalence.",
+                    "No calls, syscalls, external/global memory, unknown registers, floating point or unbounded loops.",
+                    "Unstructured rationale/hypotheses remain unverified; a model sufficient assessment is not a verdict."
+                  ],
+                  "method": "elf-objdump-bounded-x86/1",
+                  "overall_goal_verified": false,
+                  "refuted": 1,
+                  "unstructured_text_verified": false,
+                  "unsupported": 0,
+                  "verdicts": [
+                    {
+                      "claim": {
+                        "abi": "sysv_amd64_int32_1arg",
+                        "arguments": [
+                          3
+                        ],
+                        "evidence_refs": [
+                          27
+                        ],
+                        "expected_return": 15,
+                        "kind": "function_return",
+                        "procedure": "checksum"
+                      },
+                      "evidence_ref": 29,
+                      "observed_return": 18,
+                      "reason": "Independent machine-code result compared with typed claim",
+                      "source_decision": 28,
+                      "source_role": "critic-archive",
+                      "status": "refuted"
+                    },
+                    {
+                      "claim": {
+                        "abi": "sysv_amd64_int32_1arg",
+                        "arguments": [
+                          3
+                        ],
+                        "evidence_refs": [
+                          29
+                        ],
+                        "expected_return": 18,
+                        "kind": "function_return",
+                        "procedure": "checksum"
+                      },
+                      "evidence_ref": 48,
+                      "observed_return": 18,
+                      "reason": "Independent machine-code result compared with typed claim",
+                      "source_decision": 46,
+                      "source_role": "critic",
+                      "status": "verified"
+                    }
+                  ],
+                  "verified": 1
+                },
+                "decision_ref": 46,
+                "evidence_ref": 55,
+                "goal_verified": false,
+                "model_identity": {
+                  "authentication": "local_no_credentials",
+                  "input_context_budget": 16384,
+                  "model": "gemma4-12b",
+                  "origin": "http://127.0.0.1:1234",
+                  "output_token_limit": 1024,
+                  "provider": "lmstudio",
+                  "reasoning_requested": "off",
+                  "transport": "/v1/chat/completions"
+                },
+                "narrative": {
+                  "approved_text_origin": "deterministic evidence-only templates",
+                  "audit_refs": [
+                    50,
+                    51,
+                    52
+                  ],
+                  "escalation": {
+                    "current_model": {
+                      "authentication": "local_no_credentials",
+                      "input_context_budget": 16384,
+                      "model": "gemma4-12b",
+                      "origin": "http://127.0.0.1:1234",
+                      "output_token_limit": 1024,
+                      "provider": "lmstudio",
+                      "reasoning_requested": "off",
+                      "transport": "/v1/chat/completions"
+                    },
+                    "executed": false,
+                    "model_independent": true,
+                    "needed": false,
+                    "policy": "Use another explicitly configured local model or consented cloud transport in a versioned/new run; never reinterpret OAuth as an API key or change a pinned run identity.",
+                    "reason": null
+                  },
+                  "evidence_ref": 53,
+                  "facts": [
+                    {
+                      "abi": "sysv_amd64_int32_1arg",
+                      "arguments": [
+                        3
+                      ],
+                      "entry_address": "0x401106",
+                      "identity": [
+                        "d767fcf5b9c8f80fdf64dbd694812405614335ba376aed90c490e68a4e4a8869",
+                        "204cde35b326790687e09e2d5dc6cb1f304455fce9277f98fd912cb2108f84a0"
+                      ],
+                      "procedures": [
+                        "checksum"
+                      ],
+                      "proof_ids": [
+                        29,
+                        48
+                      ],
+                      "refuted_values": [
+                        15
+                      ],
+                      "value": 18
+                    }
+                  ],
+                  "issue_refs": [
+                    50,
+                    51
+                  ],
+                  "raw_model_notes_verified": false,
+                  "schema": "rea.narrative/1",
+                  "text": "checksum(3): sınırlı bağımsız statik sonuç 18. Kanıt: #29, #48.\nÇürütülen model değerleri: 15.\nModel açıklamasında sayı/hesap çelişkisi saptandı; ana açıklama bağımsız sonuçları kullanır.\nAnaliz motoruna kusur atfı bağımsız nedensel kanıtla desteklenmiyor; hata nedeni belirlenmiş sayılmaz.\nKapsam: beyan edilen ABI ve tekil girdiler; genel eşdeğerlik veya serbest metin doğrulaması değildir.",
+                  "verifier_conflicts": []
+                },
+                "native_dispatches": 0,
+                "profile": "gemma4-12b",
+                "raw_model": {
+                  "actions": [],
+                  "assessment": "sufficient",
+                  "claims": [
+                    {
+                      "abi": "sysv_amd64_int32_1arg",
+                      "arguments": [
+                        3
+                      ],
+                      "evidence_refs": [
+                        29
+                      ],
+                      "expected_return": 18,
+                      "kind": "function_return",
+                      "procedure": "checksum"
+                    }
+                  ],
+                  "evidence_refs": [
+                    29,
+                    31
+                  ],
+                  "hypotheses": [
+                    "The 'checksum' function returns 18 for input 3, contradicting the initial decompiler-based estimation of 15."
+                  ],
+                  "rationale": "The previous model's claim that the 'checksum' function returns 15 for input 3 was refuted by machine-code evaluation (ID 29), which yielded 18. The attribution of this discrepancy to a decompiler error is an unsupported hypothesis as numeric disagreement does not inherently prove tool failure."
+                },
+                "scoped_quality_pass": true,
+                "status": "partial"
+              }
+            ],
+            "budget": {
+              "active_ms": 1800000,
+              "attempts": 3,
+              "cost_micros": 0,
+              "model_calls": 3,
+              "tokens": 69632
+            },
+            "goal_verified": false,
+            "limitations": [
+              "Scoped claims and conservative prose diagnostics only; raw free text never certified.",
+              "No native reanalysis. No model download/unload. Configured priority is not a quality benchmark.",
+              "Cloud cost reservations are operator estimates, not a provider-enforced billing cap."
+            ],
+            "narrative": {
+              "approved_text_origin": "deterministic evidence-only templates",
+              "audit_refs": [
+                50,
+                51,
+                52
+              ],
+              "escalation": {
+                "current_model": {
+                  "authentication": "local_no_credentials",
+                  "input_context_budget": 16384,
+                  "model": "gemma4-12b",
+                  "origin": "http://127.0.0.1:1234",
+                  "output_token_limit": 1024,
+                  "provider": "lmstudio",
+                  "reasoning_requested": "off",
+                  "transport": "/v1/chat/completions"
+                },
+                "executed": false,
+                "model_independent": true,
+                "needed": false,
+                "policy": "Use another explicitly configured local model or consented cloud transport in a versioned/new run; never reinterpret OAuth as an API key or change a pinned run identity.",
+                "reason": null
+              },
+              "evidence_ref": 53,
+              "facts": [
+                {
+                  "abi": "sysv_amd64_int32_1arg",
+                  "arguments": [
+                    3
+                  ],
+                  "entry_address": "0x401106",
+                  "identity": [
+                    "d767fcf5b9c8f80fdf64dbd694812405614335ba376aed90c490e68a4e4a8869",
+                    "204cde35b326790687e09e2d5dc6cb1f304455fce9277f98fd912cb2108f84a0"
+                  ],
+                  "procedures": [
+                    "checksum"
+                  ],
+                  "proof_ids": [
+                    29,
+                    48
+                  ],
+                  "refuted_values": [
+                    15
+                  ],
+                  "value": 18
+                }
+              ],
+              "issue_refs": [
+                50,
+                51
+              ],
+              "raw_model_notes_verified": false,
+              "schema": "rea.narrative/1",
+              "text": "checksum(3): sınırlı bağımsız statik sonuç 18. Kanıt: #29, #48.\nÇürütülen model değerleri: 15.\nModel açıklamasında sayı/hesap çelişkisi saptandı; ana açıklama bağımsız sonuçları kullanır.\nAnaliz motoruna kusur atfı bağımsız nedensel kanıtla desteklenmiyor; hata nedeni belirlenmiş sayılmaz.\nKapsam: beyan edilen ABI ve tekil girdiler; genel eşdeğerlik veya serbest metin doğrulaması değildir.",
+              "verifier_conflicts": []
+            },
+            "quality_resolved": true,
+            "reason": "scoped_quality_pass",
+            "run_id": "95c102e27e964414a2b5a5e059682a36",
+            "schema": "rea.quality-routing/1",
+            "source_run": "821fb6131b0245c7a8902a4bc0cd19ad",
+            "status": "partial",
+            "target_sha256": "8713047f9188cd0de41a24cb6b9f76d8bb6a47d985e67857b688678453b92885"
+          }
+        }
+      ]
+    },
+    {
+      "name": "live-accepted-decision",
+      "proof": {
+        "run_id": "7cd45968933c415cb87a59adf2e3ad30",
+        "source_run": "821fb6131b0245c7a8902a4bc0cd19ad",
+        "target": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-repair/live-configured/loop/sample.elf",
+        "target_sha256": "8713047f9188cd0de41a24cb6b9f76d8bb6a47d985e67857b688678453b92885",
+        "quality_resolved": true,
+        "attempts": [
+          {
+            "profile": "gemma4-12b",
+            "model_identity": {
+              "provider": "lmstudio",
+              "model": "gemma4-12b",
+              "origin": "http://127.0.0.1:1234",
+              "transport": "/v1/chat/completions",
+              "authentication": "local_no_credentials",
+              "reasoning_requested": "off",
+              "output_token_limit": 1024,
+              "input_context_budget": 16384
+            },
+            "child_run": "9aca696ee2034e96b2e7eb21204549d0",
+            "scoped_quality_pass": true,
+            "raw_model": {
+              "actions": [],
+              "assessment": "sufficient",
+              "claims": [
+                {
+                  "abi": "sysv_amd64_int32_1arg",
+                  "arguments": [
+                    3
+                  ],
+                  "evidence_refs": [
+                    29
+                  ],
+                  "expected_return": 18,
+                  "kind": "function_return",
+                  "procedure": "checksum"
+                }
+              ],
+              "evidence_refs": [
+                29,
+                31
+              ],
+              "hypotheses": [
+                "The 'checksum' function returns 18 for input 3, contradicting the initial decompiler-based estimation of 15."
+              ],
+              "rationale": "The previous model's claim that the 'checksum' function returns 15 for input 3 was refuted by machine-code evaluation (ID 29), which yielded 18. The attribution of this discrepancy to a decompiler error is an unsupported hypothesis as numeric disagreement does not inherently prove tool failure."
+            },
+            "claim_validation": {
+              "method": "elf-objdump-bounded-x86/1",
+              "verified": 1,
+              "refuted": 1,
+              "unsupported": 0,
+              "verdicts": [
+                {
+                  "evidence_ref": 29,
+                  "source_decision": 28,
+                  "source_role": "critic-archive",
+                  "claim": {
+                    "abi": "sysv_amd64_int32_1arg",
+                    "arguments": [
+                      3
+                    ],
+                    "evidence_refs": [
+                      27
+                    ],
+                    "expected_return": 15,
+                    "kind": "function_return",
+                    "procedure": "checksum"
+                  },
+                  "status": "refuted",
+                  "observed_return": 18,
+                  "reason": "Independent machine-code result compared with typed claim"
+                },
+                {
+                  "evidence_ref": 47,
+                  "source_decision": 45,
+                  "source_role": "critic",
+                  "claim": {
+                    "abi": "sysv_amd64_int32_1arg",
+                    "arguments": [
+                      3
+                    ],
+                    "evidence_refs": [
+                      29
+                    ],
+                    "expected_return": 18,
+                    "kind": "function_return",
+                    "procedure": "checksum"
+                  },
+                  "status": "verified",
+                  "observed_return": 18,
+                  "reason": "Independent machine-code result compared with typed claim"
+                }
+              ],
+              "overall_goal_verified": false,
+              "unstructured_text_verified": false,
+              "limitations": [
+                "One declared SysV AMD64 int32 argument/result and one input only.",
+                "Independent static instruction evaluation, not observed target execution or whole-function equivalence.",
+                "No calls, syscalls, external/global memory, unknown registers, floating point or unbounded loops.",
+                "Unstructured rationale/hypotheses remain unverified; a model sufficient assessment is not a verdict."
+              ]
+            },
+            "narrative": {
+              "schema": "rea.narrative/1",
+              "text": "checksum(3): sınırlı bağımsız statik sonuç 18. Kanıt: #29, #47.\nÇürütülen model değerleri: 15.\nModel açıklamasında sayı/hesap çelişkisi saptandı; ana açıklama bağımsız sonuçları kullanır.\nAnaliz motoruna kusur atfı bağımsız nedensel kanıtla desteklenmiyor; hata nedeni belirlenmiş sayılmaz.\nKapsam: beyan edilen ABI ve tekil girdiler; genel eşdeğerlik veya serbest metin doğrulaması değildir.",
+              "facts": [
+                {
+                  "abi": "sysv_amd64_int32_1arg",
+                  "entry_address": "0x401106",
+                  "arguments": [
+                    3
+                  ],
+                  "procedures": [
+                    "checksum"
+                  ],
+                  "proof_ids": [
+                    29,
+                    47
+                  ],
+                  "refuted_values": [
+                    15
+                  ],
+                  "value": 18,
+                  "identity": [
+                    "d767fcf5b9c8f80fdf64dbd694812405614335ba376aed90c490e68a4e4a8869",
+                    "204cde35b326790687e09e2d5dc6cb1f304455fce9277f98fd912cb2108f84a0"
+                  ]
+                }
+              ],
+              "verifier_conflicts": [],
+              "audit_refs": [
+                49,
+                50,
+                51
+              ],
+              "issue_refs": [
+                49,
+                50
+              ],
+              "raw_model_notes_verified": false,
+              "approved_text_origin": "deterministic evidence-only templates",
+              "escalation": {
+                "needed": false,
+                "reason": null,
+                "current_model": {
+                  "provider": "lmstudio",
+                  "model": "gemma4-12b",
+                  "origin": "http://127.0.0.1:1234",
+                  "transport": "/v1/chat/completions",
+                  "authentication": "local_no_credentials",
+                  "reasoning_requested": "off",
+                  "output_token_limit": 1024,
+                  "input_context_budget": 16384
+                },
+                "executed": false,
+                "policy": "Use another explicitly configured local model or consented cloud transport in a versioned/new run; never reinterpret OAuth as an API key or change a pinned run identity.",
+                "model_independent": true
+              },
+              "evidence_ref": 52
+            },
+            "status": "partial",
+            "goal_verified": false,
+            "native_dispatches": 0,
+            "decision_ref": 45,
+            "evidence_ref": 54
+          }
+        ],
+        "cut": {
+          "run_id": "7cd45968933c415cb87a59adf2e3ad30",
+          "task": "decision/critic/0",
+          "cut": "decision"
+        },
+        "sigkill": true,
+        "http_dispatches": [
+          {
+            "model": "gemma4-12b",
+            "path": "/v1/chat/completions",
+            "request_sha256": "4e683d90ad71f4e3a85e81bfd67d766ad79dd8bd3e843c879dc9a0c3d1dc6bfd"
+          },
+          {
+            "model": "gemma4-12b",
+            "path": "/v1/chat/completions",
+            "request_sha256": "9f4bf6eb23b92ab7656cfc16efa3a264725793003df50ff1ba1c46d05c9d05b5"
+          }
+        ],
+        "repeat_resume_unchanged": true,
+        "source_unchanged": true,
+        "native_dispatches": 0,
+        "goal_verified": false,
+        "budget": {
+          "active_ms": 1800000,
+          "attempts": 3,
+          "cost_micros": 0,
+          "model_calls": 3,
+          "tokens": 69632
+        },
+        "evidence": [
+          [
+            29,
+            "9aca696ee2034e96b2e7eb21204549d0",
+            "claim_verdict"
+          ],
+          [
+            37,
+            "9aca696ee2034e96b2e7eb21204549d0",
+            "narrative_report"
+          ],
+          [
+            39,
+            "7cd45968933c415cb87a59adf2e3ad30",
+            "routing_inference_receipt"
+          ],
+          [
+            43,
+            "7cd45968933c415cb87a59adf2e3ad30",
+            "routing_inference_receipt"
+          ],
+          [
+            47,
+            "9aca696ee2034e96b2e7eb21204549d0",
+            "claim_verdict"
+          ],
+          [
+            52,
+            "9aca696ee2034e96b2e7eb21204549d0",
+            "narrative_report"
+          ],
+          [
+            54,
+            "7cd45968933c415cb87a59adf2e3ad30",
+            "model_transition_result"
+          ]
+        ]
+      },
+      "receipts": [
+        {
+          "id": 39,
+          "run": "7cd45968933c415cb87a59adf2e3ad30",
+          "kind": "routing_inference_receipt",
+          "payload": {
+            "child_run": "9aca696ee2034e96b2e7eb21204549d0",
+            "model": {
+              "authentication": "local_no_credentials",
+              "input_context_budget": 16384,
+              "model": "gemma4-12b",
+              "origin": "http://127.0.0.1:1234",
+              "output_token_limit": 1024,
+              "provider": "lmstudio",
+              "reasoning_requested": "off",
+              "transport": "/v1/chat/completions"
+            },
+            "profile": "gemma4-12b",
+            "request": "cc6c4646d0225159e223414d0f9c32ea7e9eaafc34f633321da408a4ffc8b8af",
+            "result": {
+              "ok": true,
+              "response": {
+                "call": 1,
+                "elapsed": 0.616,
+                "model": "gemma4-12b",
+                "queue_seconds": 0,
+                "server_timing": {},
+                "transport": {
+                  "authentication": "local_no_credentials",
+                  "input_context_budget": 16384,
+                  "model": "gemma4-12b",
+                  "origin": "http://127.0.0.1:1234",
+                  "output_token_limit": 1024,
+                  "provider": "lmstudio",
+                  "reasoning_requested": "off",
+                  "transport": "/v1/chat/completions"
+                },
+                "transport_retries": 0,
+                "usage": {
+                  "completion_tokens": 15,
+                  "completion_tokens_details": {
+                    "reasoning_tokens": 0
+                  },
+                  "prompt_tokens": 133,
+                  "total_tokens": 148
+                },
+                "value": {
+                  "ready": true
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": 43,
+          "run": "7cd45968933c415cb87a59adf2e3ad30",
+          "kind": "routing_inference_receipt",
+          "payload": {
+            "child_run": "9aca696ee2034e96b2e7eb21204549d0",
+            "model": {
+              "authentication": "local_no_credentials",
+              "input_context_budget": 16384,
+              "model": "gemma4-12b",
+              "origin": "http://127.0.0.1:1234",
+              "output_token_limit": 1024,
+              "provider": "lmstudio",
+              "reasoning_requested": "off",
+              "transport": "/v1/chat/completions"
+            },
+            "profile": "gemma4-12b",
+            "request": "e4651dc303b973194219b1e57bc2ebfdb41af398ae730a456dd596fc5771416e",
+            "result": {
+              "ok": true,
+              "response": {
+                "call": 2,
+                "elapsed": 6.123,
+                "model": "gemma4-12b",
+                "queue_seconds": 0,
+                "server_timing": {},
+                "transport": {
+                  "authentication": "local_no_credentials",
+                  "input_context_budget": 16384,
+                  "model": "gemma4-12b",
+                  "origin": "http://127.0.0.1:1234",
+                  "output_token_limit": 1024,
+                  "provider": "lmstudio",
+                  "reasoning_requested": "off",
+                  "transport": "/v1/chat/completions"
+                },
+                "transport_retries": 0,
+                "usage": {
+                  "completion_tokens": 245,
+                  "completion_tokens_details": {
+                    "reasoning_tokens": 0
+                  },
+                  "prompt_tokens": 2558,
+                  "total_tokens": 2803
+                },
+                "value": {
+                  "actions": [],
+                  "assessment": "sufficient",
+                  "claims": [
+                    {
+                      "abi": "sysv_amd64_int32_1arg",
+                      "arguments": [
+                        3
+                      ],
+                      "evidence_refs": [
+                        29
+                      ],
+                      "expected_return": 18,
+                      "kind": "function_return",
+                      "procedure": "checksum"
+                    }
+                  ],
+                  "evidence_refs": [
+                    29,
+                    31
+                  ],
+                  "hypotheses": [
+                    "The 'checksum' function returns 18 for input 3, contradicting the initial decompiler-based estimation of 15."
+                  ],
+                  "rationale": "The previous model's claim that the 'checksum' function returns 15 for input 3 was refuted by machine-code evaluation (ID 29), which yielded 18. The attribution of this discrepancy to a decompiler error is an unsupported hypothesis as numeric disagreement does not inherently prove tool failure."
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": 54,
+          "run": "7cd45968933c415cb87a59adf2e3ad30",
+          "kind": "model_transition_result",
+          "payload": {
+            "child_run": "9aca696ee2034e96b2e7eb21204549d0",
+            "claim_validation": {
+              "limitations": [
+                "One declared SysV AMD64 int32 argument/result and one input only.",
+                "Independent static instruction evaluation, not observed target execution or whole-function equivalence.",
+                "No calls, syscalls, external/global memory, unknown registers, floating point or unbounded loops.",
+                "Unstructured rationale/hypotheses remain unverified; a model sufficient assessment is not a verdict."
+              ],
+              "method": "elf-objdump-bounded-x86/1",
+              "overall_goal_verified": false,
+              "refuted": 1,
+              "unstructured_text_verified": false,
+              "unsupported": 0,
+              "verdicts": [
+                {
+                  "claim": {
+                    "abi": "sysv_amd64_int32_1arg",
+                    "arguments": [
+                      3
+                    ],
+                    "evidence_refs": [
+                      27
+                    ],
+                    "expected_return": 15,
+                    "kind": "function_return",
+                    "procedure": "checksum"
+                  },
+                  "evidence_ref": 29,
+                  "observed_return": 18,
+                  "reason": "Independent machine-code result compared with typed claim",
+                  "source_decision": 28,
+                  "source_role": "critic-archive",
+                  "status": "refuted"
+                },
+                {
+                  "claim": {
+                    "abi": "sysv_amd64_int32_1arg",
+                    "arguments": [
+                      3
+                    ],
+                    "evidence_refs": [
+                      29
+                    ],
+                    "expected_return": 18,
+                    "kind": "function_return",
+                    "procedure": "checksum"
+                  },
+                  "evidence_ref": 47,
+                  "observed_return": 18,
+                  "reason": "Independent machine-code result compared with typed claim",
+                  "source_decision": 45,
+                  "source_role": "critic",
+                  "status": "verified"
+                }
+              ],
+              "verified": 1
+            },
+            "decision_ref": 45,
+            "goal_verified": false,
+            "model_identity": {
+              "authentication": "local_no_credentials",
+              "input_context_budget": 16384,
+              "model": "gemma4-12b",
+              "origin": "http://127.0.0.1:1234",
+              "output_token_limit": 1024,
+              "provider": "lmstudio",
+              "reasoning_requested": "off",
+              "transport": "/v1/chat/completions"
+            },
+            "narrative": {
+              "approved_text_origin": "deterministic evidence-only templates",
+              "audit_refs": [
+                49,
+                50,
+                51
+              ],
+              "escalation": {
+                "current_model": {
+                  "authentication": "local_no_credentials",
+                  "input_context_budget": 16384,
+                  "model": "gemma4-12b",
+                  "origin": "http://127.0.0.1:1234",
+                  "output_token_limit": 1024,
+                  "provider": "lmstudio",
+                  "reasoning_requested": "off",
+                  "transport": "/v1/chat/completions"
+                },
+                "executed": false,
+                "model_independent": true,
+                "needed": false,
+                "policy": "Use another explicitly configured local model or consented cloud transport in a versioned/new run; never reinterpret OAuth as an API key or change a pinned run identity.",
+                "reason": null
+              },
+              "evidence_ref": 52,
+              "facts": [
+                {
+                  "abi": "sysv_amd64_int32_1arg",
+                  "arguments": [
+                    3
+                  ],
+                  "entry_address": "0x401106",
+                  "identity": [
+                    "d767fcf5b9c8f80fdf64dbd694812405614335ba376aed90c490e68a4e4a8869",
+                    "204cde35b326790687e09e2d5dc6cb1f304455fce9277f98fd912cb2108f84a0"
+                  ],
+                  "procedures": [
+                    "checksum"
+                  ],
+                  "proof_ids": [
+                    29,
+                    47
+                  ],
+                  "refuted_values": [
+                    15
+                  ],
+                  "value": 18
+                }
+              ],
+              "issue_refs": [
+                49,
+                50
+              ],
+              "raw_model_notes_verified": false,
+              "schema": "rea.narrative/1",
+              "text": "checksum(3): sınırlı bağımsız statik sonuç 18. Kanıt: #29, #47.\nÇürütülen model değerleri: 15.\nModel açıklamasında sayı/hesap çelişkisi saptandı; ana açıklama bağımsız sonuçları kullanır.\nAnaliz motoruna kusur atfı bağımsız nedensel kanıtla desteklenmiyor; hata nedeni belirlenmiş sayılmaz.\nKapsam: beyan edilen ABI ve tekil girdiler; genel eşdeğerlik veya serbest metin doğrulaması değildir.",
+              "verifier_conflicts": []
+            },
+            "native_dispatches": 0,
+            "profile": "gemma4-12b",
+            "raw_model": {
+              "actions": [],
+              "assessment": "sufficient",
+              "claims": [
+                {
+                  "abi": "sysv_amd64_int32_1arg",
+                  "arguments": [
+                    3
+                  ],
+                  "evidence_refs": [
+                    29
+                  ],
+                  "expected_return": 18,
+                  "kind": "function_return",
+                  "procedure": "checksum"
+                }
+              ],
+              "evidence_refs": [
+                29,
+                31
+              ],
+              "hypotheses": [
+                "The 'checksum' function returns 18 for input 3, contradicting the initial decompiler-based estimation of 15."
+              ],
+              "rationale": "The previous model's claim that the 'checksum' function returns 15 for input 3 was refuted by machine-code evaluation (ID 29), which yielded 18. The attribution of this discrepancy to a decompiler error is an unsupported hypothesis as numeric disagreement does not inherently prove tool failure."
+            },
+            "scoped_quality_pass": true,
+            "status": "partial"
+          }
+        },
+        {
+          "id": 55,
+          "run": "7cd45968933c415cb87a59adf2e3ad30",
+          "kind": "model_routing_finished",
+          "payload": {
+            "admission": {
+              "eligible": true,
+              "excluded": [],
+              "quality": "Operator preference + live readiness, not an unmeasured superiority claim",
+              "reason": "independent_quality_failure",
+              "selected": [
+                {
+                  "allow_load": false,
+                  "base": "http://127.0.0.1:1234",
+                  "context": 16384,
+                  "cost_per_call_micros": 0,
+                  "family": "gemma",
+                  "id": "gemma4-12b",
+                  "memory_mib": 11000,
+                  "model": "gemma4-12b",
+                  "priority": 0,
+                  "provider": "lmstudio",
+                  "tasks": [
+                    "bounded-static-review"
+                  ]
+                }
+              ]
+            },
+            "attempts": [
+              {
+                "child_run": "9aca696ee2034e96b2e7eb21204549d0",
+                "claim_validation": {
+                  "limitations": [
+                    "One declared SysV AMD64 int32 argument/result and one input only.",
+                    "Independent static instruction evaluation, not observed target execution or whole-function equivalence.",
+                    "No calls, syscalls, external/global memory, unknown registers, floating point or unbounded loops.",
+                    "Unstructured rationale/hypotheses remain unverified; a model sufficient assessment is not a verdict."
+                  ],
+                  "method": "elf-objdump-bounded-x86/1",
+                  "overall_goal_verified": false,
+                  "refuted": 1,
+                  "unstructured_text_verified": false,
+                  "unsupported": 0,
+                  "verdicts": [
+                    {
+                      "claim": {
+                        "abi": "sysv_amd64_int32_1arg",
+                        "arguments": [
+                          3
+                        ],
+                        "evidence_refs": [
+                          27
+                        ],
+                        "expected_return": 15,
+                        "kind": "function_return",
+                        "procedure": "checksum"
+                      },
+                      "evidence_ref": 29,
+                      "observed_return": 18,
+                      "reason": "Independent machine-code result compared with typed claim",
+                      "source_decision": 28,
+                      "source_role": "critic-archive",
+                      "status": "refuted"
+                    },
+                    {
+                      "claim": {
+                        "abi": "sysv_amd64_int32_1arg",
+                        "arguments": [
+                          3
+                        ],
+                        "evidence_refs": [
+                          29
+                        ],
+                        "expected_return": 18,
+                        "kind": "function_return",
+                        "procedure": "checksum"
+                      },
+                      "evidence_ref": 47,
+                      "observed_return": 18,
+                      "reason": "Independent machine-code result compared with typed claim",
+                      "source_decision": 45,
+                      "source_role": "critic",
+                      "status": "verified"
+                    }
+                  ],
+                  "verified": 1
+                },
+                "decision_ref": 45,
+                "evidence_ref": 54,
+                "goal_verified": false,
+                "model_identity": {
+                  "authentication": "local_no_credentials",
+                  "input_context_budget": 16384,
+                  "model": "gemma4-12b",
+                  "origin": "http://127.0.0.1:1234",
+                  "output_token_limit": 1024,
+                  "provider": "lmstudio",
+                  "reasoning_requested": "off",
+                  "transport": "/v1/chat/completions"
+                },
+                "narrative": {
+                  "approved_text_origin": "deterministic evidence-only templates",
+                  "audit_refs": [
+                    49,
+                    50,
+                    51
+                  ],
+                  "escalation": {
+                    "current_model": {
+                      "authentication": "local_no_credentials",
+                      "input_context_budget": 16384,
+                      "model": "gemma4-12b",
+                      "origin": "http://127.0.0.1:1234",
+                      "output_token_limit": 1024,
+                      "provider": "lmstudio",
+                      "reasoning_requested": "off",
+                      "transport": "/v1/chat/completions"
+                    },
+                    "executed": false,
+                    "model_independent": true,
+                    "needed": false,
+                    "policy": "Use another explicitly configured local model or consented cloud transport in a versioned/new run; never reinterpret OAuth as an API key or change a pinned run identity.",
+                    "reason": null
+                  },
+                  "evidence_ref": 52,
+                  "facts": [
+                    {
+                      "abi": "sysv_amd64_int32_1arg",
+                      "arguments": [
+                        3
+                      ],
+                      "entry_address": "0x401106",
+                      "identity": [
+                        "d767fcf5b9c8f80fdf64dbd694812405614335ba376aed90c490e68a4e4a8869",
+                        "204cde35b326790687e09e2d5dc6cb1f304455fce9277f98fd912cb2108f84a0"
+                      ],
+                      "procedures": [
+                        "checksum"
+                      ],
+                      "proof_ids": [
+                        29,
+                        47
+                      ],
+                      "refuted_values": [
+                        15
+                      ],
+                      "value": 18
+                    }
+                  ],
+                  "issue_refs": [
+                    49,
+                    50
+                  ],
+                  "raw_model_notes_verified": false,
+                  "schema": "rea.narrative/1",
+                  "text": "checksum(3): sınırlı bağımsız statik sonuç 18. Kanıt: #29, #47.\nÇürütülen model değerleri: 15.\nModel açıklamasında sayı/hesap çelişkisi saptandı; ana açıklama bağımsız sonuçları kullanır.\nAnaliz motoruna kusur atfı bağımsız nedensel kanıtla desteklenmiyor; hata nedeni belirlenmiş sayılmaz.\nKapsam: beyan edilen ABI ve tekil girdiler; genel eşdeğerlik veya serbest metin doğrulaması değildir.",
+                  "verifier_conflicts": []
+                },
+                "native_dispatches": 0,
+                "profile": "gemma4-12b",
+                "raw_model": {
+                  "actions": [],
+                  "assessment": "sufficient",
+                  "claims": [
+                    {
+                      "abi": "sysv_amd64_int32_1arg",
+                      "arguments": [
+                        3
+                      ],
+                      "evidence_refs": [
+                        29
+                      ],
+                      "expected_return": 18,
+                      "kind": "function_return",
+                      "procedure": "checksum"
+                    }
+                  ],
+                  "evidence_refs": [
+                    29,
+                    31
+                  ],
+                  "hypotheses": [
+                    "The 'checksum' function returns 18 for input 3, contradicting the initial decompiler-based estimation of 15."
+                  ],
+                  "rationale": "The previous model's claim that the 'checksum' function returns 15 for input 3 was refuted by machine-code evaluation (ID 29), which yielded 18. The attribution of this discrepancy to a decompiler error is an unsupported hypothesis as numeric disagreement does not inherently prove tool failure."
+                },
+                "scoped_quality_pass": true,
+                "status": "partial"
+              }
+            ],
+            "budget": {
+              "active_ms": 1800000,
+              "attempts": 3,
+              "cost_micros": 0,
+              "model_calls": 3,
+              "tokens": 69632
+            },
+            "goal_verified": false,
+            "limitations": [
+              "Scoped claims and conservative prose diagnostics only; raw free text never certified.",
+              "No native reanalysis. No model download/unload. Configured priority is not a quality benchmark.",
+              "Cloud cost reservations are operator estimates, not a provider-enforced billing cap."
+            ],
+            "narrative": {
+              "approved_text_origin": "deterministic evidence-only templates",
+              "audit_refs": [
+                49,
+                50,
+                51
+              ],
+              "escalation": {
+                "current_model": {
+                  "authentication": "local_no_credentials",
+                  "input_context_budget": 16384,
+                  "model": "gemma4-12b",
+                  "origin": "http://127.0.0.1:1234",
+                  "output_token_limit": 1024,
+                  "provider": "lmstudio",
+                  "reasoning_requested": "off",
+                  "transport": "/v1/chat/completions"
+                },
+                "executed": false,
+                "model_independent": true,
+                "needed": false,
+                "policy": "Use another explicitly configured local model or consented cloud transport in a versioned/new run; never reinterpret OAuth as an API key or change a pinned run identity.",
+                "reason": null
+              },
+              "evidence_ref": 52,
+              "facts": [
+                {
+                  "abi": "sysv_amd64_int32_1arg",
+                  "arguments": [
+                    3
+                  ],
+                  "entry_address": "0x401106",
+                  "identity": [
+                    "d767fcf5b9c8f80fdf64dbd694812405614335ba376aed90c490e68a4e4a8869",
+                    "204cde35b326790687e09e2d5dc6cb1f304455fce9277f98fd912cb2108f84a0"
+                  ],
+                  "procedures": [
+                    "checksum"
+                  ],
+                  "proof_ids": [
+                    29,
+                    47
+                  ],
+                  "refuted_values": [
+                    15
+                  ],
+                  "value": 18
+                }
+              ],
+              "issue_refs": [
+                49,
+                50
+              ],
+              "raw_model_notes_verified": false,
+              "schema": "rea.narrative/1",
+              "text": "checksum(3): sınırlı bağımsız statik sonuç 18. Kanıt: #29, #47.\nÇürütülen model değerleri: 15.\nModel açıklamasında sayı/hesap çelişkisi saptandı; ana açıklama bağımsız sonuçları kullanır.\nAnaliz motoruna kusur atfı bağımsız nedensel kanıtla desteklenmiyor; hata nedeni belirlenmiş sayılmaz.\nKapsam: beyan edilen ABI ve tekil girdiler; genel eşdeğerlik veya serbest metin doğrulaması değildir.",
+              "verifier_conflicts": []
+            },
+            "quality_resolved": true,
+            "reason": "scoped_quality_pass",
+            "run_id": "7cd45968933c415cb87a59adf2e3ad30",
+            "schema": "rea.quality-routing/1",
+            "source_run": "821fb6131b0245c7a8902a4bc0cd19ad",
+            "status": "partial",
+            "target_sha256": "8713047f9188cd0de41a24cb6b9f76d8bb6a47d985e67857b688678453b92885"
+          }
+        }
+      ]
+    },
+    {
+      "name": "ghidra-source-live",
+      "proof": {
+        "run_id": "432419b590984061ad82813018836446",
+        "source_run": "b1a1f14a4f934b668d90e376c830ce83",
+        "source_ghidra_refs": [
+          40
+        ],
+        "source_unchanged": true,
+        "repeated_resume_unchanged": true,
+        "new_native_dispatches": 0,
+        "real_http_calls": [
+          {
+            "model": "dolphin3.0-llama3.1-8b",
+            "path": "/v1/chat/completions"
+          },
+          {
+            "model": "dolphin3.0-llama3.1-8b",
+            "path": "/v1/chat/completions"
+          },
+          {
+            "model": "dolphin3.0-llama3.1-8b",
+            "path": "/v1/chat/completions"
+          }
+        ],
+        "quality_resolved": false,
+        "attempts": [
+          {
+            "profile": "dolphin3.0-llama3.1-8b",
+            "model_identity": {
+              "provider": "lmstudio",
+              "model": "dolphin3.0-llama3.1-8b",
+              "origin": "http://127.0.0.1:1234",
+              "transport": "/v1/chat/completions",
+              "authentication": "local_no_credentials",
+              "reasoning_requested": "off",
+              "output_token_limit": 1024,
+              "input_context_budget": 16384
+            },
+            "child_run": "9ac34e3d808548ef84630c032367c9dd",
+            "scoped_quality_pass": false,
+            "raw_model": null,
+            "claim_validation": {
+              "method": "elf-objdump-bounded-x86/1",
+              "verified": 3,
+              "refuted": 3,
+              "unsupported": 0,
+              "verdicts": [
+                {
+                  "evidence_ref": 49,
+                  "source_decision": 6,
+                  "source_role": "critic-archive",
+                  "claim": {
+                    "abi": "sysv_amd64_int32_1arg",
+                    "arguments": [
+                      3
+                    ],
+                    "evidence_refs": [
+                      5
+                    ],
+                    "expected_return": 15,
+                    "kind": "function_return",
+                    "procedure": "checksum"
+                  },
+                  "status": "refuted",
+                  "observed_return": 18,
+                  "reason": "Independent machine-code result compared with typed claim"
+                },
+                {
+                  "evidence_ref": 69,
+                  "source_decision": 58,
+                  "source_role": "critic",
+                  "claim": {
+                    "abi": "sysv_amd64_int32_1arg",
+                    "arguments": [
+                      3
+                    ],
+                    "evidence_refs": [
+                      44
+                    ],
+                    "expected_return": 15,
+                    "kind": "function_return",
+                    "procedure": "checksum"
+                  },
+                  "status": "refuted",
+                  "observed_return": 18,
+                  "reason": "Independent machine-code result compared with typed claim"
+                },
+                {
+                  "evidence_ref": 71,
+                  "source_decision": 63,
+                  "source_role": "analyst-review",
+                  "claim": {
+                    "abi": "sysv_amd64_int32_1arg",
+                    "arguments": [
+                      3
+                    ],
+                    "evidence_refs": [
+                      44
+                    ],
+                    "expected_return": 15,
+                    "kind": "function_return",
+                    "procedure": "checksum"
+                  },
+                  "status": "refuted",
+                  "observed_return": 18,
+                  "reason": "Independent machine-code result compared with typed claim"
+                },
+                {
+                  "evidence_ref": 76,
+                  "source_decision": 74,
+                  "source_role": "critic",
+                  "claim": {
+                    "abi": "sysv_amd64_int32_1arg",
+                    "arguments": [
+                      3
+                    ],
+                    "evidence_refs": [
+                      49,
+                      69,
+                      71
+                    ],
+                    "expected_return": 18,
+                    "kind": "function_return",
+                    "procedure": "checksum"
+                  },
+                  "status": "verified",
+                  "observed_return": 18,
+                  "reason": "Independent machine-code result compared with typed claim"
+                },
+                {
+                  "evidence_ref": 93,
+                  "source_decision": 79,
+                  "source_role": "planner",
+                  "claim": {
+                    "abi": "sysv_amd64_int32_1arg",
+                    "arguments": [
+                      3
+                    ],
+                    "evidence_refs": [
+                      74,
+                      76
+                    ],
+                    "expected_return": 18,
+                    "kind": "function_return",
+                    "procedure": "checksum"
+                  },
+                  "status": "verified",
+                  "observed_return": 18,
+                  "reason": "Independent machine-code result compared with typed claim"
+                },
+                {
+                  "evidence_ref": 95,
+                  "source_decision": 82,
+                  "source_role": "analyst",
+                  "claim": {
+                    "abi": "sysv_amd64_int32_1arg",
+                    "arguments": [
+                      3
+                    ],
+                    "evidence_refs": [
+                      74,
+                      76
+                    ],
+                    "expected_return": 18,
+                    "kind": "function_return",
+                    "procedure": "checksum"
+                  },
+                  "status": "verified",
+                  "observed_return": 18,
+                  "reason": "Independent machine-code result compared with typed claim"
+                }
+              ],
+              "overall_goal_verified": false,
+              "unstructured_text_verified": false,
+              "limitations": [
+                "One declared SysV AMD64 int32 argument/result and one input only.",
+                "Independent static instruction evaluation, not observed target execution or whole-function equivalence.",
+                "No calls, syscalls, external/global memory, unknown registers, floating point or unbounded loops.",
+                "Unstructured rationale/hypotheses remain unverified; a model sufficient assessment is not a verdict."
+              ]
+            },
+            "narrative": {
+              "schema": "rea.narrative/1",
+              "text": "checksum(3): sınırlı bağımsız statik sonuç 18. Kanıt: #49, #69, #71, #76, #93, #95.\nÇürütülen model değerleri: 15.\nModel açıklamasında sayı/hesap çelişkisi saptandı; ana açıklama bağımsız sonuçları kullanır.\nAnaliz motoruna kusur atfı bağımsız nedensel kanıtla desteklenmiyor; hata nedeni belirlenmiş sayılmaz.\nKapsam: beyan edilen ABI ve tekil girdiler; genel eşdeğerlik veya serbest metin doğrulaması değildir.",
+              "facts": [
+                {
+                  "abi": "sysv_amd64_int32_1arg",
+                  "entry_address": "0x401106",
+                  "arguments": [
+                    3
+                  ],
+                  "procedures": [
+                    "checksum"
+                  ],
+                  "proof_ids": [
+                    49,
+                    69,
+                    71,
+                    76,
+                    93,
+                    95
+                  ],
+                  "refuted_values": [
+                    15
+                  ],
+                  "value": 18,
+                  "identity": [
+                    "d767fcf5b9c8f80fdf64dbd694812405614335ba376aed90c490e68a4e4a8869",
+                    "204cde35b326790687e09e2d5dc6cb1f304455fce9277f98fd912cb2108f84a0"
+                  ]
+                }
+              ],
+              "verifier_conflicts": [],
+              "audit_refs": [
+                112,
+                113,
+                114,
+                115,
+                116,
+                117,
+                118,
+                119
+              ],
+              "issue_refs": [
+                112,
+                115,
+                116,
+                117,
+                119
+              ],
+              "raw_model_notes_verified": false,
+              "approved_text_origin": "deterministic evidence-only templates",
+              "escalation": {
+                "needed": false,
+                "reason": null,
+                "current_model": {
+                  "provider": "lmstudio",
+                  "model": "dolphin3.0-llama3.1-8b",
+                  "origin": "http://127.0.0.1:1234",
+                  "transport": "/v1/chat/completions",
+                  "authentication": "local_no_credentials",
+                  "reasoning_requested": "off",
+                  "output_token_limit": 1024,
+                  "input_context_budget": 16384
+                },
+                "executed": false,
+                "policy": "Use another explicitly configured local model or consented cloud transport in a versioned/new run; never reinterpret OAuth as an API key or change a pinned run identity.",
+                "model_independent": true
+              },
+              "evidence_ref": 120
+            },
+            "status": "partial",
+            "goal_verified": false,
+            "native_dispatches": 0,
+            "decision_ref": 105,
+            "evidence_ref": 122
+          }
+        ]
+      },
+      "receipts": [
+        {
+          "id": 98,
+          "run": "432419b590984061ad82813018836446",
+          "kind": "routing_inference_receipt",
+          "payload": {
+            "child_run": "9ac34e3d808548ef84630c032367c9dd",
+            "model": {
+              "authentication": "local_no_credentials",
+              "input_context_budget": 16384,
+              "model": "dolphin3.0-llama3.1-8b",
+              "origin": "http://127.0.0.1:1234",
+              "output_token_limit": 1024,
+              "provider": "lmstudio",
+              "reasoning_requested": "off",
+              "transport": "/v1/chat/completions"
+            },
+            "profile": "dolphin3.0-llama3.1-8b",
+            "request": "24b749c7e0aa4623c7599676a5e52881224bdd2ed5ee405ae3853af4c6bbf8f4",
+            "result": {
+              "ok": true,
+              "response": {
+                "call": 1,
+                "elapsed": 0.298,
+                "model": "dolphin3.0-llama3.1-8b",
+                "queue_seconds": 0,
+                "server_timing": {},
+                "transport": {
+                  "authentication": "local_no_credentials",
+                  "input_context_budget": 16384,
+                  "model": "dolphin3.0-llama3.1-8b",
+                  "origin": "http://127.0.0.1:1234",
+                  "output_token_limit": 1024,
+                  "provider": "lmstudio",
+                  "reasoning_requested": "off",
+                  "transport": "/v1/chat/completions"
+                },
+                "transport_retries": 0,
+                "usage": {
+                  "completion_tokens": 6,
+                  "completion_tokens_details": {
+                    "reasoning_tokens": 0
+                  },
+                  "prompt_tokens": 101,
+                  "total_tokens": 107
+                },
+                "value": {
+                  "ready": true
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": 102,
+          "run": "432419b590984061ad82813018836446",
+          "kind": "routing_inference_receipt",
+          "payload": {
+            "child_run": "9ac34e3d808548ef84630c032367c9dd",
+            "model": {
+              "authentication": "local_no_credentials",
+              "input_context_budget": 16384,
+              "model": "dolphin3.0-llama3.1-8b",
+              "origin": "http://127.0.0.1:1234",
+              "output_token_limit": 1024,
+              "provider": "lmstudio",
+              "reasoning_requested": "off",
+              "transport": "/v1/chat/completions"
+            },
+            "profile": "dolphin3.0-llama3.1-8b",
+            "request": "f214ca4c3194fe3f32b97df8b1971118d887fe195dd72d7a1c28409b38da0125",
+            "result": {
+              "ok": true,
+              "response": {
+                "call": 2,
+                "elapsed": 5.409,
+                "model": "dolphin3.0-llama3.1-8b",
+                "queue_seconds": 0,
+                "server_timing": {},
+                "transport": {
+                  "authentication": "local_no_credentials",
+                  "input_context_budget": 16384,
+                  "model": "dolphin3.0-llama3.1-8b",
+                  "origin": "http://127.0.0.1:1234",
+                  "output_token_limit": 1024,
+                  "provider": "lmstudio",
+                  "reasoning_requested": "off",
+                  "transport": "/v1/chat/completions"
+                },
+                "transport_retries": 0,
+                "usage": {
+                  "completion_tokens": 214,
+                  "completion_tokens_details": {
+                    "reasoning_tokens": 0
+                  },
+                  "prompt_tokens": 2883,
+                  "total_tokens": 3097
+                },
+                "value": {
+                  "actions": [],
+                  "assessment": "sufficient",
+                  "claims": [
+                    {
+                      "abi": "sysv_amd64_int32_1arg",
+                      "arguments": [
+                        3
+                      ],
+                      "evidence_refs": [
+                        74,
+                        76
+                      ],
+                      "expected_return": 18,
+                      "kind": "function_return",
+                      "procedure": "checksum"
+                    }
+                  ],
+                  "evidence_refs": [
+                    74,
+                    76
+                  ],
+                  "hypotheses": [
+                    "The actual binary loop bound or accumulation logic differs from the Ghidra decompile output, resulting in a return value of 18 instead of 15."
+                  ],
+                  "rationale": "The 'checksum' function was decompiled as a loop summing 'i + x' for i=0..3, which would yield 15 for input 3. However, independent validation consistently refuted 15 in favor of 18, indicating the actual binary logic differs from the Ghidra decompile output."
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": 107,
+          "run": "432419b590984061ad82813018836446",
+          "kind": "routing_inference_receipt",
+          "payload": {
+            "child_run": "9ac34e3d808548ef84630c032367c9dd",
+            "model": {
+              "authentication": "local_no_credentials",
+              "input_context_budget": 16384,
+              "model": "dolphin3.0-llama3.1-8b",
+              "origin": "http://127.0.0.1:1234",
+              "output_token_limit": 1024,
+              "provider": "lmstudio",
+              "reasoning_requested": "off",
+              "transport": "/v1/chat/completions"
+            },
+            "profile": "dolphin3.0-llama3.1-8b",
+            "request": "1dc2156825080a084c59b819189c47a494b0ccf590048c697e94262f4718d43f",
+            "result": {
+              "ok": true,
+              "response": {
+                "call": 3,
+                "elapsed": 5.296,
+                "model": "dolphin3.0-llama3.1-8b",
+                "queue_seconds": 0,
+                "server_timing": {},
+                "transport": {
+                  "authentication": "local_no_credentials",
+                  "input_context_budget": 16384,
+                  "model": "dolphin3.0-llama3.1-8b",
+                  "origin": "http://127.0.0.1:1234",
+                  "output_token_limit": 1024,
+                  "provider": "lmstudio",
+                  "reasoning_requested": "off",
+                  "transport": "/v1/chat/completions"
+                },
+                "transport_retries": 0,
+                "usage": {
+                  "completion_tokens": 205,
+                  "completion_tokens_details": {
+                    "reasoning_tokens": 0
+                  },
+                  "prompt_tokens": 3030,
+                  "total_tokens": 3235
+                },
+                "value": {
+                  "actions": [],
+                  "assessment": "insufficient",
+                  "claims": [
+                    {
+                      "abi": "sysv_amd64_int32_1arg",
+                      "arguments": [
+                        3
+                      ],
+                      "evidence_refs": [
+                        74,
+                        76
+                      ],
+                      "expected_return": 18,
+                      "kind": "function_return",
+                      "procedure": "checksum"
+                    }
+                  ],
+                  "evidence_refs": [
+                    44,
+                    63,
+                    69,
+                    71,
+                    74,
+                    76,
+                    79,
+                    82
+                  ],
+                  "hypotheses": [
+                    "The actual binary loop bound or accumulation logic differs from the Ghidra decompile output, resulting in a return value of 18 instead of 15."
+                  ],
+                  "rationale": "The 'checksum' function was decompiled as a loop summing 'i + x' for i=0..3, which would yield 15 for input 3. However, independent validation consistently refuted 15 in favor of 18, indicating the actual binary logic differs from the Ghidra decompile output."
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": 122,
+          "run": "432419b590984061ad82813018836446",
+          "kind": "model_transition_result",
+          "payload": {
+            "child_run": "9ac34e3d808548ef84630c032367c9dd",
+            "claim_validation": {
+              "limitations": [
+                "One declared SysV AMD64 int32 argument/result and one input only.",
+                "Independent static instruction evaluation, not observed target execution or whole-function equivalence.",
+                "No calls, syscalls, external/global memory, unknown registers, floating point or unbounded loops.",
+                "Unstructured rationale/hypotheses remain unverified; a model sufficient assessment is not a verdict."
+              ],
+              "method": "elf-objdump-bounded-x86/1",
+              "overall_goal_verified": false,
+              "refuted": 3,
+              "unstructured_text_verified": false,
+              "unsupported": 0,
+              "verdicts": [
+                {
+                  "claim": {
+                    "abi": "sysv_amd64_int32_1arg",
+                    "arguments": [
+                      3
+                    ],
+                    "evidence_refs": [
+                      5
+                    ],
+                    "expected_return": 15,
+                    "kind": "function_return",
+                    "procedure": "checksum"
+                  },
+                  "evidence_ref": 49,
+                  "observed_return": 18,
+                  "reason": "Independent machine-code result compared with typed claim",
+                  "source_decision": 6,
+                  "source_role": "critic-archive",
+                  "status": "refuted"
+                },
+                {
+                  "claim": {
+                    "abi": "sysv_amd64_int32_1arg",
+                    "arguments": [
+                      3
+                    ],
+                    "evidence_refs": [
+                      44
+                    ],
+                    "expected_return": 15,
+                    "kind": "function_return",
+                    "procedure": "checksum"
+                  },
+                  "evidence_ref": 69,
+                  "observed_return": 18,
+                  "reason": "Independent machine-code result compared with typed claim",
+                  "source_decision": 58,
+                  "source_role": "critic",
+                  "status": "refuted"
+                },
+                {
+                  "claim": {
+                    "abi": "sysv_amd64_int32_1arg",
+                    "arguments": [
+                      3
+                    ],
+                    "evidence_refs": [
+                      44
+                    ],
+                    "expected_return": 15,
+                    "kind": "function_return",
+                    "procedure": "checksum"
+                  },
+                  "evidence_ref": 71,
+                  "observed_return": 18,
+                  "reason": "Independent machine-code result compared with typed claim",
+                  "source_decision": 63,
+                  "source_role": "analyst-review",
+                  "status": "refuted"
+                },
+                {
+                  "claim": {
+                    "abi": "sysv_amd64_int32_1arg",
+                    "arguments": [
+                      3
+                    ],
+                    "evidence_refs": [
+                      49,
+                      69,
+                      71
+                    ],
+                    "expected_return": 18,
+                    "kind": "function_return",
+                    "procedure": "checksum"
+                  },
+                  "evidence_ref": 76,
+                  "observed_return": 18,
+                  "reason": "Independent machine-code result compared with typed claim",
+                  "source_decision": 74,
+                  "source_role": "critic",
+                  "status": "verified"
+                },
+                {
+                  "claim": {
+                    "abi": "sysv_amd64_int32_1arg",
+                    "arguments": [
+                      3
+                    ],
+                    "evidence_refs": [
+                      74,
+                      76
+                    ],
+                    "expected_return": 18,
+                    "kind": "function_return",
+                    "procedure": "checksum"
+                  },
+                  "evidence_ref": 93,
+                  "observed_return": 18,
+                  "reason": "Independent machine-code result compared with typed claim",
+                  "source_decision": 79,
+                  "source_role": "planner",
+                  "status": "verified"
+                },
+                {
+                  "claim": {
+                    "abi": "sysv_amd64_int32_1arg",
+                    "arguments": [
+                      3
+                    ],
+                    "evidence_refs": [
+                      74,
+                      76
+                    ],
+                    "expected_return": 18,
+                    "kind": "function_return",
+                    "procedure": "checksum"
+                  },
+                  "evidence_ref": 95,
+                  "observed_return": 18,
+                  "reason": "Independent machine-code result compared with typed claim",
+                  "source_decision": 82,
+                  "source_role": "analyst",
+                  "status": "verified"
+                }
+              ],
+              "verified": 3
+            },
+            "decision_ref": 105,
+            "goal_verified": false,
+            "model_identity": {
+              "authentication": "local_no_credentials",
+              "input_context_budget": 16384,
+              "model": "dolphin3.0-llama3.1-8b",
+              "origin": "http://127.0.0.1:1234",
+              "output_token_limit": 1024,
+              "provider": "lmstudio",
+              "reasoning_requested": "off",
+              "transport": "/v1/chat/completions"
+            },
+            "narrative": {
+              "approved_text_origin": "deterministic evidence-only templates",
+              "audit_refs": [
+                112,
+                113,
+                114,
+                115,
+                116,
+                117,
+                118,
+                119
+              ],
+              "escalation": {
+                "current_model": {
+                  "authentication": "local_no_credentials",
+                  "input_context_budget": 16384,
+                  "model": "dolphin3.0-llama3.1-8b",
+                  "origin": "http://127.0.0.1:1234",
+                  "output_token_limit": 1024,
+                  "provider": "lmstudio",
+                  "reasoning_requested": "off",
+                  "transport": "/v1/chat/completions"
+                },
+                "executed": false,
+                "model_independent": true,
+                "needed": false,
+                "policy": "Use another explicitly configured local model or consented cloud transport in a versioned/new run; never reinterpret OAuth as an API key or change a pinned run identity.",
+                "reason": null
+              },
+              "evidence_ref": 120,
+              "facts": [
+                {
+                  "abi": "sysv_amd64_int32_1arg",
+                  "arguments": [
+                    3
+                  ],
+                  "entry_address": "0x401106",
+                  "identity": [
+                    "d767fcf5b9c8f80fdf64dbd694812405614335ba376aed90c490e68a4e4a8869",
+                    "204cde35b326790687e09e2d5dc6cb1f304455fce9277f98fd912cb2108f84a0"
+                  ],
+                  "procedures": [
+                    "checksum"
+                  ],
+                  "proof_ids": [
+                    49,
+                    69,
+                    71,
+                    76,
+                    93,
+                    95
+                  ],
+                  "refuted_values": [
+                    15
+                  ],
+                  "value": 18
+                }
+              ],
+              "issue_refs": [
+                112,
+                115,
+                116,
+                117,
+                119
+              ],
+              "raw_model_notes_verified": false,
+              "schema": "rea.narrative/1",
+              "text": "checksum(3): sınırlı bağımsız statik sonuç 18. Kanıt: #49, #69, #71, #76, #93, #95.\nÇürütülen model değerleri: 15.\nModel açıklamasında sayı/hesap çelişkisi saptandı; ana açıklama bağımsız sonuçları kullanır.\nAnaliz motoruna kusur atfı bağımsız nedensel kanıtla desteklenmiyor; hata nedeni belirlenmiş sayılmaz.\nKapsam: beyan edilen ABI ve tekil girdiler; genel eşdeğerlik veya serbest metin doğrulaması değildir.",
+              "verifier_conflicts": []
+            },
+            "native_dispatches": 0,
+            "profile": "dolphin3.0-llama3.1-8b",
+            "raw_model": null,
+            "scoped_quality_pass": false,
+            "status": "partial"
+          }
+        },
+        {
+          "id": 123,
+          "run": "432419b590984061ad82813018836446",
+          "kind": "model_routing_finished",
+          "payload": {
+            "admission": {
+              "eligible": true,
+              "excluded": [],
+              "quality": "Operator preference + live readiness, not an unmeasured superiority claim",
+              "reason": "independent_quality_failure",
+              "selected": [
+                {
+                  "allow_load": false,
+                  "base": "http://127.0.0.1:1234",
+                  "context": 16384,
+                  "cost_per_call_micros": 0,
+                  "family": "llama",
+                  "id": "dolphin3.0-llama3.1-8b",
+                  "memory_mib": 7000,
+                  "model": "dolphin3.0-llama3.1-8b",
+                  "priority": 0,
+                  "provider": "lmstudio",
+                  "tasks": [
+                    "bounded-static-review"
+                  ]
+                }
+              ]
+            },
+            "attempts": [
+              {
+                "child_run": "9ac34e3d808548ef84630c032367c9dd",
+                "claim_validation": {
+                  "limitations": [
+                    "One declared SysV AMD64 int32 argument/result and one input only.",
+                    "Independent static instruction evaluation, not observed target execution or whole-function equivalence.",
+                    "No calls, syscalls, external/global memory, unknown registers, floating point or unbounded loops.",
+                    "Unstructured rationale/hypotheses remain unverified; a model sufficient assessment is not a verdict."
+                  ],
+                  "method": "elf-objdump-bounded-x86/1",
+                  "overall_goal_verified": false,
+                  "refuted": 3,
+                  "unstructured_text_verified": false,
+                  "unsupported": 0,
+                  "verdicts": [
+                    {
+                      "claim": {
+                        "abi": "sysv_amd64_int32_1arg",
+                        "arguments": [
+                          3
+                        ],
+                        "evidence_refs": [
+                          5
+                        ],
+                        "expected_return": 15,
+                        "kind": "function_return",
+                        "procedure": "checksum"
+                      },
+                      "evidence_ref": 49,
+                      "observed_return": 18,
+                      "reason": "Independent machine-code result compared with typed claim",
+                      "source_decision": 6,
+                      "source_role": "critic-archive",
+                      "status": "refuted"
+                    },
+                    {
+                      "claim": {
+                        "abi": "sysv_amd64_int32_1arg",
+                        "arguments": [
+                          3
+                        ],
+                        "evidence_refs": [
+                          44
+                        ],
+                        "expected_return": 15,
+                        "kind": "function_return",
+                        "procedure": "checksum"
+                      },
+                      "evidence_ref": 69,
+                      "observed_return": 18,
+                      "reason": "Independent machine-code result compared with typed claim",
+                      "source_decision": 58,
+                      "source_role": "critic",
+                      "status": "refuted"
+                    },
+                    {
+                      "claim": {
+                        "abi": "sysv_amd64_int32_1arg",
+                        "arguments": [
+                          3
+                        ],
+                        "evidence_refs": [
+                          44
+                        ],
+                        "expected_return": 15,
+                        "kind": "function_return",
+                        "procedure": "checksum"
+                      },
+                      "evidence_ref": 71,
+                      "observed_return": 18,
+                      "reason": "Independent machine-code result compared with typed claim",
+                      "source_decision": 63,
+                      "source_role": "analyst-review",
+                      "status": "refuted"
+                    },
+                    {
+                      "claim": {
+                        "abi": "sysv_amd64_int32_1arg",
+                        "arguments": [
+                          3
+                        ],
+                        "evidence_refs": [
+                          49,
+                          69,
+                          71
+                        ],
+                        "expected_return": 18,
+                        "kind": "function_return",
+                        "procedure": "checksum"
+                      },
+                      "evidence_ref": 76,
+                      "observed_return": 18,
+                      "reason": "Independent machine-code result compared with typed claim",
+                      "source_decision": 74,
+                      "source_role": "critic",
+                      "status": "verified"
+                    },
+                    {
+                      "claim": {
+                        "abi": "sysv_amd64_int32_1arg",
+                        "arguments": [
+                          3
+                        ],
+                        "evidence_refs": [
+                          74,
+                          76
+                        ],
+                        "expected_return": 18,
+                        "kind": "function_return",
+                        "procedure": "checksum"
+                      },
+                      "evidence_ref": 93,
+                      "observed_return": 18,
+                      "reason": "Independent machine-code result compared with typed claim",
+                      "source_decision": 79,
+                      "source_role": "planner",
+                      "status": "verified"
+                    },
+                    {
+                      "claim": {
+                        "abi": "sysv_amd64_int32_1arg",
+                        "arguments": [
+                          3
+                        ],
+                        "evidence_refs": [
+                          74,
+                          76
+                        ],
+                        "expected_return": 18,
+                        "kind": "function_return",
+                        "procedure": "checksum"
+                      },
+                      "evidence_ref": 95,
+                      "observed_return": 18,
+                      "reason": "Independent machine-code result compared with typed claim",
+                      "source_decision": 82,
+                      "source_role": "analyst",
+                      "status": "verified"
+                    }
+                  ],
+                  "verified": 3
+                },
+                "decision_ref": 105,
+                "evidence_ref": 122,
+                "goal_verified": false,
+                "model_identity": {
+                  "authentication": "local_no_credentials",
+                  "input_context_budget": 16384,
+                  "model": "dolphin3.0-llama3.1-8b",
+                  "origin": "http://127.0.0.1:1234",
+                  "output_token_limit": 1024,
+                  "provider": "lmstudio",
+                  "reasoning_requested": "off",
+                  "transport": "/v1/chat/completions"
+                },
+                "narrative": {
+                  "approved_text_origin": "deterministic evidence-only templates",
+                  "audit_refs": [
+                    112,
+                    113,
+                    114,
+                    115,
+                    116,
+                    117,
+                    118,
+                    119
+                  ],
+                  "escalation": {
+                    "current_model": {
+                      "authentication": "local_no_credentials",
+                      "input_context_budget": 16384,
+                      "model": "dolphin3.0-llama3.1-8b",
+                      "origin": "http://127.0.0.1:1234",
+                      "output_token_limit": 1024,
+                      "provider": "lmstudio",
+                      "reasoning_requested": "off",
+                      "transport": "/v1/chat/completions"
+                    },
+                    "executed": false,
+                    "model_independent": true,
+                    "needed": false,
+                    "policy": "Use another explicitly configured local model or consented cloud transport in a versioned/new run; never reinterpret OAuth as an API key or change a pinned run identity.",
+                    "reason": null
+                  },
+                  "evidence_ref": 120,
+                  "facts": [
+                    {
+                      "abi": "sysv_amd64_int32_1arg",
+                      "arguments": [
+                        3
+                      ],
+                      "entry_address": "0x401106",
+                      "identity": [
+                        "d767fcf5b9c8f80fdf64dbd694812405614335ba376aed90c490e68a4e4a8869",
+                        "204cde35b326790687e09e2d5dc6cb1f304455fce9277f98fd912cb2108f84a0"
+                      ],
+                      "procedures": [
+                        "checksum"
+                      ],
+                      "proof_ids": [
+                        49,
+                        69,
+                        71,
+                        76,
+                        93,
+                        95
+                      ],
+                      "refuted_values": [
+                        15
+                      ],
+                      "value": 18
+                    }
+                  ],
+                  "issue_refs": [
+                    112,
+                    115,
+                    116,
+                    117,
+                    119
+                  ],
+                  "raw_model_notes_verified": false,
+                  "schema": "rea.narrative/1",
+                  "text": "checksum(3): sınırlı bağımsız statik sonuç 18. Kanıt: #49, #69, #71, #76, #93, #95.\nÇürütülen model değerleri: 15.\nModel açıklamasında sayı/hesap çelişkisi saptandı; ana açıklama bağımsız sonuçları kullanır.\nAnaliz motoruna kusur atfı bağımsız nedensel kanıtla desteklenmiyor; hata nedeni belirlenmiş sayılmaz.\nKapsam: beyan edilen ABI ve tekil girdiler; genel eşdeğerlik veya serbest metin doğrulaması değildir.",
+                  "verifier_conflicts": []
+                },
+                "native_dispatches": 0,
+                "profile": "dolphin3.0-llama3.1-8b",
+                "raw_model": null,
+                "scoped_quality_pass": false,
+                "status": "partial"
+              }
+            ],
+            "budget": {
+              "active_ms": 900000,
+              "attempts": 4,
+              "cost_micros": 0,
+              "model_calls": 10,
+              "tokens": 295936
+            },
+            "goal_verified": false,
+            "limitations": [
+              "Scoped claims and conservative prose diagnostics only; raw free text never certified.",
+              "No native reanalysis. No model download/unload. Configured priority is not a quality benchmark.",
+              "Cloud cost reservations are operator estimates, not a provider-enforced billing cap."
+            ],
+            "narrative": null,
+            "quality_resolved": false,
+            "reason": "no_suitable_model_or_budgeted_attempts_exhausted",
+            "run_id": "432419b590984061ad82813018836446",
+            "schema": "rea.quality-routing/1",
+            "source_run": "b1a1f14a4f934b668d90e376c830ce83",
+            "status": "partial",
+            "target_sha256": "8713047f9188cd0de41a24cb6b9f76d8bb6a47d985e67857b688678453b92885"
+          }
+        }
+      ]
+    }
+  ],
+  "offline": [
+    {
+      "run_id": "95c102e27e964414a2b5a5e059682a36",
+      "offline_resume": true,
+      "no_new_analysis_rows": true
+    },
+    {
+      "run_id": "7cd45968933c415cb87a59adf2e3ad30",
+      "offline_resume": true,
+      "no_new_analysis_rows": true
+    }
+  ],
+  "no_unnecessary_switch": {
+    "schema": "rea.quality-routing/1",
+    "run_id": "4c7d9afb96194bf1bba5f0baf2996d24",
+    "source_run": "ab03b2ceae2d4dbfb1191349726ecbeb",
+    "target_sha256": "8713047f9188cd0de41a24cb6b9f76d8bb6a47d985e67857b688678453b92885",
+    "status": "partial",
+    "goal_verified": false,
+    "quality_resolved": false,
+    "reason": "no_actionable_model_failure",
+    "attempts": [],
+    "narrative": {
+      "approved_text_origin": "deterministic evidence-only templates",
+      "audit_refs": [
+        27,
+        31
+      ],
+      "escalation": {
+        "current_model": {
+          "authentication": "local_no_credentials",
+          "input_context_budget": 16384,
+          "model": "dolphin3.0-llama3.1-8b",
+          "origin": "http://127.0.0.1:1234",
+          "output_token_limit": 1024,
+          "provider": "lmstudio",
+          "reasoning_requested": "off",
+          "transport": "/v1/chat/completions"
+        },
+        "executed": false,
+        "model_independent": true,
+        "needed": false,
+        "policy": "Use another explicitly configured local model or consented cloud transport in a versioned/new run; never reinterpret OAuth as an API key or change a pinned run identity.",
+        "reason": null
+      },
+      "evidence_ref": 32,
+      "facts": [
+        {
+          "abi": "sysv_amd64_int32_1arg",
+          "arguments": [
+            3
+          ],
+          "entry_address": "0x401106",
+          "identity": [
+            "d767fcf5b9c8f80fdf64dbd694812405614335ba376aed90c490e68a4e4a8869",
+            "204cde35b326790687e09e2d5dc6cb1f304455fce9277f98fd912cb2108f84a0"
+          ],
+          "procedures": [
+            "checksum"
+          ],
+          "proof_ids": [
+            25
+          ],
+          "refuted_values": [
+            15
+          ],
+          "value": 18
+        }
+      ],
+      "issue_refs": [
+        27
+      ],
+      "raw_model_notes_verified": false,
+      "schema": "rea.narrative/1",
+      "text": "checksum(3): sınırlı bağımsız statik sonuç 18. Kanıt: #25.\nÇürütülen model değerleri: 15.\nModel açıklamasında sayı/hesap çelişkisi saptandı; ana açıklama bağımsız sonuçları kullanır.\nKapsam: beyan edilen ABI ve tekil girdiler; genel eşdeğerlik veya serbest metin doğrulaması değildir.",
+      "verifier_conflicts": []
+    },
+    "admission": {
+      "eligible": false,
+      "reason": "no_actionable_model_failure",
+      "selected": [
+        {
+          "id": "gemma4-12b",
+          "provider": "lmstudio",
+          "base": "http://127.0.0.1:1234",
+          "model": "gemma4-12b",
+          "family": "gemma",
+          "tasks": [
+            "bounded-static-review"
+          ],
+          "context": 16384,
+          "memory_mib": 11000,
+          "allow_load": false,
+          "priority": 0,
+          "cost_per_call_micros": 0
+        }
+      ],
+      "excluded": [],
+      "quality": "Operator preference + live readiness, not an unmeasured superiority claim"
+    },
+    "budget": {
+      "active_ms": 900000,
+      "attempts": 0,
+      "cost_micros": 0,
+      "model_calls": 1,
+      "tokens": 34816
+    },
+    "limitations": [
+      "Scoped claims and conservative prose diagnostics only; raw free text never certified.",
+      "No native reanalysis. No model download/unload. Configured priority is not a quality benchmark.",
+      "Cloud cost reservations are operator estimates, not a provider-enforced billing cap."
+    ]
+  },
+  "local_load": {
+    "model": "dolphin3.0-llama3.1-8b",
+    "installed_before": true,
+    "downloaded": false,
+    "other_instances_preserved": true,
+    "context_observed": 16384
+  },
+  "primary_trial": {
+    "run_id": "ab03b2ceae2d4dbfb1191349726ecbeb",
+    "inference_calls": 1,
+    "typed_claim_produced": false,
+    "assessment": "insufficient",
+    "scope": "Real additional Llama trial; not a general semantic correction or benchmark success"
+  },
+  "cloud": {
+    "status": "blocked_not_configured_for_live_acceptance",
+    "live_calls": 0,
+    "auth_directory": null,
+    "consent": null,
+    "fixtures_only": true,
+    "transport": "existing REA ChatGPT OAuth ResponsesTransport; never API-key reinterpretation"
+  },
+  "ollama": {
+    "live_tested": false,
+    "fixtures_only": true
+  },
+  "isolation": {
+    "unchanged": true,
+    "changed": [],
+    "entries": 104562
+  },
+  "failed_or_intermediate_attempts": [
+    "Restricted baseline socket fixtures blocked; entire 785 suite rerun with local socket permissions and passed.",
+    "First crash regression found duplicate inference caused by serialized JSON key order. Fixed semantic request hash; real parent-receipt and child-decision SIGKILL tests now preserve dispatch counts.",
+    "OAuth fixture unavailable in system Python without PyQt5; existing isolated development runtime used; no 0.4.0 dependency changes.",
+    "live-first, live-final-call, live-final-decision are earlier source identities, not final-source acceptance.",
+    "Final Ghidra-source -> Llama trial rejected missing_required_causal_refs twice, including the single repair. Its partial outcome is retained, not relabeled successful."
+  ],
+  "limitations": [
+    "Review-only completed static source runs; unknown or incomplete native outcomes require existing reconciliation first.",
+    "Configured priority/family and live readiness are not empirical general expertise ranking. No automatic model download or broad benchmark routing.",
+    "Bounded independent ELF/ABI input facts and incomplete prose diagnostics, not general semantic equivalence or NLI. Overall goal_verified remains false.",
+    "Explicit shared resource directory provides cooperative locks only; unrelated GUI/clients or separate lock directories are outside this lease protocol.",
+    "Current cloud cost reservations are operator estimates and not a provider-enforced monetary cap; no live cloud quota/model/transport acceptance in this task."
+  ],
+  "source_files": [
+    {
+      "path": "app/rea_quality_routing.py",
+      "sha256": "8470655416a9da01872671e9211f2171b1a71913e3128e4c262a9948418d1b53"
+    },
+    {
+      "path": "app/rea_cloud_adapter.py",
+      "sha256": "1d3670ad72efcc00ad8f0146d498792e8451a36b4f1b15ff987574b02d009fc1"
+    },
+    {
+      "path": "app/rea_llm_orchestration.py",
+      "sha256": "f8cd36f19abb3c81be3bdf5e072f3309481d94e00b3505485f81ac5fe0e76817"
+    },
+    {
+      "path": "app/rea_run_coordinator.py",
+      "sha256": "4e8195d8af0b56bea64fc5ebde29ceef26fccc2956f7b7656c745f64340b3227"
+    },
+    {
+      "path": "tests/test_quality_routing.py",
+      "sha256": "8b1d241a31ab613d70adcdc9e813181c29e03ec1a07a6f498ab9cd7a0aee0147"
+    },
+    {
+      "path": "tests/quality_routing_live.py",
+      "sha256": "8688132e99172713c9bcb0e1d6f618e963346f530c4910e5129424ecd8492aa4"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-model-routing/baseline/linux-full.json",
+      "bytes": 5229,
+      "sha256": "cb041ca9151ceaf06b2730d5b9a789affbb5158c2801f6747dd6d92a34f79946"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-model-routing/final-regression-2/linux-full.json",
+      "bytes": 5328,
+      "sha256": "7803da2cc5562226b486f6a3651844193adedf403a25b341d0b4c84c794ac31b"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-model-routing/offline-proof.json",
+      "bytes": 242,
+      "sha256": "4afbe18d15b2afdfa0a89d78f8e122ed47560d52bfc8436fd33a42730c7f1d38"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-model-routing/primary-load.json",
+      "bytes": 79806,
+      "sha256": "693c8924fabdb159422694ca184ed4137f29c41e915a5fe98a20a74d349199af"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-model-routing/primary-live/report.json",
+      "bytes": 59827,
+      "sha256": "b9c003abd0f44a636c43926a035a1fa510a99862d544bd2e2477d58f6ff278d8"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-model-routing/primary-live/state.sqlite",
+      "bytes": 167936,
+      "sha256": "08e93fa3e042a8a7b8b25a61357fba7b513274384c016c34a4df381ae0fb2e1a"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-model-routing/no-unnecessary-switch-final.json",
+      "bytes": 3244,
+      "sha256": "caf37416182e7221545eb6b98b2dff23998c6abe5391ad9f713fe41991a2dee5"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-model-routing/no-unnecessary-switch-final.sqlite",
+      "bytes": 90112,
+      "sha256": "d907883c9f44873c557f90d891788c82fcb3531c6d5480dded55845e37263bd4"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-model-routing/policy-local.json",
+      "bytes": 739,
+      "sha256": "863a68293832ea57745b28466b941a86e79f81b9eb688a6e9d4e1438c57c8ae5"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-model-routing/policy-ghidra-source.json",
+      "bytes": 762,
+      "sha256": "db20e46433cef7e795d57f2339d140288c99b2172bbafee6cfa70fdfa7152029"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-model-routing/isolation.json",
+      "bytes": 61,
+      "sha256": "9109d2d5ff74797c083550e232ba450d882051ab31b7ca6a5306a88996f2c938"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-model-routing/ghidra_source.py",
+      "bytes": 2524,
+      "sha256": "e634a7d66ac387251a900032c70320f0791267ecdb86bb64f3cb7f2be9db4761"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-model-routing/primary.py",
+      "bytes": 1537,
+      "sha256": "7c7e94a6ba713c7546a2986f71411c608419ed93fb5a5039451e66da67afcbe7"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-model-routing/live-accepted-call/proof.json",
+      "bytes": 7619,
+      "sha256": "f3878a51fe5ab5368d0c58d301f4f79247207e2a9f4ca4fc1c3be761ff5ee2c0"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-model-routing/live-accepted-call/state.sqlite",
+      "bytes": 278528,
+      "sha256": "829b5ad913123f0e7cd706c669faa85268ba389d6d31c87992dd67c6fb187de0"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-model-routing/live-accepted-call/result.json",
+      "bytes": 9119,
+      "sha256": "9d807f596835d2ce23e09c8412a574f5ee7e2b0ae1d50a8978f8165741a6789a"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-model-routing/live-accepted-call/http-dispatch.jsonl",
+      "bytes": 284,
+      "sha256": "7ab13004a710fdebe2cbc2d85a380f4eca72a7fcebd9468b76a895dc4f4ef404"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-model-routing/live-accepted-call/first.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-model-routing/live-accepted-call/resume.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-model-routing/live-accepted-call/repeat-0.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-model-routing/live-accepted-call/repeat-1.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-model-routing/live-accepted-decision/proof.json",
+      "bytes": 7563,
+      "sha256": "6da9a234bda2509e30ddb2c6cf83b4b15e2228181ea6bf7673c2e7fc63de4e89"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-model-routing/live-accepted-decision/state.sqlite",
+      "bytes": 270336,
+      "sha256": "897ed417d88ae333aba8e3fa3bf0fd67222dd4e1f9cb41db54cd069c0d279b17"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-model-routing/live-accepted-decision/result.json",
+      "bytes": 9119,
+      "sha256": "6a771967d842caaa0cee9d14888e3c99a1335c564c89bc656054e5bf2afd1191"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-model-routing/live-accepted-decision/http-dispatch.jsonl",
+      "bytes": 284,
+      "sha256": "7ab13004a710fdebe2cbc2d85a380f4eca72a7fcebd9468b76a895dc4f4ef404"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-model-routing/live-accepted-decision/first.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-model-routing/live-accepted-decision/resume.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-model-routing/live-accepted-decision/repeat-0.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-model-routing/live-accepted-decision/repeat-1.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-model-routing/ghidra-source-live/proof.json",
+      "bytes": 8189,
+      "sha256": "00d624b9635af6ed5da830b4cfaab52f49180758651d4a9e586214469aaa1533"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-model-routing/ghidra-source-live/state.sqlite",
+      "bytes": 507904,
+      "sha256": "d545f4fe3c320a1dbcccf836edefd1c8bdd298683a5a9ffe8fb713cec60a0113"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-model-routing/ghidra-source-live/report.json",
+      "bytes": 9082,
+      "sha256": "7539792755505add6fd5d7c9505062f452cdd70fe321d0f39ad68bbfeaf8b800"
+    }
+  ]
+}

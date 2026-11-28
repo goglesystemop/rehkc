@@ -1,0 +1,885 @@
+{
+  "schema": "rea.decision-routing-evidence/1",
+  "date": "2026-11-11",
+  "branch": "feat/local-orchestration-core",
+  "base_commit": "ba86eeb",
+  "code_identity": "1fe7dfbae9a0c17eaaa442716d55bf4eff4d7d6435327113cf1cb7f291a2dd66",
+  "baseline": {
+    "tests": 827,
+    "failed": []
+  },
+  "regression": {
+    "suites": 56,
+    "tests": 856,
+    "failed": []
+  },
+  "live": [
+    {
+      "case": "arithmetic",
+      "run_id": "52f03262aa8f469e90715cba26161396",
+      "target_sha256": "9fd464c8b7bed8d1cb2b9278332089521b49e73261cba7149bc1cb3b61e6bd40",
+      "cut": {
+        "run_id": "52f03262aa8f469e90715cba26161396",
+        "where": "import",
+        "operation": "52f03262aa8f469e90715cba26161396/decision/planner/0"
+      },
+      "imported_decisions": [
+        {
+          "evidence_id": 45,
+          "role": "planner",
+          "child_run": "5e0eb7f65996473e9b845616272ed716",
+          "child_decision": 42,
+          "parent_citations": [
+            6
+          ]
+        },
+        {
+          "evidence_id": 70,
+          "role": "analyst",
+          "child_run": "8a37cabb67a14523a5e7c0ae2fbcea99",
+          "child_decision": 67,
+          "parent_citations": [
+            45
+          ]
+        }
+      ],
+      "ghidra_refs": [
+        75
+      ],
+      "model_calls": 14,
+      "native_dispatches": 1,
+      "budget": {
+        "active_ms": 2400000,
+        "attempts": 30,
+        "cost_micros": 0,
+        "model_calls": 14,
+        "tokens": 382976
+      },
+      "models": [
+        [
+          "lmstudio",
+          "dolphin3.0-llama3.1-8b"
+        ],
+        [
+          "lmstudio",
+          "gemma4-12b"
+        ]
+      ],
+      "repair_counts": {
+        "decision/planner/0": 1,
+        "decision/analyst/0": 1,
+        "decision/planner/1": 1
+      },
+      "repair_refs": {
+        "decision/planner/0": [
+          {
+            "run_id": "52f03262aa8f469e90715cba26161396",
+            "request_id": 27
+          }
+        ],
+        "decision/analyst/0": [
+          {
+            "run_id": "52f03262aa8f469e90715cba26161396",
+            "request_id": 51
+          }
+        ],
+        "decision/planner/1": [
+          {
+            "run_id": "52f03262aa8f469e90715cba26161396",
+            "request_id": 106
+          }
+        ]
+      },
+      "failures": [
+        {
+          "evidence_id": 26,
+          "role": "planner",
+          "reason": "decision_schema: Model value does not match schema",
+          "error_type": "DecisionRejected",
+          "controlled": true
+        },
+        {
+          "evidence_id": 31,
+          "role": "planner",
+          "reason": "decision_schema: Model value does not match schema",
+          "error_type": "DecisionRejected",
+          "controlled": true
+        },
+        {
+          "evidence_id": 50,
+          "role": "analyst",
+          "reason": "missing_required_causal_refs",
+          "error_type": "DecisionRejected",
+          "controlled": false
+        },
+        {
+          "evidence_id": 55,
+          "role": "analyst",
+          "reason": "missing_required_causal_refs",
+          "error_type": "DecisionRejected",
+          "controlled": false
+        },
+        {
+          "evidence_id": 105,
+          "role": "planner",
+          "reason": "decision_schema: Model value does not match schema",
+          "error_type": "DecisionRejected",
+          "controlled": true
+        },
+        {
+          "evidence_id": 110,
+          "role": "planner",
+          "reason": "decision_schema: Model value does not match schema",
+          "error_type": "DecisionRejected",
+          "controlled": true
+        }
+      ],
+      "native_tasks": [
+        {
+          "run_id": "52f03262aa8f469e90715cba26161396",
+          "task_id": "stage-001/analysis-tool-0",
+          "operation": "analysis.ghidra_decompile"
+        }
+      ],
+      "normal_critic": "unverified",
+      "status": "partial",
+      "goal_verified": false,
+      "repeat_resume_unchanged": true,
+      "all_inference_operations_dispatched_once": true
+    },
+    {
+      "case": "branch",
+      "run_id": "95df850c9b044669af1c50368655beb2",
+      "target_sha256": "3c7175d9cfd65d025cbe82c82b342c5dd9425a580fe4b28fdcf637b184d13ece",
+      "cut": {
+        "run_id": "95df850c9b044669af1c50368655beb2",
+        "where": "candidate-response",
+        "operation": "95df850c9b044669af1c50368655beb2/routing-call/e2e56561fcc944dd754fe9ae520d054f5cd1fbf36dd2cbb65037b2fcce2755c1"
+      },
+      "imported_decisions": [
+        {
+          "evidence_id": 52,
+          "role": "analyst",
+          "child_run": "ee672e1ec2e440b59064b0204fb12c19",
+          "child_decision": 49,
+          "parent_citations": [
+            26
+          ]
+        }
+      ],
+      "ghidra_refs": [
+        57
+      ],
+      "model_calls": 11,
+      "native_dispatches": 1,
+      "budget": {
+        "active_ms": 2400000,
+        "attempts": 24,
+        "cost_micros": 0,
+        "model_calls": 11,
+        "tokens": 313344
+      },
+      "models": [
+        [
+          "lmstudio",
+          "dolphin3.0-llama3.1-8b"
+        ],
+        [
+          "lmstudio",
+          "gemma4-12b"
+        ]
+      ],
+      "repair_counts": {
+        "decision/analyst/0": 1,
+        "decision/planner/1": 1
+      },
+      "repair_refs": {
+        "decision/analyst/0": [
+          {
+            "run_id": "95df850c9b044669af1c50368655beb2",
+            "request_id": 33
+          }
+        ],
+        "decision/planner/1": [
+          {
+            "run_id": "95df850c9b044669af1c50368655beb2",
+            "request_id": 84
+          }
+        ]
+      },
+      "failures": [
+        {
+          "evidence_id": 32,
+          "role": "analyst",
+          "reason": "decision_schema: Model value does not match schema",
+          "error_type": "DecisionRejected",
+          "controlled": true
+        },
+        {
+          "evidence_id": 37,
+          "role": "analyst",
+          "reason": "decision_schema: Model value does not match schema",
+          "error_type": "DecisionRejected",
+          "controlled": true
+        },
+        {
+          "evidence_id": 83,
+          "role": "planner",
+          "reason": "missing_required_causal_refs",
+          "error_type": "DecisionRejected",
+          "controlled": false
+        },
+        {
+          "evidence_id": 88,
+          "role": "planner",
+          "reason": "missing_required_causal_refs",
+          "error_type": "DecisionRejected",
+          "controlled": false
+        }
+      ],
+      "native_tasks": [
+        {
+          "run_id": "95df850c9b044669af1c50368655beb2",
+          "task_id": "stage-001/analysis-tool-0",
+          "operation": "analysis.ghidra_decompile"
+        }
+      ],
+      "normal_critic": "unverified",
+      "status": "partial",
+      "goal_verified": false,
+      "repeat_resume_unchanged": true,
+      "all_inference_operations_dispatched_once": true
+    },
+    {
+      "case": "loop",
+      "run_id": "78aa0f39f4cb4afbb315baf057545a3b",
+      "target_sha256": "c4fbd83840e0057d8a5a7c3166658be927b17deb7d034dc5d96dc09c7d0a0daa",
+      "cut": {
+        "run_id": "78aa0f39f4cb4afbb315baf057545a3b",
+        "where": "native-receipt",
+        "operation": "78aa0f39f4cb4afbb315baf057545a3b/stage-001/analysis-tool-0"
+      },
+      "imported_decisions": [
+        {
+          "evidence_id": 45,
+          "role": "planner",
+          "child_run": "1e6e7ae7b13947908a4216fa9203de50",
+          "child_decision": 42,
+          "parent_citations": [
+            6
+          ]
+        },
+        {
+          "evidence_id": 70,
+          "role": "analyst",
+          "child_run": "6902fa805c874bc78243fd4da0572464",
+          "child_decision": 67,
+          "parent_citations": [
+            45
+          ]
+        },
+        {
+          "evidence_id": 129,
+          "role": "planner",
+          "child_run": "8c24254a067e4f67bc72404bbc3a8fd0",
+          "child_decision": 126,
+          "parent_citations": [
+            6,
+            75,
+            85,
+            96,
+            98
+          ]
+        },
+        {
+          "evidence_id": 161,
+          "role": "analyst",
+          "child_run": "a949e7f27a2a49229dab2b32a313dd99",
+          "child_decision": 158,
+          "parent_citations": [
+            85,
+            129
+          ]
+        }
+      ],
+      "ghidra_refs": [
+        75
+      ],
+      "model_calls": 18,
+      "native_dispatches": 1,
+      "budget": {
+        "active_ms": 2400000,
+        "attempts": 35,
+        "cost_micros": 0,
+        "model_calls": 18,
+        "tokens": 487424
+      },
+      "models": [
+        [
+          "lmstudio",
+          "dolphin3.0-llama3.1-8b"
+        ],
+        [
+          "lmstudio",
+          "gemma4-12b"
+        ]
+      ],
+      "repair_counts": {
+        "decision/planner/0": 1,
+        "decision/analyst/0": 1,
+        "decision/planner/1": 1,
+        "decision/analyst/1": 1
+      },
+      "repair_refs": {
+        "decision/planner/0": [
+          {
+            "run_id": "78aa0f39f4cb4afbb315baf057545a3b",
+            "request_id": 27
+          }
+        ],
+        "decision/analyst/0": [
+          {
+            "run_id": "78aa0f39f4cb4afbb315baf057545a3b",
+            "request_id": 51
+          }
+        ],
+        "decision/planner/1": [
+          {
+            "run_id": "78aa0f39f4cb4afbb315baf057545a3b",
+            "request_id": 104
+          }
+        ],
+        "decision/analyst/1": [
+          {
+            "run_id": "78aa0f39f4cb4afbb315baf057545a3b",
+            "request_id": 135
+          }
+        ]
+      },
+      "failures": [
+        {
+          "evidence_id": 26,
+          "role": "planner",
+          "reason": "decision_schema: Model value does not match schema",
+          "error_type": "DecisionRejected",
+          "controlled": true
+        },
+        {
+          "evidence_id": 31,
+          "role": "planner",
+          "reason": "decision_schema: Model value does not match schema",
+          "error_type": "DecisionRejected",
+          "controlled": true
+        },
+        {
+          "evidence_id": 50,
+          "role": "analyst",
+          "reason": "decision_schema: Model value does not match schema",
+          "error_type": "DecisionRejected",
+          "controlled": true
+        },
+        {
+          "evidence_id": 55,
+          "role": "analyst",
+          "reason": "decision_schema: Model value does not match schema",
+          "error_type": "DecisionRejected",
+          "controlled": true
+        },
+        {
+          "evidence_id": 103,
+          "role": "planner",
+          "reason": "decision_schema: Model value does not match schema",
+          "error_type": "DecisionRejected",
+          "controlled": true
+        },
+        {
+          "evidence_id": 108,
+          "role": "planner",
+          "reason": "decision_schema: Model value does not match schema",
+          "error_type": "DecisionRejected",
+          "controlled": true
+        },
+        {
+          "evidence_id": 134,
+          "role": "analyst",
+          "reason": "decision_schema: Model value does not match schema",
+          "error_type": "DecisionRejected",
+          "controlled": true
+        },
+        {
+          "evidence_id": 139,
+          "role": "analyst",
+          "reason": "decision_schema: Model value does not match schema",
+          "error_type": "DecisionRejected",
+          "controlled": true
+        }
+      ],
+      "native_tasks": [
+        {
+          "run_id": "78aa0f39f4cb4afbb315baf057545a3b",
+          "task_id": "stage-001/analysis-tool-0",
+          "operation": "analysis.ghidra_decompile"
+        }
+      ],
+      "normal_critic": "unverified",
+      "status": "partial",
+      "goal_verified": false,
+      "repeat_resume_unchanged": true,
+      "all_inference_operations_dispatched_once": true
+    }
+  ],
+  "independent_oracles": [
+    {
+      "case": "arithmetic",
+      "target_sha256": "9fd464c8b7bed8d1cb2b9278332089521b49e73261cba7149bc1cb3b61e6bd40",
+      "source_sha256": "394fb447bd389cd957e365382cb98556265c0fe481e70102a3d8a39405306a3f",
+      "function": "transform",
+      "address": "0x401106",
+      "code_sha256": "360cfb4a05b207a33022ebd9b8ce1a9498affcf78e02b9631dd69091d15f907a",
+      "decoder": {
+        "method": "elf-objdump-bounded-x86/1",
+        "decoder_path": "/home/poyrazhkc/.local/bin/objdump",
+        "decoder_sha256": "204cde35b326790687e09e2d5dc6cb1f304455fce9277f98fd912cb2108f84a0"
+      },
+      "observations": [
+        {
+          "argument": 4,
+          "expected": 19,
+          "observed": 19,
+          "trace_sha256": "bc6415d9781dfece8a6412b9e8e1ce8131e7066605797a55fd7b129ca0d1535e"
+        }
+      ],
+      "scope": "Test-owned independent static oracle, not a model claim or target execution"
+    },
+    {
+      "case": "branch",
+      "target_sha256": "3c7175d9cfd65d025cbe82c82b342c5dd9425a580fe4b28fdcf637b184d13ece",
+      "source_sha256": "d55bb2e14a99c8ae692f403f9061af12bd278f705d552f613e7f58694d97183c",
+      "function": "classify",
+      "address": "0x401106",
+      "code_sha256": "e4c2bf4fd7e0d17bb7d36b165bb04366b3c065635ad1005b1c88f9a6039fabf7",
+      "decoder": {
+        "method": "elf-objdump-bounded-x86/1",
+        "decoder_path": "/home/poyrazhkc/.local/bin/objdump",
+        "decoder_sha256": "204cde35b326790687e09e2d5dc6cb1f304455fce9277f98fd912cb2108f84a0"
+      },
+      "observations": [
+        {
+          "argument": 2,
+          "expected": -1,
+          "observed": -1,
+          "trace_sha256": "b0bf3ad33602d11cec66a22251d1a2f102c0419d4937928545e009549f47a9cc"
+        },
+        {
+          "argument": 8,
+          "expected": 17,
+          "observed": 17,
+          "trace_sha256": "17915ca46733f9e836e6bbd2f7dcd12bf16421bb8ad48ca60d98b44719d510f6"
+        }
+      ],
+      "scope": "Test-owned independent static oracle, not a model claim or target execution"
+    },
+    {
+      "case": "loop",
+      "target_sha256": "c4fbd83840e0057d8a5a7c3166658be927b17deb7d034dc5d96dc09c7d0a0daa",
+      "source_sha256": "0894daa200fab82ac7c942e396921055fe0a212194325872dc525cc523ff0977",
+      "function": "checksum",
+      "address": "0x401106",
+      "code_sha256": "d767fcf5b9c8f80fdf64dbd694812405614335ba376aed90c490e68a4e4a8869",
+      "decoder": {
+        "method": "elf-objdump-bounded-x86/1",
+        "decoder_path": "/home/poyrazhkc/.local/bin/objdump",
+        "decoder_sha256": "204cde35b326790687e09e2d5dc6cb1f304455fce9277f98fd912cb2108f84a0"
+      },
+      "observations": [
+        {
+          "argument": 3,
+          "expected": 18,
+          "observed": 18,
+          "trace_sha256": "c99d162fff708da03e2829ce6a5703b20b970d96053cc10154a7890a5bc77841"
+        }
+      ],
+      "scope": "Test-owned independent static oracle, not a model claim or target execution"
+    }
+  ],
+  "offline": [
+    {
+      "case": "arithmetic",
+      "run_id": "52f03262aa8f469e90715cba26161396",
+      "offline_resume": true,
+      "analysis_tables_unchanged": true
+    },
+    {
+      "case": "branch",
+      "run_id": "95df850c9b044669af1c50368655beb2",
+      "offline_resume": true,
+      "analysis_tables_unchanged": true
+    },
+    {
+      "case": "loop",
+      "run_id": "78aa0f39f4cb4afbb315baf057545a3b",
+      "offline_resume": true,
+      "analysis_tables_unchanged": true
+    }
+  ],
+  "real_transport": {
+    "provider": "lmstudio",
+    "endpoint": "http://127.0.0.1:1234/v1/chat/completions",
+    "primary": "dolphin3.0-llama3.1-8b",
+    "alternate": "gemma4-12b",
+    "context": 16384,
+    "output_tokens": 1024,
+    "reasoning": "off",
+    "models_downloaded": false,
+    "instances_unchanged": true
+  },
+  "safety": {
+    "installed_040": {
+      "unchanged": true,
+      "changed": [],
+      "entries": 104562
+    },
+    "vm_changed": false,
+    "procmon_changed": false,
+    "cloud_live_tested": false,
+    "ollama_live_tested": false,
+    "github_push": false
+  },
+  "historical_attempts": [
+    "Baseline 827/827 passed. Existing repair 26 and review router 42 regressions passed after the initial stage implementation.",
+    "First source passed 855/855 and three real samples; branch driver initially miscounted a later distinct logical decision as a repeated role. Measurement fixed to persistent operation ID; no product bug attributed to that assertion.",
+    "Closing review found a product edge: a receipted candidate transport failure retained old child pause semantics instead of selecting the next configured candidate. Terminal failed receipt handling added only for metered children; missing receipts still block. New regression added.",
+    "Final source passed 856/856 and all three live profiles under live-accepted/. All earlier source snapshots and failed/intermediate live folders are retained; no code/config pins bypassed."
+  ],
+  "limitations": [
+    "Controlled post-transport citation corruption reproducibly exercises some transitions; originals retained. Natural model rejections are separately labeled. Not every transition is a spontaneous model error.",
+    "Tests admit one exact Ghidra action/procedure to exercise engine integration; this is not a general autonomous strategy benchmark.",
+    "Planning and pre-dispatch analyst supported in durable local-static CLI. Critic uses the shared primary-run budget; unified post-analysis quality routing and GUI policy selection remain separate work.",
+    "Normal Critic results remain unverified; overall status partial/goal_verified=false. Independent test oracle values are not retroactively inserted as verified agent findings.",
+    "No live cloud/Ollama/KDE/VM acceptance in this task. Existing permission/transport regression tests are not live cloud proof.",
+    "Profiles/priority/family metadata are not a learned quality benchmark. Model downloads, weight-digest verification and cross-client distributed GPU scheduling remain outside this slice."
+  ],
+  "source_files": [
+    {
+      "path": "app/rea_decision_routing.py",
+      "sha256": "8b15ed7e6da4e96665cf3f9a5fb1d0f263c43a9fbabf2b8e78b3e6bb09a6cd7f"
+    },
+    {
+      "path": "app/rea_llm_orchestration.py",
+      "sha256": "7bfc4296dd13281395cce47bcc804c44d6d01029bcddb0780795570c992ff57a"
+    },
+    {
+      "path": "app/rea_quality_routing.py",
+      "sha256": "dddc74d6dde9825d06a66919844d63bb352eafa5d21500bc4440b5d642030108"
+    },
+    {
+      "path": "app/rea_durable_analysis.py",
+      "sha256": "d4cb18cb7885f990329402910ea8a66ca610504fca3a51e8420da8c552225365"
+    },
+    {
+      "path": "tests/test_decision_routing.py",
+      "sha256": "0d53decbc57d256d49dbf7bb6b416ae2717b0c6ca86c0a29f6381242ce066932"
+    },
+    {
+      "path": "tests/decision_routing_live.py",
+      "sha256": "7867c8aa2db8e01064f483ad0081d3bdc90a20e658d50ca76c2123037cf4c676"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-routing/baseline/linux-full.json",
+      "sha256": "5dcc051663ad4a4ec4bcbc819e801bd7a2da8f25029b4f4a0e8dbc311beaabfa",
+      "bytes": 5326
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-routing/final-regression/linux-full.json",
+      "sha256": "45e0e45f06d3bb62031a84e2a02b74c394ece7d503a09f37460f0c4cd813093d",
+      "bytes": 5425
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-routing/final-regression-2/linux-full.json",
+      "sha256": "8fbc6c49d4f0dfa313fe7830717e07889a2b797351e003de6b8553ed24252563",
+      "bytes": 5422
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-routing/unit-crash.log",
+      "sha256": "7f15a7643be10a1dcbdfb599a7f53a3d3f8cf6dbda9d364d297f68eaaa596ccb",
+      "bytes": 120
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-routing/unit-final-second.log",
+      "sha256": "0b1a968436b16d2c1f45ed2a7b0b1ef5d0b1dd8d753055cfd0cc9f801fe0d633",
+      "bytes": 128
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-routing/policy.json",
+      "sha256": "1657a6f960978926e71654921facebe29348d7425f2c1b4d437e0992a91c7db1",
+      "bytes": 751
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-routing/model-inventory.json",
+      "sha256": "1a6f0f109e5411d4710593535471bfa491f04396c2f0576f4f08d7d72dece2be",
+      "bytes": 37172
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-routing/model-inventory-after.json",
+      "sha256": "1a6f0f109e5411d4710593535471bfa491f04396c2f0576f4f08d7d72dece2be",
+      "bytes": 37172
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-routing/offline-final-proof.json",
+      "sha256": "e0df1a8d251e7cab6e2d8e79a3481ca1338e57d3a481f2cdcedc67d1232ba202",
+      "bytes": 445
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-routing/oracle-final-proof.json",
+      "sha256": "2ac04e9d435eb69dc30da301bd774961793a3995f83d96b041b45604017e982c",
+      "bytes": 2791
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-routing/oracles-final.py",
+      "sha256": "ee5ead9e603108b7443afbcf0dce6207fe70143a28f4838ed68dcd58a4f50311",
+      "bytes": 1688
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-routing/offline-final.py",
+      "sha256": "4e404e8c1d30ccd9f0f2b507199285c58c3f306150de393cbeae5263e8cf7e7f",
+      "bytes": 2180
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-routing/isolation.json",
+      "sha256": "9109d2d5ff74797c083550e232ba450d882051ab31b7ca6a5306a88996f2c938",
+      "bytes": 61
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-routing/live-final-progress.log",
+      "sha256": "75fc5b191417247c14499d5cd140f1cdb12d4800c6fdd34d9c4620e604e54ae4",
+      "bytes": 592
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-routing/live-accepted/arithmetic/proof.json",
+      "sha256": "eb6d70eb7505b07a93f50e531b7f2bc079a5bfaaee41aab0ee1862aa6ad204c7",
+      "bytes": 31501
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-routing/live-accepted/arithmetic/state.sqlite",
+      "sha256": "501031212a7973f146566ef10a1c7569ba8bc54780daac6a0cc75b499d454647",
+      "bytes": 610304
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-routing/live-accepted/arithmetic/final.json",
+      "sha256": "c5d943ae187dec2d491d14429bdcf148820892de98d4897dadbf2616210b8227",
+      "bytes": 194009
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-routing/live-accepted/arithmetic/model-dispatch.jsonl",
+      "sha256": "715d4ad423e430798f6bf6181efcac3326dddf87847645f45e139abef4af75e3",
+      "bytes": 939
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-routing/live-accepted/arithmetic/http-dispatch.jsonl",
+      "sha256": "0f1e3b5931496186c08eefbd5a4169877bea38f27bdd2ef3cc64f0f8ac94494b",
+      "bytes": 3302
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-routing/live-accepted/arithmetic/real-responses.jsonl",
+      "sha256": "c4013db480ea31358a62662b61718501794e60f4258cf5297d84fc5e34950841",
+      "bytes": 13371
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-routing/live-accepted/arithmetic/controlled-faults.jsonl",
+      "sha256": "1c747b9117b4526327518dbec08b11536ad65b7b9eaab550fd9fb7511e02326a",
+      "bytes": 7922
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-routing/live-accepted/arithmetic/tool-dispatch.jsonl",
+      "sha256": "3e8270fd416e040fae6b0d696cd7b9742a7788c71d231f3cf008dbd684945779",
+      "bytes": 118
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-routing/live-accepted/arithmetic/cleanup.jsonl",
+      "sha256": "7c258f8b7e9a04ec5629b2ef75d7024ebcedfbb9db0db2742408dfa55c5dc7db",
+      "bytes": 38
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-routing/live-accepted/arithmetic/ready.json",
+      "sha256": "065d70839612ec23b9de390f048585d4f1b21c79b94e34140d4ea021db51db5b",
+      "bytes": 133
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-routing/live-accepted/arithmetic/repeat-0.json",
+      "sha256": "0b919806f856af90e7ec6978030e5a6a7ae0f96820fdb153d7439dfef94d8423",
+      "bytes": 194009
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-routing/live-accepted/arithmetic/repeat-1.json",
+      "sha256": "0b919806f856af90e7ec6978030e5a6a7ae0f96820fdb153d7439dfef94d8423",
+      "bytes": 194009
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-routing/live-accepted/arithmetic/offline.json",
+      "sha256": "0b919806f856af90e7ec6978030e5a6a7ae0f96820fdb153d7439dfef94d8423",
+      "bytes": 194009
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-routing/live-accepted/arithmetic/sample.c",
+      "sha256": "394fb447bd389cd957e365382cb98556265c0fe481e70102a3d8a39405306a3f",
+      "bytes": 72
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-routing/live-accepted/arithmetic/sample.elf",
+      "sha256": "9fd464c8b7bed8d1cb2b9278332089521b49e73261cba7149bc1cb3b61e6bd40",
+      "bytes": 17064
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-routing/live-accepted/branch/proof.json",
+      "sha256": "bb7fb48bb4d2608919be0261c971ec1b046f58443612856ed3d288c226a06728",
+      "bytes": 21951
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-routing/live-accepted/branch/state.sqlite",
+      "sha256": "ad38aa80ccc7212782c630466e456577ee7d680d6973dcc6990b35479b2d1498",
+      "bytes": 520192
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-routing/live-accepted/branch/final.json",
+      "sha256": "9ef0949c6dd95cf95fb78b1b01f490bec61c6c1a14dbb31a4efeca726c93cdc5",
+      "bytes": 161114
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-routing/live-accepted/branch/model-dispatch.jsonl",
+      "sha256": "721aa171b7ec06cbf00848f60e6f6ae61bfcefd35372ab0467967476b50bcf42",
+      "bytes": 748
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-routing/live-accepted/branch/http-dispatch.jsonl",
+      "sha256": "7f7bf97a7274121e231e72fa660f5baeb50d44d45bb6179a6a12c1633ac884c9",
+      "bytes": 2579
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-routing/live-accepted/branch/real-responses.jsonl",
+      "sha256": "0322d17cf7026ab507506a1f5f8c1e62b36d5b9749e7ed54d08168080823de44",
+      "bytes": 11283
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-routing/live-accepted/branch/controlled-faults.jsonl",
+      "sha256": "812f59116f8eedc856af7770f9fc0bea1c39e9d21440a93f7af218867d251e19",
+      "bytes": 4920
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-routing/live-accepted/branch/tool-dispatch.jsonl",
+      "sha256": "c45131d2345750676c5883a2ec026d79473bd3b5a8c3055f08222978d60f3408",
+      "bytes": 117
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-routing/live-accepted/branch/cleanup.jsonl",
+      "sha256": "df26b6a80d5fba287f39b4caa7934f789fbbaf38a740db6d4ff0dd9e5a599263",
+      "bytes": 38
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-routing/live-accepted/branch/ready.json",
+      "sha256": "07c034314936c06e0d965f20e07fc91aa23197ecfe20b6b3036479bcf90d813d",
+      "bytes": 204
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-routing/live-accepted/branch/repeat-0.json",
+      "sha256": "836b196df93bd39ee2a933f43231f9f0ce01aeb482ede98784700ae2da926aa6",
+      "bytes": 161114
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-routing/live-accepted/branch/repeat-1.json",
+      "sha256": "836b196df93bd39ee2a933f43231f9f0ce01aeb482ede98784700ae2da926aa6",
+      "bytes": 161114
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-routing/live-accepted/branch/offline.json",
+      "sha256": "836b196df93bd39ee2a933f43231f9f0ce01aeb482ede98784700ae2da926aa6",
+      "bytes": 161114
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-routing/live-accepted/branch/sample.c",
+      "sha256": "d55bb2e14a99c8ae692f403f9061af12bd278f705d552f613e7f58694d97183c",
+      "bytes": 85
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-routing/live-accepted/branch/sample.elf",
+      "sha256": "3c7175d9cfd65d025cbe82c82b342c5dd9425a580fe4b28fdcf637b184d13ece",
+      "bytes": 17064
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-routing/live-accepted/loop/proof.json",
+      "sha256": "d0fa96662ba86e7b68176909512adef159fbbc4f651381f203da526687b9360d",
+      "bytes": 53876
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-routing/live-accepted/loop/state.sqlite",
+      "sha256": "6c2bdc7ffb84feb1f94aa603608c30c147005c8843c3c525f390ad9804ef5f07",
+      "bytes": 811008
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-routing/live-accepted/loop/final.json",
+      "sha256": "df61b9f9ec447b00122e846d64e91fb9b29cf6b5ba576f367a2ce743b71cb4c7",
+      "bytes": 252241
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-routing/live-accepted/loop/model-dispatch.jsonl",
+      "sha256": "ffa6ff0af3377343a5be9aa0a6a0219444675c2d7087ada2bbb3a4a9d0a9b2fb",
+      "bytes": 1202
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-routing/live-accepted/loop/http-dispatch.jsonl",
+      "sha256": "e25d113aeab6c8345efbcc353ec2474a8377f3f82a07c893bafb53d928af9f73",
+      "bytes": 4274
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-routing/live-accepted/loop/real-responses.jsonl",
+      "sha256": "891b28d86c006ddf5495215db00ce9abaf9b799f46cf0e51a1efedca190c10a9",
+      "bytes": 18378
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-routing/live-accepted/loop/controlled-faults.jsonl",
+      "sha256": "a516d56f25d903b32bee5b83f2a65ea109713a14a6f67befab3a6d7ab8eb7283",
+      "bytes": 17694
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-routing/live-accepted/loop/tool-dispatch.jsonl",
+      "sha256": "6b7ec7e3f7bb2fd4f37af643500bb7e79b49fcba9315c629bcf6d1c06f5798b1",
+      "bytes": 117
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-routing/live-accepted/loop/cleanup.jsonl",
+      "sha256": "40e3c6a1380c4c897ce3fc3d16d99aca6500e61dbef6a430f1d05704668be3ae",
+      "bytes": 38
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-routing/live-accepted/loop/ready.json",
+      "sha256": "dbffaa25df92acb33c6de6d02641f8e7a52063ac3fb85a2f3516d75518067b77",
+      "bytes": 148
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-routing/live-accepted/loop/repeat-0.json",
+      "sha256": "3102008db1a472e3f90307bbadef6f7725d9f830a21cb2ccaa6353ccb1c0d64c",
+      "bytes": 252241
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-routing/live-accepted/loop/repeat-1.json",
+      "sha256": "3102008db1a472e3f90307bbadef6f7725d9f830a21cb2ccaa6353ccb1c0d64c",
+      "bytes": 252241
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-routing/live-accepted/loop/offline.json",
+      "sha256": "3102008db1a472e3f90307bbadef6f7725d9f830a21cb2ccaa6353ccb1c0d64c",
+      "bytes": 252241
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-routing/live-accepted/loop/sample.c",
+      "sha256": "0894daa200fab82ac7c942e396921055fe0a212194325872dc525cc523ff0977",
+      "bytes": 101
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/orchestration-decision-routing/live-accepted/loop/sample.elf",
+      "sha256": "c4fbd83840e0057d8a5a7c3166658be927b17deb7d034dc5d96dc09c7d0a0daa",
+      "bytes": 17152
+    }
+  ]
+}

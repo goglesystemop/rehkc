@@ -1,0 +1,1598 @@
+{
+  "schema": "ankare.task-contract-acceptance/1",
+  "date": "2026-11-18",
+  "head": "4a328ed",
+  "branch": "feat/local-orchestration-core",
+  "commit_created": false,
+  "pushed": false,
+  "identity": {
+    "code_identity": "4b0ac6d4b1c79267b458d4ff476e508078fe78d7bd39de0d0f95110a4f3325b7",
+    "contract_sha256": "40013cd77137ae1944cde37d87b0919e2092a04e99ae69d71c8943371e4e5d31"
+  },
+  "model_free": {
+    "baseline": {
+      "passed": 979,
+      "failed": 0,
+      "skipped": 0
+    },
+    "first_full": {
+      "passed": 1029,
+      "failed": 0
+    },
+    "final_full": {
+      "passed": 1032,
+      "failed": 0,
+      "skipped": 0,
+      "suites": 66
+    },
+    "additional_driver": {
+      "passed": 4,
+      "failed": 0,
+      "skipped": 0
+    },
+    "new_tests": {
+      "scope_admission_schema_handoff": 43,
+      "real_sigkill_scripted_model_native": 4,
+      "offscreen_gui": 6,
+      "driver": 4
+    }
+  },
+  "live": {
+    "status": "passed",
+    "purpose": "functional_validation",
+    "model": "gemma4-12b",
+    "transport": "/v1/chat/completions",
+    "run_id": "b2056a49ee9748569ee167bb8e39e7d1",
+    "target_sha256": "681540b144ed58855313cc40a328fd96e7611861f1f7abb53ef09f905bc4f76a",
+    "role_refs": {
+      "planner": [
+        25,
+        79
+      ],
+      "analyst": [
+        28,
+        82
+      ],
+      "critic": [
+        49,
+        73,
+        109
+      ]
+    },
+    "task_contract": {
+      "coverage": {
+        "contract_sha256": "40013cd77137ae1944cde37d87b0919e2092a04e99ae69d71c8943371e4e5d31",
+        "functions": [
+          {
+            "arguments": [
+              3
+            ],
+            "procedure": "checksum",
+            "proof_refs": [
+              64,
+              66,
+              75,
+              93,
+              95,
+              115,
+              117
+            ],
+            "tool_refs": [
+              88
+            ]
+          }
+        ],
+        "goal_verified": false,
+        "missing": [],
+        "observations": [
+          {
+            "action": {
+              "operation": "ghidra_decompile",
+              "procedure": "checksum"
+            },
+            "engine": "ghidra",
+            "evidence_ref": 88
+          }
+        ],
+        "satisfied": true,
+        "scope": "Requested function/inputs and explicit engine policy only; no whole-program proof"
+      },
+      "document": {
+        "alternative_engines": [],
+        "functions": [
+          {
+            "arguments": [
+              3
+            ],
+            "procedure": "checksum"
+          }
+        ],
+        "required_engine": "ghidra",
+        "schema": "rea.analysis-task-contract/1",
+        "target_sha256": "681540b144ed58855313cc40a328fd96e7611861f1f7abb53ef09f905bc4f76a"
+      },
+      "evidence_ref": 1,
+      "sha256": "40013cd77137ae1944cde37d87b0919e2092a04e99ae69d71c8943371e4e5d31"
+    },
+    "critic": {
+      "actions": [],
+      "assessment": "sufficient",
+      "claims": [
+        {
+          "abi": "sysv_amd64_int32_1arg",
+          "arguments": [
+            3
+          ],
+          "evidence_refs": [
+            73,
+            88,
+            93,
+            95
+          ],
+          "expected_return": 18,
+          "kind": "function_return",
+          "procedure": "checksum"
+        }
+      ],
+      "evidence_refs": [
+        1,
+        73,
+        88,
+        93,
+        95
+      ],
+      "hypotheses": [
+        "The 'checksum' function returns 18 when provided with the argument 3."
+      ],
+      "rationale": "The Ghidra decompile result (ID 88) confirms the logic for 'checksum'. The claim that 'checksum(3)' returns 18 is verified by independent static analysis (IDs 75, 93, 95) and matches the loop logic in the decompilation."
+    },
+    "effective_critic_assessment": "scoped_claims_verified",
+    "counts": {
+      "http.jsonl": 10,
+      "responses.jsonl": 10,
+      "native.jsonl": 2,
+      "decoder.jsonl": 9
+    },
+    "native_operations": {
+      "ghidra_decompile": 1,
+      "radare_function_inventory": 1,
+      "radare_decompile": 0,
+      "retdec": 0
+    },
+    "model_config_unchanged": true,
+    "goal_verified": false,
+    "cut": {
+      "signal": "SIGKILL",
+      "pid": 90812,
+      "identified_by": "owned Popen child + ready pid + pidfd",
+      "phase": "gated resume after all receipts/proofs and confirmed native cleanup"
+    },
+    "resume_checks": [
+      {
+        "repeat": 0,
+        "run_id": "b2056a49ee9748569ee167bb8e39e7d1",
+        "counts": {
+          "http.jsonl": 10,
+          "responses.jsonl": 10,
+          "native.jsonl": 2,
+          "decoder.jsonl": 9
+        },
+        "snapshot": {
+          "evidence": {
+            "count": 143,
+            "sha256": "231c3d708c12388c55dc0a4b04f2fff51bd79d50a8606db23dbf40f3294d964f"
+          },
+          "durable_tasks": {
+            "count": 28,
+            "sha256": "9893860fce98f8cdb4c681a8917c69dac957e4fc87b71f13396b2fc20544dbc9"
+          },
+          "durable_attempts": {
+            "count": 28,
+            "sha256": "9f6babff06b8be5780d572ac5ab05b5728c666acd02ef58af0fec0e7ab63cc13"
+          },
+          "durable_checkpoints": {
+            "count": 78,
+            "sha256": "afb2b37157c24480db5575a44c4233251bca8186bf9ba3f21c9ac3e3d2271522"
+          },
+          "durable_imports": {
+            "count": 0,
+            "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+          }
+        }
+      },
+      {
+        "repeat": 1,
+        "run_id": "b2056a49ee9748569ee167bb8e39e7d1",
+        "counts": {
+          "http.jsonl": 10,
+          "responses.jsonl": 10,
+          "native.jsonl": 2,
+          "decoder.jsonl": 9
+        },
+        "snapshot": {
+          "evidence": {
+            "count": 143,
+            "sha256": "231c3d708c12388c55dc0a4b04f2fff51bd79d50a8606db23dbf40f3294d964f"
+          },
+          "durable_tasks": {
+            "count": 28,
+            "sha256": "9893860fce98f8cdb4c681a8917c69dac957e4fc87b71f13396b2fc20544dbc9"
+          },
+          "durable_attempts": {
+            "count": 28,
+            "sha256": "9f6babff06b8be5780d572ac5ab05b5728c666acd02ef58af0fec0e7ab63cc13"
+          },
+          "durable_checkpoints": {
+            "count": 78,
+            "sha256": "afb2b37157c24480db5575a44c4233251bca8186bf9ba3f21c9ac3e3d2271522"
+          },
+          "durable_imports": {
+            "count": 0,
+            "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+          }
+        }
+      },
+      {
+        "repeat": 2,
+        "run_id": "b2056a49ee9748569ee167bb8e39e7d1",
+        "counts": {
+          "http.jsonl": 10,
+          "responses.jsonl": 10,
+          "native.jsonl": 2,
+          "decoder.jsonl": 9
+        },
+        "snapshot": {
+          "evidence": {
+            "count": 143,
+            "sha256": "231c3d708c12388c55dc0a4b04f2fff51bd79d50a8606db23dbf40f3294d964f"
+          },
+          "durable_tasks": {
+            "count": 28,
+            "sha256": "9893860fce98f8cdb4c681a8917c69dac957e4fc87b71f13396b2fc20544dbc9"
+          },
+          "durable_attempts": {
+            "count": 28,
+            "sha256": "9f6babff06b8be5780d572ac5ab05b5728c666acd02ef58af0fec0e7ab63cc13"
+          },
+          "durable_checkpoints": {
+            "count": 78,
+            "sha256": "afb2b37157c24480db5575a44c4233251bca8186bf9ba3f21c9ac3e3d2271522"
+          },
+          "durable_imports": {
+            "count": 0,
+            "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+          }
+        }
+      }
+    ],
+    "model_failures": [
+      {
+        "id": 54,
+        "reason": "claim_refs_outside_decision"
+      }
+    ],
+    "claim_verdicts": [
+      {
+        "id": 38,
+        "payload": {
+          "claim": {
+            "abi": "sysv_amd64_int32_1arg",
+            "arguments": [
+              3
+            ],
+            "evidence_refs": [
+              1
+            ],
+            "expected_return": 0,
+            "kind": "function_return",
+            "procedure": "checksum"
+          },
+          "claim_index": 0,
+          "confidence": "bounded-static",
+          "decoder": {
+            "decoder_path": "/home/poyrazhkc/.local/bin/objdump",
+            "decoder_sha256": "204cde35b326790687e09e2d5dc6cb1f304455fce9277f98fd912cb2108f84a0",
+            "method": "elf-objdump-bounded-x86/1"
+          },
+          "disassembly": "\n/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-task-contract-20261118/live-gemma-configured/known.elf:     file format elf64-x86-64\n\n\nDisassembly of section .text:\n\n000000000040113f <checksum>:\n  40113f:\tf3 0f 1e fa          \tendbr64\n  401143:\t55                   \tpush   rbp\n  401144:\t48 89 e5             \tmov    rbp,rsp\n  401147:\t89 7d ec             \tmov    DWORD PTR [rbp-0x14],edi\n  40114a:\tc7 45 f8 00 00 00 00 \tmov    DWORD PTR [rbp-0x8],0x0\n  401151:\tc7 45 fc 00 00 00 00 \tmov    DWORD PTR [rbp-0x4],0x0\n  401158:\teb 0f                \tjmp    401169 <checksum+0x2a>\n  40115a:\t8b 55 ec             \tmov    edx,DWORD PTR [rbp-0x14]\n  40115d:\t8b 45 fc             \tmov    eax,DWORD PTR [rbp-0x4]\n  401160:\t01 d0                \tadd    eax,edx\n  401162:\t01 45 f8             \tadd    DWORD PTR [rbp-0x8],eax\n  401165:\t83 45 fc 01          \tadd    DWORD PTR [rbp-0x4],0x1\n  401169:\t83 7d fc 03          \tcmp    DWORD PTR [rbp-0x4],0x3\n  40116d:\t7e eb                \tjle    40115a <checksum+0x1b>\n  40116f:\t8b 45 f8             \tmov    eax,DWORD PTR [rbp-0x8]\n  401172:\t5d                   \tpop    rbp\n  401173:\tc3                   \tret\n",
+          "disassembly_sha256": "7759edbc5a4d7373312fd88a4671ab6c5a9c0b4ad8e7085e9172398f848ffb4e",
+          "function": {
+            "bytes": "f30f1efa554889e5897decc745f800000000c745fc00000000eb0f8b55ec8b45fc01d00145f88345fc01837dfc037eeb8b45f85dc3",
+            "code_sha256": "d767fcf5b9c8f80fdf64dbd694812405614335ba376aed90c490e68a4e4a8869",
+            "entry_address": "0x40113f",
+            "file_offset": 4415,
+            "symbol": "checksum"
+          },
+          "limitations": [
+            "One declared SysV AMD64 int32 argument/result and one input only.",
+            "Independent static instruction evaluation, not observed target execution or whole-function equivalence.",
+            "No calls, syscalls, external/global memory, unknown registers, floating point or unbounded loops.",
+            "Unstructured rationale/hypotheses remain unverified; a model sufficient assessment is not a verdict."
+          ],
+          "method": "elf-objdump-bounded-x86/1",
+          "observed_return": 18,
+          "reason": "Independent machine-code result compared with typed claim",
+          "schema": "rea.claim-verdict/1",
+          "scope": "declared-ABI, single-input, bounded independent static evaluation",
+          "source_decision": 25,
+          "source_role": "planner",
+          "status": "refuted",
+          "steps": 40,
+          "target_sha256": "681540b144ed58855313cc40a328fd96e7611861f1f7abb53ef09f905bc4f76a",
+          "trace_addresses": [
+            "0x40113f",
+            "0x401143",
+            "0x401144",
+            "0x401147",
+            "0x40114a",
+            "0x401151",
+            "0x401158",
+            "0x401169",
+            "0x40116d",
+            "0x40115a",
+            "0x40115d",
+            "0x401160",
+            "0x401162",
+            "0x401165",
+            "0x401169",
+            "0x40116d",
+            "0x40115a",
+            "0x40115d",
+            "0x401160",
+            "0x401162",
+            "0x401165",
+            "0x401169",
+            "0x40116d",
+            "0x40115a",
+            "0x40115d",
+            "0x401160",
+            "0x401162",
+            "0x401165",
+            "0x401169",
+            "0x40116d",
+            "0x40115a",
+            "0x40115d",
+            "0x401160",
+            "0x401162",
+            "0x401165",
+            "0x401169",
+            "0x40116d",
+            "0x40116f",
+            "0x401172",
+            "0x401173"
+          ],
+          "trace_sha256": "aaacd0449368a355b2e71b69bf487bbfb8469baebb87c200751d7e336e3b935f",
+          "trace_truncated": false
+        }
+      },
+      {
+        "id": 40,
+        "payload": {
+          "claim": {
+            "abi": "sysv_amd64_int32_1arg",
+            "arguments": [
+              3
+            ],
+            "evidence_refs": [
+              1
+            ],
+            "expected_return": 0,
+            "kind": "function_return",
+            "procedure": "checksum"
+          },
+          "claim_index": 0,
+          "confidence": "bounded-static",
+          "decoder": {
+            "decoder_path": "/home/poyrazhkc/.local/bin/objdump",
+            "decoder_sha256": "204cde35b326790687e09e2d5dc6cb1f304455fce9277f98fd912cb2108f84a0",
+            "method": "elf-objdump-bounded-x86/1"
+          },
+          "disassembly": "\n/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-task-contract-20261118/live-gemma-configured/known.elf:     file format elf64-x86-64\n\n\nDisassembly of section .text:\n\n000000000040113f <checksum>:\n  40113f:\tf3 0f 1e fa          \tendbr64\n  401143:\t55                   \tpush   rbp\n  401144:\t48 89 e5             \tmov    rbp,rsp\n  401147:\t89 7d ec             \tmov    DWORD PTR [rbp-0x14],edi\n  40114a:\tc7 45 f8 00 00 00 00 \tmov    DWORD PTR [rbp-0x8],0x0\n  401151:\tc7 45 fc 00 00 00 00 \tmov    DWORD PTR [rbp-0x4],0x0\n  401158:\teb 0f                \tjmp    401169 <checksum+0x2a>\n  40115a:\t8b 55 ec             \tmov    edx,DWORD PTR [rbp-0x14]\n  40115d:\t8b 45 fc             \tmov    eax,DWORD PTR [rbp-0x4]\n  401160:\t01 d0                \tadd    eax,edx\n  401162:\t01 45 f8             \tadd    DWORD PTR [rbp-0x8],eax\n  401165:\t83 45 fc 01          \tadd    DWORD PTR [rbp-0x4],0x1\n  401169:\t83 7d fc 03          \tcmp    DWORD PTR [rbp-0x4],0x3\n  40116d:\t7e eb                \tjle    40115a <checksum+0x1b>\n  40116f:\t8b 45 f8             \tmov    eax,DWORD PTR [rbp-0x8]\n  401172:\t5d                   \tpop    rbp\n  401173:\tc3                   \tret\n",
+          "disassembly_sha256": "7759edbc5a4d7373312fd88a4671ab6c5a9c0b4ad8e7085e9172398f848ffb4e",
+          "function": {
+            "bytes": "f30f1efa554889e5897decc745f800000000c745fc00000000eb0f8b55ec8b45fc01d00145f88345fc01837dfc037eeb8b45f85dc3",
+            "code_sha256": "d767fcf5b9c8f80fdf64dbd694812405614335ba376aed90c490e68a4e4a8869",
+            "entry_address": "0x40113f",
+            "file_offset": 4415,
+            "symbol": "checksum"
+          },
+          "limitations": [
+            "One declared SysV AMD64 int32 argument/result and one input only.",
+            "Independent static instruction evaluation, not observed target execution or whole-function equivalence.",
+            "No calls, syscalls, external/global memory, unknown registers, floating point or unbounded loops.",
+            "Unstructured rationale/hypotheses remain unverified; a model sufficient assessment is not a verdict."
+          ],
+          "method": "elf-objdump-bounded-x86/1",
+          "observed_return": 18,
+          "reason": "Independent machine-code result compared with typed claim",
+          "schema": "rea.claim-verdict/1",
+          "scope": "declared-ABI, single-input, bounded independent static evaluation",
+          "source_decision": 28,
+          "source_role": "analyst",
+          "status": "refuted",
+          "steps": 40,
+          "target_sha256": "681540b144ed58855313cc40a328fd96e7611861f1f7abb53ef09f905bc4f76a",
+          "trace_addresses": [
+            "0x40113f",
+            "0x401143",
+            "0x401144",
+            "0x401147",
+            "0x40114a",
+            "0x401151",
+            "0x401158",
+            "0x401169",
+            "0x40116d",
+            "0x40115a",
+            "0x40115d",
+            "0x401160",
+            "0x401162",
+            "0x401165",
+            "0x401169",
+            "0x40116d",
+            "0x40115a",
+            "0x40115d",
+            "0x401160",
+            "0x401162",
+            "0x401165",
+            "0x401169",
+            "0x40116d",
+            "0x40115a",
+            "0x40115d",
+            "0x401160",
+            "0x401162",
+            "0x401165",
+            "0x401169",
+            "0x40116d",
+            "0x40115a",
+            "0x40115d",
+            "0x401160",
+            "0x401162",
+            "0x401165",
+            "0x401169",
+            "0x40116d",
+            "0x40116f",
+            "0x401172",
+            "0x401173"
+          ],
+          "trace_sha256": "aaacd0449368a355b2e71b69bf487bbfb8469baebb87c200751d7e336e3b935f",
+          "trace_truncated": false
+        }
+      },
+      {
+        "id": 64,
+        "payload": {
+          "claim": {
+            "abi": "sysv_amd64_int32_1arg",
+            "arguments": [
+              3
+            ],
+            "evidence_refs": [
+              38,
+              40
+            ],
+            "expected_return": 18,
+            "kind": "function_return",
+            "procedure": "checksum"
+          },
+          "claim_index": 0,
+          "confidence": "bounded-static",
+          "decoder": {
+            "decoder_path": "/home/poyrazhkc/.local/bin/objdump",
+            "decoder_sha256": "204cde35b326790687e09e2d5dc6cb1f304455fce9277f98fd912cb2108f84a0",
+            "method": "elf-objdump-bounded-x86/1"
+          },
+          "disassembly": "\n/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-task-contract-20261118/live-gemma-configured/known.elf:     file format elf64-x86-64\n\n\nDisassembly of section .text:\n\n000000000040113f <checksum>:\n  40113f:\tf3 0f 1e fa          \tendbr64\n  401143:\t55                   \tpush   rbp\n  401144:\t48 89 e5             \tmov    rbp,rsp\n  401147:\t89 7d ec             \tmov    DWORD PTR [rbp-0x14],edi\n  40114a:\tc7 45 f8 00 00 00 00 \tmov    DWORD PTR [rbp-0x8],0x0\n  401151:\tc7 45 fc 00 00 00 00 \tmov    DWORD PTR [rbp-0x4],0x0\n  401158:\teb 0f                \tjmp    401169 <checksum+0x2a>\n  40115a:\t8b 55 ec             \tmov    edx,DWORD PTR [rbp-0x14]\n  40115d:\t8b 45 fc             \tmov    eax,DWORD PTR [rbp-0x4]\n  401160:\t01 d0                \tadd    eax,edx\n  401162:\t01 45 f8             \tadd    DWORD PTR [rbp-0x8],eax\n  401165:\t83 45 fc 01          \tadd    DWORD PTR [rbp-0x4],0x1\n  401169:\t83 7d fc 03          \tcmp    DWORD PTR [rbp-0x4],0x3\n  40116d:\t7e eb                \tjle    40115a <checksum+0x1b>\n  40116f:\t8b 45 f8             \tmov    eax,DWORD PTR [rbp-0x8]\n  401172:\t5d                   \tpop    rbp\n  401173:\tc3                   \tret\n",
+          "disassembly_sha256": "7759edbc5a4d7373312fd88a4671ab6c5a9c0b4ad8e7085e9172398f848ffb4e",
+          "function": {
+            "bytes": "f30f1efa554889e5897decc745f800000000c745fc00000000eb0f8b55ec8b45fc01d00145f88345fc01837dfc037eeb8b45f85dc3",
+            "code_sha256": "d767fcf5b9c8f80fdf64dbd694812405614335ba376aed90c490e68a4e4a8869",
+            "entry_address": "0x40113f",
+            "file_offset": 4415,
+            "symbol": "checksum"
+          },
+          "limitations": [
+            "One declared SysV AMD64 int32 argument/result and one input only.",
+            "Independent static instruction evaluation, not observed target execution or whole-function equivalence.",
+            "No calls, syscalls, external/global memory, unknown registers, floating point or unbounded loops.",
+            "Unstructured rationale/hypotheses remain unverified; a model sufficient assessment is not a verdict."
+          ],
+          "method": "elf-objdump-bounded-x86/1",
+          "observed_return": 18,
+          "reason": "Independent machine-code result compared with typed claim",
+          "schema": "rea.claim-verdict/1",
+          "scope": "declared-ABI, single-input, bounded independent static evaluation",
+          "source_decision": 49,
+          "source_role": "critic",
+          "status": "verified",
+          "steps": 40,
+          "target_sha256": "681540b144ed58855313cc40a328fd96e7611861f1f7abb53ef09f905bc4f76a",
+          "trace_addresses": [
+            "0x40113f",
+            "0x401143",
+            "0x401144",
+            "0x401147",
+            "0x40114a",
+            "0x401151",
+            "0x401158",
+            "0x401169",
+            "0x40116d",
+            "0x40115a",
+            "0x40115d",
+            "0x401160",
+            "0x401162",
+            "0x401165",
+            "0x401169",
+            "0x40116d",
+            "0x40115a",
+            "0x40115d",
+            "0x401160",
+            "0x401162",
+            "0x401165",
+            "0x401169",
+            "0x40116d",
+            "0x40115a",
+            "0x40115d",
+            "0x401160",
+            "0x401162",
+            "0x401165",
+            "0x401169",
+            "0x40116d",
+            "0x40115a",
+            "0x40115d",
+            "0x401160",
+            "0x401162",
+            "0x401165",
+            "0x401169",
+            "0x40116d",
+            "0x40116f",
+            "0x401172",
+            "0x401173"
+          ],
+          "trace_sha256": "aaacd0449368a355b2e71b69bf487bbfb8469baebb87c200751d7e336e3b935f",
+          "trace_truncated": false
+        }
+      },
+      {
+        "id": 66,
+        "payload": {
+          "claim": {
+            "abi": "sysv_amd64_int32_1arg",
+            "arguments": [
+              3
+            ],
+            "evidence_refs": [
+              38,
+              40
+            ],
+            "expected_return": 18,
+            "kind": "function_return",
+            "procedure": "checksum"
+          },
+          "claim_index": 0,
+          "confidence": "bounded-static",
+          "decoder": {
+            "decoder_path": "/home/poyrazhkc/.local/bin/objdump",
+            "decoder_sha256": "204cde35b326790687e09e2d5dc6cb1f304455fce9277f98fd912cb2108f84a0",
+            "method": "elf-objdump-bounded-x86/1"
+          },
+          "disassembly": "\n/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-task-contract-20261118/live-gemma-configured/known.elf:     file format elf64-x86-64\n\n\nDisassembly of section .text:\n\n000000000040113f <checksum>:\n  40113f:\tf3 0f 1e fa          \tendbr64\n  401143:\t55                   \tpush   rbp\n  401144:\t48 89 e5             \tmov    rbp,rsp\n  401147:\t89 7d ec             \tmov    DWORD PTR [rbp-0x14],edi\n  40114a:\tc7 45 f8 00 00 00 00 \tmov    DWORD PTR [rbp-0x8],0x0\n  401151:\tc7 45 fc 00 00 00 00 \tmov    DWORD PTR [rbp-0x4],0x0\n  401158:\teb 0f                \tjmp    401169 <checksum+0x2a>\n  40115a:\t8b 55 ec             \tmov    edx,DWORD PTR [rbp-0x14]\n  40115d:\t8b 45 fc             \tmov    eax,DWORD PTR [rbp-0x4]\n  401160:\t01 d0                \tadd    eax,edx\n  401162:\t01 45 f8             \tadd    DWORD PTR [rbp-0x8],eax\n  401165:\t83 45 fc 01          \tadd    DWORD PTR [rbp-0x4],0x1\n  401169:\t83 7d fc 03          \tcmp    DWORD PTR [rbp-0x4],0x3\n  40116d:\t7e eb                \tjle    40115a <checksum+0x1b>\n  40116f:\t8b 45 f8             \tmov    eax,DWORD PTR [rbp-0x8]\n  401172:\t5d                   \tpop    rbp\n  401173:\tc3                   \tret\n",
+          "disassembly_sha256": "7759edbc5a4d7373312fd88a4671ab6c5a9c0b4ad8e7085e9172398f848ffb4e",
+          "function": {
+            "bytes": "f30f1efa554889e5897decc745f800000000c745fc00000000eb0f8b55ec8b45fc01d00145f88345fc01837dfc037eeb8b45f85dc3",
+            "code_sha256": "d767fcf5b9c8f80fdf64dbd694812405614335ba376aed90c490e68a4e4a8869",
+            "entry_address": "0x40113f",
+            "file_offset": 4415,
+            "symbol": "checksum"
+          },
+          "limitations": [
+            "One declared SysV AMD64 int32 argument/result and one input only.",
+            "Independent static instruction evaluation, not observed target execution or whole-function equivalence.",
+            "No calls, syscalls, external/global memory, unknown registers, floating point or unbounded loops.",
+            "Unstructured rationale/hypotheses remain unverified; a model sufficient assessment is not a verdict."
+          ],
+          "method": "elf-objdump-bounded-x86/1",
+          "observed_return": 18,
+          "reason": "Independent machine-code result compared with typed claim",
+          "schema": "rea.claim-verdict/1",
+          "scope": "declared-ABI, single-input, bounded independent static evaluation",
+          "source_decision": 57,
+          "source_role": "analyst-review",
+          "status": "verified",
+          "steps": 40,
+          "target_sha256": "681540b144ed58855313cc40a328fd96e7611861f1f7abb53ef09f905bc4f76a",
+          "trace_addresses": [
+            "0x40113f",
+            "0x401143",
+            "0x401144",
+            "0x401147",
+            "0x40114a",
+            "0x401151",
+            "0x401158",
+            "0x401169",
+            "0x40116d",
+            "0x40115a",
+            "0x40115d",
+            "0x401160",
+            "0x401162",
+            "0x401165",
+            "0x401169",
+            "0x40116d",
+            "0x40115a",
+            "0x40115d",
+            "0x401160",
+            "0x401162",
+            "0x401165",
+            "0x401169",
+            "0x40116d",
+            "0x40115a",
+            "0x40115d",
+            "0x401160",
+            "0x401162",
+            "0x401165",
+            "0x401169",
+            "0x40116d",
+            "0x40115a",
+            "0x40115d",
+            "0x401160",
+            "0x401162",
+            "0x401165",
+            "0x401169",
+            "0x40116d",
+            "0x40116f",
+            "0x401172",
+            "0x401173"
+          ],
+          "trace_sha256": "aaacd0449368a355b2e71b69bf487bbfb8469baebb87c200751d7e336e3b935f",
+          "trace_truncated": false
+        }
+      },
+      {
+        "id": 75,
+        "payload": {
+          "claim": {
+            "abi": "sysv_amd64_int32_1arg",
+            "arguments": [
+              3
+            ],
+            "evidence_refs": [
+              49,
+              57
+            ],
+            "expected_return": 18,
+            "kind": "function_return",
+            "procedure": "checksum"
+          },
+          "claim_index": 0,
+          "confidence": "bounded-static",
+          "decoder": {
+            "decoder_path": "/home/poyrazhkc/.local/bin/objdump",
+            "decoder_sha256": "204cde35b326790687e09e2d5dc6cb1f304455fce9277f98fd912cb2108f84a0",
+            "method": "elf-objdump-bounded-x86/1"
+          },
+          "disassembly": "\n/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-task-contract-20261118/live-gemma-configured/known.elf:     file format elf64-x86-64\n\n\nDisassembly of section .text:\n\n000000000040113f <checksum>:\n  40113f:\tf3 0f 1e fa          \tendbr64\n  401143:\t55                   \tpush   rbp\n  401144:\t48 89 e5             \tmov    rbp,rsp\n  401147:\t89 7d ec             \tmov    DWORD PTR [rbp-0x14],edi\n  40114a:\tc7 45 f8 00 00 00 00 \tmov    DWORD PTR [rbp-0x8],0x0\n  401151:\tc7 45 fc 00 00 00 00 \tmov    DWORD PTR [rbp-0x4],0x0\n  401158:\teb 0f                \tjmp    401169 <checksum+0x2a>\n  40115a:\t8b 55 ec             \tmov    edx,DWORD PTR [rbp-0x14]\n  40115d:\t8b 45 fc             \tmov    eax,DWORD PTR [rbp-0x4]\n  401160:\t01 d0                \tadd    eax,edx\n  401162:\t01 45 f8             \tadd    DWORD PTR [rbp-0x8],eax\n  401165:\t83 45 fc 01          \tadd    DWORD PTR [rbp-0x4],0x1\n  401169:\t83 7d fc 03          \tcmp    DWORD PTR [rbp-0x4],0x3\n  40116d:\t7e eb                \tjle    40115a <checksum+0x1b>\n  40116f:\t8b 45 f8             \tmov    eax,DWORD PTR [rbp-0x8]\n  401172:\t5d                   \tpop    rbp\n  401173:\tc3                   \tret\n",
+          "disassembly_sha256": "7759edbc5a4d7373312fd88a4671ab6c5a9c0b4ad8e7085e9172398f848ffb4e",
+          "function": {
+            "bytes": "f30f1efa554889e5897decc745f800000000c745fc00000000eb0f8b55ec8b45fc01d00145f88345fc01837dfc037eeb8b45f85dc3",
+            "code_sha256": "d767fcf5b9c8f80fdf64dbd694812405614335ba376aed90c490e68a4e4a8869",
+            "entry_address": "0x40113f",
+            "file_offset": 4415,
+            "symbol": "checksum"
+          },
+          "limitations": [
+            "One declared SysV AMD64 int32 argument/result and one input only.",
+            "Independent static instruction evaluation, not observed target execution or whole-function equivalence.",
+            "No calls, syscalls, external/global memory, unknown registers, floating point or unbounded loops.",
+            "Unstructured rationale/hypotheses remain unverified; a model sufficient assessment is not a verdict."
+          ],
+          "method": "elf-objdump-bounded-x86/1",
+          "observed_return": 18,
+          "reason": "Independent machine-code result compared with typed claim",
+          "schema": "rea.claim-verdict/1",
+          "scope": "declared-ABI, single-input, bounded independent static evaluation",
+          "source_decision": 73,
+          "source_role": "critic",
+          "status": "verified",
+          "steps": 40,
+          "target_sha256": "681540b144ed58855313cc40a328fd96e7611861f1f7abb53ef09f905bc4f76a",
+          "trace_addresses": [
+            "0x40113f",
+            "0x401143",
+            "0x401144",
+            "0x401147",
+            "0x40114a",
+            "0x401151",
+            "0x401158",
+            "0x401169",
+            "0x40116d",
+            "0x40115a",
+            "0x40115d",
+            "0x401160",
+            "0x401162",
+            "0x401165",
+            "0x401169",
+            "0x40116d",
+            "0x40115a",
+            "0x40115d",
+            "0x401160",
+            "0x401162",
+            "0x401165",
+            "0x401169",
+            "0x40116d",
+            "0x40115a",
+            "0x40115d",
+            "0x401160",
+            "0x401162",
+            "0x401165",
+            "0x401169",
+            "0x40116d",
+            "0x40115a",
+            "0x40115d",
+            "0x401160",
+            "0x401162",
+            "0x401165",
+            "0x401169",
+            "0x40116d",
+            "0x40116f",
+            "0x401172",
+            "0x401173"
+          ],
+          "trace_sha256": "aaacd0449368a355b2e71b69bf487bbfb8469baebb87c200751d7e336e3b935f",
+          "trace_truncated": false
+        }
+      },
+      {
+        "id": 93,
+        "payload": {
+          "claim": {
+            "abi": "sysv_amd64_int32_1arg",
+            "arguments": [
+              3
+            ],
+            "evidence_refs": [
+              73
+            ],
+            "expected_return": 18,
+            "kind": "function_return",
+            "procedure": "checksum"
+          },
+          "claim_index": 0,
+          "confidence": "bounded-static",
+          "decoder": {
+            "decoder_path": "/home/poyrazhkc/.local/bin/objdump",
+            "decoder_sha256": "204cde35b326790687e09e2d5dc6cb1f304455fce9277f98fd912cb2108f84a0",
+            "method": "elf-objdump-bounded-x86/1"
+          },
+          "disassembly": "\n/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-task-contract-20261118/live-gemma-configured/known.elf:     file format elf64-x86-64\n\n\nDisassembly of section .text:\n\n000000000040113f <checksum>:\n  40113f:\tf3 0f 1e fa          \tendbr64\n  401143:\t55                   \tpush   rbp\n  401144:\t48 89 e5             \tmov    rbp,rsp\n  401147:\t89 7d ec             \tmov    DWORD PTR [rbp-0x14],edi\n  40114a:\tc7 45 f8 00 00 00 00 \tmov    DWORD PTR [rbp-0x8],0x0\n  401151:\tc7 45 fc 00 00 00 00 \tmov    DWORD PTR [rbp-0x4],0x0\n  401158:\teb 0f                \tjmp    401169 <checksum+0x2a>\n  40115a:\t8b 55 ec             \tmov    edx,DWORD PTR [rbp-0x14]\n  40115d:\t8b 45 fc             \tmov    eax,DWORD PTR [rbp-0x4]\n  401160:\t01 d0                \tadd    eax,edx\n  401162:\t01 45 f8             \tadd    DWORD PTR [rbp-0x8],eax\n  401165:\t83 45 fc 01          \tadd    DWORD PTR [rbp-0x4],0x1\n  401169:\t83 7d fc 03          \tcmp    DWORD PTR [rbp-0x4],0x3\n  40116d:\t7e eb                \tjle    40115a <checksum+0x1b>\n  40116f:\t8b 45 f8             \tmov    eax,DWORD PTR [rbp-0x8]\n  401172:\t5d                   \tpop    rbp\n  401173:\tc3                   \tret\n",
+          "disassembly_sha256": "7759edbc5a4d7373312fd88a4671ab6c5a9c0b4ad8e7085e9172398f848ffb4e",
+          "function": {
+            "bytes": "f30f1efa554889e5897decc745f800000000c745fc00000000eb0f8b55ec8b45fc01d00145f88345fc01837dfc037eeb8b45f85dc3",
+            "code_sha256": "d767fcf5b9c8f80fdf64dbd694812405614335ba376aed90c490e68a4e4a8869",
+            "entry_address": "0x40113f",
+            "file_offset": 4415,
+            "symbol": "checksum"
+          },
+          "limitations": [
+            "One declared SysV AMD64 int32 argument/result and one input only.",
+            "Independent static instruction evaluation, not observed target execution or whole-function equivalence.",
+            "No calls, syscalls, external/global memory, unknown registers, floating point or unbounded loops.",
+            "Unstructured rationale/hypotheses remain unverified; a model sufficient assessment is not a verdict."
+          ],
+          "method": "elf-objdump-bounded-x86/1",
+          "observed_return": 18,
+          "reason": "Independent machine-code result compared with typed claim",
+          "schema": "rea.claim-verdict/1",
+          "scope": "declared-ABI, single-input, bounded independent static evaluation",
+          "source_decision": 79,
+          "source_role": "planner",
+          "status": "verified",
+          "steps": 40,
+          "target_sha256": "681540b144ed58855313cc40a328fd96e7611861f1f7abb53ef09f905bc4f76a",
+          "trace_addresses": [
+            "0x40113f",
+            "0x401143",
+            "0x401144",
+            "0x401147",
+            "0x40114a",
+            "0x401151",
+            "0x401158",
+            "0x401169",
+            "0x40116d",
+            "0x40115a",
+            "0x40115d",
+            "0x401160",
+            "0x401162",
+            "0x401165",
+            "0x401169",
+            "0x40116d",
+            "0x40115a",
+            "0x40115d",
+            "0x401160",
+            "0x401162",
+            "0x401165",
+            "0x401169",
+            "0x40116d",
+            "0x40115a",
+            "0x40115d",
+            "0x401160",
+            "0x401162",
+            "0x401165",
+            "0x401169",
+            "0x40116d",
+            "0x40115a",
+            "0x40115d",
+            "0x401160",
+            "0x401162",
+            "0x401165",
+            "0x401169",
+            "0x40116d",
+            "0x40116f",
+            "0x401172",
+            "0x401173"
+          ],
+          "trace_sha256": "aaacd0449368a355b2e71b69bf487bbfb8469baebb87c200751d7e336e3b935f",
+          "trace_truncated": false
+        }
+      },
+      {
+        "id": 95,
+        "payload": {
+          "claim": {
+            "abi": "sysv_amd64_int32_1arg",
+            "arguments": [
+              3
+            ],
+            "evidence_refs": [
+              73
+            ],
+            "expected_return": 18,
+            "kind": "function_return",
+            "procedure": "checksum"
+          },
+          "claim_index": 0,
+          "confidence": "bounded-static",
+          "decoder": {
+            "decoder_path": "/home/poyrazhkc/.local/bin/objdump",
+            "decoder_sha256": "204cde35b326790687e09e2d5dc6cb1f304455fce9277f98fd912cb2108f84a0",
+            "method": "elf-objdump-bounded-x86/1"
+          },
+          "disassembly": "\n/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-task-contract-20261118/live-gemma-configured/known.elf:     file format elf64-x86-64\n\n\nDisassembly of section .text:\n\n000000000040113f <checksum>:\n  40113f:\tf3 0f 1e fa          \tendbr64\n  401143:\t55                   \tpush   rbp\n  401144:\t48 89 e5             \tmov    rbp,rsp\n  401147:\t89 7d ec             \tmov    DWORD PTR [rbp-0x14],edi\n  40114a:\tc7 45 f8 00 00 00 00 \tmov    DWORD PTR [rbp-0x8],0x0\n  401151:\tc7 45 fc 00 00 00 00 \tmov    DWORD PTR [rbp-0x4],0x0\n  401158:\teb 0f                \tjmp    401169 <checksum+0x2a>\n  40115a:\t8b 55 ec             \tmov    edx,DWORD PTR [rbp-0x14]\n  40115d:\t8b 45 fc             \tmov    eax,DWORD PTR [rbp-0x4]\n  401160:\t01 d0                \tadd    eax,edx\n  401162:\t01 45 f8             \tadd    DWORD PTR [rbp-0x8],eax\n  401165:\t83 45 fc 01          \tadd    DWORD PTR [rbp-0x4],0x1\n  401169:\t83 7d fc 03          \tcmp    DWORD PTR [rbp-0x4],0x3\n  40116d:\t7e eb                \tjle    40115a <checksum+0x1b>\n  40116f:\t8b 45 f8             \tmov    eax,DWORD PTR [rbp-0x8]\n  401172:\t5d                   \tpop    rbp\n  401173:\tc3                   \tret\n",
+          "disassembly_sha256": "7759edbc5a4d7373312fd88a4671ab6c5a9c0b4ad8e7085e9172398f848ffb4e",
+          "function": {
+            "bytes": "f30f1efa554889e5897decc745f800000000c745fc00000000eb0f8b55ec8b45fc01d00145f88345fc01837dfc037eeb8b45f85dc3",
+            "code_sha256": "d767fcf5b9c8f80fdf64dbd694812405614335ba376aed90c490e68a4e4a8869",
+            "entry_address": "0x40113f",
+            "file_offset": 4415,
+            "symbol": "checksum"
+          },
+          "limitations": [
+            "One declared SysV AMD64 int32 argument/result and one input only.",
+            "Independent static instruction evaluation, not observed target execution or whole-function equivalence.",
+            "No calls, syscalls, external/global memory, unknown registers, floating point or unbounded loops.",
+            "Unstructured rationale/hypotheses remain unverified; a model sufficient assessment is not a verdict."
+          ],
+          "method": "elf-objdump-bounded-x86/1",
+          "observed_return": 18,
+          "reason": "Independent machine-code result compared with typed claim",
+          "schema": "rea.claim-verdict/1",
+          "scope": "declared-ABI, single-input, bounded independent static evaluation",
+          "source_decision": 82,
+          "source_role": "analyst",
+          "status": "verified",
+          "steps": 40,
+          "target_sha256": "681540b144ed58855313cc40a328fd96e7611861f1f7abb53ef09f905bc4f76a",
+          "trace_addresses": [
+            "0x40113f",
+            "0x401143",
+            "0x401144",
+            "0x401147",
+            "0x40114a",
+            "0x401151",
+            "0x401158",
+            "0x401169",
+            "0x40116d",
+            "0x40115a",
+            "0x40115d",
+            "0x401160",
+            "0x401162",
+            "0x401165",
+            "0x401169",
+            "0x40116d",
+            "0x40115a",
+            "0x40115d",
+            "0x401160",
+            "0x401162",
+            "0x401165",
+            "0x401169",
+            "0x40116d",
+            "0x40115a",
+            "0x40115d",
+            "0x401160",
+            "0x401162",
+            "0x401165",
+            "0x401169",
+            "0x40116d",
+            "0x40115a",
+            "0x40115d",
+            "0x401160",
+            "0x401162",
+            "0x401165",
+            "0x401169",
+            "0x40116d",
+            "0x40116f",
+            "0x401172",
+            "0x401173"
+          ],
+          "trace_sha256": "aaacd0449368a355b2e71b69bf487bbfb8469baebb87c200751d7e336e3b935f",
+          "trace_truncated": false
+        }
+      },
+      {
+        "id": 115,
+        "payload": {
+          "claim": {
+            "abi": "sysv_amd64_int32_1arg",
+            "arguments": [
+              3
+            ],
+            "evidence_refs": [
+              73,
+              88,
+              95
+            ],
+            "expected_return": 18,
+            "kind": "function_return",
+            "procedure": "checksum"
+          },
+          "claim_index": 0,
+          "confidence": "bounded-static",
+          "decoder": {
+            "decoder_path": "/home/poyrazhkc/.local/bin/objdump",
+            "decoder_sha256": "204cde35b326790687e09e2d5dc6cb1f304455fce9277f98fd912cb2108f84a0",
+            "method": "elf-objdump-bounded-x86/1"
+          },
+          "disassembly": "\n/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-task-contract-20261118/live-gemma-configured/known.elf:     file format elf64-x86-64\n\n\nDisassembly of section .text:\n\n000000000040113f <checksum>:\n  40113f:\tf3 0f 1e fa          \tendbr64\n  401143:\t55                   \tpush   rbp\n  401144:\t48 89 e5             \tmov    rbp,rsp\n  401147:\t89 7d ec             \tmov    DWORD PTR [rbp-0x14],edi\n  40114a:\tc7 45 f8 00 00 00 00 \tmov    DWORD PTR [rbp-0x8],0x0\n  401151:\tc7 45 fc 00 00 00 00 \tmov    DWORD PTR [rbp-0x4],0x0\n  401158:\teb 0f                \tjmp    401169 <checksum+0x2a>\n  40115a:\t8b 55 ec             \tmov    edx,DWORD PTR [rbp-0x14]\n  40115d:\t8b 45 fc             \tmov    eax,DWORD PTR [rbp-0x4]\n  401160:\t01 d0                \tadd    eax,edx\n  401162:\t01 45 f8             \tadd    DWORD PTR [rbp-0x8],eax\n  401165:\t83 45 fc 01          \tadd    DWORD PTR [rbp-0x4],0x1\n  401169:\t83 7d fc 03          \tcmp    DWORD PTR [rbp-0x4],0x3\n  40116d:\t7e eb                \tjle    40115a <checksum+0x1b>\n  40116f:\t8b 45 f8             \tmov    eax,DWORD PTR [rbp-0x8]\n  401172:\t5d                   \tpop    rbp\n  401173:\tc3                   \tret\n",
+          "disassembly_sha256": "7759edbc5a4d7373312fd88a4671ab6c5a9c0b4ad8e7085e9172398f848ffb4e",
+          "function": {
+            "bytes": "f30f1efa554889e5897decc745f800000000c745fc00000000eb0f8b55ec8b45fc01d00145f88345fc01837dfc037eeb8b45f85dc3",
+            "code_sha256": "d767fcf5b9c8f80fdf64dbd694812405614335ba376aed90c490e68a4e4a8869",
+            "entry_address": "0x40113f",
+            "file_offset": 4415,
+            "symbol": "checksum"
+          },
+          "limitations": [
+            "One declared SysV AMD64 int32 argument/result and one input only.",
+            "Independent static instruction evaluation, not observed target execution or whole-function equivalence.",
+            "No calls, syscalls, external/global memory, unknown registers, floating point or unbounded loops.",
+            "Unstructured rationale/hypotheses remain unverified; a model sufficient assessment is not a verdict."
+          ],
+          "method": "elf-objdump-bounded-x86/1",
+          "observed_return": 18,
+          "reason": "Independent machine-code result compared with typed claim",
+          "schema": "rea.claim-verdict/1",
+          "scope": "declared-ABI, single-input, bounded independent static evaluation",
+          "source_decision": 104,
+          "source_role": "analyst-review",
+          "status": "verified",
+          "steps": 40,
+          "target_sha256": "681540b144ed58855313cc40a328fd96e7611861f1f7abb53ef09f905bc4f76a",
+          "trace_addresses": [
+            "0x40113f",
+            "0x401143",
+            "0x401144",
+            "0x401147",
+            "0x40114a",
+            "0x401151",
+            "0x401158",
+            "0x401169",
+            "0x40116d",
+            "0x40115a",
+            "0x40115d",
+            "0x401160",
+            "0x401162",
+            "0x401165",
+            "0x401169",
+            "0x40116d",
+            "0x40115a",
+            "0x40115d",
+            "0x401160",
+            "0x401162",
+            "0x401165",
+            "0x401169",
+            "0x40116d",
+            "0x40115a",
+            "0x40115d",
+            "0x401160",
+            "0x401162",
+            "0x401165",
+            "0x401169",
+            "0x40116d",
+            "0x40115a",
+            "0x40115d",
+            "0x401160",
+            "0x401162",
+            "0x401165",
+            "0x401169",
+            "0x40116d",
+            "0x40116f",
+            "0x401172",
+            "0x401173"
+          ],
+          "trace_sha256": "aaacd0449368a355b2e71b69bf487bbfb8469baebb87c200751d7e336e3b935f",
+          "trace_truncated": false
+        }
+      },
+      {
+        "id": 117,
+        "payload": {
+          "claim": {
+            "abi": "sysv_amd64_int32_1arg",
+            "arguments": [
+              3
+            ],
+            "evidence_refs": [
+              73,
+              88,
+              93,
+              95
+            ],
+            "expected_return": 18,
+            "kind": "function_return",
+            "procedure": "checksum"
+          },
+          "claim_index": 0,
+          "confidence": "bounded-static",
+          "decoder": {
+            "decoder_path": "/home/poyrazhkc/.local/bin/objdump",
+            "decoder_sha256": "204cde35b326790687e09e2d5dc6cb1f304455fce9277f98fd912cb2108f84a0",
+            "method": "elf-objdump-bounded-x86/1"
+          },
+          "disassembly": "\n/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-task-contract-20261118/live-gemma-configured/known.elf:     file format elf64-x86-64\n\n\nDisassembly of section .text:\n\n000000000040113f <checksum>:\n  40113f:\tf3 0f 1e fa          \tendbr64\n  401143:\t55                   \tpush   rbp\n  401144:\t48 89 e5             \tmov    rbp,rsp\n  401147:\t89 7d ec             \tmov    DWORD PTR [rbp-0x14],edi\n  40114a:\tc7 45 f8 00 00 00 00 \tmov    DWORD PTR [rbp-0x8],0x0\n  401151:\tc7 45 fc 00 00 00 00 \tmov    DWORD PTR [rbp-0x4],0x0\n  401158:\teb 0f                \tjmp    401169 <checksum+0x2a>\n  40115a:\t8b 55 ec             \tmov    edx,DWORD PTR [rbp-0x14]\n  40115d:\t8b 45 fc             \tmov    eax,DWORD PTR [rbp-0x4]\n  401160:\t01 d0                \tadd    eax,edx\n  401162:\t01 45 f8             \tadd    DWORD PTR [rbp-0x8],eax\n  401165:\t83 45 fc 01          \tadd    DWORD PTR [rbp-0x4],0x1\n  401169:\t83 7d fc 03          \tcmp    DWORD PTR [rbp-0x4],0x3\n  40116d:\t7e eb                \tjle    40115a <checksum+0x1b>\n  40116f:\t8b 45 f8             \tmov    eax,DWORD PTR [rbp-0x8]\n  401172:\t5d                   \tpop    rbp\n  401173:\tc3                   \tret\n",
+          "disassembly_sha256": "7759edbc5a4d7373312fd88a4671ab6c5a9c0b4ad8e7085e9172398f848ffb4e",
+          "function": {
+            "bytes": "f30f1efa554889e5897decc745f800000000c745fc00000000eb0f8b55ec8b45fc01d00145f88345fc01837dfc037eeb8b45f85dc3",
+            "code_sha256": "d767fcf5b9c8f80fdf64dbd694812405614335ba376aed90c490e68a4e4a8869",
+            "entry_address": "0x40113f",
+            "file_offset": 4415,
+            "symbol": "checksum"
+          },
+          "limitations": [
+            "One declared SysV AMD64 int32 argument/result and one input only.",
+            "Independent static instruction evaluation, not observed target execution or whole-function equivalence.",
+            "No calls, syscalls, external/global memory, unknown registers, floating point or unbounded loops.",
+            "Unstructured rationale/hypotheses remain unverified; a model sufficient assessment is not a verdict."
+          ],
+          "method": "elf-objdump-bounded-x86/1",
+          "observed_return": 18,
+          "reason": "Independent machine-code result compared with typed claim",
+          "schema": "rea.claim-verdict/1",
+          "scope": "declared-ABI, single-input, bounded independent static evaluation",
+          "source_decision": 109,
+          "source_role": "critic",
+          "status": "verified",
+          "steps": 40,
+          "target_sha256": "681540b144ed58855313cc40a328fd96e7611861f1f7abb53ef09f905bc4f76a",
+          "trace_addresses": [
+            "0x40113f",
+            "0x401143",
+            "0x401144",
+            "0x401147",
+            "0x40114a",
+            "0x401151",
+            "0x401158",
+            "0x401169",
+            "0x40116d",
+            "0x40115a",
+            "0x40115d",
+            "0x401160",
+            "0x401162",
+            "0x401165",
+            "0x401169",
+            "0x40116d",
+            "0x40115a",
+            "0x40115d",
+            "0x401160",
+            "0x401162",
+            "0x401165",
+            "0x401169",
+            "0x40116d",
+            "0x40115a",
+            "0x40115d",
+            "0x401160",
+            "0x401162",
+            "0x401165",
+            "0x401169",
+            "0x40116d",
+            "0x40115a",
+            "0x40115d",
+            "0x401160",
+            "0x401162",
+            "0x401165",
+            "0x401169",
+            "0x40116d",
+            "0x40116f",
+            "0x401172",
+            "0x401173"
+          ],
+          "trace_sha256": "aaacd0449368a355b2e71b69bf487bbfb8469baebb87c200751d7e336e3b935f",
+          "trace_truncated": false
+        }
+      }
+    ],
+    "trace_events": [
+      {
+        "id": 33,
+        "kind": "tool_result",
+        "payload": {
+          "action": {
+            "operation": "functions",
+            "procedure": ""
+          },
+          "limitations": [
+            "Static engine output; no functional equivalence proven."
+          ],
+          "result": {
+            "engine": "radare2/rabin2",
+            "limitations": [
+              "Başlık girişleri ve semboller; tam fonksiyon envanteri değildir. Global aa/aaa analizi çalıştırılmadı."
+            ],
+            "observed_result": [
+              {
+                "address": "0x401020",
+                "name": "entry0"
+              },
+              {
+                "address": "0x401060",
+                "name": "deregister_tm_clones"
+              },
+              {
+                "address": "0x401090",
+                "name": "register_tm_clones"
+              },
+              {
+                "address": "0x4010d0",
+                "name": "__do_global_dtors_aux"
+              },
+              {
+                "address": "0x401100",
+                "name": "frame_dummy"
+              },
+              {
+                "address": "0x401174",
+                "name": "unsupported"
+              },
+              {
+                "address": "0x401106",
+                "name": "transform"
+              },
+              {
+                "address": "0x401198",
+                "name": "_fini"
+              },
+              {
+                "address": "0x40113f",
+                "name": "checksum"
+              },
+              {
+                "address": "0x40111f",
+                "name": "classify"
+              },
+              {
+                "address": "0x401050",
+                "name": "_dl_relocate_static_pie"
+              },
+              {
+                "address": "0x401020",
+                "name": "_start"
+              },
+              {
+                "address": "0x401186",
+                "name": "main"
+              },
+              {
+                "address": "0x401000",
+                "name": "_init"
+              },
+              {
+                "address": "0xffffffffffffffff",
+                "name": "imp.__libc_start_main"
+              }
+            ],
+            "operation": "quick_functions",
+            "partial": true
+          },
+          "status": "observed",
+          "task_binding": {
+            "action": {
+              "operation": "functions",
+              "procedure": ""
+            },
+            "actual_engine": "radare2/rabin2",
+            "authorized_alternative": false,
+            "contract_sha256": "40013cd77137ae1944cde37d87b0919e2092a04e99ae69d71c8943371e4e5d31",
+            "operation_identity": {
+              "fence": 1,
+              "idempotency_key": "stage-001/analysis-tool-0",
+              "machine": "local",
+              "run": "b2056a49ee9748569ee167bb8e39e7d1",
+              "task": "stage-001/analysis-tool-0"
+            },
+            "required_engine": "ghidra",
+            "target_sha256": "681540b144ed58855313cc40a328fd96e7611861f1f7abb53ef09f905bc4f76a"
+          }
+        }
+      },
+      {
+        "id": 58,
+        "kind": "model_repair_outcome",
+        "payload": {
+          "decision_id": 57,
+          "role": "analyst-review",
+          "state": "accepted"
+        }
+      },
+      {
+        "id": 84,
+        "kind": "strategy_change",
+        "payload": {
+          "proposed": [
+            {
+              "operation": "ghidra_decompile",
+              "procedure": "checksum"
+            }
+          ],
+          "reason": "The 'checksum' function was identified at 0x40113f. Previous analysis established that it returns 18 when the argument is 3. The goal requires decompilation using the Ghidra engine to confirm the logic.",
+          "round": 2,
+          "scheduled": [
+            {
+              "operation": "ghidra_decompile",
+              "procedure": "checksum"
+            }
+          ],
+          "source": "llm_replanning"
+        }
+      },
+      {
+        "id": 88,
+        "kind": "tool_result",
+        "payload": {
+          "action": {
+            "operation": "ghidra_decompile",
+            "procedure": "checksum"
+          },
+          "limitations": [
+            "Static engine output; no functional equivalence proven."
+          ],
+          "result": {
+            "engine": "ghidra",
+            "pid": 87615,
+            "result": {
+              "analysis_profile": {
+                "digest": "769518a8e9b57f953dd241adbb63672f0f486bb3d66359b9deef7c5e088ca7aa",
+                "parameters": {
+                  "analyzer_preset": "ghidra-default",
+                  "annotation_policy": "atomic-function-entry-metadata-v1",
+                  "architecture": "x86_64",
+                  "available_architectures": [
+                    "x86_64"
+                  ],
+                  "call_relationship_coverage": "function-body-call-coverage-v5",
+                  "compiler_spec_id": "auto-default",
+                  "decompiler_jump_loads": true,
+                  "function_body_evidence": "complete-inclusive-ranges-v1",
+                  "function_boundary_observations": "ghidra-function-boundary-limitations-v4",
+                  "function_dossier_coverage": "observed-facets-and-call-relationships-v1",
+                  "function_references": "complete-body-and-entry-reference-manager-v2",
+                  "import_mode": "ephemeral-source-immutable",
+                  "instruction_flow_evidence": "decoded-return-pcode-v1",
+                  "instruction_references": "exact-address-incoming-without-synthetic-entry-v2",
+                  "jump_table_evidence": "typed-case-default-blocks-v1",
+                  "language_id": "auto-from-header",
+                  "load_image_observations": "source-mappings-entry-context-v2",
+                  "loader": "auto-from-header",
+                  "location_resolution": "explicit-address-exact-entry-symbol-first-v3",
+                  "no_return_repair": "returning-imports-decoded-return-v2",
+                  "procedure_file_offset_resolution": "address-first-unique-target-source-mapping-v2",
+                  "process_launch": "inspected-jvm-launch-support-v1",
+                  "string_inventory_evidence": "defined-data-coverage-v1",
+                  "target_format": "elf",
+                  "target_kind": "executable"
+                },
+                "provider": {
+                  "id": "ghidra",
+                  "name": "Ghidra",
+                  "version": "12.1.4"
+                }
+              },
+              "authority": "shipped-artifact",
+              "confidence": "observed",
+              "environment": null,
+              "evidence_id": "ev_122c52c3a2c77ef59a97b2257c5cb841c01fe2a7d9a7ed01bc4b66a458dc38ba",
+              "evidence_links": [],
+              "limitations": [
+                "The session serves operations only after Ghidra reports default auto-analysis complete; incomplete analysis does not expose partial results.",
+                "The imported Program and temporary project are ephemeral and deleted on close. Annotation operations edit session database metadata; original executable bytes are never written.",
+                "Cancelling an active Ghidra request terminates its ephemeral database and discards session annotations. The selected target remains open; the next provider query imports the original artifact again.",
+                "Default-space addresses use lowercase 0x-prefixed hexadecimal; other address spaces use <percent-encoded-space>:0x<hex>.",
+                "Pseudocode is Ghidra decompiler output, not original source and not text-equivalent to Hopper output.",
+                "External functions and functions without an analyzable body return null; other decompiler failures remain explicit."
+              ],
+              "locations": [],
+              "normalized_result": "\nint checksum(int param_1)\n\n{\n  undefined4 local_10;\n  undefined4 local_c;\n  \n  local_10 = 0;\n  for (local_c = 0; local_c < 4; local_c = local_c + 1) {\n    local_10 = local_10 + local_c + param_1;\n  }\n  return local_10;\n}\n\n",
+              "operation": "procedure_pseudo_code",
+              "parameters": {
+                "procedure": "checksum"
+              },
+              "predicate_type": "rea.analysis",
+              "provider": {
+                "id": "ghidra",
+                "name": "Ghidra",
+                "version": "12.1.4"
+              },
+              "raw_result": {
+                "limitations": [],
+                "value": "\nint checksum(int param_1)\n\n{\n  undefined4 local_10;\n  undefined4 local_c;\n  \n  local_10 = 0;\n  for (local_c = 0; local_c < 4; local_c = local_c + 1) {\n    local_10 = local_10 + local_c + param_1;\n  }\n  return local_10;\n}\n\n"
+              },
+              "relationship_coverage": null,
+              "subject": {
+                "architecture": "x86_64",
+                "digest": {
+                  "sha256": "681540b144ed58855313cc40a328fd96e7611861f1f7abb53ef09f905bc4f76a"
+                },
+                "format": "elf",
+                "local_path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-task-contract-20261118/live-gemma-configured/known.elf",
+                "name": "known.elf"
+              }
+            },
+            "session_reused": false
+          },
+          "status": "observed",
+          "task_binding": {
+            "action": {
+              "operation": "ghidra_decompile",
+              "procedure": "checksum"
+            },
+            "actual_engine": "ghidra",
+            "authorized_alternative": false,
+            "contract_sha256": "40013cd77137ae1944cde37d87b0919e2092a04e99ae69d71c8943371e4e5d31",
+            "operation_identity": {
+              "fence": 1,
+              "idempotency_key": "stage-003/analysis-tool-2",
+              "machine": "local",
+              "run": "b2056a49ee9748569ee167bb8e39e7d1",
+              "task": "stage-003/analysis-tool-2"
+            },
+            "required_engine": "ghidra",
+            "target_sha256": "681540b144ed58855313cc40a328fd96e7611861f1f7abb53ef09f905bc4f76a"
+          }
+        }
+      },
+      {
+        "id": 132,
+        "kind": "task_contract_validation",
+        "payload": {
+          "contract_sha256": "40013cd77137ae1944cde37d87b0919e2092a04e99ae69d71c8943371e4e5d31",
+          "functions": [
+            {
+              "arguments": [
+                3
+              ],
+              "procedure": "checksum",
+              "proof_refs": [
+                64,
+                66,
+                75,
+                93,
+                95,
+                115,
+                117
+              ],
+              "tool_refs": [
+                88
+              ]
+            }
+          ],
+          "goal_verified": false,
+          "missing": [],
+          "observations": [
+            {
+              "action": {
+                "operation": "ghidra_decompile",
+                "procedure": "checksum"
+              },
+              "engine": "ghidra",
+              "evidence_ref": 88
+            }
+          ],
+          "satisfied": true,
+          "scope": "Requested function/inputs and explicit engine policy only; no whole-program proof"
+        }
+      }
+    ],
+    "driver_issues": [
+      "Initial driver treated readonly pending/busy as final state; worker later disappeared without a supervised cut. Not counted as SIGKILL success.",
+      "Continued SAME run with no new inference/native/decoder, then performed the explicit supervised SIGKILL and three resumes."
+    ]
+  },
+  "preserved_failed_live": {
+    "run_id": "db090a57af97404fa3cedaf559a03771",
+    "status": "failed",
+    "reported_status": "partial",
+    "goal_verified": false,
+    "reason": "Task requirements not fulfilled; original result retained",
+    "root_causes": [
+      "Isolated test environment lacked GHIDRA_INSTALL_DIR; real provider_unavailable, no substitute decompiler",
+      "Model used out-of-contract address aliases and invalid causal references; rejected before additional native execution"
+    ],
+    "evidence": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-task-contract-20261118/live-gemma/proof.json"
+  },
+  "earlier_iteration_findings": [
+    "Initial new coverage code assumed target in EvidenceStore.read row; fixed to use scoped target and embedded provenance",
+    "New full-loop fixture seeded incomplete header and omitted required planner citations; corrected fixture data, not validation policy",
+    "Ambiguous-native resume appends plan/error diagnostics by existing scheduler; test asserts no new observations/proofs/attempts and no dispatch",
+    "A new test had misplaced local variable; fixed, failed log preserved",
+    "Sandbox denied local socket in a targeted legacy test; complete suite passed with local IPC access",
+    "First live driver ignored pending readonly state; waiting fixed and four driver regressions added; same run recovered without reanalysis"
+  ],
+  "preserved_records": {
+    "checked": 539,
+    "changed": [],
+    "missing": [],
+    "all_unchanged": true
+  },
+  "protected_source_files": [
+    "app/rea_narrative.py",
+    "tests/test_narrative.py",
+    "tests/test_narrative_attribution.py",
+    "app/rea_task_store.py",
+    "app/rea_model_evaluation.py",
+    "app/rea_model_outcomes.py",
+    "app/rehkc_model_evaluation_ui.py",
+    "docs/ANKARE-AUDIT-ATTRIBUTION-EVIDENCE.json",
+    "docs/ANKARE-AUDIT-ATTRIBUTION.md"
+  ],
+  "changed_this_task": [
+    {
+      "path": "app/rea_agent_tools.py",
+      "sha256": "195615ca5d052ff95d361b3fb8002c979f774f002d4928de858628835546a9c0",
+      "new": false
+    },
+    {
+      "path": "app/rea_claims.py",
+      "sha256": "fe2faa6b7f9103fd3f0bc5c7fe7b05dfc0aaa60e225f1b4b80fce3351aa9e4b4",
+      "new": false
+    },
+    {
+      "path": "app/rea_critic_routing.py",
+      "sha256": "c9a713361d8e18c456cddd0d352bce8372214b8a0a895badf83997132cb5cf58",
+      "new": false
+    },
+    {
+      "path": "app/rea_decision_repair.py",
+      "sha256": "4845890d52c5ec42a9b2eb0d7fe99b37710ef71601bbbe59229196fcaa4ab1a3",
+      "new": false
+    },
+    {
+      "path": "app/rea_decision_routing.py",
+      "sha256": "883d54cc32904078b101bb0ef56111965181c039aac038ca7cacc858b8123537",
+      "new": false
+    },
+    {
+      "path": "app/rea_durable_analysis.py",
+      "sha256": "f21610c5512c864deca48c8264890c19284e188f9b24d623db8f9ab7be3bcd63",
+      "new": false
+    },
+    {
+      "path": "app/rea_llm_orchestration.py",
+      "sha256": "a0813e07fe33b4c8275ac47e742b26576201aa6bd447179a678d7912fd37d305",
+      "new": false
+    },
+    {
+      "path": "app/rea_quality_routing.py",
+      "sha256": "688f0d3200625657819b22c904a6466ee60f2c181a8a9f3f34221f095f4457b3",
+      "new": false
+    },
+    {
+      "path": "app/rea_run_coordinator.py",
+      "sha256": "d20fed99d2e3c7909e88a6fc14589d5b9404d835c4dcf476af6ab36d315bbc80",
+      "new": false
+    },
+    {
+      "path": "app/rea_task_contract.py",
+      "sha256": "9c961911f290cf8e78252fadeaa730a6032a0c8a28411c98c2b31cebafd534c2",
+      "new": true
+    },
+    {
+      "path": "app/rehkc_goal_ui.py",
+      "sha256": "8231ea34938f072da0552cb6cc80fa1076baa85cd5794617697fcbb9852ad106",
+      "new": false
+    },
+    {
+      "path": "docs/ANKARE-TASK-CONTRACT.md",
+      "sha256": "b0c5ead8c0b096b775ad2c355df02b702ff6824cbedcd45734e3e4f8803e15df",
+      "new": true
+    },
+    {
+      "path": "tests/task_contract_crash_worker.py",
+      "sha256": "62aaddcdc680fa0517d2dfdd12fbdcbf30c2c7e91e73d8abcc4099460b3a6b8c",
+      "new": true
+    },
+    {
+      "path": "tests/task_contract_live.py",
+      "sha256": "9ac558983a00af5d7e6bacd7efd6988026e7b54d9ccad66d70713117258fb357",
+      "new": true
+    },
+    {
+      "path": "tests/test_task_contract.py",
+      "sha256": "11aed1136830eb01fda7edc3a6ed73e893f1a7da0f48c5aaea4415e0203fcfcf",
+      "new": true
+    },
+    {
+      "path": "tests/test_task_contract_live_driver.py",
+      "sha256": "1f5c926545b92c2f4861ac7e318983505f5a8b810113768012d271e709253a90",
+      "new": true
+    },
+    {
+      "path": "tests/test_task_contract_recovery.py",
+      "sha256": "d96c5976e816a56c22c7997eb4346e6a0e89eab3ab7b882b4581b95c7a91b03b",
+      "new": true
+    },
+    {
+      "path": "tests/test_task_contract_ui.py",
+      "sha256": "7c02784042556b6abdd2e464b05f8688a20f2330b353e73165f5833b0b196c61",
+      "new": true
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-task-contract-20261118/baseline-regression/linux-full.json",
+      "sha256": "cde1875a85df38f4719cd79f971ee04829422154f788c767f163c0f55ec10733"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-task-contract-20261118/final-regression-2/linux-full.json",
+      "sha256": "8dbc2f3ef76477451596853049846dc7d28be25e1b71b807743e3de51524f685"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-task-contract-20261118/live-driver-regression.log",
+      "sha256": "5cf7ae3a9f355b9103e822df18178877eb2fc3456ba56a88be3704fc043c2a98"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-task-contract-20261118/live-gemma/proof.json",
+      "sha256": "ef73c81d6b1f2ca3d0578a77180a688cb3e5e3441760bbed41d13c4d713f028e"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-task-contract-20261118/live-gemma/state.sqlite",
+      "sha256": "75b503a8bc19f396be7ffdc74fceae59a046d4e208096f6d8ab38a1136d13e59"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-task-contract-20261118/live-gemma-configured/proof.json",
+      "sha256": "15085daf8173b5739bdf6db865fe4a09ef9e8d4364e1efe4b9a161782fb91783"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-task-contract-20261118/live-gemma-configured/state.sqlite",
+      "sha256": "3c7d30d6a3a4924ce14d1678198087e64f386623d1f0f768e27ae944e8bf1e23"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-task-contract-20261118/complete_recovery.py",
+      "sha256": "6c06f7b374cc13ed47d52b159ef3ef3a5ee821475362f6045a85debf835e37e3"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-task-contract-20261118/preserved-after.json",
+      "sha256": "10658c9bb7055b982afab21607d08dbe111fbcefbba96df77a67d6d2894b7c03"
+    }
+  ],
+  "boundaries": {
+    "tournament_started": false,
+    "new_tournament_results": 0,
+    "model_loaded_or_unloaded": false,
+    "downloaded_models": false,
+    "vm_procmon_installed_040_operations": false,
+    "github_operations": false
+  },
+  "limitations": [
+    "Mandatory intent is supplied through structured flags/API or the development GUI contract file; free text is not an authority parser",
+    "Exact procedure identity; arbitrary symbol/address aliases are not automatically authorized",
+    "Independent claim evaluator supports bounded one-int32 SysV AMD64 ELF; model agreement is not independent proof",
+    "Actual live SIGKILL occurred after native cleanup/checkpoint; interrupted in-flight native reconciliation was tested with scripted native fixtures",
+    "Current remote lab receipt protocols were not changed; no VM/service deployment was performed"
+  ]
+}

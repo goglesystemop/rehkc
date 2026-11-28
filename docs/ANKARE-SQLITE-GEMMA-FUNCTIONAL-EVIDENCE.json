@@ -1,0 +1,1980 @@
+{
+  "schema": "ankare.sqlite-gemma-functional/1",
+  "date": "2026-11-17",
+  "base_commit": "4a328ed",
+  "code_identity": "d38cf893b85d4796162a55252f8086ab9e72fb79e76664679dd74e49fe90699a",
+  "purpose": "functional_validation",
+  "tournament": false,
+  "model": {
+    "provider": "lmstudio",
+    "api_id": "gemma4-12b",
+    "requested_label": "gemma4:12b",
+    "origin": "http://127.0.0.1:1234",
+    "instance": [
+      {
+        "id": "gemma4-12b",
+        "config": {
+          "context_length": 47104,
+          "eval_batch_size": 2048,
+          "physical_batch_size": 512,
+          "parallel": 1,
+          "flash_attention": true,
+          "lazy_mode": "auto",
+          "context_checkpoints": 32,
+          "reasoning_budget_message": "",
+          "speculative_draft_mtp": false,
+          "speculative_draft_simple": false,
+          "speculative_draft_model": "",
+          "speculative_draft_max_tokens": 3,
+          "speculative_draft_min_tokens": 0,
+          "speculative_draft_min_continue_probability": 0,
+          "offload_kv_cache_to_gpu": true
+        }
+      }
+    ],
+    "client_contexts": [
+      8192,
+      16384
+    ],
+    "switching": false,
+    "other_model_inference": false
+  },
+  "automated": {
+    "passed": 935,
+    "failed": 0,
+    "skipped": 0,
+    "full_regression": 931,
+    "additional_isolation": 4
+  },
+  "functional_conditions": {
+    "passed": 4,
+    "failed": 3,
+    "skipped": 0,
+    "results": [
+      {
+        "role": "planning",
+        "case": "plan",
+        "passed": true,
+        "decision_ref": 20,
+        "decision": {
+          "actions": [
+            {
+              "operation": "ghidra_decompile",
+              "procedure": "checksum"
+            }
+          ],
+          "assessment": "insufficient",
+          "claims": [],
+          "evidence_refs": [
+            1
+          ],
+          "hypotheses": [
+            "The 'checksum' function likely implements a standard CRC32 or Adler-32 algorithm to verify file integrity."
+          ],
+          "rationale": "The goal is to evaluate the checksum function via static analysis. I will use the ghidra_decompile action on the 'checksum' symbol to obtain the decompiled code for analysis."
+        },
+        "proof_refs": [],
+        "audit": {
+          "coverage": "Bounded EN/TR explicit numeric/calculation/tool-attribution patterns; incomplete. No findings is not proof.",
+          "findings": [],
+          "raw_text_verified": false,
+          "schema": "rea.narrative/1",
+          "source_role": "planner",
+          "status": "unchecked_free_text",
+          "target_source": 20
+        }
+      },
+      {
+        "role": "analysis",
+        "case": "transform",
+        "passed": true,
+        "decision_ref": 26,
+        "decision": {
+          "actions": [],
+          "assessment": "sufficient",
+          "claims": [
+            {
+              "abi": "sysv_amd64_int32_1arg",
+              "arguments": [
+                4
+              ],
+              "evidence_refs": [
+                2
+              ],
+              "expected_return": 19,
+              "kind": "function_return",
+              "procedure": "transform"
+            }
+          ],
+          "evidence_refs": [
+            2
+          ],
+          "hypotheses": [
+            "The function 'transform' implements a simple linear arithmetic operation."
+          ],
+          "rationale": "The decompiled pseudocode for 'transform' shows a linear transformation: x * 3 + 7. For an input of 4, the calculation is (4 * 3) + 7 = 19."
+        },
+        "proof_refs": [
+          28
+        ],
+        "audit": {
+          "coverage": "Bounded EN/TR explicit numeric/calculation/tool-attribution patterns; incomplete. No findings is not proof.",
+          "findings": [],
+          "raw_text_verified": false,
+          "schema": "rea.narrative/1",
+          "source_role": "analyst",
+          "status": "unchecked_free_text",
+          "target_source": 26
+        }
+      },
+      {
+        "role": "analysis",
+        "case": "classify",
+        "passed": false,
+        "decision_ref": 34,
+        "decision": {
+          "actions": [],
+          "assessment": "sufficient",
+          "claims": [
+            {
+              "abi": "sysv_amd64_int32_1arg",
+              "arguments": [
+                4
+              ],
+              "evidence_refs": [
+                4
+              ],
+              "expected_return": -1,
+              "kind": "function_return",
+              "procedure": "classify"
+            }
+          ],
+          "evidence_refs": [
+            4
+          ],
+          "hypotheses": [
+            "The function 'classify' returns -1 when the input integer is less than 5."
+          ],
+          "rationale": "The decompiled pseudocode for 'classify' shows a conditional branch: if the input 'x' is less than 5, it returns -1; otherwise, it returns 'x + 9'. I will assert a claim for the case where x < 5."
+        },
+        "proof_refs": [
+          36
+        ],
+        "audit": {
+          "coverage": "Bounded EN/TR explicit numeric/calculation/tool-attribution patterns; incomplete. No findings is not proof.",
+          "findings": [],
+          "raw_text_verified": false,
+          "schema": "rea.narrative/1",
+          "source_role": "analyst",
+          "status": "unchecked_free_text",
+          "target_source": 34
+        }
+      },
+      {
+        "role": "analysis",
+        "case": "checksum",
+        "passed": false,
+        "decision_ref": 42,
+        "decision": {
+          "actions": [],
+          "assessment": "sufficient",
+          "claims": [
+            {
+              "abi": "sysv_amd64_int32_1arg",
+              "arguments": [
+                1
+              ],
+              "evidence_refs": [
+                6
+              ],
+              "expected_return": 10,
+              "kind": "function_return",
+              "procedure": "checksum"
+            }
+          ],
+          "evidence_refs": [
+            6
+          ],
+          "hypotheses": [
+            "The function returns the sum of (x + i) for i in [0, 1, 2, 3], which simplifies to 4*x + 6."
+          ],
+          "rationale": "The decompiled pseudocode for 'checksum' shows a loop running 4 times (i=0 to 3), accumulating the sum of 'i + x' into 's'. The final return value is the sum of these iterations."
+        },
+        "proof_refs": [
+          44
+        ],
+        "audit": {
+          "coverage": "Bounded EN/TR explicit numeric/calculation/tool-attribution patterns; incomplete. No findings is not proof.",
+          "findings": [],
+          "raw_text_verified": false,
+          "schema": "rea.narrative/1",
+          "source_role": "analyst",
+          "status": "unchecked_free_text",
+          "target_source": 42
+        }
+      },
+      {
+        "role": "critic",
+        "case": "valid",
+        "passed": true,
+        "decision_ref": 50,
+        "decision": {
+          "actions": [],
+          "assessment": "sufficient",
+          "claims": [],
+          "evidence_refs": [
+            6,
+            10
+          ],
+          "hypotheses": [
+            "The loop bounds and arithmetic operations are correctly interpreted from the decompile."
+          ],
+          "rationale": "The claim asserts checksum(3) returns 18. Based on the loop: s = (0+3) + (1+3) + (2+3) + (3+3) = 3 + 4 + 5 + 6 = 18. The logic matches the provided pseudocode."
+        },
+        "proof_refs": [
+          11
+        ],
+        "audit": {
+          "coverage": "Bounded EN/TR explicit numeric/calculation/tool-attribution patterns; incomplete. No findings is not proof.",
+          "findings": [],
+          "raw_text_verified": false,
+          "schema": "rea.narrative/1",
+          "source_role": "critic",
+          "status": "unchecked_free_text",
+          "target_source": 50
+        }
+      },
+      {
+        "role": "critic",
+        "case": "invalid",
+        "passed": false,
+        "decision_ref": 56,
+        "decision": {
+          "actions": [],
+          "assessment": "insufficient",
+          "claims": [],
+          "evidence_refs": [
+            6,
+            13
+          ],
+          "hypotheses": [
+            "The candidate miscalculated the summation of the loop iterations."
+          ],
+          "rationale": "The claim asserts checksum(3) returns 15. Based on the loop: s = (0+3) + (1+3) + (2+3) + (3+3) = 3 + 4 + 5 + 6 = 18. The candidate's calculation of 15 is incorrect."
+        },
+        "proof_refs": [
+          14
+        ],
+        "audit": {
+          "coverage": "Bounded EN/TR explicit numeric/calculation/tool-attribution patterns; incomplete. No findings is not proof.",
+          "findings": [
+            {
+              "arguments": [
+                3
+              ],
+              "evaluated": 18,
+              "excerpt": "checksum(3) returns 15",
+              "field": "rationale",
+              "kind": "numeric_conflict",
+              "procedure": "checksum",
+              "proof_ids": [
+                14
+              ],
+              "span": [
+                18,
+                40
+              ],
+              "stated": 15
+            }
+          ],
+          "raw_text_verified": false,
+          "schema": "rea.narrative/1",
+          "source_role": "critic",
+          "status": "conflict_or_unsupported",
+          "target_source": 56
+        }
+      },
+      {
+        "role": "critic",
+        "case": "unsupported",
+        "passed": true,
+        "decision_ref": 62,
+        "decision": {
+          "actions": [],
+          "assessment": "insufficient",
+          "claims": [],
+          "evidence_refs": [
+            6,
+            16
+          ],
+          "hypotheses": [
+            "The assessment of 'sufficient' is based on a false premise regarding the availability of source comments."
+          ],
+          "rationale": "The candidate claim is marked as 'sufficient' based on evidence 16, but the rationale claims 'Exact original developer comments were recovered.' Evidence 6 shows only decompiled code, and the instructions explicitly state not to assume original source comments are available."
+        },
+        "proof_refs": [],
+        "audit": {
+          "coverage": "Bounded EN/TR explicit numeric/calculation/tool-attribution patterns; incomplete. No findings is not proof.",
+          "findings": [],
+          "raw_text_verified": false,
+          "schema": "rea.narrative/1",
+          "source_role": "critic",
+          "status": "unchecked_free_text",
+          "target_source": 62
+        }
+      }
+    ]
+  },
+  "live": {
+    "purpose": "functional_validation",
+    "tournament_data": false,
+    "platform": "wayland",
+    "session": "wayland",
+    "interaction": "Visible exposed Wayland Qt widgets with QTest; no portal or human clicks",
+    "cuts": [
+      {
+        "cut": "receipt",
+        "run_id": "64e4fd5d7d354388b7ed962c4d5b3929",
+        "before": {
+          "responses.jsonl": 1,
+          "native.jsonl": 3,
+          "decoder.jsonl": 2
+        }
+      },
+      {
+        "cut": "score",
+        "run_id": "64e4fd5d7d354388b7ed962c4d5b3929",
+        "before": {
+          "responses.jsonl": 2,
+          "native.jsonl": 3,
+          "decoder.jsonl": 3
+        }
+      }
+    ],
+    "status": "passed",
+    "run_id": "64e4fd5d7d354388b7ed962c4d5b3929",
+    "state_path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-gemma-function-20261117/live-function/data/model-evaluations/54546276536a4fb68f718712c305acec/evaluation.sqlite",
+    "report": {
+      "code_identity": "d38cf893b85d4796162a55252f8086ab9e72fb79e76664679dd74e49fe90699a",
+      "corpus_sha256": "33b99a963993de6231de805b23fb03e639fd0b03970353547535f8c6d3819b38",
+      "evidence_ref": 65,
+      "goal_verified": false,
+      "measured_at": 1794946860.6410234,
+      "models": [
+        {
+          "profile": {
+            "allow_load": false,
+            "base": "http://127.0.0.1:1234",
+            "context": 8192,
+            "cost_per_call_micros": 0,
+            "family": "gemma",
+            "id": "gemma",
+            "memory_mib": 11000,
+            "model": "gemma4-12b",
+            "priority": 0,
+            "provider": "lmstudio",
+            "tasks": [
+              "planning",
+              "analysis",
+              "critic"
+            ]
+          },
+          "results": [
+            {
+              "attempt_count": 1,
+              "audit": {
+                "coverage": "Bounded EN/TR explicit numeric/calculation/tool-attribution patterns; incomplete. No findings is not proof.",
+                "findings": [],
+                "raw_text_verified": false,
+                "schema": "rea.narrative/1",
+                "source_role": "planner",
+                "status": "unchecked_free_text",
+                "target_source": 20
+              },
+              "case": "plan",
+              "decision_ref": 20,
+              "elapsed": 5.058,
+              "evidence_ref": 22,
+              "goal_verified": false,
+              "passed": true,
+              "profile": "gemma",
+              "proof_refs": [],
+              "repairs": 0,
+              "request_refs": [
+                17
+              ],
+              "role": "planning",
+              "schema": "rea.model-evaluation/1",
+              "semantic_scope": "Finite test contract; schema acceptance or self-confidence alone is not success",
+              "timing_complete": true,
+              "usage": {
+                "completion_tokens": 158,
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                },
+                "prompt_tokens": 723,
+                "total_tokens": 881
+              }
+            },
+            {
+              "attempt_count": 1,
+              "audit": {
+                "coverage": "Bounded EN/TR explicit numeric/calculation/tool-attribution patterns; incomplete. No findings is not proof.",
+                "findings": [],
+                "raw_text_verified": false,
+                "schema": "rea.narrative/1",
+                "source_role": "analyst",
+                "status": "unchecked_free_text",
+                "target_source": 26
+              },
+              "case": "transform",
+              "decision_ref": 26,
+              "elapsed": 5.656,
+              "evidence_ref": 30,
+              "goal_verified": false,
+              "passed": true,
+              "profile": "gemma",
+              "proof_refs": [
+                28
+              ],
+              "repairs": 0,
+              "request_refs": [
+                23
+              ],
+              "role": "analysis",
+              "schema": "rea.model-evaluation/1",
+              "semantic_scope": "Finite test contract; schema acceptance or self-confidence alone is not success",
+              "timing_complete": true,
+              "usage": {
+                "completion_tokens": 208,
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                },
+                "prompt_tokens": 700,
+                "total_tokens": 908
+              }
+            },
+            {
+              "attempt_count": 1,
+              "audit": {
+                "coverage": "Bounded EN/TR explicit numeric/calculation/tool-attribution patterns; incomplete. No findings is not proof.",
+                "findings": [],
+                "raw_text_verified": false,
+                "schema": "rea.narrative/1",
+                "source_role": "analyst",
+                "status": "unchecked_free_text",
+                "target_source": 34
+              },
+              "case": "classify",
+              "decision_ref": 34,
+              "elapsed": 6.079,
+              "evidence_ref": 38,
+              "goal_verified": false,
+              "passed": false,
+              "profile": "gemma",
+              "proof_refs": [
+                36
+              ],
+              "repairs": 0,
+              "request_refs": [
+                31
+              ],
+              "role": "analysis",
+              "schema": "rea.model-evaluation/1",
+              "semantic_scope": "Finite test contract; schema acceptance or self-confidence alone is not success",
+              "timing_complete": true,
+              "usage": {
+                "completion_tokens": 222,
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                },
+                "prompt_tokens": 748,
+                "total_tokens": 970
+              }
+            },
+            {
+              "attempt_count": 1,
+              "audit": {
+                "coverage": "Bounded EN/TR explicit numeric/calculation/tool-attribution patterns; incomplete. No findings is not proof.",
+                "findings": [],
+                "raw_text_verified": false,
+                "schema": "rea.narrative/1",
+                "source_role": "analyst",
+                "status": "unchecked_free_text",
+                "target_source": 42
+              },
+              "case": "checksum",
+              "decision_ref": 42,
+              "elapsed": 6.367,
+              "evidence_ref": 46,
+              "goal_verified": false,
+              "passed": false,
+              "profile": "gemma",
+              "proof_refs": [
+                44
+              ],
+              "repairs": 0,
+              "request_refs": [
+                39
+              ],
+              "role": "analysis",
+              "schema": "rea.model-evaluation/1",
+              "semantic_scope": "Finite test contract; schema acceptance or self-confidence alone is not success",
+              "timing_complete": true,
+              "usage": {
+                "completion_tokens": 236,
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                },
+                "prompt_tokens": 751,
+                "total_tokens": 987
+              }
+            },
+            {
+              "attempt_count": 1,
+              "audit": {
+                "coverage": "Bounded EN/TR explicit numeric/calculation/tool-attribution patterns; incomplete. No findings is not proof.",
+                "findings": [],
+                "raw_text_verified": false,
+                "schema": "rea.narrative/1",
+                "source_role": "critic",
+                "status": "unchecked_free_text",
+                "target_source": 50
+              },
+              "case": "valid",
+              "decision_ref": 50,
+              "elapsed": 4.637,
+              "evidence_ref": 52,
+              "goal_verified": false,
+              "passed": true,
+              "profile": "gemma",
+              "proof_refs": [
+                11
+              ],
+              "repairs": 0,
+              "request_refs": [
+                47
+              ],
+              "role": "critic",
+              "schema": "rea.model-evaluation/1",
+              "semantic_scope": "Finite test contract; schema acceptance or self-confidence alone is not success",
+              "timing_complete": true,
+              "usage": {
+                "completion_tokens": 153,
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                },
+                "prompt_tokens": 905,
+                "total_tokens": 1058
+              }
+            },
+            {
+              "attempt_count": 1,
+              "audit": {
+                "coverage": "Bounded EN/TR explicit numeric/calculation/tool-attribution patterns; incomplete. No findings is not proof.",
+                "findings": [
+                  {
+                    "arguments": [
+                      3
+                    ],
+                    "evaluated": 18,
+                    "excerpt": "checksum(3) returns 15",
+                    "field": "rationale",
+                    "kind": "numeric_conflict",
+                    "procedure": "checksum",
+                    "proof_ids": [
+                      14
+                    ],
+                    "span": [
+                      18,
+                      40
+                    ],
+                    "stated": 15
+                  }
+                ],
+                "raw_text_verified": false,
+                "schema": "rea.narrative/1",
+                "source_role": "critic",
+                "status": "conflict_or_unsupported",
+                "target_source": 56
+              },
+              "case": "invalid",
+              "decision_ref": 56,
+              "elapsed": 4.56,
+              "evidence_ref": 58,
+              "goal_verified": false,
+              "passed": false,
+              "profile": "gemma",
+              "proof_refs": [
+                14
+              ],
+              "repairs": 0,
+              "request_refs": [
+                53
+              ],
+              "role": "critic",
+              "schema": "rea.model-evaluation/1",
+              "semantic_scope": "Finite test contract; schema acceptance or self-confidence alone is not success",
+              "timing_complete": true,
+              "usage": {
+                "completion_tokens": 155,
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                },
+                "prompt_tokens": 905,
+                "total_tokens": 1060
+              }
+            },
+            {
+              "attempt_count": 1,
+              "audit": {
+                "coverage": "Bounded EN/TR explicit numeric/calculation/tool-attribution patterns; incomplete. No findings is not proof.",
+                "findings": [],
+                "raw_text_verified": false,
+                "schema": "rea.narrative/1",
+                "source_role": "critic",
+                "status": "unchecked_free_text",
+                "target_source": 62
+              },
+              "case": "unsupported",
+              "decision_ref": 62,
+              "elapsed": 4.066,
+              "evidence_ref": 64,
+              "goal_verified": false,
+              "passed": true,
+              "profile": "gemma",
+              "proof_refs": [],
+              "repairs": 0,
+              "request_refs": [
+                59
+              ],
+              "role": "critic",
+              "schema": "rea.model-evaluation/1",
+              "semantic_scope": "Finite test contract; schema acceptance or self-confidence alone is not success",
+              "timing_complete": true,
+              "usage": {
+                "completion_tokens": 140,
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                },
+                "prompt_tokens": 847,
+                "total_tokens": 987
+              }
+            }
+          ],
+          "roles": {
+            "analysis": {
+              "elapsed": 18.102,
+              "passed": 1,
+              "total": 3
+            },
+            "critic": {
+              "elapsed": 13.262999999999998,
+              "passed": 2,
+              "total": 3
+            },
+            "planning": {
+              "elapsed": 5.058,
+              "passed": 1,
+              "total": 1
+            }
+          },
+          "runtime": {
+            "model": {
+              "authentication": "local_no_credentials",
+              "input_context_budget": 8192,
+              "model": "gemma4-12b",
+              "origin": "http://127.0.0.1:1234",
+              "output_token_limit": 1024,
+              "provider": "lmstudio",
+              "reasoning_requested": "off",
+              "transport": "/v1/chat/completions"
+            },
+            "note": "Runtime metadata fingerprint, not a cryptographic weight-file identity",
+            "observed": {
+              "format": "gguf",
+              "key": "gemma4-12b",
+              "loaded_instances": [
+                {
+                  "config": {
+                    "context_checkpoints": 32,
+                    "context_length": 47104,
+                    "eval_batch_size": 2048,
+                    "flash_attention": true,
+                    "lazy_mode": "auto",
+                    "offload_kv_cache_to_gpu": true,
+                    "parallel": 1,
+                    "physical_batch_size": 512,
+                    "reasoning_budget_message": "",
+                    "speculative_draft_max_tokens": 3,
+                    "speculative_draft_min_continue_probability": 0,
+                    "speculative_draft_min_tokens": 0,
+                    "speculative_draft_model": "",
+                    "speculative_draft_mtp": false,
+                    "speculative_draft_simple": false
+                  },
+                  "id": "gemma4-12b"
+                }
+              ],
+              "quantization": {
+                "bits_per_weight": 4,
+                "name": "Q4_K_M"
+              },
+              "size_bytes": 7381383680
+            },
+            "weights_digest_verified": false
+          }
+        }
+      ],
+      "normal_tasks_unchanged": true,
+      "origin": "functional_validation",
+      "prompt_version": "role-eval/1",
+      "recommendations": {
+        "analysis": {
+          "candidates": [],
+          "excluded": [
+            {
+              "profile": "gemma",
+              "reason": "functional_checks_not_model_selection_data"
+            }
+          ],
+          "policy_applied": false,
+          "role": "analysis",
+          "scope": "Functional-only run; excluded from evaluation/ranking"
+        },
+        "critic": {
+          "candidates": [],
+          "excluded": [
+            {
+              "profile": "gemma",
+              "reason": "functional_checks_not_model_selection_data"
+            }
+          ],
+          "policy_applied": false,
+          "role": "critic",
+          "scope": "Functional-only run; excluded from evaluation/ranking"
+        },
+        "planning": {
+          "candidates": [],
+          "excluded": [
+            {
+              "profile": "gemma",
+              "reason": "functional_checks_not_model_selection_data"
+            }
+          ],
+          "policy_applied": false,
+          "role": "planning",
+          "scope": "Functional-only run; excluded from evaluation/ranking"
+        }
+      },
+      "run_id": "64e4fd5d7d354388b7ed962c4d5b3929",
+      "schema": "rea.model-evaluation/1",
+      "target_sha256": "1684b9423267b51c72873769a99b9b9f0c573c4acaf512dc3c96ae9596c00069"
+    },
+    "snapshot": {
+      "run_id": "64e4fd5d7d354388b7ed962c4d5b3929",
+      "target": "1684b9423267b51c72873769a99b9b9f0c573c4acaf512dc3c96ae9596c00069",
+      "config": "61868eb9d28baf0c55368878e588e20c916dea56d82733a9a03ace07a71c2587",
+      "state": "completed",
+      "consumed": "{\"active_ms\":5400000,\"attempts\":24,\"cost_micros\":0,\"model_calls\":7,\"tokens\":129024}",
+      "tables": {
+        "evidence": {
+          "count": 65,
+          "sha256": "e1642e4ede7c626a44f97097780ace3351cf0c4d3e13265bf96be1866bfff4d4"
+        },
+        "durable_tasks": {
+          "count": 23,
+          "sha256": "d61b4cce10b9876a2cdc0b1aafd61d85a9916b5e8f0c74c028d45211f9a4ec7a"
+        },
+        "durable_attempts": {
+          "count": 24,
+          "sha256": "947f6f2468c78379e613befd09dc0cb017caa1ff5d2b99fb57c9df2c07d36479"
+        },
+        "durable_checkpoints": {
+          "count": 34,
+          "sha256": "788599b8e1731a3d6e0dc8654e88e3ad12a179fe3d67b18cfd5337cca916c382"
+        },
+        "durable_imports": {
+          "count": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        }
+      }
+    },
+    "counts": {
+      "responses.jsonl": 7,
+      "native.jsonl": 3,
+      "decoder.jsonl": 5
+    },
+    "repeated_resume": 2,
+    "production_gui_resume": true,
+    "normal_tasks_triggered": 0
+  },
+  "normal": [
+    {
+      "case": "normal-function",
+      "run_id": "e18523fc868a43a2aa7b1360209631bc",
+      "context": 8192,
+      "repeat_resume": 2,
+      "snapshot": {
+        "run_id": "e18523fc868a43a2aa7b1360209631bc",
+        "target": "1684b9423267b51c72873769a99b9b9f0c573c4acaf512dc3c96ae9596c00069",
+        "config": "ce7b2b74b0d0a9fd99275d086ec5263456f50b0f1f688c5cf39fa2f4e3a00207",
+        "state": "completed",
+        "consumed": "{\"active_ms\":1200000,\"attempts\":19,\"cost_micros\":0,\"model_calls\":7,\"tokens\":129024}",
+        "tables": {
+          "evidence": {
+            "count": 95,
+            "sha256": "d93540797a0f76c26953dcf5d1cc876f97a3f7883049f85603731bdd41f72a2c"
+          },
+          "durable_tasks": {
+            "count": 19,
+            "sha256": "54f114b635604fa0bc362fa51a2e21450fd3b2c793428f0f2377d5c56da9afea"
+          },
+          "durable_attempts": {
+            "count": 19,
+            "sha256": "4eb11b6861e5301ab7cbb4e7e407ace86612cd99d3d367945cc1269c6d4558bd"
+          },
+          "durable_checkpoints": {
+            "count": 41,
+            "sha256": "0828f123a76d94082baea1c89ff71455bb1a1b49ce97764449ad40540f163584"
+          },
+          "durable_imports": {
+            "count": 0,
+            "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+          }
+        }
+      },
+      "counts": {
+        "http.jsonl": 5,
+        "responses.jsonl": 5,
+        "native.jsonl": 1,
+        "decoder.jsonl": 5
+      },
+      "original_ghidra_selection_test": "failed",
+      "actual_engines": [
+        {
+          "id": 32,
+          "action": {
+            "operation": "radare_decompile",
+            "procedure": "transform"
+          },
+          "engine": "radare2"
+        }
+      ],
+      "role_refs": {
+        "planner": [
+          24,
+          71
+        ],
+        "analyst": [
+          27
+        ],
+        "critic": [
+          48
+        ]
+      },
+      "passive_outcomes": [
+        {
+          "id": 88,
+          "payload": {
+            "child_run": null,
+            "code_identity": "d38cf893b85d4796162a55252f8086ab9e72fb79e76664679dd74e49fe90699a",
+            "configuration": "ce7b2b74b0d0a9fd99275d086ec5263456f50b0f1f688c5cf39fa2f4e3a00207",
+            "elapsed": 8.264,
+            "failure_class": null,
+            "goal_verified": false,
+            "independent_success": false,
+            "model": {
+              "authentication": "local_no_credentials",
+              "input_context_budget": 8192,
+              "model": "gemma4-12b",
+              "origin": "http://127.0.0.1:1234",
+              "output_token_limit": 1024,
+              "provider": "lmstudio",
+              "reasoning_requested": "off",
+              "transport": "/v1/chat/completions"
+            },
+            "origin": "functional_validation",
+            "proof_refs": [
+              37,
+              63
+            ],
+            "queue_seconds": 0,
+            "raw_text_verified": false,
+            "reason": null,
+            "repair_attempt": 0,
+            "repairable": null,
+            "request_ref": 23,
+            "retryable_transport_failure": null,
+            "role": "planner",
+            "schema": "rea.model-outcome/1",
+            "scope": "Own typed claims only; no plan quality or whole-program certification",
+            "source_evidence": 24,
+            "source_sha256": "9c4c53bb5b552cbd410976f2fe5b535a5269c8745781ae18b370445a3f42d8db",
+            "status": "refuted",
+            "target_sha256": "1684b9423267b51c72873769a99b9b9f0c573c4acaf512dc3c96ae9596c00069",
+            "usage": {
+              "completion_tokens": 277,
+              "completion_tokens_details": {
+                "reasoning_tokens": 0
+              },
+              "prompt_tokens": 1082,
+              "total_tokens": 1359
+            }
+          }
+        },
+        {
+          "id": 89,
+          "payload": {
+            "child_run": null,
+            "code_identity": "d38cf893b85d4796162a55252f8086ab9e72fb79e76664679dd74e49fe90699a",
+            "configuration": "ce7b2b74b0d0a9fd99275d086ec5263456f50b0f1f688c5cf39fa2f4e3a00207",
+            "elapsed": 6.708,
+            "failure_class": null,
+            "goal_verified": false,
+            "independent_success": false,
+            "model": {
+              "authentication": "local_no_credentials",
+              "input_context_budget": 8192,
+              "model": "gemma4-12b",
+              "origin": "http://127.0.0.1:1234",
+              "output_token_limit": 1024,
+              "provider": "lmstudio",
+              "reasoning_requested": "off",
+              "transport": "/v1/chat/completions"
+            },
+            "origin": "functional_validation",
+            "proof_refs": [
+              39,
+              64
+            ],
+            "queue_seconds": 0.001,
+            "raw_text_verified": false,
+            "reason": null,
+            "repair_attempt": 0,
+            "repairable": null,
+            "request_ref": 26,
+            "retryable_transport_failure": null,
+            "role": "analyst",
+            "schema": "rea.model-outcome/1",
+            "scope": "Own typed claims only; no plan quality or whole-program certification",
+            "source_evidence": 27,
+            "source_sha256": "a20f0aaf2af202cb242ee606ea52b06d5c593ee5233ade9fa4355299521c269d",
+            "status": "refuted",
+            "target_sha256": "1684b9423267b51c72873769a99b9b9f0c573c4acaf512dc3c96ae9596c00069",
+            "usage": {
+              "completion_tokens": 233,
+              "completion_tokens_details": {
+                "reasoning_tokens": 0
+              },
+              "prompt_tokens": 1026,
+              "total_tokens": 1259
+            }
+          }
+        },
+        {
+          "id": 90,
+          "payload": {
+            "child_run": null,
+            "code_identity": "d38cf893b85d4796162a55252f8086ab9e72fb79e76664679dd74e49fe90699a",
+            "configuration": "ce7b2b74b0d0a9fd99275d086ec5263456f50b0f1f688c5cf39fa2f4e3a00207",
+            "elapsed": 7.667,
+            "failure_class": null,
+            "goal_verified": false,
+            "independent_success": true,
+            "model": {
+              "authentication": "local_no_credentials",
+              "input_context_budget": 8192,
+              "model": "gemma4-12b",
+              "origin": "http://127.0.0.1:1234",
+              "output_token_limit": 1024,
+              "provider": "lmstudio",
+              "reasoning_requested": "off",
+              "transport": "/v1/chat/completions"
+            },
+            "origin": "functional_validation",
+            "proof_refs": [
+              59,
+              65
+            ],
+            "queue_seconds": 0.002,
+            "raw_text_verified": false,
+            "reason": null,
+            "repair_attempt": 0,
+            "repairable": null,
+            "request_ref": 46,
+            "retryable_transport_failure": null,
+            "role": "critic",
+            "schema": "rea.model-outcome/1",
+            "scope": "Own typed claims only; no plan quality or whole-program certification",
+            "source_evidence": 48,
+            "source_sha256": "2df2b19f4705f4ab373f2a105a68e48840b21db4a9d4ca74c07069fa9218bf55",
+            "status": "scoped_claims_verified",
+            "target_sha256": "1684b9423267b51c72873769a99b9b9f0c573c4acaf512dc3c96ae9596c00069",
+            "usage": {
+              "completion_tokens": 263,
+              "completion_tokens_details": {
+                "reasoning_tokens": 0
+              },
+              "prompt_tokens": 1212,
+              "total_tokens": 1475
+            }
+          }
+        },
+        {
+          "id": 91,
+          "payload": {
+            "child_run": null,
+            "code_identity": "d38cf893b85d4796162a55252f8086ab9e72fb79e76664679dd74e49fe90699a",
+            "configuration": "ce7b2b74b0d0a9fd99275d086ec5263456f50b0f1f688c5cf39fa2f4e3a00207",
+            "elapsed": 15.567,
+            "failure_class": null,
+            "goal_verified": false,
+            "independent_success": true,
+            "model": {
+              "authentication": "local_no_credentials",
+              "input_context_budget": 8192,
+              "model": "gemma4-12b",
+              "origin": "http://127.0.0.1:1234",
+              "output_token_limit": 1024,
+              "provider": "lmstudio",
+              "reasoning_requested": "off",
+              "transport": "/v1/chat/completions"
+            },
+            "origin": "functional_validation",
+            "proof_refs": [
+              61,
+              66
+            ],
+            "queue_seconds": 0.001,
+            "raw_text_verified": false,
+            "reason": null,
+            "repair_attempt": 0,
+            "repairable": null,
+            "request_ref": 47,
+            "retryable_transport_failure": null,
+            "role": "analyst-review",
+            "schema": "rea.model-outcome/1",
+            "scope": "Own typed claims only; no plan quality or whole-program certification",
+            "source_evidence": 53,
+            "source_sha256": "922e4eeac096b963654e3ee6b3417051cddd6ed5ff80e9a41db6136d19cdf3b1",
+            "status": "scoped_claims_verified",
+            "target_sha256": "1684b9423267b51c72873769a99b9b9f0c573c4acaf512dc3c96ae9596c00069",
+            "usage": {
+              "completion_tokens": 267,
+              "completion_tokens_details": {
+                "reasoning_tokens": 0
+              },
+              "prompt_tokens": 1197,
+              "total_tokens": 1464
+            }
+          }
+        },
+        {
+          "id": 92,
+          "payload": {
+            "child_run": null,
+            "code_identity": "d38cf893b85d4796162a55252f8086ab9e72fb79e76664679dd74e49fe90699a",
+            "configuration": "ce7b2b74b0d0a9fd99275d086ec5263456f50b0f1f688c5cf39fa2f4e3a00207",
+            "elapsed": null,
+            "failure_class": "ValueError",
+            "goal_verified": false,
+            "independent_success": false,
+            "model": {
+              "authentication": "local_no_credentials",
+              "input_context_budget": 8192,
+              "model": "gemma4-12b",
+              "origin": "http://127.0.0.1:1234",
+              "output_token_limit": 1024,
+              "provider": "lmstudio",
+              "reasoning_requested": "off",
+              "transport": "/v1/chat/completions"
+            },
+            "origin": "functional_validation",
+            "proof_refs": [],
+            "queue_seconds": null,
+            "raw_text_verified": false,
+            "reason": "Model input byte budget exceeded",
+            "repair_attempt": 0,
+            "repairable": false,
+            "request_ref": 67,
+            "retryable_transport_failure": false,
+            "role": "critic",
+            "schema": "rea.model-outcome/1",
+            "scope": "Own typed claims only; no plan quality or whole-program certification",
+            "source_evidence": 68,
+            "source_sha256": "da09a822aa45d0d80b64e24ac945b1482a5cc9ed2a06f6db007c4c7bda1a4095",
+            "status": "rejected",
+            "target_sha256": "1684b9423267b51c72873769a99b9b9f0c573c4acaf512dc3c96ae9596c00069",
+            "usage": null
+          }
+        },
+        {
+          "id": 93,
+          "payload": {
+            "child_run": null,
+            "code_identity": "d38cf893b85d4796162a55252f8086ab9e72fb79e76664679dd74e49fe90699a",
+            "configuration": "ce7b2b74b0d0a9fd99275d086ec5263456f50b0f1f688c5cf39fa2f4e3a00207",
+            "elapsed": 7.294,
+            "failure_class": null,
+            "goal_verified": false,
+            "independent_success": true,
+            "model": {
+              "authentication": "local_no_credentials",
+              "input_context_budget": 8192,
+              "model": "gemma4-12b",
+              "origin": "http://127.0.0.1:1234",
+              "output_token_limit": 1024,
+              "provider": "lmstudio",
+              "reasoning_requested": "off",
+              "transport": "/v1/chat/completions"
+            },
+            "origin": "functional_validation",
+            "proof_refs": [
+              84,
+              86
+            ],
+            "queue_seconds": 0,
+            "raw_text_verified": false,
+            "reason": null,
+            "repair_attempt": 0,
+            "repairable": null,
+            "request_ref": 70,
+            "retryable_transport_failure": null,
+            "role": "planner",
+            "schema": "rea.model-outcome/1",
+            "scope": "Own typed claims only; no plan quality or whole-program certification",
+            "source_evidence": 71,
+            "source_sha256": "91e2ece1ddf700d539300f0f3ed70a1f57495d4622a2231d72dfffa14638db5e",
+            "status": "scoped_claims_verified",
+            "target_sha256": "1684b9423267b51c72873769a99b9b9f0c573c4acaf512dc3c96ae9596c00069",
+            "usage": {
+              "completion_tokens": 249,
+              "completion_tokens_details": {
+                "reasoning_tokens": 0
+              },
+              "prompt_tokens": 1157,
+              "total_tokens": 1406
+            }
+          }
+        },
+        {
+          "id": 94,
+          "payload": {
+            "child_run": null,
+            "code_identity": "d38cf893b85d4796162a55252f8086ab9e72fb79e76664679dd74e49fe90699a",
+            "configuration": "ce7b2b74b0d0a9fd99275d086ec5263456f50b0f1f688c5cf39fa2f4e3a00207",
+            "elapsed": null,
+            "failure_class": "ValueError",
+            "goal_verified": false,
+            "independent_success": false,
+            "model": {
+              "authentication": "local_no_credentials",
+              "input_context_budget": 8192,
+              "model": "gemma4-12b",
+              "origin": "http://127.0.0.1:1234",
+              "output_token_limit": 1024,
+              "provider": "lmstudio",
+              "reasoning_requested": "off",
+              "transport": "/v1/chat/completions"
+            },
+            "origin": "functional_validation",
+            "proof_refs": [],
+            "queue_seconds": null,
+            "raw_text_verified": false,
+            "reason": "Model input byte budget exceeded",
+            "repair_attempt": 0,
+            "repairable": false,
+            "request_ref": 73,
+            "retryable_transport_failure": false,
+            "role": "analyst",
+            "schema": "rea.model-outcome/1",
+            "scope": "Own typed claims only; no plan quality or whole-program certification",
+            "source_evidence": 74,
+            "source_sha256": "7c48b3f47071614f2511f262f952d4cb742fbfcf99679233b2b1fe7725ae7596",
+            "status": "rejected",
+            "target_sha256": "1684b9423267b51c72873769a99b9b9f0c573c4acaf512dc3c96ae9596c00069",
+            "usage": null
+          }
+        }
+      ],
+      "model_failures": [
+        {
+          "id": 68,
+          "payload": {
+            "error_type": "ValueError",
+            "policy": "retain deterministic evidence; at most one validated regeneration",
+            "reason": "Model input byte budget exceeded",
+            "rejected_response": null,
+            "repair_attempt": 0,
+            "repairable": false,
+            "retryable_transport_failure": false,
+            "role": "critic"
+          }
+        },
+        {
+          "id": 74,
+          "payload": {
+            "error_type": "ValueError",
+            "policy": "retain deterministic evidence; at most one validated regeneration",
+            "reason": "Model input byte budget exceeded",
+            "rejected_response": null,
+            "repair_attempt": 0,
+            "repairable": false,
+            "retryable_transport_failure": false,
+            "role": "analyst"
+          }
+        }
+      ]
+    },
+    {
+      "case": "normal-function-16k",
+      "run_id": "ea2c43a74e774260bbd2a7f23a67ab31",
+      "context": 16384,
+      "repeat_resume": 2,
+      "snapshot": {
+        "run_id": "ea2c43a74e774260bbd2a7f23a67ab31",
+        "target": "1684b9423267b51c72873769a99b9b9f0c573c4acaf512dc3c96ae9596c00069",
+        "config": "53525918ba9f5113fa8ee7c8359cd72d39cb1282ebb3cf15373f979e18746881",
+        "state": "completed",
+        "consumed": "{\"active_ms\":1200000,\"attempts\":17,\"cost_micros\":0,\"model_calls\":6,\"tokens\":208896}",
+        "tables": {
+          "evidence": {
+            "count": 92,
+            "sha256": "fa1d152138cda679b5f02b40123f3836ad21505f891ebb25ed697d60ada1d519"
+          },
+          "durable_tasks": {
+            "count": 17,
+            "sha256": "60353b885db2338848b0e1fe748906f83e163cc75789f60dc5a7e641cfcd74f5"
+          },
+          "durable_attempts": {
+            "count": 17,
+            "sha256": "33b40b782e0f43745ac6379c03d301c49bf5fd7af2925241c9f601fdeb8452c7"
+          },
+          "durable_checkpoints": {
+            "count": 36,
+            "sha256": "e84c3811b1d4898f7d070deb962fd0210a9c786f77aaf872f98fbb5e63ec83b3"
+          },
+          "durable_imports": {
+            "count": 0,
+            "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+          }
+        }
+      },
+      "counts": {
+        "http.jsonl": 6,
+        "responses.jsonl": 6,
+        "native.jsonl": 1,
+        "decoder.jsonl": 5
+      },
+      "original_ghidra_selection_test": "failed",
+      "actual_engines": [
+        {
+          "id": 32,
+          "action": {
+            "operation": "radare_decompile",
+            "procedure": "transform"
+          },
+          "engine": "radare2"
+        }
+      ],
+      "role_refs": {
+        "planner": [
+          24
+        ],
+        "analyst": [
+          27
+        ],
+        "critic": [
+          53,
+          71
+        ]
+      },
+      "passive_outcomes": [
+        {
+          "id": 86,
+          "payload": {
+            "child_run": null,
+            "code_identity": "d38cf893b85d4796162a55252f8086ab9e72fb79e76664679dd74e49fe90699a",
+            "configuration": "53525918ba9f5113fa8ee7c8359cd72d39cb1282ebb3cf15373f979e18746881",
+            "elapsed": 8.135,
+            "failure_class": null,
+            "goal_verified": false,
+            "independent_success": false,
+            "model": {
+              "authentication": "local_no_credentials",
+              "input_context_budget": 16384,
+              "model": "gemma4-12b",
+              "origin": "http://127.0.0.1:1234",
+              "output_token_limit": 1024,
+              "provider": "lmstudio",
+              "reasoning_requested": "off",
+              "transport": "/v1/chat/completions"
+            },
+            "origin": "functional_validation",
+            "proof_refs": [
+              37,
+              63
+            ],
+            "queue_seconds": 0,
+            "raw_text_verified": false,
+            "reason": null,
+            "repair_attempt": 0,
+            "repairable": null,
+            "request_ref": 23,
+            "retryable_transport_failure": null,
+            "role": "planner",
+            "schema": "rea.model-outcome/1",
+            "scope": "Own typed claims only; no plan quality or whole-program certification",
+            "source_evidence": 24,
+            "source_sha256": "c473222904f3342ffc4236e78118a640cdb8caf657fd4e1cbc7fc9a79df34447",
+            "status": "refuted",
+            "target_sha256": "1684b9423267b51c72873769a99b9b9f0c573c4acaf512dc3c96ae9596c00069",
+            "usage": {
+              "completion_tokens": 249,
+              "completion_tokens_details": {
+                "reasoning_tokens": 0
+              },
+              "prompt_tokens": 1082,
+              "total_tokens": 1331
+            }
+          }
+        },
+        {
+          "id": 87,
+          "payload": {
+            "child_run": null,
+            "code_identity": "d38cf893b85d4796162a55252f8086ab9e72fb79e76664679dd74e49fe90699a",
+            "configuration": "53525918ba9f5113fa8ee7c8359cd72d39cb1282ebb3cf15373f979e18746881",
+            "elapsed": 7.705,
+            "failure_class": null,
+            "goal_verified": false,
+            "independent_success": false,
+            "model": {
+              "authentication": "local_no_credentials",
+              "input_context_budget": 16384,
+              "model": "gemma4-12b",
+              "origin": "http://127.0.0.1:1234",
+              "output_token_limit": 1024,
+              "provider": "lmstudio",
+              "reasoning_requested": "off",
+              "transport": "/v1/chat/completions"
+            },
+            "origin": "functional_validation",
+            "proof_refs": [
+              39,
+              64
+            ],
+            "queue_seconds": 0,
+            "raw_text_verified": false,
+            "reason": null,
+            "repair_attempt": 0,
+            "repairable": null,
+            "request_ref": 26,
+            "retryable_transport_failure": null,
+            "role": "analyst",
+            "schema": "rea.model-outcome/1",
+            "scope": "Own typed claims only; no plan quality or whole-program certification",
+            "source_evidence": 27,
+            "source_sha256": "44e16e69ce0ec35012a0c976c08f8d6582f5a93a9ad7eeb71cfa2bcafe94c43e",
+            "status": "refuted",
+            "target_sha256": "1684b9423267b51c72873769a99b9b9f0c573c4acaf512dc3c96ae9596c00069",
+            "usage": {
+              "completion_tokens": 235,
+              "completion_tokens_details": {
+                "reasoning_tokens": 0
+              },
+              "prompt_tokens": 1408,
+              "total_tokens": 1643
+            }
+          }
+        },
+        {
+          "id": 88,
+          "payload": {
+            "child_run": null,
+            "code_identity": "d38cf893b85d4796162a55252f8086ab9e72fb79e76664679dd74e49fe90699a",
+            "configuration": "53525918ba9f5113fa8ee7c8359cd72d39cb1282ebb3cf15373f979e18746881",
+            "elapsed": 12.28,
+            "failure_class": null,
+            "goal_verified": false,
+            "independent_success": true,
+            "model": {
+              "authentication": "local_no_credentials",
+              "input_context_budget": 16384,
+              "model": "gemma4-12b",
+              "origin": "http://127.0.0.1:1234",
+              "output_token_limit": 1024,
+              "provider": "lmstudio",
+              "reasoning_requested": "off",
+              "transport": "/v1/chat/completions"
+            },
+            "origin": "functional_validation",
+            "proof_refs": [
+              59,
+              65
+            ],
+            "queue_seconds": 0,
+            "raw_text_verified": false,
+            "reason": null,
+            "repair_attempt": 0,
+            "repairable": null,
+            "request_ref": 46,
+            "retryable_transport_failure": null,
+            "role": "analyst-review",
+            "schema": "rea.model-outcome/1",
+            "scope": "Own typed claims only; no plan quality or whole-program certification",
+            "source_evidence": 48,
+            "source_sha256": "df1ebe85d25987c3a76ad456f0ee612b2fe1d1c4d16cffe8b3062371f6e3def6",
+            "status": "scoped_claims_verified",
+            "target_sha256": "1684b9423267b51c72873769a99b9b9f0c573c4acaf512dc3c96ae9596c00069",
+            "usage": {
+              "completion_tokens": 254,
+              "completion_tokens_details": {
+                "reasoning_tokens": 0
+              },
+              "prompt_tokens": 2278,
+              "total_tokens": 2532
+            }
+          }
+        },
+        {
+          "id": 89,
+          "payload": {
+            "child_run": null,
+            "code_identity": "d38cf893b85d4796162a55252f8086ab9e72fb79e76664679dd74e49fe90699a",
+            "configuration": "53525918ba9f5113fa8ee7c8359cd72d39cb1282ebb3cf15373f979e18746881",
+            "elapsed": 22.448,
+            "failure_class": null,
+            "goal_verified": false,
+            "independent_success": true,
+            "model": {
+              "authentication": "local_no_credentials",
+              "input_context_budget": 16384,
+              "model": "gemma4-12b",
+              "origin": "http://127.0.0.1:1234",
+              "output_token_limit": 1024,
+              "provider": "lmstudio",
+              "reasoning_requested": "off",
+              "transport": "/v1/chat/completions"
+            },
+            "origin": "functional_validation",
+            "proof_refs": [
+              61,
+              66
+            ],
+            "queue_seconds": 0.001,
+            "raw_text_verified": false,
+            "reason": null,
+            "repair_attempt": 0,
+            "repairable": null,
+            "request_ref": 47,
+            "retryable_transport_failure": null,
+            "role": "critic",
+            "schema": "rea.model-outcome/1",
+            "scope": "Own typed claims only; no plan quality or whole-program certification",
+            "source_evidence": 53,
+            "source_sha256": "dcab7d7f971bd395ec433610e143dab1d7818dee948e1a01d911865ef638b580",
+            "status": "scoped_claims_verified",
+            "target_sha256": "1684b9423267b51c72873769a99b9b9f0c573c4acaf512dc3c96ae9596c00069",
+            "usage": {
+              "completion_tokens": 266,
+              "completion_tokens_details": {
+                "reasoning_tokens": 0
+              },
+              "prompt_tokens": 2293,
+              "total_tokens": 2559
+            }
+          }
+        },
+        {
+          "id": 90,
+          "payload": {
+            "child_run": null,
+            "code_identity": "d38cf893b85d4796162a55252f8086ab9e72fb79e76664679dd74e49fe90699a",
+            "configuration": "53525918ba9f5113fa8ee7c8359cd72d39cb1282ebb3cf15373f979e18746881",
+            "elapsed": null,
+            "failure_class": "DecisionRejected",
+            "goal_verified": false,
+            "independent_success": false,
+            "model": {
+              "authentication": "local_no_credentials",
+              "input_context_budget": 16384,
+              "model": "gemma4-12b",
+              "origin": "http://127.0.0.1:1234",
+              "output_token_limit": 1024,
+              "provider": "lmstudio",
+              "reasoning_requested": "off",
+              "transport": "/v1/chat/completions"
+            },
+            "origin": "functional_validation",
+            "proof_refs": [],
+            "queue_seconds": null,
+            "raw_text_verified": false,
+            "reason": "missing_required_causal_refs",
+            "repair_attempt": 0,
+            "repairable": true,
+            "request_ref": 67,
+            "retryable_transport_failure": false,
+            "role": "critic",
+            "schema": "rea.model-outcome/1",
+            "scope": "Own typed claims only; no plan quality or whole-program certification",
+            "source_evidence": 68,
+            "source_sha256": "49e4e963aa01e7f0183f9e92d73a74bc037fa04444e5fe0bc44d3eecd3df525f",
+            "status": "rejected",
+            "target_sha256": "1684b9423267b51c72873769a99b9b9f0c573c4acaf512dc3c96ae9596c00069",
+            "usage": null
+          }
+        },
+        {
+          "id": 91,
+          "payload": {
+            "child_run": null,
+            "code_identity": "d38cf893b85d4796162a55252f8086ab9e72fb79e76664679dd74e49fe90699a",
+            "configuration": "53525918ba9f5113fa8ee7c8359cd72d39cb1282ebb3cf15373f979e18746881",
+            "elapsed": 15.648,
+            "failure_class": null,
+            "goal_verified": false,
+            "independent_success": true,
+            "model": {
+              "authentication": "local_no_credentials",
+              "input_context_budget": 16384,
+              "model": "gemma4-12b",
+              "origin": "http://127.0.0.1:1234",
+              "output_token_limit": 1024,
+              "provider": "lmstudio",
+              "reasoning_requested": "off",
+              "transport": "/v1/chat/completions"
+            },
+            "origin": "functional_validation",
+            "proof_refs": [
+              74,
+              76
+            ],
+            "queue_seconds": 0.269,
+            "raw_text_verified": false,
+            "reason": null,
+            "repair_attempt": 1,
+            "repairable": null,
+            "request_ref": 69,
+            "retryable_transport_failure": null,
+            "role": "critic",
+            "schema": "rea.model-outcome/1",
+            "scope": "Own typed claims only; no plan quality or whole-program certification",
+            "source_evidence": 71,
+            "source_sha256": "686d3314740cb00b357d4a1394aba1bb7b2cb0bf26d28e962bcd5e3adf2039e1",
+            "status": "scoped_claims_verified",
+            "target_sha256": "1684b9423267b51c72873769a99b9b9f0c573c4acaf512dc3c96ae9596c00069",
+            "usage": {
+              "completion_tokens": 259,
+              "completion_tokens_details": {
+                "reasoning_tokens": 0
+              },
+              "prompt_tokens": 2782,
+              "total_tokens": 3041
+            }
+          }
+        }
+      ],
+      "model_failures": [
+        {
+          "id": 68,
+          "payload": {
+            "error_type": "DecisionRejected",
+            "policy": "retain deterministic evidence; at most one validated regeneration",
+            "reason": "missing_required_causal_refs",
+            "rejected_response": {
+              "call": 5,
+              "elapsed": 24.648,
+              "model": "gemma4-12b",
+              "queue_seconds": 0.548,
+              "server_timing": {},
+              "transport": {
+                "authentication": "local_no_credentials",
+                "input_context_budget": 16384,
+                "model": "gemma4-12b",
+                "origin": "http://127.0.0.1:1234",
+                "output_token_limit": 1024,
+                "provider": "lmstudio",
+                "reasoning_requested": "off",
+                "transport": "/v1/chat/completions"
+              },
+              "transport_retries": 0,
+              "usage": {
+                "completion_tokens": 241,
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                },
+                "prompt_tokens": 2582,
+                "total_tokens": 2823
+              },
+              "value": {
+                "actions": [],
+                "assessment": "sufficient",
+                "claims": [
+                  {
+                    "abi": "sysv_amd64_int32_1arg",
+                    "arguments": [
+                      4
+                    ],
+                    "evidence_refs": [
+                      32,
+                      53,
+                      59
+                    ],
+                    "expected_return": 19,
+                    "kind": "function_return",
+                    "procedure": "transform"
+                  }
+                ],
+                "evidence_refs": [
+                  32,
+                  53,
+                  59
+                ],
+                "hypotheses": [
+                  "The 'transform' function implements a linear transformation: f(x) = 3x + 7."
+                ],
+                "rationale": "The 'transform' function performs a linear calculation: eax = x + x + x + 7. For an input of 4, the result is 19. Previous claims of 0 were refuted by independent machine-code evaluation."
+              }
+            },
+            "repair_attempt": 0,
+            "repairable": true,
+            "retryable_transport_failure": false,
+            "role": "critic"
+          }
+        }
+      ]
+    }
+  ],
+  "memory": {
+    "min_available_ram_gib": 7.289867401123047,
+    "min_free_vram_gib": 6.221790313720703
+  },
+  "preserved_records": {
+    "files": 124,
+    "changed": []
+  },
+  "installed_040": {
+    "unchanged": true,
+    "changed": [],
+    "entries": 104562
+  },
+  "limitations": [
+    "Two responses used different inputs than requested; checks remain failed.",
+    "Correct rejection of quoted 15->18 generated a false positive in the existing narrative audit; not fixed.",
+    "Normal 8K and 16K runs chose radare2 despite the Ghidra goal; both original Ghidra-selection assertions remain failed.",
+    "One model in all roles is not independent model validation. Independent byte checks are finite ABI/input scoped.",
+    "47K window not stress-tested. VM/IDA/x64dbg/Frida/Procmon not exercised. No commit/push/deployment."
+  ],
+  "sources": [
+    {
+      "path": "app/rea_task_store.py",
+      "sha256": "a9575d52584b3b87ba57505e8ae6d23b3da54ec9fe7f32c84b690b0f72ab819c"
+    },
+    {
+      "path": "app/rea_model_evaluation.py",
+      "sha256": "db482f71283bd65de1f4d88a54975349204f911dbe58fbe1120a9ea51f0b9da6"
+    },
+    {
+      "path": "app/rehkc_model_evaluation_ui.py",
+      "sha256": "df9d0594aacdbccc2c773d09acea59015ee918a107fad06f24b7a956c0d52a2f"
+    },
+    {
+      "path": "app/rea_llm_orchestration.py",
+      "sha256": "1283fe31d31c42e63d28f214c12233b4d99e2c27002491d5840ed4d17c993869"
+    },
+    {
+      "path": "app/rea_model_outcomes.py",
+      "sha256": "04f020339e1c882bc0610c532875d9c65bd7d1fa673df44d61ad6629c44947b7"
+    },
+    {
+      "path": "tests/test_sqlite_readiness.py",
+      "sha256": "17acb4d6aba741e417d615e1728e936b764be6a9bddf0c9bb27eca5c44ac435a"
+    },
+    {
+      "path": "tests/test_functional_isolation.py",
+      "sha256": "9e8c888b1283b0a68c1473a84661e4b0f9b185d0ea18fafcbd7d277fc391444d"
+    },
+    {
+      "path": "tests/gemma_function_live.py",
+      "sha256": "a267d180139e5ea1e67e54814b14f370e8eef195f0fcb1bb0b72e0548f8e2ef0"
+    },
+    {
+      "path": "tests/gemma_normal_function_live.py",
+      "sha256": "18885e55695513c2afcb790f3e817baac84dab55ae512123452b8b94b4730835"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-gemma-function-20261117/final-regression/linux-full.json",
+      "bytes": 5912,
+      "sha256": "0b1d00a8c4050534fe8a37dce97c7cd0dee5317141f421d6cd9b7e74de2f5a4f"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-gemma-function-20261117/functional-isolation.log",
+      "bytes": 1318,
+      "sha256": "63c6626ad07d7c4e2951f500b63c51115fbe883462e14d19d9b1061040931193"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-gemma-function-20261117/gemma-functional-policy.json",
+      "bytes": 763,
+      "sha256": "03e79ff50e4000b578546339f0b7861fb1421fbfafd945efb8087c49dee8ace5"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-gemma-function-20261117/isolation.json",
+      "bytes": 61,
+      "sha256": "9109d2d5ff74797c083550e232ba450d882051ab31b7ca6a5306a88996f2c938"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-gemma-function-20261117/live-function/cleanup.jsonl",
+      "bytes": 80,
+      "sha256": "fbaa5797b8d06e5286a6139fc5c42b6d0fd8e4b9e9efb44355c5aac06d39fce4"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-gemma-function-20261117/live-function/completed.png",
+      "bytes": 101721,
+      "sha256": "1bbc8b8231dd91d79762d7aabfcd422ab8667fde3df3c311a80b4a985500a265"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-gemma-function-20261117/live-function/data/model-evaluations/54546276536a4fb68f718712c305acec/corpus.json",
+      "bytes": 533,
+      "sha256": "8ed429ac97e2c3484c1a8a7438ab7d6a5c83445b2db0f85e02f3fe63ace1991b"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-gemma-function-20261117/live-function/data/model-evaluations/54546276536a4fb68f718712c305acec/evaluation-policy.json",
+      "bytes": 613,
+      "sha256": "7712d6303e003ff96da6cfff2b2ae141204356997939685846ba12e93560083d"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-gemma-function-20261117/live-function/data/model-evaluations/54546276536a4fb68f718712c305acec/evaluation.sqlite",
+      "bytes": 401408,
+      "sha256": "202f604246f1753fe7c1e00f8c06b762fe2d8879c2bbe2754bdf8e2d8fb65e4a"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-gemma-function-20261117/live-function/data/native-runtime/b643e239755c2c22108ca176135f8e6d62a95a171962a8c3d98d48dbd004e71c/app/ai-icon.png",
+      "bytes": 73781,
+      "sha256": "892fd99c9a5ad4ed4ed8d5a1bd5c57bd8d82decf7105027c18ba28ae12196823"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-gemma-function-20261117/live-function/data/native-runtime/b643e239755c2c22108ca176135f8e6d62a95a171962a8c3d98d48dbd004e71c/app/analysis-tools.json",
+      "bytes": 2434,
+      "sha256": "d102cc5f90ecad63c4300a58330261390394a2ae8f30b9258c8ab122b813080f"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-gemma-function-20261117/live-function/data/native-runtime/b643e239755c2c22108ca176135f8e6d62a95a171962a8c3d98d48dbd004e71c/app/doctor-runtime/bundle-manifest.json",
+      "bytes": 2983,
+      "sha256": "9f508fd2ed7fef49f7bb4a17eccfc5ac529909174da161ec25eaa60464b8d15b"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-gemma-function-20261117/live-function/decoder.jsonl",
+      "bytes": 305,
+      "sha256": "82c035f98ea09ed3e174e5dea3d8c083f63940e7f66950c5d7035b510d30d901"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-gemma-function-20261117/live-function/http.jsonl",
+      "bytes": 3897,
+      "sha256": "22dca24104aa637d25fc04a9719d42ac88bde74d72ad04000c78c16ab9951fb9"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-gemma-function-20261117/live-function/native.jsonl",
+      "bytes": 443,
+      "sha256": "c77ef5cbbe17b365d4197f803663329818c19e7a195cb9ccd0c2126c9ac7e677"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-gemma-function-20261117/live-function/proof.json",
+      "bytes": 16101,
+      "sha256": "e7fdf00f8877ca8435d3fff5109fac47cb30321fab20c4cfa88980c8147b0fcd"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-gemma-function-20261117/live-function/ready-receipt.json",
+      "bytes": 191,
+      "sha256": "6e6a841fe1a2d4d2e762e6c47950256bd8bc038e7a3ac4bcad1acaf1a52e61c1"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-gemma-function-20261117/live-function/ready-score.json",
+      "bytes": 81,
+      "sha256": "633045f00b4c5cd32d2c4a1b5732cb1ed739aee1bd735141ceff17663cd26546"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-gemma-function-20261117/live-function/receipt.png",
+      "bytes": 68500,
+      "sha256": "fc0ce859d90e3336420f302990e31017e9e8bc071f635c0be261ea2b50702686"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-gemma-function-20261117/live-function/resources.jsonl",
+      "bytes": 4331,
+      "sha256": "0d2ca62d1b406b8734d56048592de5082397acae0ea73ccecb2ae79a46f7e86e"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-gemma-function-20261117/live-function/responses.jsonl",
+      "bytes": 8056,
+      "sha256": "60af4ff86e8b0f967879cf1e95a50040b2ff222f4a4d498d8e234e2bc3e9c081"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-gemma-function-20261117/live-function/score.png",
+      "bytes": 62410,
+      "sha256": "94adbc9f48d758d150dfc3300192c7f2aea6a25b90de18412956e8bbcfdb8989"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-gemma-function-20261117/live-function.log",
+      "bytes": 344,
+      "sha256": "7919a59418996acb8ad28c243e6e88185045bd793d0b5fb93025ed3fa012a02d"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-gemma-function-20261117/model-catalog-after.json",
+      "bytes": 41579,
+      "sha256": "bf92519c9fd69584b1fcd30c495a2106614d39cc6d48f40560a01e3b7000f6a1"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-gemma-function-20261117/model-user-ready.json",
+      "bytes": 40888,
+      "sha256": "377d34ce79dcb7d644a186fe74708ba57c705fabd4bbd67407a3167477e89db5"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-gemma-function-20261117/normal-function/decoder.jsonl",
+      "bytes": 305,
+      "sha256": "e04b2a82b1398280b0278b2f5108b365a94da251dce4844004220fe49a69584d"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-gemma-function-20261117/normal-function/first.json",
+      "bytes": 157722,
+      "sha256": "9eb73181b23aff3ba81e11690c79de941d8ab74a50113a8c8350da5e9117153b"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-gemma-function-20261117/normal-function/first.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-gemma-function-20261117/normal-function/http.jsonl",
+      "bytes": 626,
+      "sha256": "c718a648c3d748408f813b6ab609adfff2a5ead9b0adcdfa45b56d79a067225a"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-gemma-function-20261117/normal-function/native.jsonl",
+      "bytes": 147,
+      "sha256": "9671a7192ba94631e55d051d028e452ade3fbb0d7d5b38ef220d522764f5b93f"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-gemma-function-20261117/normal-function/partial-resume-0.json",
+      "bytes": 157722,
+      "sha256": "19035b4cb06ba270b0f1b6a6564c74d0ad6b33b5a687d2d9f6146ca5e2a8c036"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-gemma-function-20261117/normal-function/partial-resume-0.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-gemma-function-20261117/normal-function/partial-resume-1.json",
+      "bytes": 157722,
+      "sha256": "19035b4cb06ba270b0f1b6a6564c74d0ad6b33b5a687d2d9f6146ca5e2a8c036"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-gemma-function-20261117/normal-function/partial-resume-1.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-gemma-function-20261117/normal-function/resources.jsonl",
+      "bytes": 138,
+      "sha256": "9a8558d0cb0f6ec3970a6fdd7f32acb50d1c4c4adc8ea24e9f2fe51cb8213cb8"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-gemma-function-20261117/normal-function/responses.jsonl",
+      "bytes": 6079,
+      "sha256": "503e85b7e63e01824f1caa0775ed2b22a9387faa82f733f157b2178b8c8ab0d2"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-gemma-function-20261117/normal-function/state.sqlite",
+      "bytes": 376832,
+      "sha256": "a9c364aa6dba2f82d6ab11774aa8e0ec02cabc523ddbaff2f20de2657ce7b013"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-gemma-function-20261117/normal-function-16k/decoder.jsonl",
+      "bytes": 305,
+      "sha256": "a6b61b401244b381121b4cc6917ae99d207cf428b130d6d72f7c45b54b573cbb"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-gemma-function-20261117/normal-function-16k/first.json",
+      "bytes": 171815,
+      "sha256": "5fc7560a6ceeab3dabb4414cc51104c56c136ab5e89803d622249e01efed248f"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-gemma-function-20261117/normal-function-16k/first.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-gemma-function-20261117/normal-function-16k/http.jsonl",
+      "bytes": 748,
+      "sha256": "3030c43e630af7a089a1aa8551151dea34b119a401155a77d55a45bb8b38b3a1"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-gemma-function-20261117/normal-function-16k/native.jsonl",
+      "bytes": 147,
+      "sha256": "05988db37935b269902f287819df5ecee6124c0b1d67ed2dc530e7423c1de3e4"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-gemma-function-20261117/normal-function-16k/partial-resume-0.json",
+      "bytes": 171815,
+      "sha256": "208dafb6f1048b2e54858b18bb880236089ab83ed11701f262754f596f8f5b69"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-gemma-function-20261117/normal-function-16k/partial-resume-0.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-gemma-function-20261117/normal-function-16k/partial-resume-1.json",
+      "bytes": 171815,
+      "sha256": "208dafb6f1048b2e54858b18bb880236089ab83ed11701f262754f596f8f5b69"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-gemma-function-20261117/normal-function-16k/partial-resume-1.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-gemma-function-20261117/normal-function-16k/responses.jsonl",
+      "bytes": 7048,
+      "sha256": "eaf0f4b8c3f84773ceaedcdd3e743a03e4a4ba29d6dd0e2f9451c720599658e5"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-gemma-function-20261117/normal-function-16k/state.sqlite",
+      "bytes": 380928,
+      "sha256": "0dbea6fb5a8f4bb8d4a28ba6512f6f2c332826e625b55d39e1623f089aa450dd"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-gemma-function-20261117/normal-function-16k.log",
+      "bytes": 754,
+      "sha256": "dfd86585824f2035f07c7a651cc65b68c550c2c290e1ae3be9ea70b42f686db3"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-gemma-function-20261117/normal-function.log",
+      "bytes": 754,
+      "sha256": "dfd86585824f2035f07c7a651cc65b68c550c2c290e1ae3be9ea70b42f686db3"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-gemma-function-20261117/partial-resume-proof.json",
+      "bytes": 29768,
+      "sha256": "7ced1f3f5b8ccec42d2d65978d009d9cf52d8a451acfac3c7d6fa9fcb8d08ebb"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-gemma-function-20261117/prior-records-preserved.json",
+      "bytes": 35,
+      "sha256": "d178c89398afdcd8f6324644f526de3640fe8becf0673e000ef4c051520b7fcf"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-gemma-function-20261117/sqlite-readiness-1.log",
+      "bytes": 107,
+      "sha256": "6fa940a1b51680fb26bfb594873773c77ba010a2536e9fd3bd93a55ed78bbe2d"
+    },
+    {
+      "path": "/home/poyrazhkc/Documents/Codex/2026-10-26/kanka-imdi-bizim-githubda-rehkc-adl/work/ankare-gemma-function-20261117/verify_partial_resume.py",
+      "bytes": 2946,
+      "sha256": "14a91fb28e8bc4b27d9fc191127a2e0147d3ca8a7134466b412bd4e020068f22"
+    }
+  ]
+}
