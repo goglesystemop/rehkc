@@ -721,8 +721,14 @@ def build_api_provider_adapter(
     runtime_context: ApiProviderRuntimeContext | None = None,
     max_calls: int = 24,
     connection_test_only: bool = False,
+    connection_test_mode: bool = False,
+    connection_test_max_output_tokens: int | None = None,
+    allow_disabled_for_roles_test_only: bool = False,
 ) -> OpenAICompatibleApiAdapter:
     """Production factory building an `OpenAICompatibleApiAdapter` from a frozen `api_provider` profile."""
+    eff_test_mode = bool(connection_test_mode or connection_test_only or allow_disabled_for_roles_test_only)
+    if eff_test_mode and max_calls != 1:
+        raise ValueError("connection_test_mode requires max_calls=1")
     pin = validate_api_provider_profile(profile, modern=True, transfer=transfer)
     ctx = runtime_context if runtime_context is not None else current_api_provider_runtime_context()
     if ctx is not None:
@@ -743,10 +749,13 @@ def build_api_provider_adapter(
         consent=consent,
         registry=registry,
         transport=transport,
-        max_calls=1 if connection_test_only else max_calls,
+        max_calls=max_calls,
         decision_binding=decision_binding,
         receipt_v2=receipt_v2,
         connection_test_only=connection_test_only,
+        connection_test_mode=eff_test_mode,
+        connection_test_max_output_tokens=connection_test_max_output_tokens,
+        allow_disabled_for_roles_test_only=bool(allow_disabled_for_roles_test_only or connection_test_only),
     )
 
 

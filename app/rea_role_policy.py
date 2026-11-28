@@ -757,7 +757,9 @@ def validate_policy(document,target=None,*,required_roles=None):
     return p
 
 
-def build_role_adapter(profile, target, transfer, *, modern=True, reasoning=None, max_calls=24, connection_test_only=False):
+def build_role_adapter(profile, target, transfer, *, modern=True, reasoning=None, max_calls=24,
+                       connection_test_only=False, connection_test_mode=False,
+                       connection_test_max_output_tokens=None, allow_disabled_for_roles_test_only=False):
     from rea_model_adapter import LocalModelAdapter
     from rea_cloud_adapter import ChatGPTModelAdapter,CloudConsent
     from rea_model_capabilities import decision_binding,enrich_profile,LEGACY
@@ -781,12 +783,17 @@ def build_role_adapter(profile, target, transfer, *, modern=True, reasoning=None
             expected_account=profile.get('expected_account'))
     if prov=='api_provider':
         from rea_api_provider_runtime import build_api_provider_adapter
-        if connection_test_only and int(max_calls) != 1:
-            raise ValueError('connection_test_only requires max_calls=1')
+        eff_test_mode = bool(connection_test_mode or connection_test_only or allow_disabled_for_roles_test_only)
+        eff_role_waiver = bool(allow_disabled_for_roles_test_only or connection_test_only)
+        if eff_test_mode and int(max_calls) != 1:
+            raise ValueError('connection_test_mode requires max_calls=1')
         return build_api_provider_adapter(
             profile,target,transfer,decision_binding=binding,
             max_calls=max_calls,
             connection_test_only=connection_test_only,
+            connection_test_mode=eff_test_mode,
+            connection_test_max_output_tokens=connection_test_max_output_tokens,
+            allow_disabled_for_roles_test_only=eff_role_waiver,
         )
     from rea_chatgpt import ChatGPTStore
     proof=profile['proof']
@@ -805,15 +812,19 @@ def test_model_connection(profile, *, target_sha256=None, transfer=None, allow_o
     """Real bounded readiness + structured-output check before starting analysis (no auto-load)."""
     from rea_model_adapter import object_schema
     from rea_model_capabilities import enrich_profile
+    from rea_openai_compatible_adapter import CONNECTION_TEST_MAX_OUTPUT_TOKENS
     sha=target_sha256 or ('0'*64)
     grant=transfer or dict(allow_goal=True,allow_excerpts=False,allow_task_scope=True)
     p=enrich_profile(profile) if 'capability_snapshot' not in profile else copy.deepcopy(profile)
     prov=p['provider']
-    conn_test_only=bool(allow_disabled_for_roles_test_only and prov=='api_provider')
+    is_api_probe=(prov=='api_provider')
+    role_waiver=bool(allow_disabled_for_roles_test_only and is_api_probe)
     adapter=build_role_adapter(
         p,sha,grant,modern=True,
-        max_calls=1 if prov=='api_provider' else 24,
-        connection_test_only=conn_test_only,
+        max_calls=1 if is_api_probe else 24,
+        connection_test_mode=is_api_probe,
+        connection_test_max_output_tokens=CONNECTION_TEST_MAX_OUTPUT_TOKENS if is_api_probe else None,
+        allow_disabled_for_roles_test_only=role_waiver,
     )
     schema=object_schema({'ready':{'type':'boolean'}})
     msgs=[{'role':'system','content':'Return JSON with ready=true. No tools.'},
@@ -842,17 +853,30 @@ def test_model_connection(profile, *, target_sha256=None, transfer=None, allow_o
         ok=res.get('value')=={'ready':True}
         out=dict(ok=ok,provider=prov,model=res.get('model',p['model']),state='verified' if ok else 'invalid_output',
                  elapsed=res.get('elapsed'),usage=res.get('usage') or {},prepare=prep)
-        if prov=='api_provider':
+        if is_api_probe:
             out['actual_model_verified']=False
-            out['connection_test_only']=conn_test_only
+            out['connection_test_mode']=True
+            out['connection_test_only']=role_waiver
+            out['allow_disabled_for_roles_test_only']=role_waiver
             out['enabled_for_roles_unchanged']=True
+            out['wire_max_tokens']=adapter._wire_max_output_tokens
+            out['probe_reasoning_effort']=adapter._probe_reasoning_effort
+            out['receipt']=copy.deepcopy(adapter.last_receipt) if adapter.last_receipt is not None else None
         return out
     except Exception as exc:
-        return dict(ok=False,provider=prov,model=p['model'],state='failed',
-                    error_type=type(exc).__name__,reason=str(exc)[:300],
-                    provenance=getattr(exc,'provenance',None),
-                    actual_model_verified=False if prov=='api_provider' else None,
-                    connection_test_only=conn_test_only if prov=='api_provider' else None)
+        out_err=dict(ok=False,provider=prov,model=p['model'],state='failed',
+                     error_type=type(exc).__name__,reason=str(exc)[:300],
+                     provenance=getattr(exc,'provenance',None),
+                     actual_model_verified=False if is_api_probe else None,
+                     connection_test_mode=True if is_api_probe else None,
+                     connection_test_only=role_waiver if is_api_probe else None,
+                     allow_disabled_for_roles_test_only=role_waiver if is_api_probe else None)
+        if is_api_probe:
+            out_err['enabled_for_roles_unchanged']=True
+            out_err['wire_max_tokens']=adapter._wire_max_output_tokens
+            out_err['probe_reasoning_effort']=adapter._probe_reasoning_effort
+            out_err['receipt']=copy.deepcopy(adapter.last_receipt) if adapter.last_receipt is not None else None
+        return out_err
 
 
 def reassign_role_model(state_path, run_id, role, new_profile, *, reason='operator_reassignment'):
@@ -1623,9 +1647,14 @@ def inspect_provider_health(*, lmstudio_base='http://127.0.0.1:1234', lmstudio_s
 def profile_capability_summary(profile, *, entry_metadata=None, transfer=None, allow_ollama_load=False):
     """Build honest capability/quantization/context/thinking readout for operator GUI & validation."""
     if not isinstance(profile, dict):
+        msg = 'Kullanılabilir model seçilmedi'
+        finding = dict(severity='error', code='no_model_selected', message=msg)
         return dict(
-            supported=False, provider='—', model='—', quantization='—',
-            context=None, max_context=None, context_editable=False,
+            supported=False, provider='—', model='—',
+            model_family=None, catalog_effort=None,
+            actual_model_verified=None, attested_model=None,
+            quantization='—',
+            context=None, max_context=None, loaded_context=None, context_editable=False,
             endpoint_identity='—', account_identity='—', is_cloud=False,
             wire_contract='—',
             thinking_status='kapalı (model seçilmedi)',
@@ -1633,7 +1662,10 @@ def profile_capability_summary(profile, *, entry_metadata=None, transfer=None, a
             thinking_reason='Model seçilmeden Thinking yeteneği değerlendirilemez.',
             thinking_supported=False,
             inference_state='not_verified',
-            warnings=['Kullanılabilir model seçilmedi'],
+            warnings=[msg],
+            findings=[finding],
+            blocking_issues=[msg],
+            advisory_warnings=[],
         )
     prov = str(profile.get('provider') or '')
     model = str(profile.get('model') or '')
@@ -1702,7 +1734,9 @@ def profile_capability_summary(profile, *, entry_metadata=None, transfer=None, a
     max_ctx = snap.get('max_context') or meta.get('max_context') or snap.get('loaded_context') or ctx
     context_editable = prov == 'ollama'
     decl_r = snap.get('declared_reasoning') if isinstance(snap.get('declared_reasoning'), dict) else {}
-    selectable = ((snap.get('adapter') or {}).get('selectable_reasoning') or [])
+    snap_adapter = snap.get('adapter') if isinstance(snap.get('adapter'), dict) else {}
+    raw_sel = snap_adapter.get('selectable_reasoning')
+    selectable = raw_sel if isinstance(raw_sel, (list, tuple)) else []
     thinking_supported = bool(selectable)
     ag_meta = parse_antigravity_model_meta(model, meta.get('display_label')) if prov == 'antigravity' else None
     if selectable:
@@ -1748,7 +1782,8 @@ def profile_capability_summary(profile, *, entry_metadata=None, transfer=None, a
             f'{prov or "Sağlayıcı"} adaptöründe doğrulanmış istek-bazlı Thinking parametresi yoktur; '
             'tahmini effort parametresi gönderilmez.'
         )
-    inf_state = ((snap.get('inference') or {}).get('state')) or 'not_verified'
+    snap_inf = snap.get('inference') if isinstance(snap.get('inference'), dict) else {}
+    inf_state = snap_inf.get('state') or 'not_verified'
     is_cloud = prov in ('chatgpt', 'gemini', 'antigravity', 'api_provider')
     findings = []
 
@@ -1761,7 +1796,8 @@ def profile_capability_summary(profile, *, entry_metadata=None, transfer=None, a
         if not transfer.get('allow_goal') or not transfer.get('allow_task_scope'):
             _add_finding('error', 'cloud_transfer_consent_denied', 'Bulut veri aktarım izni KAPALI (amaç + kapsam izni gerekli)')
     if prov == 'api_provider':
-        pricing_prov = ((profile.get('pricing') or {}).get('pricing_provenance')) or 'unknown'
+        pricing_obj = profile.get('pricing') if isinstance(profile.get('pricing'), dict) else {}
+        pricing_prov = pricing_obj.get('pricing_provenance') or 'unknown'
         if pricing_prov == 'unknown':
             _add_finding('warn', 'api_provider_pricing_unknown', 'API sağlayıcı birim fiyatı bilinmiyor (maliyet null kalır, ücretsiz varsayılmaz)')
         _add_finding('warn', 'api_provider_weights_unverified', 'Harici OpenAI-uyumlu API: gerçek sunucu ağırlığı bağımsız doğrulanmaz')
@@ -1846,12 +1882,24 @@ def evaluate_role_map_diagnostics(document, *, target_sha256=None, lab_context=N
         )
     try:
         validated = validate_policy(document, target=target_sha256)
-    except Exception as exc:
+    except (ValueError, TypeError, KeyError) as exc:
         _record('error', 'policy_validation_failed', None, str(exc))
         validated = document
-    roles_map = validated.get('roles') if isinstance(validated.get('roles'), dict) else {}
-    profiles_map = validated.get('profiles') if isinstance(validated.get('profiles'), dict) else {}
-    transfer = validated.get('transfer') if isinstance(validated.get('transfer'), dict) else {}
+    raw_roles = validated.get('roles')
+    if raw_roles is not None and not isinstance(raw_roles, dict):
+        _record('error', 'invalid_roles_section', None, 'Rol bölümü (roles) geçerli bir JSON nesnesi olmalıdır.')
+    roles_map = raw_roles if isinstance(raw_roles, dict) else {}
+
+    raw_profiles = validated.get('profiles')
+    if raw_profiles is not None and not isinstance(raw_profiles, dict):
+        _record('error', 'invalid_profiles_section', None, 'Profil bölümü (profiles) geçerli bir JSON nesnesi olmalıdır.')
+    profiles_map = raw_profiles if isinstance(raw_profiles, dict) else {}
+
+    raw_transfer = validated.get('transfer')
+    if raw_transfer is not None and not isinstance(raw_transfer, dict):
+        _record('error', 'invalid_transfer_section', None, 'Veri aktarım izni bölümü (transfer) geçerli bir JSON nesnesi olmalıdır.')
+    transfer = raw_transfer if isinstance(raw_transfer, dict) else {}
+
     fb = validated.get('fallback') if isinstance(validated.get('fallback'), dict) else {}
     allow_ollama_load = bool(fb.get('allow_ollama_load', False))
     meta_map = catalog_metadata if isinstance(catalog_metadata, dict) else {}
@@ -1859,36 +1907,63 @@ def evaluate_role_map_diagnostics(document, *, target_sha256=None, lab_context=N
     gos = (lab_context.get('guest_os') if isinstance(lab_context, dict) else None) or {}
     is_linux_lab = isinstance(gos, dict) and gos.get('family') == 'linux'
 
-    for role in ACTIVE_STATIC_ROLES:
-        row = roles_map.get(role) if isinstance(roles_map.get(role), dict) else {}
-        pid = row.get('profile')
-        prof = profiles_map.get(pid) if pid in profiles_map else None
+    # Reject unknown role names explicitly (fail-closed)
+    for rk in roles_map:
+        if rk not in ROLES:
+            _record('error', 'unknown_role_entry', str(rk), f'Tanınmayan karar rolü: {rk}')
+
+    def _append_summary_error(summary_obj, code, message):
+        summary_obj.setdefault('findings', []).append(dict(severity='error', code=code, message=message))
+        summary_obj.setdefault('warnings', []).append(message)
+        summary_obj.setdefault('blocking_issues', []).append(message)
+        summary_obj['supported'] = False
+
+    # Inspect all 4 active static roles PLUS any optional legacy roles that are explicitly present
+    roles_to_inspect = list(ACTIVE_STATIC_ROLES) + [r for r in OPTIONAL_LEGACY_ROLES if r in roles_map]
+    for role in roles_to_inspect:
+        is_optional = role in OPTIONAL_LEGACY_ROLES
+        raw_row = roles_map.get(role)
+        row_valid = isinstance(raw_row, dict)
+        row = raw_row if row_valid else {}
+        pid = row.get('profile') if row_valid else None
+        pid_valid = isinstance(pid, str) and bool(pid.strip())
+        raw_prof = profiles_map.get(pid) if pid_valid else None
+        prof = raw_prof if isinstance(raw_prof, dict) else None
+        entry_meta = meta_map.get(pid) if pid_valid else None
+
         summary = profile_capability_summary(
-            prof, entry_metadata=meta_map.get(pid), transfer=transfer, allow_ollama_load=allow_ollama_load,
+            prof, entry_metadata=entry_meta, transfer=transfer, allow_ollama_load=allow_ollama_load,
         )
-        if prof is None:
-            err_msg = 'Kullanılabilir model profili atanmadı'
-            summary['findings'].append(dict(severity='error', code='missing_active_role_profile', message=err_msg))
-            summary['warnings'].append(err_msg)
-            summary['blocking_issues'].append(err_msg)
-            summary['supported'] = False
-        if row.get('full_intervention') is True:
+        if role not in roles_map and not is_optional:
+            _append_summary_error(summary, 'missing_active_role', 'Aktif karar rolü eksik; kullanılabilir model profili atanmadı')
+        elif not row_valid:
+            _append_summary_error(summary, 'invalid_role_entry', 'Rol tanımı geçerli bir JSON nesnesi olmalıdır')
+        elif not pid_valid:
+            _append_summary_error(summary, 'invalid_profile_ref', 'Geçerli metin profil kimliği (profile) belirtilmedi')
+        elif pid not in profiles_map:
+            _append_summary_error(summary, 'missing_referenced_profile', f'Referans verilen profil bulunamadı: {pid}')
+        elif not isinstance(raw_prof, dict):
+            _append_summary_error(summary, 'invalid_profile_entry', f'Profil tanımı geçerli bir JSON nesnesi olmalıdır: {pid}')
+
+        if row_valid and row.get('full_intervention') is True:
             if not has_lab:
-                err_msg = 'LAB geniş yetkisi seçilmiş uzak LAB olmadan başlatılamaz'
-                summary['findings'].append(dict(severity='error', code='lab_required_for_full_intervention', message=err_msg))
-                summary['warnings'].append(err_msg)
-                summary['blocking_issues'].append(err_msg)
-                summary['supported'] = False
+                _append_summary_error(
+                    summary,
+                    'lab_required_for_full_intervention',
+                    'LAB geniş yetkisi seçilmiş uzak LAB olmadan başlatılamaz',
+                )
             elif is_linux_lab:
-                err_msg = 'LAB geniş (Windows terminal/x64dbg) Linux LAB üzerinde desteklenmez'
-                summary['findings'].append(dict(severity='error', code='lab_linux_unsupported_for_full_intervention', message=err_msg))
-                summary['warnings'].append(err_msg)
-                summary['blocking_issues'].append(err_msg)
-                summary['supported'] = False
+                _append_summary_error(
+                    summary,
+                    'lab_linux_unsupported_for_full_intervention',
+                    'LAB geniş (Windows terminal/x64dbg) Linux LAB üzerinde desteklenmez',
+                )
         role_summaries[role] = summary
         for f in summary.get('findings') or ():
-            sev = 'warn' if f.get('severity') == 'warn' else 'error'
-            _record(sev, f.get('code') or 'role_finding', role, f['message'])
+            sev = 'warn' if (isinstance(f, dict) and f.get('severity') == 'warn') else 'error'
+            code = (f.get('code') or 'role_finding') if isinstance(f, dict) else 'role_finding'
+            msg = str(f.get('message') or 'Bilinmeyen doğrulama hatası') if isinstance(f, dict) else str(f)
+            _record(sev, code, role, msg)
 
     if codex_intervention is not None:
         from rea_codex_intervention import validate_codex_intervention_policy

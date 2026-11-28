@@ -81,6 +81,53 @@ MAX_DISCOVERY_PAGES = 5
 MAX_DISCOVERY_SAFE_GET_RETRIES = 2
 MAX_JSON_DEPTH = 64
 
+# Dedicated conservative ceiling for single-call connection readiness probes (AUD-LIVE-R1-02).
+# Never alters saved model capabilities or normal production output_tokens.
+CONNECTION_TEST_MAX_OUTPUT_TOKENS = 256
+CONNECTION_TEST_REASONING_EFFORT_ORDER: tuple[str, ...] = (
+    "none",
+    "minimal",
+    "low",
+    "medium",
+    "high",
+    "xhigh",
+    "max",
+)
+
+
+def resolve_connection_test_output_cap(
+    effective_output_tokens: int,
+    *,
+    ceiling: int = CONNECTION_TEST_MAX_OUTPUT_TOKENS,
+) -> int:
+    """Compute bounded wire max_tokens for a single ready=true connection test probe.
+
+    Clamps high-output models (e.g., 131072) down to `ceiling` (default 256), while
+    honoring lower model/policy effective output limits (e.g., 128 -> 128).
+    """
+    if type(effective_output_tokens) is not int or effective_output_tokens < 1:
+        raise ValueError("effective_output_tokens must be a positive integer")
+    if type(ceiling) is not int or not (1 <= ceiling <= CONNECTION_TEST_MAX_OUTPUT_TOKENS):
+        raise ValueError(f"connection test output ceiling must be an integer in 1..{CONNECTION_TEST_MAX_OUTPUT_TOKENS}")
+    return min(effective_output_tokens, ceiling)
+
+
+def resolve_connection_test_reasoning_effort(
+    reasoning_mode: str | None,
+    allowed_efforts: Sequence[str] | None,
+) -> str | None:
+    """Select the lowest explicitly declared/supported reasoning effort for a probe, or None.
+
+    Never invents an undeclared or unsupported effort value.
+    """
+    if reasoning_mode != "openai_reasoning_effort" or not allowed_efforts:
+        return None
+    allowed_set = {str(e) for e in allowed_efforts if isinstance(e, str)}
+    for candidate in CONNECTION_TEST_REASONING_EFFORT_ORDER:
+        if candidate in allowed_set:
+            return candidate
+    return None
+
 _SAFE_CURSOR_RE = re.compile(r"^[A-Za-z0-9._:/~-]{1,200}$")
 _MARKDOWN_FENCE_RE = re.compile(r"^\s*```(?:json)?\s*\r?\n(.*?)\r?\n\s*```\s*$", re.DOTALL | re.IGNORECASE)
 _JSON_CT_RE = re.compile(r"^application/(?:[a-z0-9.+-]+\+)?json$", re.IGNORECASE)
@@ -958,6 +1005,9 @@ class OpenAICompatibleApiAdapter:
         clock: Callable[[], str] = _utc_now_iso,
         receipt_v2: bool = False,
         connection_test_only: bool = False,
+        connection_test_mode: bool = False,
+        connection_test_max_output_tokens: int | None = None,
+        allow_disabled_for_roles_test_only: bool = False,
     ):
         if not isinstance(pin, ApiProviderEndpointPin):
             raise ValueError("pin must be an ApiProviderEndpointPin")
@@ -973,8 +1023,20 @@ class OpenAICompatibleApiAdapter:
             raise ValueError("receipt_v2 must be a boolean")
         if type(connection_test_only) is not bool:
             raise ValueError("connection_test_only must be a boolean")
-        if connection_test_only and max_calls != 1:
-            raise ValueError("connection_test_only adapter must be strictly bounded to max_calls=1")
+        if type(connection_test_mode) is not bool:
+            raise ValueError("connection_test_mode must be a boolean")
+        if type(allow_disabled_for_roles_test_only) is not bool:
+            raise ValueError("allow_disabled_for_roles_test_only must be a boolean")
+
+        # Explicitly separate bounded probe request caps (`connection_test_mode`) from
+        # the role-disabled admission waiver (`allow_disabled_for_roles_test_only`).
+        # Legacy `connection_test_only=True` enables both strictly for single-call probes.
+        eff_test_mode = bool(connection_test_mode or connection_test_only or allow_disabled_for_roles_test_only)
+        eff_role_waiver = bool(allow_disabled_for_roles_test_only or connection_test_only)
+        if eff_test_mode and max_calls != 1:
+            raise ValueError("connection_test_mode adapter must be strictly bounded to max_calls=1")
+        if connection_test_max_output_tokens is not None and not eff_test_mode:
+            raise ValueError("connection_test_max_output_tokens is only valid when connection_test_mode=True")
 
         self.pin = pin
         self.model = pin.raw_model_id
@@ -984,9 +1046,29 @@ class OpenAICompatibleApiAdapter:
         self._transport = transport if transport is not None else HardenedApiTransport()
         self._clock = clock
         self._receipt_v2 = receipt_v2
-        self._connection_test_only = connection_test_only
+        self._connection_test_mode = eff_test_mode
+        self._allow_disabled_for_roles_test_only = eff_role_waiver
+        self._connection_test_only = eff_role_waiver
         self.context = pin.context
+        # Preserve original model/policy output_tokens untouched (never mutate saved capacity).
         self.output_tokens = pin.output_tokens
+        if eff_test_mode:
+            cap_ceiling = (
+                CONNECTION_TEST_MAX_OUTPUT_TOKENS
+                if connection_test_max_output_tokens is None
+                else connection_test_max_output_tokens
+            )
+            self._wire_max_output_tokens = resolve_connection_test_output_cap(
+                pin.output_tokens,
+                ceiling=cap_ceiling,
+            )
+            self._probe_reasoning_effort = resolve_connection_test_reasoning_effort(
+                pin.reasoning_mode,
+                pin.reasoning_allowed_efforts,
+            )
+        else:
+            self._wire_max_output_tokens = pin.output_tokens
+            self._probe_reasoning_effort = pin.reasoning_effort
         self.safety_reserve_tokens = pin.safety_reserve_tokens
         self.max_calls = max_calls
         self.request_timeout = float(request_timeout)
@@ -1010,7 +1092,7 @@ class OpenAICompatibleApiAdapter:
             return verify_pinned_api_provider_continuation(
                 self.pin,
                 self._registry,
-                allow_disabled_for_roles_test_only=self._connection_test_only,
+                allow_disabled_for_roles_test_only=self._allow_disabled_for_roles_test_only,
             )
         return {
             "state": "pinned_api_provider_ready",
@@ -1170,12 +1252,13 @@ class OpenAICompatibleApiAdapter:
             "model": self.pin.raw_model_id,
             "messages": wire_messages,
             "stream": False,
-            "max_tokens": self.output_tokens,
+            "max_tokens": self._wire_max_output_tokens,
         }
         if self.pin.temperature is not None:
             payload["temperature"] = float(self.pin.temperature)
-        if self.pin.reasoning_effort is not None:
-            payload["reasoning_effort"] = self.pin.reasoning_effort
+        eff_effort = self._probe_reasoning_effort if self._connection_test_mode else self.pin.reasoning_effort
+        if eff_effort is not None:
+            payload["reasoning_effort"] = eff_effort
 
         if self.pin.structured_output_mode == "json_schema_strict":
             payload["response_format"] = {
@@ -1249,11 +1332,17 @@ class OpenAICompatibleApiAdapter:
             "retry_after_seconds": retry_after_seconds,
             "pinned_ip": pinned_ip,
             "elapsed_seconds": elapsed_seconds,
-            "coordinator_reserved_tokens": self.context + self.output_tokens,
+            "requested_max_output_tokens": self._wire_max_output_tokens,
+            "coordinator_reserved_tokens": self.context + self._wire_max_output_tokens,
             "provider_reported_usage": usage_dict,
             "cost": cost_dict,
             "has_separate_reasoning_text": has_separate_reasoning_text,
         }
+        if self._connection_test_mode:
+            receipt["connection_test_mode"] = True
+            receipt["connection_test_output_cap_tokens"] = self._wire_max_output_tokens
+            receipt["connection_test_role_waiver"] = self._allow_disabled_for_roles_test_only
+            receipt["connection_test_reasoning_effort"] = self._probe_reasoning_effort
         if model_not_found_proven is not None:
             receipt["model_not_found_proven"] = model_not_found_proven
         self.last_receipt = copy.deepcopy(receipt)

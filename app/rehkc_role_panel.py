@@ -6,7 +6,7 @@ import threading
 from PyQt5.QtCore import QEvent,Qt,QThread,QTimer,pyqtSignal
 from PyQt5.QtWidgets import (QApplication,QGroupBox,QVBoxLayout,QHBoxLayout,QCheckBox,QPushButton,QLabel,
     QTableWidget,QTableWidgetItem,QComboBox,QSpinBox,QFileDialog,QDialog,QPlainTextEdit,
-    QDialogButtonBox,QLineEdit,QFormLayout,QListWidget,QListWidgetItem)
+    QDialogButtonBox,QLineEdit,QFormLayout,QListWidget,QListWidgetItem,QMessageBox)
 from rea_antigravity_accounts import (
     ACCOUNT_KINDS,
     AntigravityAccountStore,
@@ -310,14 +310,22 @@ class AntigravityLoginLaunchWorker(QThread):
 
 class ConnectionTestWorker(QThread):
     result=pyqtSignal(list)
-    def __init__(self,profiles,transfer,allow_ollama_load=False):
+    def __init__(self,profiles,transfer,allow_ollama_load=False,api_runtime_context=None):
         super().__init__();self.profiles=profiles;self.transfer=transfer;self.allow_ollama_load=allow_ollama_load
+        if api_runtime_context is None:
+            from rea_api_provider_runtime import current_api_provider_runtime_context
+            api_runtime_context=current_api_provider_runtime_context()
+        self._api_runtime_context=api_runtime_context
     def run(self):
+        from contextlib import nullcontext
+        from rea_api_provider_runtime import api_provider_runtime_scope
+        ctx_mgr=api_provider_runtime_scope(self._api_runtime_context) if self._api_runtime_context is not None else nullcontext()
         outcomes=[]
-        for label,profile in self.profiles:
-            res=test_model_connection(profile,transfer=self.transfer,allow_ollama_load=self.allow_ollama_load)
-            res['slot']=label
-            outcomes.append(res)
+        with ctx_mgr:
+            for label,profile in self.profiles:
+                res=test_model_connection(profile,transfer=self.transfer,allow_ollama_load=self.allow_ollama_load)
+                res['slot']=label
+                outcomes.append(res)
         self.result.emit(outcomes)
 
 
@@ -1867,12 +1875,18 @@ class RolePanel(QGroupBox):
 
         def _parse_and_validate():
             raw=json.loads(editor.toPlainText())
-            ok,issues,_=validate_role_map_preview(raw,lab_context=self._lab_context)
-            if not ok:
-                status.setText('Doğrulama BAŞARISIZ:\n• ' + '\n• '.join(issues))
+            diag=evaluate_role_map_diagnostics(raw,lab_context=self._lab_context)
+            if not diag['ok']:
+                status.setText('Doğrulama BAŞARISIZ:\n• ' + '\n• '.join(diag['blocking_issues']))
                 return None
             validated=validate_policy(raw)
-            status.setText('Doğrulama BAŞARILI: Şema, bütçe, transfer izinleri ve LAB uyumluluğu geçerli.')
+            if diag['advisory_warnings']:
+                status.setText(
+                    f"Doğrulama BAŞARILI ({len(diag['advisory_warnings'])} bilgilendirme uyarısı; engel yok): "
+                    + diag['advisory_warnings'][0]
+                )
+            else:
+                status.setText('Doğrulama BAŞARILI: Şema, bütçe, transfer izinleri ve LAB uyumluluğu geçerli.')
             return validated
 
         def _on_validate():
@@ -2099,7 +2113,7 @@ class RolePanel(QGroupBox):
         self.worker=GeminiCatalogueWorker();_workers.add(self.worker);self.worker.finished.connect(lambda w=self.worker:_workers.discard(w));self.worker.result.connect(self._catalogue_result);self.worker.start()
 
     def test_connections(self):
-        if _worker_running(self.worker):return
+        if self.locked or _worker_running(self.worker):return
         seen={};profiles=[]
         try:
             for role in ('planner','analyst','analyst-review','critic'):
@@ -2126,6 +2140,44 @@ class RolePanel(QGroupBox):
         if not profiles:
             self._update_notice('Test edilecek seçili model veya yedek bulunmuyor.');return
         transfer=dict(allow_goal=self.goal_grant.isChecked(),allow_task_scope=self.scope_grant.isChecked(),allow_excerpts=self.excerpt_grant.isChecked())
+        api_profiles=[(lbl,prof) for lbl,prof in profiles if isinstance(prof,dict) and prof.get('provider')=='api_provider']
+        if api_profiles:
+            if not transfer.get('allow_goal') or not transfer.get('allow_task_scope'):
+                self._update_notice(
+                    'Bağlantı testi engellendi: harici API sağlayıcı testi için bulut veri aktarım izinleri (amaç + kapsam) açık olmalıdır.'
+                )
+                return
+            from rea_openai_compatible_adapter import (
+                resolve_connection_test_output_cap,
+                resolve_connection_test_reasoning_effort,
+            )
+            lines=[]
+            for lbl,prof in api_profiles:
+                cap=resolve_connection_test_output_cap(int(prof.get('output_tokens') or 1))
+                eff=resolve_connection_test_reasoning_effort(
+                    prof.get('reasoning_mode'),
+                    prof.get('reasoning_allowed_efforts'),
+                )
+                eff_bit=f', effort={eff}' if eff is not None else ''
+                lines.append(f"• [{lbl}] {prof.get('model')} ({prof.get('base')}) — max_calls=1, maks. çıkış tavanı: {cap} token{eff_bit}")
+            confirm_text=(
+                'Seçili rollerdeki harici OpenAI-uyumlu modellere sınırlı bağlantı testi gönderilecek:\n\n'
+                + '\n'.join(lines)
+                + '\n\n• Kapsam: Model başına tek JSON hazır-durum isteği ({"ready": true}); ikili dosya veya kod alıntısı gönderilmez.'
+                + '\n• Maliyet: Harici API sağlayıcısı ücretlendirebilir; sunucunun çıkış tavanına uyacağı veya fatura tutarı garanti edilmez.'
+                + '\n• Doğrulama notu: Harici sunucudaki gerçek model ağırlığı bağımsız doğrulanamaz.'
+                + '\n\nBağlantı testini göndermek istiyor musunuz?'
+            )
+            ans=QMessageBox.question(
+                self._dialog_parent(self.test_models_button),
+                'Dış API Bağlantı Testi Onayı',
+                confirm_text,
+                QMessageBox.Yes | QMessageBox.No,
+                QMessageBox.No,
+            )
+            if ans!=QMessageBox.Yes:
+                self._update_notice('Bağlantı testi iptal edildi (0 harici istek gönderildi).')
+                return
         self._update_notice('Seçili birincil modeller ve yedek sırası canlı bağlantı/hazırlık testinden geçiriliyor…')
         self.worker=ConnectionTestWorker(profiles,transfer,allow_ollama_load=self.allow_ollama_load.isChecked());_workers.add(self.worker)
         self.worker.finished.connect(lambda w=self.worker:_workers.discard(w))

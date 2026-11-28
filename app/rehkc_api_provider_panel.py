@@ -107,7 +107,12 @@ from rea_api_url_policy import (
     NetworkPolicy,
     UrlPolicyError,
 )
-from rea_openai_compatible_adapter import sync_account_catalog
+from rea_openai_compatible_adapter import (
+    CONNECTION_TEST_MAX_OUTPUT_TOKENS,
+    resolve_connection_test_output_cap,
+    resolve_connection_test_reasoning_effort,
+    sync_account_catalog,
+)
 from rea_role_policy import test_model_connection
 from rehkc_paths import data_dir
 
@@ -2289,12 +2294,27 @@ class ApiProviderManagementPanel(QWidget):
         except Exception as exc:
             self._set_status('error', f'Test profili oluşturulamadı: {_sanitize_ui_error(exc)}')
             return
-        if entry.pricing.pricing_provenance != 'unknown' and entry.pricing.input_per_million_micros is not None:
+        wire_cap = resolve_connection_test_output_cap(int(profile['output_tokens']))
+        probe_effort = resolve_connection_test_reasoning_effort(
+            entry.capabilities.reasoning_mode,
+            entry.capabilities.reasoning_allowed_efforts,
+        )
+        if entry.pricing.pricing_provenance != 'unknown' and entry.pricing.input_per_million_micros is not None and entry.pricing.output_per_million_micros is not None:
             in_usd = format_micros_to_usd_per_million(entry.pricing.input_per_million_micros)
             out_usd = format_micros_to_usd_per_million(entry.pricing.output_per_million_micros)
-            cost_line = f'Birim fiyat ({entry.pricing.pricing_provenance}): girdi {in_usd} · çıktı {out_usd} USD/1M (harici API ücretlendirebilir).'
+            max_out_est_usd = (Decimal(wire_cap) * Decimal(entry.pricing.output_per_million_micros)) / Decimal(1_000_000_000_000)
+            cost_line = (
+                f'Birim fiyat ({entry.pricing.pricing_provenance}): girdi {in_usd} · çıktı {out_usd} USD/1M. '
+                f'Yalnızca {wire_cap} çıktı tokeni için kaba üst sınır tahmini ≈ ${max_out_est_usd:.8f} USD '
+                '(gerçek fatura tutarı değildir; girdi/reasoning tokenleri ve sağlayıcı ücretlendirmesi farklı olabilir).'
+            )
         else:
             cost_line = 'Birim fiyat bilinmiyor (unknown); harici API sağlayıcısı ücretlendirebilir.'
+        effort_line = (
+            f'\n• Reasoning effort (test): {probe_effort} (modelin beyan ettiği en düşük desteklenen düzey)'
+            if probe_effort is not None
+            else '\n• Reasoning effort (test): gönderilmez (model için desteklenen effort beyan edilmedi)'
+        )
         role_note = (
             '\n• Rol durumu: Model şu anda rol seçicilerde KAPALI (enabled_for_roles=False). '
             'Bağlantı testi başarılı olsa bile rol etkinleştirmesi otomatik olarak değiştirilmez.'
@@ -2306,8 +2326,10 @@ class ApiProviderManagementPanel(QWidget):
             f'• Sağlayıcı: {inst.display_name} ({inst.base_url})\n'
             f'• Hesap: {acct.display_label} ({acct.secret_ref.masked_hint})\n'
             f'• Model kimliği: {entry.raw_model_id}\n'
-            '• Kapsam: Tek sınırlı JSON hazır-durum isteği (max_calls=1, {"ready": true}); '
-            'ikili dosya, hedef metni veya kod alıntısı gönderilmez.\n'
+            f'• İstek tavanı ve kapsam: Tek sınırlı JSON hazır-durum isteği (max_calls=1, maks. çıkış tavanı: {wire_cap} token, '
+            '{"ready": true}); ikili dosya, hedef metni veya kod alıntısı gönderilmez. '
+            '(Modelin kayıtlı üretim kapasitesi değiştirilmez; sunucunun bu tavanı uygulaması istemci tarafından garanti edilmez.)'
+            f'{effort_line}\n'
             f'• Maliyet: {cost_line}'
             f'{role_note}\n'
             '• Doğrulama notu: Harici sunucudaki gerçek model ağırlığı bağımsız doğrulanamaz.\n\n'
@@ -2376,9 +2398,14 @@ class ApiProviderManagementPanel(QWidget):
                 if not result.get('enabled_for_roles_before', True)
                 else ''
             )
+            cap_suffix = (
+                f" · maks. {result.get('wire_max_tokens')} token"
+                if result.get('wire_max_tokens') is not None
+                else ''
+            )
             self._set_status(
                 'ok',
-                f"Bağlantı testi DOĞRULANDI: {result.get('model')} ({result.get('elapsed')}s · "
+                f"Bağlantı testi DOĞRULANDI: {result.get('model')} ({result.get('elapsed')}s{cap_suffix} · "
                 f"model ağırlığı bağımsız doğrulanmaz{role_suffix}).",
             )
         else:
