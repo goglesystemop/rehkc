@@ -6,12 +6,20 @@ import re
 import sys
 import uuid
 from PyQt5.QtWidgets import (
-    QComboBox, QDialog, QDialogButtonBox, QFormLayout, QLineEdit, QLabel, QFileDialog,
-    QTableWidget, QTableWidgetItem, QPushButton, QPlainTextEdit, QHBoxLayout, QGroupBox,
+    QApplication, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QFrame, QGridLayout, QLineEdit, QLabel, QFileDialog,
+    QMenuBar, QSplitter, QTableWidget, QTableWidgetItem, QPushButton, QPlainTextEdit, QHBoxLayout, QGroupBox,
     QVBoxLayout, QWidget, QScrollArea, QSpinBox, QHeaderView, QCheckBox,
 )
 from PyQt5.QtCore import Qt, QProcess, QTimer
 from rehkc_reference_ui import ReferenceDialog, STATES
+from rehkc_workspace_windows import (
+    AnalysisSettingsWindow,
+    ElidedLabel,
+    ProviderAccountsWindow,
+    RoleAssignmentsWindow,
+    WORKSPACE_QSS,
+    WorkspaceGeometryStore,
+)
 from rehkc_goal_state import (
     read_state, read_events, summarize_role_monitor, summarize_native_dispatch_budget,
     summarize_evidence_drilldown, format_evidence_drilldown_text, summarize_engineer_activity,
@@ -88,12 +96,48 @@ TOOL_PERMISSION_TIPS = {
 class GoalDialog(ReferenceDialog):
     def __init__(self,parent=None,target='',engine='',settings=None):
         super().__init__(parent,target,engine)
-        self.setWindowTitle('REHKC — Amaç odaklı statik analiz')
-        self.layout().itemAt(0).widget().setText('PE/ELF dosyanız ve analiz sorunuz için Planning → Analysis → Critic. '
-            'Statik araçlar kullanılır. Hedef program çalıştırılmaz. Bulgular ve model yorumları kanıta bağlı gösterilir.')
-        form=self.layout().itemAt(1).layout()
-        form.labelForField(form.itemAt(3).layout()).setText('Analiz amacı')
-        form.itemAt(0).widget().setText('Hedef PE/ELF')
+        self.setWindowFlags(
+            Qt.Window | Qt.WindowMinimizeButtonHint | Qt.WindowMaximizeButtonHint | Qt.WindowCloseButtonHint
+        )
+        self.setWindowTitle('AnkaRe — Amaç Odaklı Statik Analiz (Otonom Çalışma Alanı)')
+        self.setObjectName('goal_workspace')
+        self.setAccessibleName('AnkaRe Amaç Odaklı Statik Analiz Çalışma Alanı')
+        self.setStyleSheet(WORKSPACE_QSS)
+        self.geometry_store=WorkspaceGeometryStore()
+        self._workspace_ready=False
+
+        # Extract base ReferenceDialog widgets and clear flat layout without destroying retained widgets.
+        root_lay=self.layout()
+        old_note=root_lay.itemAt(0).widget()
+        old_form=root_lay.itemAt(1).layout()
+        old_controls=root_lay.itemAt(2).layout()
+        tabs=self.report_text.parentWidget().parentWidget()
+        self.workspace_tabs=tabs
+        while root_lay.count():
+            item=root_lay.takeAt(0)
+            w=item.widget()
+            if w is old_note:
+                w.hide()
+                w.setParent(None)
+                w.deleteLater()
+        # Detach form child widgets from old_form so they can be cleanly hosted in AnalysisSettingsWindow.
+        def _detach_layout(lay):
+            if lay is None:
+                return
+            while lay.count():
+                it=lay.takeAt(0)
+                if it.layout() is not None:
+                    _detach_layout(it.layout())
+                elif it.widget() is not None:
+                    ww=it.widget()
+                    if ww not in (self.target_edit,self.browse_target,self.profile_edit,self.browse_profile,self.engine_edit,self.browse_engine):
+                        ww.hide()
+                        ww.setParent(None)
+                        ww.deleteLater()
+        _detach_layout(old_form)
+        while old_controls.count():
+            old_controls.takeAt(0)
+
         self.browse_target.clicked.disconnect()
         self.browse_target.clicked.connect(lambda:self._choose(self.target_edit,
             'Analiz hedefi (*.exe *.dll *.elf);;Tüm dosyalar (*)'))
@@ -117,29 +161,23 @@ class GoalDialog(ReferenceDialog):
         self.lab_status=QLabel('Yerel motor')
         self.lab_status.setTextFormat(Qt.PlainText)
         self.lab_status.setWordWrap(True)
-        lab_row=QHBoxLayout()
-        for widget in (self.lab_status,self.lab_choose,self.lab_clear):lab_row.addWidget(widget)
-        form.addRow('Yürütme ortamı',lab_row)
-        form.addRow('IDA fonksiyon / adres',self.ida_procedure)
-        form.addRow('',self.ida_open)
-        form.addRow('',self.x64dbg_gui_enable)
         self.lab_choose.clicked.connect(self._choose_lab)
         self.lab_clear.clicked.connect(lambda:self._set_lab(None))
-        self.task_form=TaskRequirementsForm();form.addRow('Görev şartları',self.task_form)
+
+        self.task_form=TaskRequirementsForm()
         self.contract_edit=QLineEdit();self.contract_edit.setPlaceholderText('Boş: ek zorunlu fonksiyon/girdi/motor şartı yok')
         self.contract_button=QPushButton('Eski sözleşme seç…')
-        contract_row=QHBoxLayout();contract_row.addWidget(self.contract_edit);contract_row.addWidget(self.contract_button)
+        contract_row=QHBoxLayout();contract_row.addWidget(self.contract_edit,1);contract_row.addWidget(self.contract_button)
         legacy=QGroupBox('Gelişmiş: eski JSON sözleşmesi içe aktar');legacy.setCheckable(True);legacy.setChecked(False)
         legacy_layout=QVBoxLayout(legacy);legacy_body=QWidget();legacy_body.setLayout(contract_row);legacy_layout.addWidget(legacy_body)
         legacy_body.setVisible(False);legacy.toggled.connect(legacy_body.setVisible)
-        form.addRow(legacy);self.legacy_contract_group=legacy
+        self.legacy_contract_group=legacy
         self.contract_button.clicked.connect(lambda:self._choose(self.contract_edit,'Görev şartları (*.json)'))
+
         self.provider=QComboBox();self.provider.addItems(['lmstudio','ollama'])
         self.base=QLineEdit((settings or {}).get('server_base','http://127.0.0.1:1234'))
         self.model=QLineEdit((settings or {}).get('model',''))
         self.cloud_model=QLineEdit();self.cloud_model.setPlaceholderText('Boş: bulut kapalı. Dolu: yerel hata sonrası amaç + kanıt ID aktarımına izin.')
-        form.addRow('Yerel sağlayıcı',self.provider);form.addRow('Yerel sunucu',self.base)
-        form.addRow('Model kimliği',self.model);form.addRow('İzinli ChatGPT modeli (isteğe bağlı)',self.cloud_model)
         if (settings or {}).get('provider')=='ollama':self.provider.setCurrentText('ollama')
         self._initial_model=self.model.text().strip()
         self._programmatic_model_update=False
@@ -150,21 +188,40 @@ class GoalDialog(ReferenceDialog):
         self.provider.currentTextChanged.connect(self._on_provider_changed)
         self.base.textChanged.connect(self._on_base_changed)
         self.model.textChanged.connect(self._on_model_text_changed)
+
         self.routing_policy=None
         self.policy_button=QPushButton('Geçiş politikası seç…')
         self.policy_clear=QPushButton('Politikayı kaldır')
         self.policy_summary=QLabel('Model geçişi kapalı');self.policy_summary.setWordWrap(True)
         self.policy_summary.setTextFormat(Qt.PlainText)
-        form.addRow('Kontrollü model geçişi',self.policy_button)
-        form.addRow('',self.policy_clear);form.addRow('Politika özeti',self.policy_summary)
         self.policy_button.clicked.connect(self._choose_policy)
         self.policy_clear.clicked.connect(lambda:self.set_policy(None))
+
+        # Upgrade evidence tab to a clean vertical splitter for better readability.
+        ev_tab_widget=self.evidence_table.parentWidget()
+        if ev_tab_widget is not None and ev_tab_widget.layout() is not None:
+            ev_lay=ev_tab_widget.layout()
+            ev_lay.removeWidget(self.evidence_table)
+            ev_lay.removeWidget(self.evidence_text)
+            ev_split=QSplitter(Qt.Vertical)
+            self.evidence_table.setMinimumHeight(40)
+            self.evidence_text.setMinimumHeight(40)
+            ev_split.addWidget(self.evidence_table)
+            ev_split.addWidget(self.evidence_text)
+            ev_split.setSizes([180,260])
+            ev_lay.addWidget(ev_split)
+
+        self.report_text.setMinimumHeight(40)
+        if hasattr(self,'log_text'):
+            self.log_text.setMinimumHeight(40)
         self.routing_text=QPlainTextEdit()
         self.routing_text.setReadOnly(True)
-        tabs=self.report_text.parentWidget().parentWidget()
+        self.routing_text.setMinimumHeight(40)
         self.drilldown_text=QPlainTextEdit()
         self.drilldown_text.setReadOnly(True)
+        self.drilldown_text.setMinimumHeight(40)
         tabs.insertTab(1,self.drilldown_text,'İddia && Kanıt İnceleme')
+
         # Dedicated Assistant Engineer (Yardımcı Mühendis) interactive tab backed strictly by SQLite + QProcess.
         self._engineer_output=b''
         self._engineer_errors=b''
@@ -177,11 +234,13 @@ class GoalDialog(ReferenceDialog):
         self.engineer_process.errorOccurred.connect(self._engineer_process_error)
         eng_tab=QWidget()
         eng_tab_layout=QVBoxLayout(eng_tab)
+        eng_tab_layout.setSpacing(8)
         self.engineer_run_header=QLabel('Yardımcı Mühendis: bu görev için yapılandırılmadı (varsayılan KAPALI).')
         self.engineer_run_header.setWordWrap(True)
         self.engineer_run_header.setTextFormat(Qt.PlainText)
         eng_tab_layout.addWidget(self.engineer_run_header)
         eng_input_row=QHBoxLayout()
+        eng_input_row.setSpacing(8)
         self.engineer_purpose_edit=QLineEdit()
         self.engineer_purpose_edit.setMaxLength(600)
         self.engineer_purpose_edit.setPlaceholderText('Yardımcı Mühendis amacı (örn: mevcut kanıtları ve eksikleri incele, güvenli statik adım öner)')
@@ -194,8 +253,10 @@ class GoalDialog(ReferenceDialog):
         self.engineer_reassign_button=QPushButton('Mühendis modelini değiştir…')
         self.engineer_reassign_button.setEnabled(False)
         self.engineer_reassign_button.clicked.connect(self._reassign_engineer_model)
-        for w in (self.engineer_purpose_edit,self.engineer_focus_edit,self.engineer_invoke_button,self.engineer_reassign_button):
-            eng_input_row.addWidget(w)
+        eng_input_row.addWidget(self.engineer_purpose_edit,1)
+        eng_input_row.addWidget(self.engineer_focus_edit)
+        eng_input_row.addWidget(self.engineer_invoke_button)
+        eng_input_row.addWidget(self.engineer_reassign_button)
         eng_tab_layout.addLayout(eng_input_row)
         self.engineer_proposals_table=QTableWidget(0,6)
         self.engineer_proposals_table.setObjectName('engineer_proposals_table')
@@ -205,10 +266,12 @@ class GoalDialog(ReferenceDialog):
         self.engineer_proposals_table.setSelectionBehavior(QTableWidget.SelectRows)
         self.engineer_proposals_table.setSelectionMode(QTableWidget.SingleSelection)
         self.engineer_proposals_table.horizontalHeader().setStretchLastSection(True)
+        self.engineer_proposals_table.setMinimumHeight(40)
         self.engineer_proposals_table.setMaximumHeight(175)
         self.engineer_proposals_table.itemSelectionChanged.connect(self._update_engineer_action_buttons)
         eng_tab_layout.addWidget(self.engineer_proposals_table)
         eng_act_row=QHBoxLayout()
+        eng_act_row.setSpacing(8)
         self.engineer_approve_button=QPushButton('Seçili öneriyi onayla ve çalıştır')
         self.engineer_approve_button.setEnabled(False)
         self.engineer_approve_button.clicked.connect(self._approve_and_execute_engineer_action)
@@ -225,6 +288,7 @@ class GoalDialog(ReferenceDialog):
         self.engineer_diff_preview=QPlainTextEdit()
         self.engineer_diff_preview.setObjectName('engineer_diff_preview')
         self.engineer_diff_preview.setReadOnly(True)
+        self.engineer_diff_preview.setMinimumHeight(40)
         self.engineer_diff_preview.setMaximumHeight(165)
         self.engineer_diff_preview.setPlaceholderText(
             'Kapsamlı kaynak düzenleme (scoped_code_edit) modunda seçili yamanın unified diff önizlemesi, '
@@ -234,15 +298,28 @@ class GoalDialog(ReferenceDialog):
         eng_tab_layout.addWidget(self.engineer_diff_preview)
         self.engineer_trail_text=QPlainTextEdit()
         self.engineer_trail_text.setReadOnly(True)
+        self.engineer_trail_text.setMinimumHeight(40)
         eng_tab_layout.addWidget(self.engineer_trail_text,1)
-        tabs.insertTab(2,eng_tab,'Yardımcı Mühendis')
+        eng_scroll=QScrollArea()
+        eng_scroll.setWidgetResizable(True)
+        eng_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        eng_scroll.setVerticalScrollBarPolicy(Qt.ScrollBarAsNeeded)
+        eng_scroll.setFrameShape(QFrame.NoFrame)
+        eng_scroll.setMinimumHeight(48)
+        eng_scroll.setWidget(eng_tab)
+        tabs.insertTab(2,eng_scroll,'Yardımcı Mühendis')
         tabs.addTab(self.routing_text,'Model geçişleri')
         self.events_text=QPlainTextEdit()
         self.events_text.setReadOnly(True)
+        self.events_text.setMinimumHeight(40)
         tabs.addTab(self.events_text,'SQLite olayları')
-        self.status_label.setText('Hedef, amaç ve yerel model kimliğini girin.')
-        # Cooperative safe-step pause + durable cancel buttons in the controls bar.
-        controls_layout=self.layout().itemAt(2).layout()
+        self.stages.setMinimumHeight(40)
+        self.stages.setMaximumHeight(16777215)
+        tabs.addTab(self.stages,'Görev adımları')
+        tabs.setMinimumHeight(84)
+        self.status_label.setText('Hedef, amaç ve model ayarları için yukarıdaki yönetim pencerelerini kullanın veya Başlat ile devam edin.')
+
+        # Cooperative safe-step pause + durable cancel buttons.
         self._safe_pause_requested=False
         self.safe_pause_button=QPushButton('Adım bitince duraklat')
         self.safe_pause_button.setEnabled(False)
@@ -252,14 +329,14 @@ class GoalDialog(ReferenceDialog):
             'Anında kesmek için "Yerel işlemi duraklat" düğmesini kullanın.'
         )
         self.safe_pause_button.clicked.connect(self.request_safe_pause)
-        controls_layout.addWidget(self.safe_pause_button)
         self.cancel_button=QPushButton('Görevi iptal et')
+        self.cancel_button.setProperty('variant','danger')
         self.cancel_button.setEnabled(False)
         self.cancel_button.setToolTip('Görevi kalıcı olarak iptal eder; SQLite olay ve kanıt soykütüğünü korur, iptal edilen görev yeniden oynatılamaz.')
         self.cancel_button.clicked.connect(self.cancel)
-        controls_layout.addWidget(self.cancel_button)
+        self.start_button.setProperty('variant','primary')
+
         # Operator-configurable read-only local static native dispatch budget (bounded 1..4, default 2).
-        budget_row=QHBoxLayout()
         self.native_dispatch_spin=QSpinBox()
         self.native_dispatch_spin.setRange(NATIVE_DISPATCH_MIN,NATIVE_DISPATCH_MAX)
         self.native_dispatch_spin.setValue(NATIVE_DISPATCH_DEFAULT)
@@ -271,16 +348,15 @@ class GoalDialog(ReferenceDialog):
             'ghidra_decompile, retdec_decompile sayılır. LAB geniş veya yazma/çalıştırma yetkilerini ASLA genişletmez.'
         )
         self.native_dispatch_spin.valueChanged.connect(lambda _:self._update_readiness_view())
-        budget_note=QLabel(f'Sınır: {NATIVE_DISPATCH_MIN}–{NATIVE_DISPATCH_MAX} (varsayılan: {NATIVE_DISPATCH_DEFAULT}) · salt-okunur statik; LAB geniş sınırını gevşetmez')
-        budget_note.setWordWrap(True);budget_note.setTextFormat(Qt.PlainText)
-        budget_row.addWidget(self.native_dispatch_spin)
-        budget_row.addWidget(budget_note,1)
-        form.addRow('Yerel statik araç bütçesi',budget_row)
-        # Operator-visible permitted analysis tools selector & role permission summary.
+        self._budget_note_label=QLabel(f'Sınır: {NATIVE_DISPATCH_MIN}–{NATIVE_DISPATCH_MAX} (varsayılan: {NATIVE_DISPATCH_DEFAULT}) · salt-okunur statik; LAB geniş sınırını gevşetmez')
+        self._budget_note_label.setWordWrap(True);self._budget_note_label.setTextFormat(Qt.PlainText)
+
+        # Operator-visible permitted analysis tools selector & role permission summary (grid layout -> zero horizontal overflow).
         self.tool_allowlist_group=QGroupBox('İzinli analiz araçları ve rol yetki sınırı (kısıtlamak için işaretleyin · kapalıysa ortam varsayılanı)')
         self.tool_allowlist_group.setCheckable(True)
         self.tool_allowlist_group.setChecked(False)
         tool_box_layout=QVBoxLayout(self.tool_allowlist_group)
+        tool_box_layout.setSpacing(8)
         self.tool_permissions_summary=QLabel()
         self.tool_permissions_summary.setWordWrap(True)
         self.tool_permissions_summary.setTextFormat(Qt.PlainText)
@@ -288,16 +364,19 @@ class GoalDialog(ReferenceDialog):
         tool_body=QWidget()
         tool_body_layout=QVBoxLayout(tool_body)
         tool_body_layout.setContentsMargins(0,0,0,0)
-        tool_checks_row=QHBoxLayout()
+        tool_body_layout.setSpacing(6)
+        tool_checks_grid=QGridLayout()
+        tool_checks_grid.setHorizontalSpacing(14)
+        tool_checks_grid.setVerticalSpacing(6)
         self.tool_allowlist_checks={}
-        for op_name in LOCAL_STATIC_OPERATIONS:
+        for idx_op,op_name in enumerate(LOCAL_STATIC_OPERATIONS):
             cb=QCheckBox(op_name)
             cb.setChecked(True)
             cb.setToolTip(TOOL_PERMISSION_TIPS.get(op_name, op_name))
             cb.toggled.connect(lambda _:self._on_tool_permissions_changed())
             self.tool_allowlist_checks[op_name]=cb
-            tool_checks_row.addWidget(cb)
-        tool_body_layout.addLayout(tool_checks_row)
+            tool_checks_grid.addWidget(cb,idx_op//4,idx_op%4)
+        tool_body_layout.addLayout(tool_checks_grid)
         self.tool_allowlist_note=QLabel('Yerel statik araçlar: ' + ', '.join(LOCAL_STATIC_OPERATIONS))
         self.tool_allowlist_note.setWordWrap(True)
         self.tool_allowlist_note.setTextFormat(Qt.PlainText)
@@ -306,19 +385,26 @@ class GoalDialog(ReferenceDialog):
         tool_body.setVisible(False)
         self.tool_allowlist_group.toggled.connect(tool_body.setVisible)
         self.tool_allowlist_group.toggled.connect(lambda _:self._on_tool_permissions_changed())
-        form.addRow(self.tool_allowlist_group)
+
         from rehkc_role_panel import RolePanel
-        self.role_panel=RolePanel(lambda:(self.provider.currentText(),self.base.text().strip(),self.model.text().strip()))
+        self.role_panel=RolePanel(
+            lambda:(self.provider.currentText(),self.base.text().strip(),self.model.text().strip()),
+            workspace_mode=True,
+        )
         self.role_panel.set_lmstudio_hooks(pre_apply=self._on_lmstudio_pre_apply,post_apply=self._on_lmstudio_post_apply)
         self.role_panel.readinessChanged.connect(self._on_role_panel_readiness_changed)
-        form.addRow(self.role_panel)
         self.role_panel.enabled_box.toggled.connect(self._on_role_enabled_toggled)
+
         # Generalized model-agnostic "Yardımcı Mühendis" (Assistant Engineer) setup group (default OFF).
         self.engineer_group=QGroupBox('Yardımcı Mühendis (İsteğe Bağlı · Model Bağımsız · 4 Rolden Bağımsız · Varsayılan KAPALI)')
         eng_setup_layout=QVBoxLayout(self.engineer_group)
+        eng_setup_layout.setSpacing(10)
         eng_row1=QHBoxLayout()
+        eng_row1.setSpacing(8)
         eng_row1.addWidget(QLabel('Mod:'))
         self.engineer_mode_combo=QComboBox()
+        self.engineer_mode_combo.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        self.engineer_mode_combo.setMinimumContentsLength(22)
         for m_id in ALL_ENGINEER_MODES:
             meta=ENGINEER_MODES[m_id]
             self.engineer_mode_combo.addItem(meta['label'],m_id)
@@ -340,6 +426,7 @@ class GoalDialog(ReferenceDialog):
         eng_row1.addWidget(self.engineer_providers_button)
         eng_setup_layout.addLayout(eng_row1)
         eng_row2=QHBoxLayout()
+        eng_row2.setSpacing(8)
         eng_row2.addWidget(QLabel('Sağlayıcı:'))
         self.engineer_provider_combo=QComboBox()
         self.engineer_provider_combo.addItem('LM Studio','lmstudio')
@@ -347,6 +434,8 @@ class GoalDialog(ReferenceDialog):
         eng_row2.addWidget(self.engineer_provider_combo)
         eng_row2.addWidget(QLabel('Model:'))
         self.engineer_model_combo=QComboBox()
+        self.engineer_model_combo.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        self.engineer_model_combo.setMinimumContentsLength(18)
         self.engineer_model_combo.currentIndexChanged.connect(self._on_engineer_setup_changed)
         eng_row2.addWidget(self.engineer_model_combo,1)
         self.engineer_thinking_label=QLabel('Thinking: Kapalı')
@@ -354,6 +443,7 @@ class GoalDialog(ReferenceDialog):
         eng_row2.addWidget(self.engineer_thinking_label)
         eng_setup_layout.addLayout(eng_row2)
         eng_row3=QHBoxLayout()
+        eng_row3.setSpacing(10)
         eng_row3.addWidget(QLabel('Maks çağrı:'))
         self.engineer_max_invocations_spin=QSpinBox()
         self.engineer_max_invocations_spin.setRange(ENGINEER_MAX_INVOCATIONS_MIN,ENGINEER_MAX_INVOCATIONS_MAX)
@@ -369,26 +459,35 @@ class GoalDialog(ReferenceDialog):
         eng_row3.addStretch(1)
         eng_setup_layout.addLayout(eng_row3)
         self.engineer_ops_container=QWidget()
-        eng_ops_lay=QHBoxLayout(self.engineer_ops_container)
+        eng_ops_lay=QVBoxLayout(self.engineer_ops_container)
         eng_ops_lay.setContentsMargins(0,0,0,0)
-        eng_ops_lay.addWidget(QLabel('İzinli işlemler:'))
+        eng_ops_lay.setSpacing(4)
+        eng_ops_lay.addWidget(QLabel('İzinli sınırlı işlemler:'))
+        eng_ops_grid=QGridLayout()
+        eng_ops_grid.setHorizontalSpacing(14)
+        eng_ops_grid.setVerticalSpacing(4)
         self.engineer_ops_checks={}
-        for op_name in ENGINEER_LOCAL_SAFE_OPS:
+        for idx_eo,op_name in enumerate(ENGINEER_LOCAL_SAFE_OPS):
             cb=QCheckBox(op_name)
             cb.setChecked(op_name in ('functions','radare_disassemble'))
             cb.setToolTip(TOOL_PERMISSION_TIPS.get(op_name,op_name))
             cb.toggled.connect(lambda _:self._on_engineer_setup_changed())
             self.engineer_ops_checks[op_name]=cb
-            eng_ops_lay.addWidget(cb)
+            eng_ops_grid.addWidget(cb,idx_eo//4,idx_eo%4)
+        eng_ops_lay.addLayout(eng_ops_grid)
         self.engineer_ops_container.setVisible(False)
         eng_setup_layout.addWidget(self.engineer_ops_container)
         # Scoped source-code editing target controls (strictly isolated scratch; visible ONLY in scoped_code_edit).
         self.engineer_source_container=QWidget()
         eng_src_lay=QVBoxLayout(self.engineer_source_container)
         eng_src_lay.setContentsMargins(0,0,0,0)
+        eng_src_lay.setSpacing(6)
         src_row1=QHBoxLayout()
+        src_row1.setSpacing(8)
         src_row1.addWidget(QLabel('Kaynak hedef türü:'))
         self.engineer_project_kind_combo=QComboBox()
+        self.engineer_project_kind_combo.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        self.engineer_project_kind_combo.setMinimumContentsLength(22)
         self.engineer_project_kind_combo.addItem(
             'Başka bir kaynak proje (kullanıcı seçimi · izole scratch)', PROJECT_KIND_EXTERNAL,
         )
@@ -397,13 +496,14 @@ class GoalDialog(ReferenceDialog):
         )
         self.engineer_project_kind_combo.currentIndexChanged.connect(self._on_engineer_project_kind_changed)
         src_row1.addWidget(self.engineer_project_kind_combo,1)
+        eng_src_lay.addLayout(src_row1)
         self.engineer_confirm_dev_box=QCheckBox('AnkaRe DEV kaynağını salt-scratch hedef olarak açıkça onaylıyorum')
         self.engineer_confirm_dev_box.setChecked(False)
         self.engineer_confirm_dev_box.setVisible(False)
         self.engineer_confirm_dev_box.toggled.connect(lambda _:self._on_engineer_setup_changed())
-        src_row1.addWidget(self.engineer_confirm_dev_box)
-        eng_src_lay.addLayout(src_row1)
+        eng_src_lay.addWidget(self.engineer_confirm_dev_box)
         src_row2=QHBoxLayout()
+        src_row2.setSpacing(8)
         src_row2.addWidget(QLabel('Kaynak proje dizini:'))
         self.engineer_source_root_edit=QLineEdit()
         self.engineer_source_root_edit.setPlaceholderText('Operatörün açıkça seçtiği kaynak proje kök dizini')
@@ -414,6 +514,7 @@ class GoalDialog(ReferenceDialog):
         src_row2.addWidget(self.engineer_source_browse_btn)
         eng_src_lay.addLayout(src_row2)
         src_row3=QHBoxLayout()
+        src_row3.setSpacing(8)
         src_row3.addWidget(QLabel('İzinli göreli dosyalar:'))
         self.engineer_allowed_files_edit=QLineEdit()
         self.engineer_allowed_files_edit.setPlaceholderText('Virgülle ayrılmış göreli yollar (örn: calc.py, utils.py · gizli/ikili yasak)')
@@ -429,11 +530,12 @@ class GoalDialog(ReferenceDialog):
         self.engineer_scope_label.setWordWrap(True)
         self.engineer_scope_label.setTextFormat(Qt.PlainText)
         eng_setup_layout.addWidget(self.engineer_scope_label)
-        form.addRow(self.engineer_group)
+
         # Operator-visible opt-in Codex / Bican intervention control (default OFF, fail-closed when gateway unavailable).
         self.codex_gateway_status=probe_codex_gateway_status()
         self.codex_intervention_group=QGroupBox('Codex / Bican Müdahale Sınırı (Görev İçi Opt-In)')
         codex_layout=QVBoxLayout(self.codex_intervention_group)
+        codex_layout.setSpacing(6)
         self.codex_intervention_box=QCheckBox('Bu görev içinde Codex / Bican müdahalesine izin ver (varsayılan: KAPALI)')
         self.codex_intervention_box.setChecked(False)
         self.codex_intervention_box.setEnabled(bool(self.codex_gateway_status.get('gateway_available')))
@@ -447,14 +549,17 @@ class GoalDialog(ReferenceDialog):
         self.codex_intervention_status.setTextFormat(Qt.PlainText)
         codex_layout.addWidget(self.codex_intervention_status)
         self._update_codex_intervention_notice()
-        form.addRow(self.codex_intervention_group)
+
         # Stage 6C / 6C-R1: Two independent default-OFF run-bound privilege grants wired to real runtime bridge.
         self.privilege_panel=PrivilegeGrantsPanel(self)
         self.privilege_bridge=RunPrivilegeBridge(self.privilege_panel)
         self.privilege_panel.grantsChanged.connect(self._update_readiness_view)
         self.target_edit.textChanged.connect(self._sync_privilege_target_context)
-        form.addRow(self.privilege_panel)
+        self.target_edit.textChanged.connect(self._sync_workspace_views)
+        self.goal_edit.textChanged.connect(self._sync_workspace_views)
+        self.engine_edit.textChanged.connect(self._sync_workspace_views)
         self._sync_privilege_target_context()
+
         # Pre-run connection / capability / permission readiness summary view (strictly local state, zero extra probes).
         self.readiness_group=QGroupBox('Ön Hazırlık ve Yetki Özeti (Sunucu · Model · Araçlar · Worker · İzinler)')
         readiness_layout=QVBoxLayout(self.readiness_group)
@@ -462,24 +567,27 @@ class GoalDialog(ReferenceDialog):
         self.readiness_label.setWordWrap(True)
         self.readiness_label.setTextFormat(Qt.PlainText)
         readiness_layout.addWidget(self.readiness_label)
-        form.addRow(self.readiness_group)
+
         self.reassign_role_button=QPushButton('Rol modelini değiştir…')
         self.reassign_role_button.setEnabled(False)
         self.reassign_role_button.clicked.connect(self._reassign_role_model)
-        form.addRow('Çalışma / duraklatma kontrolü',self.reassign_role_button)
         self._deferred_reassignments={}
-        # Actionable blocked reason & retry guidance banner right under status_label.
+
+        # Actionable blocked reason & retry guidance banner.
         self.action_guidance_label=QLabel('')
         self.action_guidance_label.setWordWrap(True)
         self.action_guidance_label.setTextFormat(Qt.PlainText)
         self.action_guidance_label.setVisible(False)
-        status_idx=self.layout().indexOf(self.status_label)
-        self.layout().insertWidget(status_idx+1,self.action_guidance_label)
+        self.action_guidance_label.setStyleSheet(
+            'background-color: #FEF2F2; color: #991B1B; border: 1px solid #FCA5A5; '
+            'border-radius: 6px; padding: 8px 10px; font-weight: 500;'
+        )
+
         # Native dispatch budget & run telemetry bar directly above 4-role monitor table.
         self.monitor_budget_label=QLabel('Native statik araç bütçesi: görev başlatılmadı (yapılandırılan sınır: 2/4)')
         self.monitor_budget_label.setWordWrap(True)
         self.monitor_budget_label.setTextFormat(Qt.PlainText)
-        # Live four-role monitoring table right above raw stage table.
+        # Live four-role monitoring table.
         self.role_monitor_table=QTableWidget(len(ACTIVE_MONITOR_ROLES),6)
         self.role_monitor_table.setObjectName('role_monitor_table')
         self.role_monitor_table.setHorizontalHeaderLabels([
@@ -487,42 +595,373 @@ class GoalDialog(ReferenceDialog):
         self.role_monitor_table.setEditTriggers(QTableWidget.NoEditTriggers)
         self.role_monitor_table.setSelectionBehavior(QTableWidget.SelectRows)
         self.role_monitor_table.setSelectionMode(QTableWidget.SingleSelection)
+        self.role_monitor_table.setAlternatingRowColors(True)
+        self.role_monitor_table.verticalHeader().setVisible(False)
+        self.role_monitor_table.verticalHeader().setDefaultSectionSize(26)
+        self.role_monitor_table.setVerticalScrollBarPolicy(Qt.ScrollBarAsNeeded)
+        self.role_monitor_table.setHorizontalScrollBarPolicy(Qt.ScrollBarAsNeeded)
         hdr=self.role_monitor_table.horizontalHeader()
         hdr.setSectionResizeMode(QHeaderView.Interactive)
         hdr.setStretchLastSection(True)
-        self.role_monitor_table.setFixedHeight(168)
-        for col_i,w_px in enumerate((98,105,220,195,205,365)):
+        self.role_monitor_table.setMinimumHeight(56)
+        self._monitor_user_resized_cols=False
+        self._syncing_monitor_cols=False
+        hdr.sectionResized.connect(self._on_monitor_column_resized)
+        for col_i,w_px in enumerate((96,96,200,185,185,320)):
             self.role_monitor_table.setColumnWidth(col_i,w_px)
         self.role_monitor_table.itemSelectionChanged.connect(self._on_role_monitor_selected)
         self._role_monitor_rows={}
         self.role_detail_label=QLabel('İpucu: Bir rol satırına tıklayarak makbuz, araç ve eksiklik ayrıntısını inceleyin; tam iddia/kanıt kırılımı için "İddia & Kanıt İnceleme" sekmesine bakın.')
         self.role_detail_label.setWordWrap(True)
         self.role_detail_label.setTextFormat(Qt.PlainText)
-        stages_idx=self.layout().indexOf(self.stages)
-        self.layout().removeWidget(self.stages)
-        self.stages.setFixedHeight(16777215)
-        tabs.addTab(self.stages,'Görev adımları')
-        self.layout().insertWidget(stages_idx,self.monitor_budget_label)
-        self.layout().insertWidget(stages_idx+1,self.role_monitor_table)
-        self.layout().insertWidget(stages_idx+2,self.role_detail_label)
+
+        # === Assemble spacious Main Autonomous Analysis Workspace ===
+        root_lay.setContentsMargins(10,0,10,8)
+        root_lay.setSpacing(5)
+
+        # 1. Workspace Menu Bar
+        self.workspace_menu_bar=QMenuBar(self)
+        win_menu=self.workspace_menu_bar.addMenu('Pencereler')
+        self.action_open_analysis_settings=win_menu.addAction('Analiz Ayarları…')
+        self.action_open_analysis_settings.setShortcut('Ctrl+1')
+        self.action_open_analysis_settings.triggered.connect(lambda:self.show_analysis_settings())
+        self.action_open_role_assignments=win_menu.addAction('Rol ve Model Atamaları…')
+        self.action_open_role_assignments.setShortcut('Ctrl+2')
+        self.action_open_role_assignments.triggered.connect(lambda:self.show_role_assignments())
+        self.action_open_provider_accounts=win_menu.addAction('Sağlayıcı ve Hesap Yönetimi (Antigravity / OAuth / Yerel)…')
+        self.action_open_provider_accounts.setShortcut('Ctrl+3')
+        self.action_open_provider_accounts.triggered.connect(lambda:self.show_provider_accounts())
+        view_menu=self.workspace_menu_bar.addMenu('Görünüm')
+        self.action_reset_layout=view_menu.addAction('Varsayılan pencere düzenine dön')
+        self.action_reset_layout.triggered.connect(self.reset_workspace_layout)
+        root_lay.setMenuBar(self.workspace_menu_bar)
+
+        # 2. Top Navigation Header (always-visible access to the 3 dedicated settings windows)
+        nav_frame=QFrame()
+        nav_frame.setProperty('card','true')
+        nav_outer=QVBoxLayout(nav_frame)
+        nav_outer.setContentsMargins(10,6,10,6)
+        nav_outer.setSpacing(5)
+        nav_top=QHBoxLayout()
+        nav_top.setSpacing(10)
+        ws_title=QLabel('Otonom Amaç Odaklı Statik Analiz')
+        ws_title.setProperty('role','title')
+        ws_desc=QLabel('Planning → Analysis → Analyst-Review → Critic · Statik araçlar (hedef çalıştırılmaz)')
+        ws_desc.setProperty('role','subtitle')
+        nav_top.addWidget(ws_title)
+        nav_top.addWidget(ws_desc,1)
+        self.summary_readiness_pill=QLabel('HAZIRLANIYOR')
+        self.summary_readiness_pill.setProperty('pill','neutral')
+        nav_top.addWidget(self.summary_readiness_pill)
+        nav_outer.addLayout(nav_top)
+
+        nav_btns=QHBoxLayout()
+        nav_btns.setSpacing(8)
+        self.btn_open_analysis_settings=QPushButton('Analiz Ayarları…')
+        self.btn_open_analysis_settings.setObjectName('btn_open_analysis_settings')
+        self.btn_open_analysis_settings.setProperty('variant','nav')
+        self.btn_open_analysis_settings.setToolTip('Hedef PE/ELF, analiz amacı, motor, LAB/IDA/x64dbg, görev şartları, araç bütçesi ve yetki sınırları (Ctrl+1)')
+        self.btn_open_analysis_settings.clicked.connect(lambda:self.show_analysis_settings())
+
+        self.btn_open_role_assignments=QPushButton('Rol ve Model Atamaları…')
+        self.btn_open_role_assignments.setObjectName('btn_open_role_assignments')
+        self.btn_open_role_assignments.setProperty('variant','nav')
+        self.btn_open_role_assignments.setToolTip('Planner, Analyst, Analyst-Review, Critic atamaları, yedek sırası ve Yardımcı Mühendis (Ctrl+2)')
+        self.btn_open_role_assignments.clicked.connect(lambda:self.show_role_assignments())
+
+        self.btn_open_provider_accounts=QPushButton('Sağlayıcı ve Hesap Yönetimi (Antigravity)…')
+        self.btn_open_provider_accounts.setObjectName('btn_open_provider_accounts')
+        self.btn_open_provider_accounts.setProperty('variant','nav')
+        self.btn_open_provider_accounts.setToolTip('Antigravity hesap seçimi/oturum doğrulama/resmi agy terminali, LM Studio, Ollama, ChatGPT OAuth ve Gemini API (Ctrl+3)')
+        self.btn_open_provider_accounts.clicked.connect(lambda:self.show_provider_accounts())
+
+        for nb in (self.btn_open_analysis_settings,self.btn_open_role_assignments,self.btn_open_provider_accounts):
+            nav_btns.addWidget(nb)
+        nav_btns.addStretch(1)
+        nav_outer.addLayout(nav_btns)
+        root_lay.addWidget(nav_frame)
+
+        # 3. Compact Live Context Summary Card (SSOT reflection — elided + full tooltips)
+        self.workspace_summary_card=QFrame()
+        self.workspace_summary_card.setProperty('card','true')
+        sum_grid=QGridLayout(self.workspace_summary_card)
+        sum_grid.setContentsMargins(10,5,10,5)
+        sum_grid.setHorizontalSpacing(8)
+        sum_grid.setVerticalSpacing(2)
+        self.summary_target_label=ElidedLabel('Seçilmedi',mode=Qt.ElideMiddle)
+        self.summary_target_label.setProperty('role','value')
+        self.summary_env_label=ElidedLabel('Yerel motor',mode=Qt.ElideRight)
+        self.summary_env_label.setProperty('role','value')
+        self.summary_goal_label=ElidedLabel('Girilmedi',mode=Qt.ElideRight)
+        self.summary_goal_label.setProperty('role','value')
+        self.summary_roles_label=ElidedLabel('Varsayılan yerel model',mode=Qt.ElideRight)
+        self.summary_roles_label.setProperty('role','value')
+        self.summary_antigravity_label=ElidedLabel('Beklenen: SEÇİLMEDİ · Fiili CLI: doğrulanmadı',mode=Qt.ElideRight)
+        self.summary_antigravity_label.setProperty('role','value')
+        for r_i,(k1,v1,k2,v2) in enumerate((
+            ('Hedef:',self.summary_target_label,'Ortam:',self.summary_env_label),
+            ('Amaç:',self.summary_goal_label,'Roller / Sağlayıcı:',self.summary_roles_label),
+        )):
+            lk1=QLabel(k1);lk1.setProperty('role','key')
+            lk2=QLabel(k2);lk2.setProperty('role','key')
+            sum_grid.addWidget(lk1,r_i,0);sum_grid.addWidget(v1,r_i,1)
+            sum_grid.addWidget(lk2,r_i,2);sum_grid.addWidget(v2,r_i,3)
+        lk_ag=QLabel('Antigravity:');lk_ag.setProperty('role','key')
+        sum_grid.addWidget(lk_ag,2,0)
+        sum_grid.addWidget(self.summary_antigravity_label,2,1,1,3)
+        sum_grid.setColumnStretch(1,1)
+        sum_grid.setColumnStretch(3,1)
+        root_lay.addWidget(self.workspace_summary_card)
+
+        # 4. Prominent Task Control Bar (2 compact rows -> zero clipping at 1024x768)
+        ctrl_frame=QFrame()
+        ctrl_frame.setProperty('card','true')
+        ctrl_outer=QVBoxLayout(ctrl_frame)
+        ctrl_outer.setContentsMargins(10,5,10,5)
+        ctrl_outer.setSpacing(4)
+        ctrl_row1=QHBoxLayout()
+        ctrl_row1.setSpacing(6)
+        for btn in (self.start_button,self.resume_button,self.safe_pause_button,self.stop_button,self.cancel_button):
+            ctrl_row1.addWidget(btn)
+        ctrl_row1.addStretch(1)
+        ctrl_outer.addLayout(ctrl_row1)
+
+        ctrl_row2=QHBoxLayout()
+        ctrl_row2.setSpacing(6)
+        for btn in (self.open_button,self.new_button,self.reassign_role_button):
+            ctrl_row2.addWidget(btn)
+        ctrl_row2.addWidget(self.run_label,1)
+        ctrl_outer.addLayout(ctrl_row2)
+        root_lay.addWidget(ctrl_frame)
+
+        # 5. Status, Blocked Guidance & Progress
+        status_row=QHBoxLayout()
+        status_row.setSpacing(10)
+        status_row.addWidget(self.status_label,2)
+        self.progress.setMinimumWidth(180)
+        self.progress.setMaximumWidth(280)
+        status_row.addWidget(self.progress)
+        root_lay.addLayout(status_row)
+        root_lay.addWidget(self.action_guidance_label)
+
+        # 6. Spacious Vertical Splitter: Role Monitor Table (top) + Evidence/Report Tabs (bottom)
+        self.workspace_splitter=QSplitter(Qt.Vertical)
+        self.workspace_splitter.setChildrenCollapsible(False)
+        monitor_pane=QWidget()
+        monitor_pane.setObjectName('role_monitor_pane')
+        mon_lay=QVBoxLayout(monitor_pane)
+        mon_lay.setContentsMargins(0,0,0,2)
+        mon_lay.setSpacing(3)
+        mon_lay.addWidget(self.monitor_budget_label)
+        mon_lay.addWidget(self.role_monitor_table,1)
+        mon_lay.addWidget(self.role_detail_label)
+        self.workspace_splitter.addWidget(monitor_pane)
+        self.workspace_splitter.addWidget(tabs)
+        self.workspace_splitter.setStretchFactor(0,0)
+        self.workspace_splitter.setStretchFactor(1,1)
+        self._user_dragged_splitter=False
+        self.workspace_splitter.splitterMoved.connect(self._on_workspace_splitter_moved)
+        self.workspace_splitter.setSizes([192,316])
+        root_lay.addWidget(self.workspace_splitter,1)
+
+        # 7. Compact Footer
+        footer_row=QHBoxLayout()
+        footer_row.setSpacing(8)
+        ctx_note=QLabel('Not: Ana penceredeki Electra AI Copilot sohbet sağlayıcısı ayrıdır; Antigravity ve çoklu rol yönetimi bu çalışma alanındadır.')
+        ctx_note.setProperty('role','subtitle')
+        ctx_note.setWordWrap(True)
+        footer_row.addWidget(ctx_note,1)
+        footer_row.addWidget(self.close_button)
+        root_lay.addLayout(footer_row)
+
+        # Instantiate the 3 independent top-level settings windows sharing SSOT widgets!
+        self.analysis_settings_window=AnalysisSettingsWindow(self,geometry_store=self.geometry_store)
+        self.role_assignments_window=RoleAssignmentsWindow(self,geometry_store=self.geometry_store)
+        self.provider_accounts_window=ProviderAccountsWindow(self,geometry_store=self.geometry_store)
+        self._workspace_ready=True
+
         self._render_role_monitor(None)
         self._sync_engineer_catalog()
         self._on_engineer_setup_changed()
         self._update_tool_allowlist_note()
         self._update_readiness_view()
-        # Keep task/report controls visible on smaller KDE screens as the form grows.
-        self.layout().removeItem(form)
-        form_widget=QWidget();form_widget.setLayout(form)
-        scroll=QScrollArea();scroll.setWidgetResizable(True);scroll.setWidget(form_widget)
-        scroll.setMinimumHeight(200);scroll.setMaximumHeight(440);self.form_scroll=scroll
-        self.layout().insertWidget(1,scroll)
-        self.resize(1180,960)
+
+        # Apply screen-clamped saved or default geometry for the main workspace.
+        self.geometry_store.apply_to_widget('goal_workspace',self)
+
         self._startup_refresh_timer=QTimer(self)
         self._startup_refresh_timer.setSingleShot(True)
         self._startup_refresh_timer.setInterval(0)
         self._startup_refresh_timer.timeout.connect(self._auto_refresh_loaded_catalog)
         self._controls()
+        self._sync_workspace_views()
         self._schedule_startup_catalog_refresh()
+
+    def _on_workspace_splitter_moved(self,_pos,_index):
+        self._user_dragged_splitter=True
+
+    def _sync_workspace_splitter_sizes(self):
+        if not hasattr(self,'workspace_splitter') or getattr(self,'_user_dragged_splitter',False):
+            return
+        total=self.workspace_splitter.height()
+        if total<140:
+            return
+        # Ideal 4-row monitor height: budget label + header + 4*26px rows + detail label (1-2 lines on narrow screens)
+        detail_lines=2 if self.width()<1060 else 1
+        ideal_top=192 if detail_lines==1 else 208
+        if total>=ideal_top+110:
+            top=ideal_top
+        else:
+            top=max(106,min(ideal_top,total-92))
+        bot=max(84,total-top-self.workspace_splitter.handleWidth())
+        self.workspace_splitter.setSizes([top,bot])
+
+    def _on_monitor_column_resized(self,index,_old,_new):
+        if not getattr(self,'_syncing_monitor_cols',False) and index!=5 and QApplication.mouseButtons()!=Qt.NoButton:
+            self._monitor_user_resized_cols=True
+
+    def _sync_monitor_table_columns(self):
+        if not hasattr(self,'role_monitor_table') or getattr(self,'_monitor_user_resized_cols',False):
+            return
+        vp_w=self.role_monitor_table.viewport().width()
+        if vp_w<300:
+            return
+        weights=(0.09,0.09,0.18,0.17,0.17,0.30)
+        mins=(82,76,130,125,125,160)
+        self._syncing_monitor_cols=True
+        try:
+            used=0
+            for idx in range(5):
+                w=max(mins[idx],int(vp_w*weights[idx]))
+                self.role_monitor_table.setColumnWidth(idx,w)
+                used+=w
+            self.role_monitor_table.setColumnWidth(5,max(mins[5],vp_w-used))
+        finally:
+            self._syncing_monitor_cols=False
+
+    def showEvent(self,event):  # noqa: N802
+        super().showEvent(event)
+        self._sync_workspace_splitter_sizes()
+        self._sync_monitor_table_columns()
+
+    def resizeEvent(self,event):  # noqa: N802
+        super().resizeEvent(event)
+        self._sync_workspace_splitter_sizes()
+        self._sync_monitor_table_columns()
+
+    def _active_dialog_parent(self,anchor=None):
+        if anchor is not None:
+            try:
+                win=anchor.window()
+                if win is not None and win.isVisible():
+                    return win
+            except RuntimeError:
+                pass
+        return self
+
+    def _choose(self,edit,pattern):
+        path,_=QFileDialog.getOpenFileName(self._active_dialog_parent(edit),'Dosya seç',edit.text(),pattern)
+        if path:
+            edit.setText(path)
+
+    def show_analysis_settings(self,*,tab_index=None):
+        self.analysis_settings_window.show_and_focus(tab_index=tab_index)
+
+    def show_role_assignments(self,*,tab_index=None):
+        self.role_assignments_window.show_and_focus(tab_index=tab_index)
+
+    def show_provider_accounts(self,*,tab_index=None):
+        self.provider_accounts_window.show_and_focus(tab_index=tab_index)
+
+    def reset_workspace_layout(self):
+        self.geometry_store.reset_all()
+        self.geometry_store.apply_to_widget('goal_workspace',self,force_default=True)
+        for win in (self.analysis_settings_window,self.role_assignments_window,self.provider_accounts_window):
+            win.reset_geometry()
+
+    def _sync_workspace_views(self):
+        if not getattr(self,'_workspace_ready',False):
+            return
+        # Update compact main-workspace summary labels (elided + full tooltips).
+        t_raw=self.target_edit.text().strip()
+        if t_raw:
+            t_path=Path(t_raw)
+            self.summary_target_label.setText(f"{t_path.name} ({t_raw})" if t_path.name else t_raw)
+            self.summary_target_label.setToolTip(t_raw)
+        else:
+            self.summary_target_label.setText('Seçilmedi — "Analiz Ayarları…" üzerinden seçin')
+        g_raw=self.goal_edit.text().strip()
+        self.summary_goal_label.setText(g_raw if g_raw else 'Girilmedi — "Analiz Ayarları…" üzerinden girin')
+
+        ndl=self.native_dispatch_spin.value() if hasattr(self,'native_dispatch_spin') else NATIVE_DISPATCH_DEFAULT
+        env_txt=self.lab_status.text().strip() or 'Yerel motor'
+        self.summary_env_label.setText(f"{env_txt} · Bütçe {ndl}/{NATIVE_DISPATCH_MAX}")
+
+        if hasattr(self,'role_panel'):
+            rp=self.role_panel
+            if rp.enabled_box.isChecked():
+                role_bits=[]
+                for r in ('planner','analyst','analyst-review','critic'):
+                    row=rp.rows[r]
+                    m_txt=row['model'].currentText() or '—'
+                    role_bits.append(f"{r}:{row['provider'].currentData() or '?'}/{m_txt}")
+                self.summary_roles_label.setText('Rol Atamaları AÇIK · ' + ' | '.join(role_bits))
+            else:
+                self.summary_roles_label.setText(
+                    f"Tek Model · {self.provider.currentText()}/{self.model.text().strip() or '—'}"
+                )
+            from rea_antigravity_accounts import format_account_display
+            exp=rp.selected_antigravity_account()
+            ag_st=rp.antigravity_state()
+            exp_s=format_account_display(exp) if exp is not None else 'SEÇİLMEDİ'
+            if ag_st is None:
+                obs_s='doğrulanmadı (0 çağrı)'
+            elif ag_st.get('status')=='reprobe_required':
+                obs_s='yeniden doğrulama gerekli'
+            elif ag_st.get('status')=='auth_required':
+                obs_s='oturum kapalı'
+            elif ag_st.get('status')=='quota_exhausted':
+                obs_s='kota sınırı (429)'
+            elif ag_st.get('account_verified') and ag_st.get('account_masked'):
+                obs_sha=ag_st.get('account_sha256')
+                if exp is None:
+                    match_s='BEKLENEN YOK'
+                elif obs_sha and obs_sha==exp['account_sha256']:
+                    match_s='EŞLEŞTİ'
+                else:
+                    match_s='UYUŞMAZLIK'
+                obs_s=f"{ag_st.get('account_masked')} [{match_s}]"
+            else:
+                obs_s=str(ag_st.get('status','doğrulanmadı'))
+            self.summary_antigravity_label.setText(f"Beklenen: {exp_s}  |  Fiili agy CLI: {obs_s}")
+
+            busy=self.is_running or self.engineer_running
+            locked=busy or self.job_dir is not None
+            lock_reason=(
+                'Aktif görev çalışıyor: ayarlar ve hesap seçimi kilitli.'
+                if busy else
+                'Açılmış/başlatılmış kayıt kilitli: ayarlar salt-okunur görüntüleniyor; yeni ayar için "Yeni analiz" başlatın.'
+            )
+            for win in (self.analysis_settings_window,self.role_assignments_window,self.provider_accounts_window):
+                win.set_locked_state(locked,lock_reason if locked else '')
+            self.role_assignments_window.refresh_view()
+            self.provider_accounts_window.refresh_view()
+
+            # Update readiness pill
+            if locked:
+                pill_txt,pill_style=('ÇALIŞIYOR' if busy else 'KİLİTLİ KAYIT'),'warn'
+            else:
+                val_ok,val_issues=rp.validate_local_setup()
+                if not val_ok:
+                    pill_txt,pill_style=f'UYARI ({len(val_issues)})','error'
+                elif self.target_edit.text().strip() and self.goal_edit.text().strip():
+                    pill_txt,pill_style='HAZIR','ok'
+                else:
+                    pill_txt,pill_style='HEDEF / AMAÇ BEKLİYOR','neutral'
+            self.summary_readiness_pill.setText(pill_txt)
+            self.summary_readiness_pill.setProperty('pill',pill_style)
+            self.summary_readiness_pill.style().unpolish(self.summary_readiness_pill)
+            self.summary_readiness_pill.style().polish(self.summary_readiness_pill)
 
     @staticmethod
     def _valid_lmstudio_base(base):
@@ -612,7 +1051,21 @@ class GoalDialog(ReferenceDialog):
         return hasattr(self,'engineer_process') and self.engineer_process.state()!=QProcess.NotRunning
 
     def closeEvent(self,event):
+        if self.is_running:
+            super().closeEvent(event)
+            return
+        if hasattr(self,'geometry_store'):
+            self.geometry_store.save_window('goal_workspace',self)
+        for win_attr in ('analysis_settings_window','role_assignments_window','provider_accounts_window'):
+            win=getattr(self,win_attr,None)
+            if win is not None:
+                try:
+                    win.force_close_for_shutdown()
+                except RuntimeError:
+                    pass
         self._cancel_startup_catalog_refresh()
+        if hasattr(self,'role_panel'):
+            self.role_panel.shutdown()
         if hasattr(self,'privilege_panel'):
             self.privilege_panel.close_resources()
         if self.engineer_running:
@@ -824,10 +1277,11 @@ class GoalDialog(ReferenceDialog):
                               and bool(self.record and 'role_policy' in self.record)
                               and bool(self.snapshot and self.snapshot.get('state') not in ('completed','cancelled')))
                 self.reassign_role_button.setEnabled(can_reassign)
+            self._sync_workspace_views()
 
     def _choose_lab(self):
         tstore=getattr(self.privilege_panel,'trust_store',None) if hasattr(self,'privilege_panel') else None
-        dialog=LabDialog(self,choose=True,trust_store=tstore)
+        dialog=LabDialog(self._active_dialog_parent(self.lab_choose),choose=True,trust_store=tstore)
         if dialog.exec_():
             self._set_lab(dict(profile=dialog.checked['profile'],binding=dialog.binding),
                           dialog.ida,dialog.lab_tools,dialog.x64dbg_gui,
@@ -846,12 +1300,16 @@ class GoalDialog(ReferenceDialog):
             self.x64dbg_gui_enable.setChecked(False)
         label='Yerel motor'
         if selection is not None:
-            binding=selection['binding']
-            os_disp = binding['worker']['os']
+            binding=selection.get('binding') if isinstance(selection,dict) else {}
+            if not isinstance(binding,dict):
+                binding={}
+            worker=binding.get('worker') if isinstance(binding.get('worker'),dict) else {}
+            os_disp = worker.get('os','?')
             if isinstance(guest_os, dict) and guest_os.get('trusted'):
                 from rea_lab_os_context import format_guest_os_summary
                 os_disp = format_guest_os_summary(guest_os)
-            label='LAB '+binding['lab_id']+' · '+os_disp
+            lab_id_disp=binding.get('lab_id') or binding.get('id') or '?'
+            label='LAB '+str(lab_id_disp)+' · '+str(os_disp)
             if isinstance(hypervisor,dict) and hypervisor.get('provider')=='proxmox':
                 label+=f" · Proxmox {hypervisor.get('node','?')}/{hypervisor.get('vmid','?')}"
             if ida:label+=' · IDA MCP'
@@ -972,7 +1430,7 @@ class GoalDialog(ReferenceDialog):
         self._on_engineer_setup_changed()
 
     def _browse_engineer_source_root(self):
-        path=QFileDialog.getExistingDirectory(self,'Kaynak proje kök dizinini seçin (yalnız izole scratch)')
+        path=QFileDialog.getExistingDirectory(self._active_dialog_parent(self.engineer_source_browse_btn),'Kaynak proje kök dizinini seçin (yalnız izole scratch)')
         if path:
             self.engineer_source_root_edit.setText(path)
 
@@ -981,7 +1439,7 @@ class GoalDialog(ReferenceDialog):
         if not base_str or not Path(base_str).is_dir():
             self.status_label.setText('Önce geçerli bir kaynak proje dizini seçin.')
             return
-        files,_=QFileDialog.getOpenFileNames(self,'İzinli kaynak dosyalarını seçin',base_str)
+        files,_=QFileDialog.getOpenFileNames(self._active_dialog_parent(self.engineer_files_browse_btn),'İzinli kaynak dosyalarını seçin',base_str)
         if not files:
             return
         base_p=Path(base_str).resolve()
@@ -1088,7 +1546,7 @@ class GoalDialog(ReferenceDialog):
             antigravity_state=self.role_panel.antigravity_state(),
             antigravity_expected_account=self.role_panel.selected_antigravity_account(),
         )
-        dlg=QDialog(self)
+        dlg=QDialog(self._active_dialog_parent(self.engineer_providers_button))
         dlg.setWindowTitle('Yardımcı Mühendis Sağlayıcı ve Mod Durumu (Salt-Okunur · Sır Gösterilmez)')
         dlg.resize(780,520)
         lay=QVBoxLayout(dlg)
@@ -1959,6 +2417,7 @@ class GoalDialog(ReferenceDialog):
             self.monitor_budget_label.setText(
                 f'Native statik araç bütçesi: görev başlatılmadı (yapılandırılan sınır: {ndl}/{NATIVE_DISPATCH_MAX})'
             )
+        self._sync_workspace_views()
 
     def selected_allowed_tools(self):
         if not hasattr(self,'tool_allowlist_group') or not self.tool_allowlist_group.isChecked():
@@ -2356,7 +2815,7 @@ class GoalDialog(ReferenceDialog):
             self.status_label.setText('Rol modeli değiştirilemedi: '+str(exc))
 
     def _choose_policy(self):
-        path,_=QFileDialog.getOpenFileName(self,'Model geçiş politikası','','Politika (*.json)')
+        path,_=QFileDialog.getOpenFileName(self._active_dialog_parent(self.policy_button),'Model geçiş politikası','','Politika (*.json)')
         if path:
             try:self.set_policy(load_json(Path(path),private=False))
             except (ValueError,OSError,TypeError,KeyError) as exc:self.status_label.setText('Politika reddedildi: '+str(exc))
@@ -2372,6 +2831,7 @@ class GoalDialog(ReferenceDialog):
             lines.append('Bulut: '+('hedefe özel izin ve OAuth profili yapılandırılmış' if policy['cloud_consent'] and policy['cloud_auth_directory'] else 'izinli değil'))
             self.policy_summary.setText('\n'.join(lines))
         self.cloud_model.setEnabled(policy is None)
+        self._sync_workspace_views()
 
     def _choose_record(self):
         path,_=QFileDialog.getOpenFileName(self,'Statik görev kaydı',str(data_dir()/'goal-runs'),'Görev (run.json)')
@@ -3241,10 +3701,28 @@ def install_goal_action(window):
     menu=window.menuBar().addMenu('Otonom analiz')
     action=menu.addAction('Amaç odaklı statik analiz…')
     action.setObjectName('goal_analysis');window.goal_dialog=None
+    def _ensure_goal_dialog():
+        if window.goal_dialog is None:
+            window.goal_dialog=GoalDialog(window,getattr(window,'target_path',''),window.settings.get('rea_bin',''),window.settings)
+        return window.goal_dialog
     def show():
-        if window.goal_dialog is None:window.goal_dialog=GoalDialog(window,getattr(window,'target_path',''),window.settings.get('rea_bin',''),window.settings)
-        window.goal_dialog.show();window.goal_dialog.raise_();window.goal_dialog.activateWindow()
+        dlg=_ensure_goal_dialog()
+        dlg.show();dlg.setWindowState(dlg.windowState() & ~Qt.WindowMinimized);dlg.raise_();dlg.activateWindow()
     action.triggered.connect(show)
+
+    settings_action=menu.addAction('Analiz ayarları…')
+    settings_action.setObjectName('goal_analysis_settings')
+    settings_action.triggered.connect(lambda:(show(),_ensure_goal_dialog().show_analysis_settings()))
+
+    roles_action=menu.addAction('Rol ve model atamaları…')
+    roles_action.setObjectName('goal_role_assignments')
+    roles_action.triggered.connect(lambda:(show(),_ensure_goal_dialog().show_role_assignments()))
+
+    providers_action=menu.addAction('Sağlayıcı ve hesap yönetimi (Antigravity / OAuth / Yerel)…')
+    providers_action.setObjectName('goal_provider_accounts')
+    providers_action.triggered.connect(lambda:(show(),_ensure_goal_dialog().show_provider_accounts()))
+
+    menu.addSeparator()
 
     evaluation_action=menu.addAction('Bağımsız model değerlendirmesi…')
     evaluation_action.setObjectName('model_evaluation');window.model_evaluation_dialog=None

@@ -3,8 +3,8 @@ import copy
 import json
 from pathlib import Path
 import threading
-from PyQt5.QtCore import Qt,QThread,QTimer,pyqtSignal
-from PyQt5.QtWidgets import (QGroupBox,QVBoxLayout,QHBoxLayout,QCheckBox,QPushButton,QLabel,
+from PyQt5.QtCore import QEvent,Qt,QThread,QTimer,pyqtSignal
+from PyQt5.QtWidgets import (QApplication,QGroupBox,QVBoxLayout,QHBoxLayout,QCheckBox,QPushButton,QLabel,
     QTableWidget,QTableWidgetItem,QComboBox,QSpinBox,QFileDialog,QDialog,QPlainTextEdit,
     QDialogButtonBox,QLineEdit,QFormLayout,QListWidget,QListWidgetItem)
 from rea_antigravity_accounts import (
@@ -306,8 +306,12 @@ class ConnectionTestWorker(QThread):
 class RolePanel(QGroupBox):
     readinessChanged = pyqtSignal()
 
-    def __init__(self,primary,parent=None,*,antigravity_account_store=None):
-        super().__init__('Ajan rol ve model dağıtımı',parent);self.primary=primary;self.catalog={};self.rows={};self.locked=False;self.worker=None
+    def __init__(self,primary,parent=None,*,antigravity_account_store=None,workspace_mode=False):
+        super().__init__('' if workspace_mode else 'Ajan rol ve model dağıtımı',parent);self.primary=primary;self.catalog={};self.rows={};self.locked=False;self.worker=None
+        self._workspace_mode=bool(workspace_mode)
+        if self._workspace_mode:
+            self.setFlat(True)
+            self.setStyleSheet('QGroupBox { border: none; margin-top: 0px; padding: 0px; background: transparent; }')
         self.policy_schema=SCHEMA
         self.last_connection_tests=[]
         self.role_fallback_preferences={r:[] for r in ('planner','analyst','analyst-review','critic')}
@@ -331,18 +335,36 @@ class RolePanel(QGroupBox):
         )
         self._lmstudio_pre_apply=None
         self._lmstudio_post_apply=None
-        layout=QVBoxLayout(self);self.enabled_box=QCheckBox('Rol bazlı sabit atamaları kullan (model geçiş politikasından ayrı)');layout.addWidget(self.enabled_box)
-        buttons=QHBoxLayout();self.refresh_button=QPushButton('LM Studio modellerini listele');self.ollama_button=QPushButton('Ollama modellerini listele');self.chatgpt_button=QPushButton('ChatGPT OAuth modelleri');self.gemini_button=QPushButton('Gemini API modelleri');self.antigravity_button=QPushButton('Antigravity modellerini listele')
-        for w in (self.refresh_button,self.ollama_button,self.chatgpt_button,self.gemini_button,self.antigravity_button):buttons.addWidget(w)
-        layout.addLayout(buttons)
+        layout=QVBoxLayout(self)
+        if self._workspace_mode:
+            layout.setContentsMargins(0,0,0,0)
+            layout.setSpacing(8)
+        self.enabled_box=QCheckBox('Rol bazlı sabit atamaları kullan (model geçiş politikasından ayrı)');layout.addWidget(self.enabled_box)
+        self.refresh_button=QPushButton('LM Studio modellerini listele')
+        self.ollama_button=QPushButton('Ollama modellerini listele')
+        self.chatgpt_button=QPushButton('ChatGPT OAuth modelleri')
+        self.gemini_button=QPushButton('Gemini API modelleri')
+        self.antigravity_button=QPushButton('Antigravity modellerini listele')
+        if not self._workspace_mode:
+            buttons=QHBoxLayout()
+            for w in (self.refresh_button,self.ollama_button,self.chatgpt_button,self.gemini_button,self.antigravity_button):buttons.addWidget(w)
+            layout.addLayout(buttons)
         ag_acct_group=QGroupBox('Antigravity Hesap Seçimi ve Aktif CLI Oturumu (Manuel Seçim ≠ Fiili Oturum)')
+        self.antigravity_section=ag_acct_group
         ag_acct_lay=QVBoxLayout(ag_acct_group)
+        ag_acct_lay.setSpacing(8)
         ag_acct_row=QHBoxLayout()
+        ag_acct_row.setSpacing(8)
         ag_acct_row.addWidget(QLabel('Beklenen hesap (Manuel seçim):'))
         self.antigravity_account_combo=QComboBox()
-        self.antigravity_account_combo.setMinimumWidth(260)
+        self.antigravity_account_combo.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        self.antigravity_account_combo.setMinimumContentsLength(22)
+        self.antigravity_account_combo.setMinimumWidth(200)
         self.antigravity_account_combo.currentIndexChanged.connect(self._on_antigravity_account_combo_changed)
         ag_acct_row.addWidget(self.antigravity_account_combo,1)
+        ag_acct_lay.addLayout(ag_acct_row)
+        ag_btn_row=QHBoxLayout()
+        ag_btn_row.setSpacing(8)
         self.antigravity_manage_accounts_button=QPushButton('Hesapları yönet…')
         self.antigravity_manage_accounts_button.clicked.connect(self.manage_antigravity_accounts_dialog)
         self.antigravity_verify_account_button=QPushButton('Aktif CLI oturumunu doğrula (0 çağrı)')
@@ -350,17 +372,31 @@ class RolePanel(QGroupBox):
         self.antigravity_login_button=QPushButton('Resmi agy oturum/hesap geçişi…')
         self.antigravity_login_button.clicked.connect(self.open_antigravity_official_login_dialog)
         for w in (self.antigravity_manage_accounts_button,self.antigravity_verify_account_button,self.antigravity_login_button):
-            ag_acct_row.addWidget(w)
-        ag_acct_lay.addLayout(ag_acct_row)
+            ag_btn_row.addWidget(w)
+        ag_btn_row.addStretch(1)
+        ag_acct_lay.addLayout(ag_btn_row)
         self.antigravity_session_label=QLabel('')
         self.antigravity_session_label.setWordWrap(True)
         self.antigravity_session_label.setTextFormat(Qt.PlainText)
         ag_acct_lay.addWidget(self.antigravity_session_label)
-        layout.addWidget(ag_acct_group)
-        buttons2=QHBoxLayout();self.default_button=QPushButton('Varsayılan kuralı uygula');self.proof_button=QPushButton('Doğrulanmış OAuth kaydı ekle…');self.test_models_button=QPushButton('Seçili modelleri test et');self.role_map_button=QPushButton('Rol haritası / doğrula…');self.role_fallback_button=QPushButton('Rol yedek tercihleri…');self.provider_health_button=QPushButton('Sağlayıcı sağlığı / kimlik…')
+        if not self._workspace_mode:
+            layout.addWidget(ag_acct_group)
+        self.default_button=QPushButton('Varsayılan kuralı uygula')
+        self.proof_button=QPushButton('Doğrulanmış OAuth kaydı ekle…')
+        self.test_models_button=QPushButton('Seçili modelleri test et')
+        self.role_map_button=QPushButton('Rol haritası / doğrula…')
+        self.role_fallback_button=QPushButton('Rol yedek tercihleri…')
+        self.provider_health_button=QPushButton('Sağlayıcı sağlığı / kimlik…')
         from rea_chatgpt import AUTH_DIR
         self.auth_directory=Path(AUTH_DIR);self.auth_button=QPushButton('OAuth profil dizini…')
-        for w in (self.default_button,self.test_models_button,self.role_map_button,self.role_fallback_button,self.provider_health_button,self.proof_button,self.auth_button):buttons2.addWidget(w)
+        buttons2=QHBoxLayout()
+        buttons2.setSpacing(8)
+        if self._workspace_mode:
+            for w in (self.default_button,self.test_models_button,self.role_map_button,self.role_fallback_button):
+                buttons2.addWidget(w)
+            buttons2.addStretch(1)
+        else:
+            for w in (self.default_button,self.test_models_button,self.role_map_button,self.role_fallback_button,self.provider_health_button,self.proof_button,self.auth_button):buttons2.addWidget(w)
         self.auth_button.clicked.connect(self.choose_auth_directory)
         self.role_map_button.clicked.connect(self.edit_role_map)
         self.role_fallback_button.clicked.connect(self.edit_role_fallback_preferences)
@@ -374,15 +410,30 @@ class RolePanel(QGroupBox):
             'Otomatik geçiş VARSAYILAN KAPALIDIR; yalnızca operatör otomatik yedek onay kutusunu açıkça '
             'işaretlediğinde doğrulanmış erişilemezlikte (kota 429 / yüklü değil / bağlantı kurulmadı) rol-bazlı denetimli devreye girer.'
         )
-        layout.addLayout(buttons2);self.notice=QLabel('Otomatik seçenek: formdaki mevcut yerel modeli kullanır. Başarı/performans seçicisi değildir.');self.notice.setWordWrap(True);self.notice.setTextFormat(Qt.PlainText);layout.addWidget(self.notice)
-        self.table=QTableWidget(len(ROLES),10);self.table.setHorizontalHeaderLabels(['Karar rolü','Atama','Sağlayıcı','Model','Thinking','Çağrı\nbütçesi','Manuel seçim\nkilidi','Tam müdahale\nyetkisi','Bağlam / Kuant.','Yetenek / Durum'])
-        self.table.setMinimumHeight(255);layout.addWidget(self.table)
+        layout.addLayout(buttons2)
+        self.notice=QLabel('Otomatik seçenek: formdaki mevcut yerel modeli kullanır. Başarı/performans seçicisi değildir.');self.notice.setWordWrap(True);self.notice.setTextFormat(Qt.PlainText)
+        if not self._workspace_mode:
+            layout.addWidget(self.notice)
+        self.table=QTableWidget(len(ROLES),10);self.table.setHorizontalHeaderLabels(['Karar rolü','Atama','Sağlayıcı','Model','Thinking','Çağrı\nbütçesi','Seçim\nkilidi','LAB geniş\nyetkisi','Bağlam /\nKuant.','Yetenek / Durum'])
+        self.table.verticalHeader().setVisible(False)
+        self.table.verticalHeader().setDefaultSectionSize(34)
+        self.table.setAlternatingRowColors(True)
+        self.table.setHorizontalScrollBarPolicy(Qt.ScrollBarAsNeeded)
+        self.table.horizontalHeader().setStretchLastSection(True)
+        self.table.setMinimumHeight(260);layout.addWidget(self.table,1 if self._workspace_mode else 0)
+        self._user_resized_table_cols=False
+        self._syncing_table_cols=False
+        self.table.horizontalHeader().sectionResized.connect(self._on_table_column_resized)
+        self.table.viewport().installEventFilter(self)
         for i,role in enumerate(ROLES):
             label=QTableWidgetItem(role+(' *' if role in ('semantic','critic-final') else ''))
             label.setToolTip('Mevcut karar rolü; bu statik akışta çağrılmaz.' if role in ('semantic','critic-final') else role)
             label.setFlags(label.flags() & ~Qt.ItemIsEditable);self.table.setItem(i,0,label)
             mode=QComboBox();mode.addItem('Varsayılan kural','default');mode.addItem('Manuel','manual')
             provider=QComboBox();model=QComboBox();thinking=QComboBox();thinking.addItem('Varsayılan',None);thinking.setEnabled(False)
+            for cb_cell in (mode,provider,model,thinking):
+                cb_cell.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+                cb_cell.setMinimumContentsLength(4)
             calls=QSpinBox();calls.setRange(1,24);calls.setValue(4 if role=='critic' else 2)
             pin=QCheckBox('Sabitle');authority=QCheckBox('LAB geniş');authority.setEnabled(role not in ('semantic','critic-final'))
             authority.setToolTip(
@@ -393,6 +444,8 @@ class RolePanel(QGroupBox):
                 'PowerShell/CMD/araç çalıştırma LAB VM içinde OS sandbox garantisi vermez.')
             thinking.setToolTip('Yerel adaptör reasoning=off; OAuth modelinin seçilebilir Thinking seviyeleri doğrulanmadı. Tahmini seçenek sunulmaz.')
             context_opt=QComboBox();context_opt.addItem('—',None);context_opt.setEnabled(False)
+            context_opt.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+            context_opt.setMinimumContentsLength(4)
             context_opt.setToolTip('Bağlam bütçesi ve kuantizasyon bilgisi. Ollama manuel seçiminde bağlam ayarlanabilir; LM Studio yüklü örnek bağlamına sabitlenir.')
             cap_item=QTableWidgetItem('—');cap_item.setFlags(cap_item.flags() & ~Qt.ItemIsEditable)
             self.table.setItem(i,9,cap_item)
@@ -406,8 +459,10 @@ class RolePanel(QGroupBox):
             pin.toggled.connect(lambda _:self._update_notice())
             authority.toggled.connect(lambda _:self._update_notice())
             provider.addItem('LM Studio','lmstudio')
-        for column,width in enumerate((130,115,95,155,85,72,105,120,130,180)):self.table.setColumnWidth(column,width)
-        layout.addWidget(QLabel('* semantic ve critic-final bu statik akışta çağrılmaz. LAB geniş KAPALI iken salt-okunur / varsayılan 2-dispatch sınırı korunur; AÇIK iken yalnız seçili uzak LAB VM üzerinde tipli terminal (PowerShell/CMD), dosya sistemi ve kurulu RE araçları açılır.'))
+        self._apply_role_table_column_widths(1184)
+        footnote=QLabel('* semantic ve critic-final bu statik akışta çağrılmaz. Aktif akış: planner → analyst → analyst-review → critic. LAB geniş KAPALI iken salt-okunur / varsayılan 2-dispatch sınırı korunur; AÇIK iken yalnız seçili uzak LAB VM üzerinde tipli terminal (PowerShell/CMD), dosya sistemi ve kurulu RE araçları açılır.')
+        footnote.setWordWrap(True);footnote.setTextFormat(Qt.PlainText)
+        layout.addWidget(footnote)
         self.validation_notice=QLabel()
         self.validation_notice.setWordWrap(True)
         self.validation_notice.setTextFormat(Qt.PlainText)
@@ -416,10 +471,17 @@ class RolePanel(QGroupBox):
         self.lab_capability_notice.setWordWrap(True)
         self.lab_capability_notice.setTextFormat(Qt.PlainText)
         layout.addWidget(self.lab_capability_notice)
+        if self._workspace_mode:
+            layout.addWidget(self.notice)
         self._update_lab_capability_notice()
         fb_group=QGroupBox('Yedek kulübesi — en fazla 3 sıralı yedek (isteğe bağlı, ortak öncelik sırası)')
+        self.fallback_section=fb_group
         fb_layout=QVBoxLayout(fb_group)
-        self.auto_fallback=QCheckBox('Doğrulanmış erişilemezlikte sıralı yedekleri kullan (kota / yüklü değil / bağlantı kurulmadı; belirsiz sonuçta geçiş yapılmaz)')
+        fb_layout.setSpacing(8)
+        self.auto_fallback=QCheckBox('Doğrulanmış erişilemezlikte sıralı yedekleri kullan (kota / yüklü değil / bağlantı yok)')
+        self.auto_fallback.setToolTip(
+            'Doğrulanmış erişilemezlikte sıralı yedekleri kullanır (kota / yüklü değil / bağlantı kurulmadı; belirsiz sonuçta geçiş yapılmaz).'
+        )
         self.auto_fallback.setChecked(False)
         fb_layout.addWidget(self.auto_fallback)
         self.fallback_policy_notice=QLabel()
@@ -431,6 +493,8 @@ class RolePanel(QGroupBox):
             slot_row=QHBoxLayout()
             slot_row.addWidget(QLabel(f'{idx}. Yedek:'))
             combo=QComboBox()
+            combo.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+            combo.setMinimumContentsLength(22)
             combo.addItem('— Seçilmedi —',None)
             combo.currentIndexChanged.connect(lambda _,c=combo:self._on_fallback_slot_changed(c))
             slot_row.addWidget(combo,1)
@@ -441,22 +505,89 @@ class RolePanel(QGroupBox):
         self.allow_ollama_load=QCheckBox('Ollama: bellekte çalışmayan kurulu modeli başlatmaya açıkça izin ver (varsayılan: kapalı)')
         self.allow_ollama_load.setChecked(False)
         self.allow_ollama_load.toggled.connect(lambda _:self._refresh_role_capabilities())
-        fb_layout.addWidget(self.allow_ollama_load)
-        layout.addWidget(fb_group)
+        if not self._workspace_mode:
+            fb_layout.addWidget(self.allow_ollama_load)
+            layout.addWidget(fb_group)
         self.goal_grant=QCheckBox('Buluta amaç ve gerekli kanıt kimlikleri aktarılabilir')
         self.scope_grant=QCheckBox('Buluta TaskContract, critic_scope ve çıktı şeması aktarılabilir')
         self.excerpt_grant=QCheckBox('Buluta sınırlı araç/kod alıntıları aktarılabilir')
         for w in (self.goal_grant,self.scope_grant,self.excerpt_grant):
             w.toggled.connect(lambda _:self._refresh_role_capabilities())
-            layout.addWidget(w)
+            if not self._workspace_mode:
+                layout.addWidget(w)
         self._update_fallback_policy_notice()
         self.reload_antigravity_accounts()
         self._refresh_role_capabilities()
         self.refresh_button.clicked.connect(self.refresh);self.ollama_button.clicked.connect(self.refresh_ollama);self.chatgpt_button.clicked.connect(self.refresh_chatgpt);self.gemini_button.clicked.connect(self.refresh_gemini);self.default_button.clicked.connect(lambda:self.apply_default());self.proof_button.clicked.connect(self.choose_proof);self.antigravity_button.clicked.connect(self.refresh_antigravity);self.test_models_button.clicked.connect(self.test_connections)
 
+    _ROLE_COL_MIN=(80,96,96,120,90,58,66,82,90,110)
+    _ROLE_COL_IDEAL=(96,128,134,164,138,60,70,84,132,178)
+
+    def _on_table_column_resized(self,index,_old,_new):
+        if not getattr(self,'_syncing_table_cols',False) and index!=9 and QApplication.mouseButtons()!=Qt.NoButton:
+            self._user_resized_table_cols=True
+
+    def eventFilter(self,obj,event):  # noqa: N802
+        if hasattr(self,'table') and obj is self.table.viewport() and event.type()==QEvent.Resize:
+            self._apply_role_table_column_widths(self.table.viewport().width())
+        return super().eventFilter(obj,event)
+
+    def _apply_role_table_column_widths(self,vp_w):
+        if not hasattr(self,'table') or getattr(self,'_user_resized_table_cols',False):
+            return
+        if vp_w<320:
+            return
+        min_sum=sum(self._ROLE_COL_MIN)
+        ideal_sum=sum(self._ROLE_COL_IDEAL)
+        self._syncing_table_cols=True
+        try:
+            used=0
+            if vp_w>=ideal_sum:
+                for col in range(9):
+                    w=self._ROLE_COL_IDEAL[col]
+                    self.table.setColumnWidth(col,w)
+                    used+=w
+            elif vp_w>=min_sum:
+                ratio=(vp_w-min_sum)/float(ideal_sum-min_sum)
+                for col in range(9):
+                    w=int(round(self._ROLE_COL_MIN[col]+(self._ROLE_COL_IDEAL[col]-self._ROLE_COL_MIN[col])*ratio))
+                    self.table.setColumnWidth(col,w)
+                    used+=w
+            else:
+                scale=vp_w/float(min_sum)
+                for col in range(9):
+                    w=max(46,int(self._ROLE_COL_MIN[col]*scale))
+                    self.table.setColumnWidth(col,w)
+                    used+=w
+            self.table.setColumnWidth(9,max(84,vp_w-used))
+        finally:
+            self._syncing_table_cols=False
+
+    def showEvent(self,event):  # noqa: N802
+        super().showEvent(event)
+        self._apply_role_table_column_widths(self.table.viewport().width())
+
+    def resizeEvent(self,event):  # noqa: N802
+        super().resizeEvent(event)
+        self._apply_role_table_column_widths(self.table.viewport().width())
+
+    def _dialog_parent(self,anchor=None):
+        """Resolve visible host window for modal sub-dialogs in both standalone and multi-window modes."""
+        if anchor is not None:
+            try:
+                win=anchor.window()
+                if win is not None and win.isVisible():
+                    return win
+            except RuntimeError:
+                pass
+        return self
+
     def _manual(self,role):
         row=self.rows[role];manual=row['mode'].currentData()=='manual' and not self.locked
         row['provider'].setEnabled(manual);row['model'].setEnabled(manual)
+        row['mode'].setToolTip(row['mode'].currentText())
+        row['provider'].setToolTip(row['provider'].currentText())
+        row['model'].setToolTip(row['model'].currentText() or 'Model seçilmedi')
         self._update_role_capability_row(role)
         self._update_notice()
 
@@ -586,8 +717,9 @@ class RolePanel(QGroupBox):
             raise ValueError('Aktif görev çalışırken Antigravity hesabı değiştirilemez; önce görevi durdurun/duraklatın.')
         self._bump_antigravity_seq()
         self.antigravity_account_store.select_account(account_id)
-        self._sync_antigravity_state_match()
         self.reload_antigravity_accounts()
+        self._sync_antigravity_state_match()
+        self._update_antigravity_session_label()
         self._refresh_role_capabilities()
         self._update_notice()
 
@@ -681,7 +813,7 @@ class RolePanel(QGroupBox):
         if self.locked:
             self._update_notice('Aktif görev çalışırken Antigravity hesap listesi değiştirilemez.')
             return
-        dlg=QDialog(self)
+        dlg=QDialog(self._dialog_parent(self.antigravity_manage_accounts_button))
         dlg.setWindowTitle('Antigravity Hesaplarını Yönet (Sır / Ham E-posta Saklanmaz)')
         dlg.resize(620,420)
         lay=QVBoxLayout(dlg)
@@ -807,7 +939,7 @@ class RolePanel(QGroupBox):
         extra_kw=dict(self._antigravity_login_kwargs) if isinstance(self._antigravity_login_kwargs,dict) else {}
         plan=official_cli_switch_plan(extra_kw.get('agy_path'))
         exp=self.selected_antigravity_account()
-        dlg=QDialog(self)
+        dlg=QDialog(self._dialog_parent(self.antigravity_login_button))
         dlg.setWindowTitle('Resmi Antigravity CLI Oturum / Hesap Geçişi (Kullanıcı Etkileşimli)')
         dlg.resize(680,380)
         lay=QVBoxLayout(dlg)
@@ -1082,7 +1214,7 @@ class RolePanel(QGroupBox):
     def inspect_providers_dialog(self):
         """Read-only modal displaying sanitized provider/account/endpoint identity, wire contracts & onboarding."""
         health=self.provider_health_snapshot()
-        dlg=QDialog(self)
+        dlg=QDialog(self._dialog_parent(self.provider_health_button))
         dlg.setWindowTitle('Sağlayıcı Sağlığı, Kimlik ve Bağlantı Rehberi (Salt-Okunur · Sır Gösterilmez)')
         dlg.resize(800,560)
         lay=QVBoxLayout(dlg)
@@ -1191,7 +1323,7 @@ class RolePanel(QGroupBox):
 
     def edit_role_fallback_preferences(self):
         """Operator dialog to edit up to 3 ordered fallback preferences per active role (auto-fallback stays OFF unless opted in)."""
-        dlg=QDialog(self)
+        dlg=QDialog(self._dialog_parent(self.role_fallback_button))
         mode_lbl='Otomatik Geçiş AÇIK (denetimli)' if self.auto_fallback.isChecked() else 'Otomatik Geçiş KAPALI (varsayılan)'
         dlg.setWindowTitle(f'Rol Bazlı Sıralı Yedek Tercihleri ({mode_lbl})')
         dlg.resize(780,480)
@@ -1394,7 +1526,7 @@ class RolePanel(QGroupBox):
 
     def edit_role_map(self):
         """Operator-editable role/profile map JSON inspector & local validator."""
-        dlg=QDialog(self)
+        dlg=QDialog(self._dialog_parent(self.role_map_button))
         dlg.setWindowTitle('Rol / Profil Haritası Düzenle ve Doğrula')
         dlg.resize(780,580)
         lay=QVBoxLayout(dlg)
@@ -1487,7 +1619,7 @@ class RolePanel(QGroupBox):
         self._lmstudio_request_seq+=1
         self._lmstudio_state=None
 
-    def closeEvent(self,event):
+    def shutdown(self):
         self._closed=True
         self._bump_antigravity_seq()
         if _worker_running(self._antigravity_login_worker):
@@ -1496,6 +1628,10 @@ class RolePanel(QGroupBox):
             except Exception:
                 pass
         self.invalidate_lmstudio_refresh()
+
+    def closeEvent(self,event):
+        if not getattr(self,'_workspace_mode',False):
+            self.shutdown()
         super().closeEvent(event)
 
     def _models(self,role,selected=None):
@@ -1717,7 +1853,7 @@ class RolePanel(QGroupBox):
 
     def choose_proof(self):
         if self.locked:return
-        path,_=QFileDialog.getOpenFileName(self,'Başarılı OAuth inference içeren SQLite kaydı','','SQLite (*.sqlite)')
+        path,_=QFileDialog.getOpenFileName(self._dialog_parent(self.proof_button),'Başarılı OAuth inference içeren SQLite kaydı','','SQLite (*.sqlite)')
         if not path:return
         try:
             entries=cloud_proof(path,self.auth_directory);self.set_catalog(entries)
@@ -1726,7 +1862,7 @@ class RolePanel(QGroupBox):
 
     def choose_auth_directory(self):
         if self.locked:return
-        path=QFileDialog.getExistingDirectory(self,'Mevcut AnkaRe OAuth profil dizini',str(self.auth_directory))
+        path=QFileDialog.getExistingDirectory(self._dialog_parent(self.auth_button),'Mevcut AnkaRe OAuth profil dizini',str(self.auth_directory))
         if path:
             self.auth_directory=Path(path)
             self._update_notice('OAuth profil dizini seçildi. Token okunarak ekrana yazılmaz, yenilenmez veya kopyalanmaz. Başarılı inference kaydıyla doğrulayın.')
