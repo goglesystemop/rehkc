@@ -13,7 +13,7 @@ Covers:
     `RunCoordinator` + `LlmAnalysis` over loopback HTTPS TLS with exact usage & micro-USD
     cost receipts.
   - FIND-LIVE-03: Isolated connection-test admission waiving ONLY `model_not_enabled_for_roles`
-    with explicit `QMessageBox.question` confirmation dialog (default No -> 0 sends),
+    with explicit Qt confirmation dialog (default No -> 0 sends),
     `max_calls=1`, honest `actual_model_verified=False`, zero implicit role promotion,
     stale selection discard, and fail-closed enforcement for all other blockers & normal runs.
   - FIND-LIVE-04: Direct USD/1M decimal inputs supporting Turkish `,` and `.` via exact
@@ -48,7 +48,8 @@ for _p in (str(ROOT), str(APP_DIR)):
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 
 from PyQt5.QtCore import QTimer
-from PyQt5.QtWidgets import QApplication, QMessageBox
+from PyQt5.QtCore import QTimer
+from PyQt5.QtWidgets import QApplication, QDialogButtonBox, QPlainTextEdit
 
 from rea_claims import SYSV_ABI, collect as collect_claims
 from rea_durable_analysis import configuration_for, local_authority, registry_for, static_tasks
@@ -901,7 +902,7 @@ class LiveGuiAcceptanceFixesR1Tests(unittest.TestCase):
         self.assertEqual([e for e in rp.catalog.values() if e['profile']['provider'] == 'api_provider'], [])
 
         # Cloud consent OFF -> 0 sends, no confirmation dialog
-        with mock.patch.object(QMessageBox, 'question') as mock_q:
+        with mock.patch('rehkc_api_provider_panel.confirm_api_connection_test') as mock_q:
             panel.btn_test_model.click()
             self.app.processEvents()
             mock_q.assert_not_called()
@@ -912,14 +913,19 @@ class LiveGuiAcceptanceFixesR1Tests(unittest.TestCase):
         rp.scope_grant.setChecked(True)
         captured_prompts: list[str] = []
 
-        def _cancel_confirm(parent, title, text, buttons, default_btn):
-            captured_prompts.append(text)
-            self.assertEqual(default_btn, QMessageBox.No)
-            return QMessageBox.No
+        default_no = []
 
-        with mock.patch.object(QMessageBox, 'question', side_effect=_cancel_confirm):
-            panel.btn_test_model.click()
-            self.app.processEvents()
+        def _cancel_confirm():
+            dialog = self.app.activeModalWidget()
+            captured_prompts.append(dialog.findChild(QPlainTextEdit).toPlainText())
+            button = dialog.findChild(QDialogButtonBox).button(QDialogButtonBox.No)
+            default_no.append(button.isDefault())
+            button.click()
+
+        QTimer.singleShot(0, _cancel_confirm)
+        panel.btn_test_model.click()
+        self.app.processEvents()
+        self.assertEqual(default_no, [True])
         self.assertEqual(len(captured_prompts), 1)
         prompt_text = captured_prompts[0]
         self.assertIn(inst.base_url, prompt_text)
@@ -932,7 +938,7 @@ class LiveGuiAcceptanceFixesR1Tests(unittest.TestCase):
         self.assertEqual(transport.requests, [])
 
         # Confirm (Yes) -> exactly 1 bounded JSON probe request; enabled_for_roles STAYS False!
-        with mock.patch.object(QMessageBox, 'question', return_value=QMessageBox.Yes):
+        with mock.patch('rehkc_api_provider_panel.confirm_api_connection_test', return_value=True):
             panel.btn_test_model.click()
             deadline = time.monotonic() + 3.0
             while panel._test_worker is not None and time.monotonic() < deadline:
@@ -963,7 +969,7 @@ class LiveGuiAcceptanceFixesR1Tests(unittest.TestCase):
         panel._selected_catalog_entry_id = entry.catalog_entry_id
         panel._render_catalog_table()
         panel._last_test_result = None
-        with mock.patch.object(QMessageBox, 'question', return_value=QMessageBox.Yes):
+        with mock.patch('rehkc_api_provider_panel.confirm_api_connection_test', return_value=True):
             panel.btn_test_model.click()
             self.app.processEvents()
             # Switch selection to second model while test is in flight
@@ -984,7 +990,7 @@ class LiveGuiAcceptanceFixesR1Tests(unittest.TestCase):
         panel.refresh_from_registry()
         panel._selected_catalog_entry_id = entry.catalog_entry_id
         panel._render_catalog_table()
-        with mock.patch.object(QMessageBox, 'question') as mock_q:
+        with mock.patch('rehkc_api_provider_panel.confirm_api_connection_test') as mock_q:
             panel.btn_test_model.click()
             self.app.processEvents()
             mock_q.assert_not_called()
@@ -995,7 +1001,7 @@ class LiveGuiAcceptanceFixesR1Tests(unittest.TestCase):
         reg.update_catalog_entry(entry.catalog_entry_id, availability_state='manual_unverified')
         reg.update_provider_instance(inst.instance_id, enabled=False)
         panel.refresh_from_registry()
-        with mock.patch.object(QMessageBox, 'question') as mock_q:
+        with mock.patch('rehkc_api_provider_panel.confirm_api_connection_test') as mock_q:
             panel.btn_test_model.click()
             self.app.processEvents()
             mock_q.assert_not_called()
@@ -1007,7 +1013,7 @@ class LiveGuiAcceptanceFixesR1Tests(unittest.TestCase):
         panel.refresh_from_registry()
         panel.set_locked(True)
         self.assertFalse(panel.btn_test_model.isEnabled())
-        with mock.patch.object(QMessageBox, 'question') as mock_q:
+        with mock.patch('rehkc_api_provider_panel.confirm_api_connection_test') as mock_q:
             panel._on_test_model()
             mock_q.assert_not_called()
         self.assertEqual(len(transport.requests), before_count)

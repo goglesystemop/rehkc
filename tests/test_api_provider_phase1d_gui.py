@@ -663,13 +663,13 @@ class Phase1DApiProviderGuiTests(unittest.TestCase):
 
         rp.goal_grant.setChecked(True)
         rp.scope_grant.setChecked(True)
-        with patch.object(QMessageBox, 'question', return_value=QMessageBox.No):
+        with patch('rehkc_api_provider_panel.confirm_api_connection_test', return_value=False):
             panel.btn_test_model.click()
             self.app.processEvents()
         self.assertEqual(test_transport.requests, [])
         self.assertIn('iptal', panel.status_label.text().lower())
 
-        with patch.object(QMessageBox, 'question', return_value=QMessageBox.Yes):
+        with patch('rehkc_api_provider_panel.confirm_api_connection_test', return_value=True):
             panel.btn_test_model.click()
             deadline = time.monotonic() + 3.0
             while panel._test_worker is not None and time.monotonic() < deadline:

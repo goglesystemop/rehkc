@@ -1031,8 +1031,10 @@ class OpenAICompatibleApiAdapter:
         # Explicitly separate bounded probe request caps (`connection_test_mode`) from
         # the role-disabled admission waiver (`allow_disabled_for_roles_test_only`).
         # Legacy `connection_test_only=True` enables both strictly for single-call probes.
-        eff_test_mode = bool(connection_test_mode or connection_test_only or allow_disabled_for_roles_test_only)
-        eff_role_waiver = bool(allow_disabled_for_roles_test_only or connection_test_only)
+        eff_test_mode = connection_test_mode or connection_test_only
+        eff_role_waiver = allow_disabled_for_roles_test_only or connection_test_only
+        if eff_role_waiver and not eff_test_mode:
+            raise ValueError("Role-disabled admission is only valid in bounded connection test mode")
         if eff_test_mode and max_calls != 1:
             raise ValueError("connection_test_mode adapter must be strictly bounded to max_calls=1")
         if connection_test_max_output_tokens is not None and not eff_test_mode:
@@ -1048,7 +1050,6 @@ class OpenAICompatibleApiAdapter:
         self._receipt_v2 = receipt_v2
         self._connection_test_mode = eff_test_mode
         self._allow_disabled_for_roles_test_only = eff_role_waiver
-        self._connection_test_only = eff_role_waiver
         self.context = pin.context
         # Preserve original model/policy output_tokens untouched (never mutate saved capacity).
         self.output_tokens = pin.output_tokens
@@ -1068,7 +1069,7 @@ class OpenAICompatibleApiAdapter:
             )
         else:
             self._wire_max_output_tokens = pin.output_tokens
-            self._probe_reasoning_effort = pin.reasoning_effort
+            self._probe_reasoning_effort = None
         self.safety_reserve_tokens = pin.safety_reserve_tokens
         self.max_calls = max_calls
         self.request_timeout = float(request_timeout)
@@ -1332,14 +1333,14 @@ class OpenAICompatibleApiAdapter:
             "retry_after_seconds": retry_after_seconds,
             "pinned_ip": pinned_ip,
             "elapsed_seconds": elapsed_seconds,
-            "requested_max_output_tokens": self._wire_max_output_tokens,
-            "coordinator_reserved_tokens": self.context + self._wire_max_output_tokens,
+            "coordinator_reserved_tokens": None if self._connection_test_mode else self.context + self.output_tokens,
             "provider_reported_usage": usage_dict,
             "cost": cost_dict,
             "has_separate_reasoning_text": has_separate_reasoning_text,
         }
         if self._connection_test_mode:
             receipt["connection_test_mode"] = True
+            receipt["requested_max_output_tokens"] = self._wire_max_output_tokens
             receipt["connection_test_output_cap_tokens"] = self._wire_max_output_tokens
             receipt["connection_test_role_waiver"] = self._allow_disabled_for_roles_test_only
             receipt["connection_test_reasoning_effort"] = self._probe_reasoning_effort

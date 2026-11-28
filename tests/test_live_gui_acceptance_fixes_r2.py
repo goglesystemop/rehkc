@@ -40,7 +40,7 @@ Covers:
     5. Truncated (`finish_reason='length'`) or invalid output at cap returns honest bounded
        failure with ZERO automatic retry and ZERO budget escalation (`send_count == 1`).
     6. Confirmation dialogs in BOTH `ApiProviderManagementPanel._on_test_model()` AND
-       `RolePanel.test_connections()` default to `QMessageBox.No`, send 0 requests on Cancel
+       `RolePanel.test_connections()` default to No, send 0 requests on Cancel
        or consent denied, disclose exact `wire_max_tokens`, `max_calls=1`, unit price / unknown
        / non-guarantee notice, and NEVER auto-enable `enabled_for_roles`.
     7. Honest receipt & reservation semantics (`requested_max_output_tokens == wire_cap`,
@@ -48,6 +48,7 @@ Covers:
 """
 from __future__ import annotations
 
+import copy
 import hashlib
 import json
 import os
@@ -69,7 +70,7 @@ for _p in (str(ROOT), str(APP_DIR), str(TESTS_DIR)):
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 
 from PyQt5.QtCore import QTimer
-from PyQt5.QtWidgets import QApplication, QDialog, QLabel, QMessageBox, QPlainTextEdit, QPushButton
+from PyQt5.QtWidgets import QApplication, QDialog, QDialogButtonBox, QLabel, QPlainTextEdit, QPushButton
 
 from rea_antigravity_accounts import AntigravityAccountStore
 from rea_api_provider_registry import ApiProviderRegistry, ModelCapabilities, ModelPolicyLimits, ModelPricing
@@ -89,15 +90,19 @@ from rea_api_secrets import (
     SecretStore,
 )
 from rea_api_transport import HttpTransportResponse
+from rea_model_capabilities import LEGACY, enrich_profile
 from rea_openai_compatible_adapter import (
     CONNECTION_TEST_MAX_OUTPUT_TOKENS,
     OpenAICompatibleApiAdapter,
     resolve_connection_test_output_cap,
     resolve_connection_test_reasoning_effort,
 )
+from rea_operations import fingerprint
 from rea_role_policy import (
     ACTIVE_STATIC_ROLES,
+    AUTHORITY,
     OPTIONAL_LEGACY_ROLES,
+    SCHEMA,
     build_role_adapter,
     evaluate_role_map_diagnostics,
     profile_capability_summary,
@@ -365,6 +370,21 @@ class LiveGuiAcceptanceFixesR2Tests(unittest.TestCase):
         self.assertTrue(any(f['code'] == 'missing_active_role' and f['role'] == 'critic' for f in diag_miss['findings']))
         self.assertTrue(len(diag_miss['advisory_warnings']) >= 3)
 
+        original_summary = profile_capability_summary
+
+        def _with_unknown_severity(profile, **kwargs):
+            summary = original_summary(profile, **kwargs)
+            summary['findings'].append(dict(severity='unexpected', code='test_unknown_severity',
+                                            message='Synthetic validation error'))
+            return summary
+
+        with mock.patch('rea_role_policy.profile_capability_summary', side_effect=_with_unknown_severity):
+            diag_unknown = evaluate_role_map_diagnostics(valid_4_doc)
+        self.assertFalse(diag_unknown['ok'])
+        self.assertTrue(all(f['severity'] == 'error' for f in diag_unknown['findings']
+                            if f['code'] == 'test_unknown_severity'))
+        self.assertEqual(len(diag_unknown['advisory_warnings']), 4)
+
         # 4. Real offscreen Qt interaction on RolePanel.edit_role_map() with malformed JSON ({}, unhashable pid)
         captured_statuses: list[str] = []
 
@@ -396,6 +416,38 @@ class LiveGuiAcceptanceFixesR2Tests(unittest.TestCase):
             self.assertIn('Doğrulama BAŞARISIZ', st)
             self.assertNotIn('KeyError', st)
             self.assertNotIn('TypeError', st)
+
+    def test_complete_role_map_with_malformed_nested_fields_returns_typed_blockers(self):
+        profile = enrich_profile(dict(
+            provider='lmstudio', base='http://127.0.0.1:1234', model='synthetic', context=8192,
+            runtime={'id': 'synthetic', 'config': {'context_length': 8192}},
+        ))
+        doc = dict(
+            schema=SCHEMA, target_sha256='a' * 64, authority=AUTHORITY,
+            transfer=dict(allow_goal=False, allow_task_scope=False, allow_excerpts=False),
+            roles={role: dict(profile='p', mode='manual', locked=False, reasoning=LEGACY, calls=1,
+                              full_intervention=False, rule='manual-pinned') for role in ACTIVE_STATIC_ROLES},
+            profiles={'p': profile},
+        )
+        self.assertTrue(evaluate_role_map_diagnostics(doc)['ok'])
+        bad_transfer = {**doc, 'transfer': []}
+        bad_runtime = copy.deepcopy(doc)
+        bad_runtime['profiles']['p']['runtime'] = []
+        bad_reasoning = copy.deepcopy(doc)
+        malformed = bad_reasoning['profiles']['p']
+        snapshot = malformed['capability_snapshot']
+        snapshot['declared_reasoning'] = {'state': 'declared', 'allowed_options': [{}], 'default': 'low'}
+        malformed['capability_sha256'] = fingerprint(snapshot)
+        for label, document, digest, pattern in (
+            ('transfer', bad_transfer, 'a' * 64, 'Invalid|geçerli'),
+            ('runtime', bad_runtime, 'a' * 64, 'Local runtime identity missing'),
+            ('reasoning', bad_reasoning, 'a' * 64, 'Thinking seçenekleri'),
+            ('target', doc, 'b' * 64, 'Role policy target changed'),
+        ):
+            with self.subTest(label=label):
+                ok, blockers, _ = validate_role_map_preview(document, target_sha256=digest)
+                self.assertFalse(ok)
+                self.assertRegex(' '.join(blockers), pattern)
 
     # ------------------------------------------------------------------
     # AUD-LIVE-R1-02: Bounded probe output cap (<=256), lowest effort,
@@ -492,6 +544,7 @@ class LiveGuiAcceptanceFixesR2Tests(unittest.TestCase):
         self.assertFalse(res_dis['actual_model_verified'])
         self.assertEqual(res_dis['receipt']['requested_max_output_tokens'], 256)
         self.assertEqual(res_dis['receipt']['connection_test_output_cap_tokens'], 256)
+        self.assertIsNone(res_dis['receipt']['coordinator_reserved_tokens'])
 
         # 2b. Role-ENABLED high-output (131072) probe -> wire max_tokens == 256, lowest supported effort ('medium'), 1 send!
         tr_en = _WireCaptureTransport(default_model=e_en.raw_model_id)
@@ -500,9 +553,14 @@ class LiveGuiAcceptanceFixesR2Tests(unittest.TestCase):
             raw_model_id=e_en.raw_model_id, reasoning_effort='high',
         )
         with api_provider_runtime_scope(ApiProviderRuntimeContext(registries={self.reg_dir: reg}, transport=tr_en, receipt_v2=True)):
-            res_en = test_model_connection(prof_en, transfer=grant, allow_disabled_for_roles_test_only=False)
+            self.assertFalse(test_model_connection(prof_en, transfer={})['ok'])
+            self.assertFalse(test_model_connection(prof_en)['ok'])
+            self.assertEqual(tr_en.requests, [])
+            res_en = test_model_connection(prof_en, target_sha256='a' * 64, transfer=grant,
+                                           allow_disabled_for_roles_test_only=False)
         self.assertTrue(res_en['ok'])
         self.assertEqual(len(tr_en.requests), 1)
+        self.assertNotIn('a' * 64, json.dumps(tr_en.requests[0]['body']))
         self.assertEqual(tr_en.requests[0]['body']['max_tokens'], 256)
         self.assertEqual(tr_en.requests[0]['body'].get('reasoning_effort'), 'medium')
         self.assertEqual(res_en['wire_max_tokens'], 256)
@@ -571,6 +629,17 @@ class LiveGuiAcceptanceFixesR2Tests(unittest.TestCase):
         self.assertIn('output_truncated_length', res_trunc.get('reason', ''))
         self.assertEqual(res_trunc['receipt']['finish_reason'], 'length')
 
+        tr_invalid = _WireCaptureTransport([{
+            'model': e_en.raw_model_id,
+            'choices': [{'index': 0, 'message': {'role': 'assistant', 'content': '{"ready": false}'},
+                         'finish_reason': 'stop'}],
+        }])
+        with api_provider_runtime_scope(ApiProviderRuntimeContext(registries={self.reg_dir: reg}, transport=tr_invalid, receipt_v2=True)):
+            invalid = test_model_connection(prof_en, transfer=grant)
+        self.assertFalse(invalid['ok'])
+        self.assertEqual(len(tr_invalid.requests), 1)
+        self.assertEqual(tr_invalid.requests[0]['body']['max_tokens'], 256)
+
     def test_03_aud_r1_02_gui_confirmation_discloses_cap_and_role_panel_test_connections_is_bounded(self):
         reg = self._make_registry()
         inst, _ = reg.create_provider_instance(display_name='GUI Cap Prov', base_url='https://api.example.invalid/v1')
@@ -602,26 +671,65 @@ class LiveGuiAcceptanceFixesR2Tests(unittest.TestCase):
         # 1. ApiProviderManagementPanel._on_test_model confirmation text includes exact 256 cap, effort, & non-guarantee
         prompts_panel: list[str] = []
 
-        def _capture_panel_confirm(_parent, _title, text, _buttons, default_btn):
-            self.assertEqual(default_btn, QMessageBox.No)
-            prompts_panel.append(text)
-            return QMessageBox.Yes
+        def _click_confirm(record, choice):
+            dialog = self.app.activeModalWidget()
+            buttons = dialog.findChild(QDialogButtonBox)
+            record.append((dialog.findChild(QPlainTextEdit).toPlainText(),
+                           buttons.button(QDialogButtonBox.No).isDefault()))
+            buttons.button(choice).click()
 
-        with mock.patch.object(QMessageBox, 'question', side_effect=_capture_panel_confirm):
-            panel.btn_test_model.click()
-            dl = time.monotonic() + 3.0
-            while panel._test_worker is not None and time.monotonic() < dl:
-                self.app.processEvents()
-                time.sleep(0.01)
+        QTimer.singleShot(0, lambda: _click_confirm(prompts_panel, QDialogButtonBox.Yes))
+        panel.btn_test_model.click()
+        dl = time.monotonic() + 3.0
+        while panel._test_worker is not None and time.monotonic() < dl:
             self.app.processEvents()
+            time.sleep(0.01)
+        self.app.processEvents()
         self.assertEqual(len(prompts_panel), 1)
-        self.assertIn('256 token', prompts_panel[0])
-        self.assertIn('max_calls=1', prompts_panel[0])
-        self.assertIn('low', prompts_panel[0])
-        self.assertIn('garanti', prompts_panel[0].lower())
-        self.assertNotIn(SYNTH_R2_KEY, prompts_panel[0])
+        text, default_no = prompts_panel[0]
+        self.assertTrue(default_no)
+        self.assertIn('256 token', text)
+        self.assertIn('max_calls=1', text)
+        self.assertIn('low', text)
+        self.assertIn('garanti', text.lower())
+        self.assertIn('Birim fiyat: girdi 0,12 · çıktı 0,50 USD/1M token', text)
+        self.assertNotIn(SYNTH_R2_KEY, text)
         self.assertEqual(len(tr.requests), 1)
         self.assertEqual(tr.requests[0]['body']['max_tokens'], 256)
+
+        def _lock_during_confirmation(_parent, _text):
+            panel.set_locked(True)
+            return True
+
+        with mock.patch('rehkc_api_provider_panel.confirm_api_connection_test', side_effect=_lock_during_confirmation):
+            panel.btn_test_model.click()
+        self.assertIsNone(panel._test_worker)
+        self.assertEqual(len(tr.requests), 1)
+        panel.set_locked(False)
+
+        from rehkc_api_provider_panel import ApiModelConnectionTestWorker
+
+        entry = reg.load_snapshot().get_catalog_entry(e_en.catalog_entry_id)
+        profile = build_api_provider_profile(
+            reg.load_snapshot(), registry_dir=self.reg_dir, instance_id=inst.instance_id,
+            account_id=acct.account_id, raw_model_id=entry.raw_model_id,
+        )
+        cancelled = []
+        worker = ApiModelConnectionTestWorker(
+            generation=1, profile=profile, registry=reg,
+            transfer=dict(allow_goal=True, allow_task_scope=True, allow_excerpts=False),
+        )
+
+        def _cancel_at_send_boundary(*, check, **kwargs):
+            worker.request_cancel()
+            check()
+            return tr.request(check=check, **kwargs)
+
+        worker.transport = mock.Mock(request=_cancel_at_send_boundary)
+        worker.completed.connect(lambda _, result: cancelled.append(result))
+        worker.run()
+        self.assertTrue(cancelled[0]['cancelled'])
+        self.assertEqual(len(tr.requests), 1)
 
         # 2. RolePanel.test_connections() (alternate probe call site!) ALSO requires consent,
         #    shows confirmation with 256 cap (Cancel -> 0 sends), and sends max_tokens == 256 on Confirm!
@@ -636,7 +744,7 @@ class LiveGuiAcceptanceFixesR2Tests(unittest.TestCase):
 
         # 2a. Consent OFF -> 0 sends, no dialog
         rp.goal_grant.setChecked(False)
-        with mock.patch.object(QMessageBox, 'question') as mock_q:
+        with mock.patch('rehkc_api_provider_panel.confirm_api_connection_test') as mock_q:
             rp.test_connections()
             mock_q.assert_not_called()
         self.assertEqual(len(tr.requests), 1)
@@ -645,23 +753,21 @@ class LiveGuiAcceptanceFixesR2Tests(unittest.TestCase):
         rp.goal_grant.setChecked(True)
         role_prompts: list[str] = []
 
-        def _cancel_role_confirm(_parent, _title, text, _buttons, default_btn):
-            self.assertEqual(default_btn, QMessageBox.No)
-            role_prompts.append(text)
-            return QMessageBox.No
-
-        with mock.patch.object(QMessageBox, 'question', side_effect=_cancel_role_confirm):
-            rp.test_connections()
-            self.app.processEvents()
+        QTimer.singleShot(0, lambda: _click_confirm(role_prompts, QDialogButtonBox.No))
+        rp.test_connections()
+        self.app.processEvents()
         self.assertEqual(len(role_prompts), 1)
-        self.assertIn('256 token', role_prompts[0])
-        self.assertIn('max_calls=1', role_prompts[0])
+        text, default_no = role_prompts[0]
+        self.assertTrue(default_no)
+        self.assertIn('256 token', text)
+        self.assertIn('max_calls=1', text)
+        self.assertIn('Birim fiyat: girdi 0,12 · çıktı 0,50 USD/1M token', text)
         self.assertEqual(len(tr.requests), 1)
 
         # 2c. Consent ON + Confirm (Yes) -> exactly 1 bounded wire request with max_tokens == 256 & effort == 'low'!
         rt_ctx = ApiProviderRuntimeContext(registries={self.reg_dir: reg}, transport=tr, receipt_v2=True)
         with api_provider_runtime_scope(rt_ctx):
-            with mock.patch.object(QMessageBox, 'question', return_value=QMessageBox.Yes):
+            with mock.patch('rehkc_api_provider_panel.confirm_api_connection_test', return_value=True):
                 rp.test_connections()
                 dl = time.monotonic() + 3.0
                 while rp.worker is not None and rp.worker.isRunning() and time.monotonic() < dl:

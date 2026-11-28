@@ -569,7 +569,9 @@ def _validate_profile_entry(profile, *, modern=True, transfer=None):
         if modern:fields|={'transport','capability_snapshot','capability_sha256'}
         if set(profile)!=fields:raise ValueError('Invalid local profile')
         LocalModelAdapter('lmstudio',profile['base'],profile['model'],context=profile['context'])
-        if profile['runtime'].get('id')!=profile['model']:raise ValueError('Local runtime identity missing')
+        runtime = profile['runtime']
+        if not isinstance(runtime, dict) or runtime.get('id') != profile['model']:
+            raise ValueError('Local runtime identity missing')
     elif prov=='ollama':
         from rea_model_adapter import LocalModelAdapter
         fields={'provider','base','model','context','digest'}
@@ -712,7 +714,7 @@ def validate_policy(document,target=None,*,required_roles=None):
             or type(grant.get('full_intervention')) is not bool
             or (p['schema']==LEGACY_SCHEMA and grant['full_intervention'])):
         raise ValueError('Unsupported role authority/transfer')
-    if any(type(v) is not bool for v in p['transfer'].values()):
+    if not isinstance(p['transfer'], dict) or any(type(v) is not bool for v in p['transfer'].values()):
         raise ValueError('Unsupported role transfer grants')
     if set(p['transfer'])!={'allow_goal','allow_excerpts','allow_task_scope'}:raise ValueError('Invalid transfer grants')
     CloudConsent(p['target_sha256'],**p['transfer'])
@@ -783,17 +785,15 @@ def build_role_adapter(profile, target, transfer, *, modern=True, reasoning=None
             expected_account=profile.get('expected_account'))
     if prov=='api_provider':
         from rea_api_provider_runtime import build_api_provider_adapter
-        eff_test_mode = bool(connection_test_mode or connection_test_only or allow_disabled_for_roles_test_only)
-        eff_role_waiver = bool(allow_disabled_for_roles_test_only or connection_test_only)
-        if eff_test_mode and int(max_calls) != 1:
+        if (connection_test_mode or connection_test_only) and max_calls != 1:
             raise ValueError('connection_test_mode requires max_calls=1')
         return build_api_provider_adapter(
             profile,target,transfer,decision_binding=binding,
             max_calls=max_calls,
             connection_test_only=connection_test_only,
-            connection_test_mode=eff_test_mode,
+            connection_test_mode=connection_test_mode,
             connection_test_max_output_tokens=connection_test_max_output_tokens,
-            allow_disabled_for_roles_test_only=eff_role_waiver,
+            allow_disabled_for_roles_test_only=allow_disabled_for_roles_test_only,
         )
     from rea_chatgpt import ChatGPTStore
     proof=profile['proof']
@@ -808,16 +808,23 @@ def build_role_adapter(profile, target, transfer, *, modern=True, reasoning=None
 
 
 def test_model_connection(profile, *, target_sha256=None, transfer=None, allow_ollama_load=False,
-                          allow_disabled_for_roles_test_only=False):
+                          allow_disabled_for_roles_test_only=False, check=lambda: None):
     """Real bounded readiness + structured-output check before starting analysis (no auto-load)."""
     from rea_model_adapter import object_schema
     from rea_model_capabilities import enrich_profile
     from rea_openai_compatible_adapter import CONNECTION_TEST_MAX_OUTPUT_TOKENS
-    sha=target_sha256 or ('0'*64)
-    grant=transfer or dict(allow_goal=True,allow_excerpts=False,allow_task_scope=True)
     p=enrich_profile(profile) if 'capability_snapshot' not in profile else copy.deepcopy(profile)
     prov=p['provider']
     is_api_probe=(prov=='api_provider')
+    sha=('0'*64) if is_api_probe else (target_sha256 or ('0'*64))
+    if is_api_probe and (
+        not isinstance(transfer, dict)
+        or transfer.get('allow_goal') is not True
+        or transfer.get('allow_task_scope') is not True
+    ):
+        return dict(ok=False, provider=prov, model=p['model'], state='blocked',
+                    reason='Cloud goal/task/schema transfer not authorized', actual_model_verified=False)
+    grant=transfer or dict(allow_goal=True,allow_excerpts=False,allow_task_scope=True)
     role_waiver=bool(allow_disabled_for_roles_test_only and is_api_probe)
     adapter=build_role_adapter(
         p,sha,grant,modern=True,
@@ -831,7 +838,9 @@ def test_model_connection(profile, *, target_sha256=None, transfer=None, allow_o
           {'role':'user','content':json.dumps(dict(target_sha256=sha,goal='Connection readiness test',
               role='planner',instruction='Return ready=true.',evidence=[]))}]
     try:
-        if prov in ('chatgpt','gemini','antigravity','api_provider'):
+        if is_api_probe:
+            prep=adapter.prepare(check=check)
+        elif prov in ('chatgpt','gemini','antigravity'):
             prep=adapter.prepare()
         elif prov=='ollama':
             tags=adapter.request('/api/tags',None,timeout=10)['models']
@@ -849,7 +858,7 @@ def test_model_connection(profile, *, target_sha256=None, transfer=None, allow_o
                 return dict(ok=False,provider=prov,model=p['model'],state='not_loaded',
                             reason='LM Studio modeli yüklü değil (otomatik yükleme kapalı): '+p['model'])
             prep=dict(state='loaded')
-        res=adapter.complete(msgs,schema,timeout=45)
+        res=adapter.complete(msgs,schema,timeout=45,**({'check': check} if is_api_probe else {}))
         ok=res.get('value')=={'ready':True}
         out=dict(ok=ok,provider=prov,model=res.get('model',p['model']),state='verified' if ok else 'invalid_output',
                  elapsed=res.get('elapsed'),usage=res.get('usage') or {},prepare=prep)
@@ -1672,6 +1681,7 @@ def profile_capability_summary(profile, *, entry_metadata=None, transfer=None, a
     snap = profile.get('capability_snapshot') if isinstance(profile.get('capability_snapshot'), dict) else {}
     meta = entry_metadata if isinstance(entry_metadata, dict) else {}
     warnings = []
+    identity_invalid = False
     # Safe endpoint / account identity (never leaks secrets or raw PII).
     if prov in ('lmstudio', 'ollama'):
         endpoint_identity = str(profile.get('base') or '—')
@@ -1679,7 +1689,12 @@ def profile_capability_summary(profile, *, entry_metadata=None, transfer=None, a
         wire_contract = '/v1/chat/completions (json_schema)' if prov == 'lmstudio' else '/api/chat (format=schema)'
     elif prov == 'chatgpt':
         acct = profile.get('account') if isinstance(profile.get('account'), dict) else {}
-        acct_hash = fingerprint(acct)[:12] if acct else '—'
+        acct_hash = '—'
+        if acct:
+            try:
+                acct_hash = fingerprint(acct)[:12]
+            except (TypeError, ValueError):
+                identity_invalid = True
         cid = str(acct.get('client_id') or '')
         cid_tail = f'…{cid[-6:]}' if len(cid) >= 6 else ''
         endpoint_identity = 'https://api.openai.com/v1/responses'
@@ -1734,6 +1749,10 @@ def profile_capability_summary(profile, *, entry_metadata=None, transfer=None, a
     max_ctx = snap.get('max_context') or meta.get('max_context') or snap.get('loaded_context') or ctx
     context_editable = prov == 'ollama'
     decl_r = snap.get('declared_reasoning') if isinstance(snap.get('declared_reasoning'), dict) else {}
+    options = decl_r.get('allowed_options')
+    reasoning_options_invalid = decl_r.get('state') == 'declared' and (
+        not isinstance(options, (list, tuple)) or any(not isinstance(option, str) for option in options)
+    )
     snap_adapter = snap.get('adapter') if isinstance(snap.get('adapter'), dict) else {}
     raw_sel = snap_adapter.get('selectable_reasoning')
     selectable = raw_sel if isinstance(raw_sel, (list, tuple)) else []
@@ -1752,8 +1771,8 @@ def profile_capability_summary(profile, *, entry_metadata=None, transfer=None, a
             'AnkaRe ek doğrulanmamış --effort parametresi göndermez ve sunucu içi Thinking '
             'uygulaması CLI tarafından bağımsız doğrulanmaz.'
         )
-    elif decl_r.get('state') == 'declared' and decl_r.get('allowed_options'):
-        opts_txt = ','.join(decl_r['allowed_options'])
+    elif decl_r.get('state') == 'declared' and options and not reasoning_options_invalid:
+        opts_txt = ','.join(options)
         thinking_status = f"wire: off (bildirilen: {opts_txt}; doğrulanmadı)"
         thinking_label = 'Kapalı (wire: off)'
         thinking_reason = (
@@ -1790,6 +1809,10 @@ def profile_capability_summary(profile, *, entry_metadata=None, transfer=None, a
     def _add_finding(severity, code, message):
         findings.append(dict(severity=severity, code=code, message=message))
 
+    if identity_invalid:
+        _add_finding('error', 'invalid_account_identity', 'Hesap kimliği geçersiz')
+    if reasoning_options_invalid:
+        _add_finding('error', 'invalid_reasoning_options', 'Thinking seçenekleri bir metin listesi olmalıdır')
     if prov not in ('lmstudio', 'ollama', 'chatgpt', 'gemini', 'antigravity', 'api_provider'):
         _add_finding('error', 'unsupported_provider', f'Desteklenmeyen sağlayıcı ({prov}); Codex CLI kapalı')
     if is_cloud and isinstance(transfer, dict):
@@ -1882,7 +1905,7 @@ def evaluate_role_map_diagnostics(document, *, target_sha256=None, lab_context=N
         )
     try:
         validated = validate_policy(document, target=target_sha256)
-    except (ValueError, TypeError, KeyError) as exc:
+    except (ValueError, TypeError, KeyError, RecoveryRequired) as exc:
         _record('error', 'policy_validation_failed', None, str(exc))
         validated = document
     raw_roles = validated.get('roles')

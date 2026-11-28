@@ -6,7 +6,7 @@ import threading
 from PyQt5.QtCore import QEvent,Qt,QThread,QTimer,pyqtSignal
 from PyQt5.QtWidgets import (QApplication,QGroupBox,QVBoxLayout,QHBoxLayout,QCheckBox,QPushButton,QLabel,
     QTableWidget,QTableWidgetItem,QComboBox,QSpinBox,QFileDialog,QDialog,QPlainTextEdit,
-    QDialogButtonBox,QLineEdit,QFormLayout,QListWidget,QListWidgetItem,QMessageBox)
+    QDialogButtonBox,QLineEdit,QFormLayout,QListWidget,QListWidgetItem)
 from rea_antigravity_accounts import (
     ACCOUNT_KINDS,
     AntigravityAccountStore,
@@ -316,6 +316,11 @@ class ConnectionTestWorker(QThread):
             from rea_api_provider_runtime import current_api_provider_runtime_context
             api_runtime_context=current_api_provider_runtime_context()
         self._api_runtime_context=api_runtime_context
+
+    def _check_cancelled(self):
+        if self.isInterruptionRequested():
+            raise RuntimeError('Bağlantı testi iptal edildi.')
+
     def run(self):
         from contextlib import nullcontext
         from rea_api_provider_runtime import api_provider_runtime_scope
@@ -323,10 +328,14 @@ class ConnectionTestWorker(QThread):
         outcomes=[]
         with ctx_mgr:
             for label,profile in self.profiles:
-                res=test_model_connection(profile,transfer=self.transfer,allow_ollama_load=self.allow_ollama_load)
+                if self.isInterruptionRequested():
+                    return
+                res=test_model_connection(profile,transfer=self.transfer,allow_ollama_load=self.allow_ollama_load,
+                                          check=self._check_cancelled)
                 res['slot']=label
                 outcomes.append(res)
-        self.result.emit(outcomes)
+        if not self.isInterruptionRequested():
+            self.result.emit(outcomes)
 
 
 class RolePanel(QGroupBox):
@@ -1940,6 +1949,8 @@ class RolePanel(QGroupBox):
 
     def shutdown(self):
         self._closed=True
+        if isinstance(self.worker,ConnectionTestWorker):
+            self.worker.requestInterruption()
         self._bump_antigravity_seq()
         if _worker_running(self._antigravity_login_worker):
             try:
@@ -2113,7 +2124,7 @@ class RolePanel(QGroupBox):
         self.worker=GeminiCatalogueWorker();_workers.add(self.worker);self.worker.finished.connect(lambda w=self.worker:_workers.discard(w));self.worker.result.connect(self._catalogue_result);self.worker.start()
 
     def test_connections(self):
-        if self.locked or _worker_running(self.worker):return
+        if self._closed or self.locked or _worker_running(self.worker):return
         seen={};profiles=[]
         try:
             for role in ('planner','analyst','analyst-review','critic'):
@@ -2151,32 +2162,32 @@ class RolePanel(QGroupBox):
                 resolve_connection_test_output_cap,
                 resolve_connection_test_reasoning_effort,
             )
+            from rehkc_api_provider_panel import confirm_api_connection_test,connection_test_unit_price
             lines=[]
             for lbl,prof in api_profiles:
-                cap=resolve_connection_test_output_cap(int(prof.get('output_tokens') or 1))
+                cap=resolve_connection_test_output_cap(prof['output_tokens'])
                 eff=resolve_connection_test_reasoning_effort(
                     prof.get('reasoning_mode'),
                     prof.get('reasoning_allowed_efforts'),
                 )
                 eff_bit=f', effort={eff}' if eff is not None else ''
-                lines.append(f"• [{lbl}] {prof.get('model')} ({prof.get('base')}) — max_calls=1, maks. çıkış tavanı: {cap} token{eff_bit}")
+                lines.append(
+                    f"[{lbl}] {prof['model']} ({prof['base']})\n"
+                    f"max_calls=1 · istenen en çok {cap} token çıktı{eff_bit}\n"
+                    f"{connection_test_unit_price(prof['pricing'])}."
+                )
             confirm_text=(
-                'Seçili rollerdeki harici OpenAI-uyumlu modellere sınırlı bağlantı testi gönderilecek:\n\n'
-                + '\n'.join(lines)
-                + '\n\n• Kapsam: Model başına tek JSON hazır-durum isteği ({"ready": true}); ikili dosya veya kod alıntısı gönderilmez.'
-                + '\n• Maliyet: Harici API sağlayıcısı ücretlendirebilir; sunucunun çıkış tavanına uyacağı veya fatura tutarı garanti edilmez.'
-                + '\n• Doğrulama notu: Harici sunucudaki gerçek model ağırlığı bağımsız doğrulanamaz.'
-                + '\n\nBağlantı testini göndermek istiyor musunuz?'
+                'Model başına tek sentetik hazır-durum isteği.\n\n'
+                + '\n\n'.join(lines)
+                + '\n\nÜcret doğabilir. Kullanım ve fatura belirsizdir. Sunucunun tavana uyması garanti edilmez.'
+                + '\n\nBağlantı testi gönderilsin mi?'
             )
-            ans=QMessageBox.question(
-                self._dialog_parent(self.test_models_button),
-                'Dış API Bağlantı Testi Onayı',
-                confirm_text,
-                QMessageBox.Yes | QMessageBox.No,
-                QMessageBox.No,
-            )
-            if ans!=QMessageBox.Yes:
+            if not confirm_api_connection_test(self._dialog_parent(self.test_models_button),confirm_text):
                 self._update_notice('Bağlantı testi iptal edildi (0 harici istek gönderildi).')
+                return
+            if self._closed or self.locked or _worker_running(self.worker):return
+            if not self.goal_grant.isChecked() or not self.scope_grant.isChecked():
+                self._update_notice('Bulut veri aktarım izinleri değişti. Bağlantı testi gönderilmedi.')
                 return
         self._update_notice('Seçili birincil modeller ve yedek sırası canlı bağlantı/hazırlık testinden geçiriliyor…')
         self.worker=ConnectionTestWorker(profiles,transfer,allow_ollama_load=self.allow_ollama_load.isChecked());_workers.add(self.worker)
@@ -2184,6 +2195,7 @@ class RolePanel(QGroupBox):
         self.worker.result.connect(self._connection_test_result);self.worker.start()
 
     def _connection_test_result(self,outcomes):
+        if self._closed or self.locked:return
         self.last_connection_tests=list(outcomes)
         lines=[]
         for o in outcomes:
@@ -2593,6 +2605,8 @@ class RolePanel(QGroupBox):
     def set_locked(self,locked):
         self.locked=locked
         if locked:
+            if isinstance(self.worker,ConnectionTestWorker):
+                self.worker.requestInterruption()
             self.invalidate_lmstudio_refresh()
             self._bump_antigravity_seq()
         for w in (self.enabled_box,self.refresh_button,self.ollama_button,self.chatgpt_button,self.gemini_button,self.default_button,self.proof_button,self.antigravity_button,self.antigravity_account_combo,self.antigravity_manage_accounts_button,self.antigravity_verify_account_button,self.antigravity_login_button,self.auth_button,self.role_fallback_button,self.auto_fallback,self.allow_ollama_load,self.goal_grant,self.scope_grant,self.excerpt_grant):w.setEnabled(not locked)

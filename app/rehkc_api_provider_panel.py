@@ -188,6 +188,46 @@ def format_micros_to_usd_per_million(micros: int | None, *, decimal_sep: str = '
     return f'{whole}{decimal_sep}{frac}'
 
 
+def connection_test_unit_price(pricing: dict[str, Any]) -> str:
+    rates = []
+    for label, key in (
+        ('girdi', 'input_per_million_micros'),
+        ('çıktı', 'output_per_million_micros'),
+        ('önbellek', 'cache_read_per_million_micros'),
+        ('reasoning', 'reasoning_per_million_micros'),
+    ):
+        value = pricing.get(key)
+        if value is not None:
+            rates.append(f'{label} {format_micros_to_usd_per_million(value)}')
+    return 'Birim fiyat: ' + ((' · '.join(rates) + ' USD/1M token') if rates else 'bilinmiyor')
+
+
+def confirm_api_connection_test(parent: QWidget, text: str) -> bool:
+    dialog = QDialog(parent)
+    dialog.setObjectName('api_connection_test_confirmation')
+    dialog.setWindowTitle('Dış API Bağlantı Testi Onayı')
+    layout = QVBoxLayout(dialog)
+    details = QPlainTextEdit(dialog)
+    details.setFont(dialog.font())
+    details.setReadOnly(True)
+    details.setPlainText(text)
+    layout.addWidget(details)
+    buttons = QDialogButtonBox(QDialogButtonBox.Yes | QDialogButtonBox.No, parent=dialog)
+    send = buttons.button(QDialogButtonBox.Yes)
+    cancel = buttons.button(QDialogButtonBox.No)
+    send.setText('Gönder')
+    send.setAutoDefault(False)
+    cancel.setText('Hayır')
+    cancel.setDefault(True)
+    send.clicked.connect(dialog.accept)
+    cancel.clicked.connect(dialog.reject)
+    layout.addWidget(buttons)
+    cancel.setFocus()
+    viewport = parent.screen().availableGeometry()
+    dialog.resize(min(620, viewport.width() - 24), min(425, viewport.height() - 36))
+    return dialog.exec_() == QDialog.Accepted
+
+
 def _worker_active(worker: QThread | None) -> bool:
     if worker is None:
         return False
@@ -378,6 +418,10 @@ class ApiModelConnectionTestWorker(QThread):
     def request_cancel(self) -> None:
         self.cancel_event.set()
 
+    def _check_cancelled(self) -> None:
+        if self.cancel_event.is_set():
+            raise RuntimeError('Bağlantı testi iptal edildi.')
+
     def run(self) -> None:
         if self.cancel_event.is_set():
             self.completed.emit(
@@ -405,6 +449,7 @@ class ApiModelConnectionTestWorker(QThread):
                     self.profile,
                     transfer=self.transfer,
                     allow_disabled_for_roles_test_only=self.allow_disabled_for_roles_test_only,
+                    check=self._check_cancelled,
                 )
             res = dict(res)
             res['cancelled'] = self.cancel_event.is_set()
@@ -2299,55 +2344,33 @@ class ApiProviderManagementPanel(QWidget):
             entry.capabilities.reasoning_mode,
             entry.capabilities.reasoning_allowed_efforts,
         )
-        if entry.pricing.pricing_provenance != 'unknown' and entry.pricing.input_per_million_micros is not None and entry.pricing.output_per_million_micros is not None:
-            in_usd = format_micros_to_usd_per_million(entry.pricing.input_per_million_micros)
-            out_usd = format_micros_to_usd_per_million(entry.pricing.output_per_million_micros)
-            max_out_est_usd = (Decimal(wire_cap) * Decimal(entry.pricing.output_per_million_micros)) / Decimal(1_000_000_000_000)
-            cost_line = (
-                f'Birim fiyat ({entry.pricing.pricing_provenance}): girdi {in_usd} · çıktı {out_usd} USD/1M. '
-                f'Yalnızca {wire_cap} çıktı tokeni için kaba üst sınır tahmini ≈ ${max_out_est_usd:.8f} USD '
-                '(gerçek fatura tutarı değildir; girdi/reasoning tokenleri ve sağlayıcı ücretlendirmesi farklı olabilir).'
-            )
-        else:
-            cost_line = 'Birim fiyat bilinmiyor (unknown); harici API sağlayıcısı ücretlendirebilir.'
-        effort_line = (
-            f'\n• Reasoning effort (test): {probe_effort} (modelin beyan ettiği en düşük desteklenen düzey)'
-            if probe_effort is not None
-            else '\n• Reasoning effort (test): gönderilmez (model için desteklenen effort beyan edilmedi)'
-        )
-        role_note = (
-            '\n• Rol durumu: Model şu anda rol seçicilerde KAPALI (enabled_for_roles=False). '
-            'Bağlantı testi başarılı olsa bile rol etkinleştirmesi otomatik olarak değiştirilmez.'
-            if allow_disabled_test_only
-            else '\n• Rol durumu: Model rol seçicilerde AÇIK.'
-        )
+        effort_line = f' · effort={probe_effort}' if probe_effort is not None else ''
+        role_note = 'Rol seçimi kapalı kalır (enabled_for_roles=False).\n' if allow_disabled_test_only else ''
         confirm_body = (
-            'Seçili harici OpenAI-uyumlu modele tek seferlik bağlantı testi gönderilecek:\n\n'
-            f'• Sağlayıcı: {inst.display_name} ({inst.base_url})\n'
-            f'• Hesap: {acct.display_label} ({acct.secret_ref.masked_hint})\n'
-            f'• Model kimliği: {entry.raw_model_id}\n'
-            f'• İstek tavanı ve kapsam: Tek sınırlı JSON hazır-durum isteği (max_calls=1, maks. çıkış tavanı: {wire_cap} token, '
-            '{"ready": true}); ikili dosya, hedef metni veya kod alıntısı gönderilmez. '
-            '(Modelin kayıtlı üretim kapasitesi değiştirilmez; sunucunun bu tavanı uygulaması istemci tarafından garanti edilmez.)'
-            f'{effort_line}\n'
-            f'• Maliyet: {cost_line}'
-            f'{role_note}\n'
-            '• Doğrulama notu: Harici sunucudaki gerçek model ağırlığı bağımsız doğrulanamaz.\n\n'
-            'Bağlantı testini göndermek istiyor musunuz?'
+            f'{inst.display_name} · {acct.display_label} ({acct.secret_ref.masked_hint})\n'
+            f'{inst.base_url}\n{entry.raw_model_id}\n\n'
+            f'Tek sentetik hazır-durum isteği (max_calls=1)\n'
+            f'İstenen en çok {wire_cap} token çıktı{effort_line}.\n'
+            f'{connection_test_unit_price(entry.pricing.to_dict())}.\n'
+            'Ücret doğabilir. Kullanım ve fatura belirsizdir. Sunucunun tavana uyması garanti edilmez.\n'
+            f'{role_note}\nBağlantı testi gönderilsin mi?'
         )
-        ans = QMessageBox.question(
-            self,
-            'Dış API Bağlantı Testi Onayı',
-            confirm_body,
-            QMessageBox.Yes | QMessageBox.No,
-            QMessageBox.No,
-        )
-        if ans != QMessageBox.Yes:
+        target_id = (inst.instance_id, acct.account_id, entry.raw_model_id)
+        confirmed_generation = self._test_seq
+        if not confirm_api_connection_test(self, confirm_body):
             self._set_status('info', 'Bağlantı testi iptal edildi (0 istek gönderildi).')
             return
+        if self._locked or self._closed or self._test_seq != confirmed_generation or _worker_active(self._test_worker):
+            return
+        if (self._current_instance(), self._current_account(), self._current_model_entry()) != (inst, acct, entry):
+            return
+        if self._transfer_grants_provider is not None:
+            transfer = self._transfer_grants_provider()
+            if not transfer.get('allow_goal') or not transfer.get('allow_task_scope'):
+                self._set_status('error', 'Bulut veri aktarım izinleri değişti. Bağlantı testi gönderilmedi.')
+                return
         self._test_seq += 1
         gen = self._test_seq
-        target_id = (inst.instance_id, acct.account_id, entry.raw_model_id)
         worker = ApiModelConnectionTestWorker(
             generation=gen,
             profile=profile,
